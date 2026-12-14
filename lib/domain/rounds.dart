@@ -1,0 +1,193 @@
+/// Seeded configuration: standard target faces and round definitions.
+///
+/// These are *config data*, not user data (docs/DESIGN.md): they are
+/// versioned with the app and later become rows in the DB seeded on
+/// first run.
+///
+/// NOTE: round structures below follow the World Archery rulebook as
+/// understood at implementation time. Before relying on competition
+/// mode, verify distances, end counts and face variants against the
+/// current official rules — each definition carries its assumptions in
+/// the doc comment so discrepancies are easy to audit.
+library;
+
+import 'target_face.dart';
+
+/// One stretch of a round shot at a fixed distance on a fixed face,
+/// e.g. "12 ends of 6 arrows at 70 m".
+class RoundSegment {
+  const RoundSegment({
+    required this.distanceM,
+    required this.face,
+    required this.ends,
+    required this.arrowsPerEnd,
+  });
+
+  final double distanceM;
+  final TargetFace face;
+  final int ends;
+  final int arrowsPerEnd;
+
+  int get arrowCount => ends * arrowsPerEnd;
+}
+
+/// A named round: a sequence of [RoundSegment]s. Free practice is the
+/// absence of a round definition (a `null` round on the session).
+class RoundDefinition {
+  const RoundDefinition({
+    required this.id,
+    required this.name,
+    required this.segments,
+  });
+
+  /// Stable identifier (DB key for sessions that shoot this round).
+  final String id;
+  final String name;
+  final List<RoundSegment> segments;
+
+  int get arrowCount =>
+      segments.fold(0, (sum, segment) => sum + segment.arrowCount);
+
+  /// Highest achievable total (10 per arrow on all metric faces;
+  /// derived per segment so future field faces with maxValue 6 are
+  /// correct too).
+  int get maxScore => segments.fold(
+    0,
+    (sum, segment) => sum + segment.face.maxValue * segment.arrowCount,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Standard faces
+// ---------------------------------------------------------------------------
+
+/// Outdoor metric face, 10 zones (10..1), X ring, equal ring widths.
+const TargetFace metricFace122 = TargetFace(
+  id: 'wa-122',
+  name: 'WA 122 cm (10-zone)',
+  diameterCm: 122,
+  zoneCount: 10,
+);
+
+const TargetFace metricFace80 = TargetFace(
+  id: 'wa-80',
+  name: 'WA 80 cm (10-zone)',
+  diameterCm: 80,
+  zoneCount: 10,
+);
+
+const TargetFace metricFace60 = TargetFace(
+  id: 'wa-60',
+  name: 'WA 60 cm (10-zone)',
+  diameterCm: 60,
+  zoneCount: 10,
+);
+
+/// Indoor single 40 cm face, 10 zones.
+const TargetFace face40Single = TargetFace(
+  id: 'wa-40',
+  name: 'WA 40 cm (10-zone)',
+  diameterCm: 40,
+  zoneCount: 10,
+);
+
+/// Indoor vertical 3-spot (three 40 cm faces on one sheet).
+const TargetFace face40Triple = TargetFace(
+  id: 'wa-40-3spot',
+  name: 'WA 40 cm vertical 3-spot',
+  diameterCm: 40,
+  zoneCount: 10,
+  spotCount: 3,
+);
+
+/// Indoor 3-spot with compound scoring: only the inner 10 scores 10.
+const TargetFace face40TripleCompound = TargetFace(
+  id: 'wa-40-3spot-compound',
+  name: 'WA 40 cm vertical 3-spot (compound)',
+  diameterCm: 40,
+  zoneCount: 10,
+  spotCount: 3,
+  innerTenOnly: true,
+);
+
+/// Outdoor compound face: 6 zones scoring 10..5, X ring, equal ring
+/// widths (zone width 122/12 cm).
+const TargetFace compoundFace122 = TargetFace(
+  id: 'wa-122-6zone',
+  name: 'WA 122 cm compound (6-zone)',
+  diameterCm: 122,
+  zoneCount: 6,
+);
+
+// TODO(domain): field faces (6..1, no X ring, spot variants) once the
+// field discipline is implemented; 3D faces are out of scope for now.
+
+// ---------------------------------------------------------------------------
+// Standard rounds
+// ---------------------------------------------------------------------------
+
+/// WA 720 outdoor round, recurve: 72 arrows (12 ends of 6) at 70 m.
+const RoundDefinition wa720Recurve = RoundDefinition(
+  id: 'wa-720-recurve',
+  name: 'WA 720 — Recurve 70 m',
+  segments: [
+    RoundSegment(distanceM: 70, face: metricFace122, ends: 12, arrowsPerEnd: 6),
+  ],
+);
+
+/// WA 720 outdoor round, compound: 72 arrows at 50 m on the 6-zone face.
+const RoundDefinition wa720Compound = RoundDefinition(
+  id: 'wa-720-compound',
+  name: 'WA 720 — Compound 50 m',
+  segments: [
+    RoundSegment(
+      distanceM: 50,
+      face: compoundFace122,
+      ends: 12,
+      arrowsPerEnd: 6,
+    ),
+  ],
+);
+
+/// WA 720 outdoor round, barebow: 72 arrows at 50 m on the 10-zone face.
+const RoundDefinition wa720Barebow = RoundDefinition(
+  id: 'wa-720-barebow',
+  name: 'WA 720 — Barebow 50 m',
+  segments: [
+    RoundSegment(distanceM: 50, face: metricFace122, ends: 12, arrowsPerEnd: 6),
+  ],
+);
+
+/// WA indoor round, recurve/barebow: 60 arrows (20 ends of 3) at 18 m
+/// on the vertical 3-spot. Club-level single-face 40 cm is a free
+/// choice, not a separate round.
+const RoundDefinition wa18mRecurve = RoundDefinition(
+  id: 'wa-18m-recurve',
+  name: 'WA Indoor 18 m — Recurve',
+  segments: [
+    RoundSegment(distanceM: 18, face: face40Triple, ends: 20, arrowsPerEnd: 3),
+  ],
+);
+
+/// WA indoor round, compound: 60 arrows at 18 m, inner-10-only scoring.
+const RoundDefinition wa18mCompound = RoundDefinition(
+  id: 'wa-18m-compound',
+  name: 'WA Indoor 18 m — Compound',
+  segments: [
+    RoundSegment(
+      distanceM: 18,
+      face: face40TripleCompound,
+      ends: 20,
+      arrowsPerEnd: 3,
+    ),
+  ],
+);
+
+/// All seeded rounds, for pickers and validation.
+const List<RoundDefinition> standardRounds = [
+  wa720Recurve,
+  wa720Compound,
+  wa720Barebow,
+  wa18mRecurve,
+  wa18mCompound,
+];
