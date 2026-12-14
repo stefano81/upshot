@@ -1,0 +1,585 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/scoring_session.dart';
+import '../domain/session.dart';
+import 'session_controller.dart';
+
+class ScoringScreen extends ConsumerWidget {
+  const ScoringScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider)!;
+    return switch (session.phase) {
+      SessionPhase.practice => _PracticeView(session: session),
+      SessionPhase.scoring => _ScoringView(session: session),
+      SessionPhase.complete => _SummaryView(session: session),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Practice view
+// ---------------------------------------------------------------------------
+
+class _PracticeView extends ConsumerWidget {
+  const _PracticeView({required this.session});
+
+  final ScoringSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final endLabel =
+        'Practice end ${session.currentPracticeEndIndex + 1}'
+        '${session.currentPracticeEndIndex < session.practiceEndsTotal ? '/${session.practiceEndsTotal}' : ''}';
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: colorScheme.primaryContainer,
+        foregroundColor: colorScheme.onPrimaryContainer,
+        title: Text('${session.title} — practice'),
+        actions: [_endSessionMenu(context, ref)],
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _EndPanel(
+                      label: endLabel,
+                      arrows: session.currentPracticeEndArrows,
+                      slots: session.practiceArrowsPerEnd,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'not scored',
+                    style: Theme.of(context).textTheme.labelMedium?.apply(
+                      color: colorScheme.outline,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                'Practice arrows are recorded but never counted toward '
+                'the round score.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.apply(color: colorScheme.outline),
+              ),
+            ),
+            const Spacer(),
+            _ValuePad(
+              onKey: (value, isX) => _addArrow(context, ref, value, isX),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: FilledButton.tonal(
+                onPressed: session.practiceArrows.isEmpty
+                    ? null
+                    : () => ref.read(sessionProvider.notifier).undo(),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.undo, size: 18),
+                    SizedBox(width: 8),
+                    Text('Undo last'),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: FilledButton(
+                onPressed: () => _confirmBeginScoring(context, ref),
+                child: const Text('Begin scoring'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _addArrow(BuildContext context, WidgetRef ref, int value, bool isX) {
+    final before = session.completedPracticeEndCount;
+    ref.read(sessionProvider.notifier).addArrow(value, isX: isX);
+    final after = ref.read(sessionProvider)!;
+    if (after.completedPracticeEndCount > before) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Practice end ${before + 1}'),
+            duration: const Duration(milliseconds: 900),
+            // Float above the value pad / undo button so the toast
+            // never blocks them while it is showing.
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 64),
+          ),
+        );
+    }
+  }
+
+  /// The practice→scoring boundary is explicit: confirm whether the
+  /// faces were changed, because that decides whether practice holes
+  /// stay known holes for later photo scoring.
+  void _confirmBeginScoring(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Faces changed after practice?'),
+        content: const Text(
+          'Practice arrows leave holes. If the faces were changed, '
+          'practice holes are forgotten; if not, they count as known '
+          'holes for later photo scoring.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              ref
+                  .read(sessionProvider.notifier)
+                  .beginScoring(faceChanged: false);
+            },
+            child: const Text('Same faces'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              ref
+                  .read(sessionProvider.notifier)
+                  .beginScoring(faceChanged: true);
+            },
+            child: const Text('Changed'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Scoring view
+// ---------------------------------------------------------------------------
+
+class _ScoringView extends ConsumerWidget {
+  const _ScoringView({required this.session});
+
+  final ScoringSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = session.stats;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(session.title),
+        actions: [_endSessionMenu(context, ref)],
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _EndPanel(
+                label:
+                    'End ${session.currentEndIndex + 1}'
+                    '${session.totalEnds != null ? '/${session.totalEnds}' : ''}',
+                arrows: session.currentEndArrows,
+                slots: session.arrowsPerEnd,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _StatsRow(stats: stats),
+            const Divider(height: 1),
+            Expanded(
+              child: _EndsStrip(ends: session.completedEnds.reversed.toList()),
+            ),
+            _ValuePad(
+              onKey: (value, isX) => _addArrow(context, ref, value, isX),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: FilledButton.tonal(
+                onPressed: session.arrows.isEmpty
+                    ? null
+                    : () => ref.read(sessionProvider.notifier).undo(),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.undo, size: 18),
+                    SizedBox(width: 8),
+                    Text('Undo last'),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _addArrow(BuildContext context, WidgetRef ref, int value, bool isX) {
+    final before = session.completedEndCount;
+    ref.read(sessionProvider.notifier).addArrow(value, isX: isX);
+    final after = ref.read(sessionProvider)!;
+    // Auto-advance feedback: a brief toast whenever an end is saved.
+    if (after.completedEndCount > before) {
+      final total = after.completedEnds.last.total;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('End ${before + 1}: $total'),
+            duration: const Duration(milliseconds: 900),
+            // Float above the value pad / undo button so the toast
+            // never blocks them while it is showing.
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 64),
+          ),
+        );
+    }
+  }
+}
+
+Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
+  return PopupMenuButton<String>(
+    onSelected: (value) {
+      if (value == 'end') {
+        ref.read(sessionProvider.notifier).endSession();
+      }
+    },
+    itemBuilder: (context) => const [
+      PopupMenuItem(value: 'end', child: Text('End session')),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shared widgets
+// ---------------------------------------------------------------------------
+
+/// Current end chips (or practice end chips) plus the running end total.
+class _EndPanel extends StatelessWidget {
+  const _EndPanel({
+    required this.label,
+    required this.arrows,
+    required this.slots,
+  });
+
+  final String label;
+  final List<ScoredArrow> arrows;
+  final int slots;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final endTotal = arrows.fold<int>(0, (sum, arrow) => sum + arrow.value);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < slots; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == slots - 1 ? 0 : 6),
+                  child: _ArrowSlot(
+                    arrow: i < arrows.length ? arrows[i] : null,
+                  ),
+                ),
+              ),
+            SizedBox(
+              width: 56,
+              child: Text(
+                '$endTotal',
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ArrowSlot extends StatelessWidget {
+  const _ArrowSlot({required this.arrow});
+
+  final ScoredArrow? arrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filled = arrow != null;
+    return Container(
+      height: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? theme.colorScheme.secondaryContainer : null,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: filled
+          ? Text(arrow!.notation, style: theme.textTheme.titleLarge)
+          : null,
+    );
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.stats});
+
+  final SessionStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget stat(String label, String value) => Expanded(
+      child: Column(
+        children: [
+          Text(label, style: theme.textTheme.bodySmall),
+          Text(value, style: theme.textTheme.titleLarge),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          stat('Total', '${stats.total}'),
+          stat('X', '${stats.xCount}'),
+          stat('Avg', stats.average.toStringAsFixed(1)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EndsStrip extends StatelessWidget {
+  const _EndsStrip({required this.ends});
+
+  /// Newest end first.
+  final List<ShootingEnd> ends;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (ends.isEmpty) {
+      return Center(
+        child: Text(
+          'No ends yet',
+          style: theme.textTheme.bodySmall?.apply(
+            color: theme.colorScheme.outline,
+          ),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      itemCount: ends.length,
+      itemBuilder: (context, index) {
+        final end = ends[index];
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 64,
+                child: Text(
+                  'End ${end.index + 1}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final arrow in end.arrows)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(arrow.notation),
+                      ),
+                  ],
+                ),
+              ),
+              Text('${end.total}', style: theme.textTheme.titleMedium),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ValuePad extends StatelessWidget {
+  const _ValuePad({required this.onKey});
+
+  final void Function(int value, bool isX) onKey;
+
+  static const List<({String label, int value, bool isX})> _keys = [
+    (label: 'X', value: 10, isX: true),
+    (label: '10', value: 10, isX: false),
+    (label: '9', value: 9, isX: false),
+    (label: '8', value: 8, isX: false),
+    (label: '7', value: 7, isX: false),
+    (label: '6', value: 6, isX: false),
+    (label: '5', value: 5, isX: false),
+    (label: '4', value: 4, isX: false),
+    (label: '3', value: 3, isX: false),
+    (label: '2', value: 2, isX: false),
+    (label: '1', value: 1, isX: false),
+    (label: 'M', value: 0, isX: false),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 272,
+      child: Column(
+        children: [
+          for (var row = 0; row < 4; row++)
+            Expanded(
+              child: Row(
+                children: [
+                  for (var col = 0; col < 3; col++)
+                    Expanded(child: _padKey(context, _keys[row * 3 + col])),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _padKey(
+    BuildContext context,
+    ({String label, int value, bool isX}) key,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final Color? background;
+    final Color? foreground;
+    if (key.isX) {
+      background = colorScheme.primaryContainer;
+      foreground = colorScheme.onPrimaryContainer;
+    } else if (key.value == 0) {
+      background = colorScheme.errorContainer;
+      foreground = colorScheme.onErrorContainer;
+    } else {
+      background = null;
+      foreground = null;
+    }
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: FilledButton(
+        key: ValueKey('pad-${key.label}'),
+        style: FilledButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+        ),
+        onPressed: () => onKey(key.value, key.isX),
+        child: Text(key.label),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Summary view (round complete)
+// ---------------------------------------------------------------------------
+
+class _SummaryView extends ConsumerWidget {
+  const _SummaryView({required this.session});
+
+  final ScoringSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final stats = session.stats;
+    return Scaffold(
+      appBar: AppBar(title: Text(session.title)),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text('Round complete', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Text('${stats.total}', style: theme.textTheme.displayMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'X ${stats.xCount} · avg ${stats.average.toStringAsFixed(1)}'
+                    ' · ${stats.arrowCount} arrows',
+                  ),
+                  if (session.equipment != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'with ${session.equipment!.name}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: _EndsStrip(ends: session.completedEnds.reversed.toList()),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: () =>
+                          ref.read(sessionProvider.notifier).restartRound(),
+                      child: const Text('Restart round'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () =>
+                          ref.read(sessionProvider.notifier).endSession(),
+                      child: const Text('New session'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
