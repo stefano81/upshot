@@ -1,0 +1,132 @@
+# Archery Scorer — Design
+
+Personal archery scoring app: training log and competition scoring for a single
+archer, with photo-based arrow recognition as the long-term input method.
+
+- **Platforms**: Android first, iOS open (Flutter, `android` + `ios` targets only)
+- **Application ID**: `com.github.stefano81.archery_scorer`
+- **Data**: local-first (on-device SQLite), designed for a future sync/backup
+  backend without a migration rewrite
+
+## Product requirements
+
+- **User**: one archer (the developer). Competition-grade correctness of
+  scoring rules; no accounts or multi-user support required.
+- **Disciplines** (first-class from day one):
+  - Indoor target — 18 m, 40 cm faces, single and 3-spot
+  - Outdoor target — metric distances, 122 cm / 80 cm faces
+  - Field / 3D — marked/unmarked distances (paper faces first; 3D animal faces
+    are out of scope for now)
+  - Free practice — ends of N arrows at any distance, no round structure
+- **Competition support**: official rounds (e.g. WA 720, WA indoor), ends of
+  3 or 6 arrows, running totals, X count, countback rules.
+- **Equipment profiles**: sessions are tagged with an equipment profile
+  (recurve / compound / barebow / custom, with free-form attributes) so score
+  shifts can be correlated with setup changes.
+- **Photos**: one photo per end is kept (not discarded after scoring). Where
+  they get backed up is an open decision; see the `PhotoStore` abstraction.
+
+## Input strategy (phased)
+
+Photo recognition is the north star, but manual input is both the foundation
+and the permanent fallback/correction path. The tap-to-score UI is shared: it
+is the manual input method *and* the correction UI for recognition results.
+
+1. **Phase 0 — Foundation**: manual scoring via value picker and tap-on-target;
+   data model; round logic; stats.
+2. **Phase 1 — Photo capture**: camera per end, tap-to-score happens *on the
+   photo* with perspective correction, so taps map to face coordinates.
+3. **Phase 2 — Assisted recognition**: on-device OpenCV — detect face, compute
+   ring geometry, detect holes, propose arrows, user confirms/corrects.
+4. **Phase 3 — optional**: learned detector trained on accumulated
+   corrections; optionally a remote recognition service.
+
+### Recognition feasibility notes
+
+- Photos will not be straight-on; concentric rings allow computing a
+  homography to correct perspective before scoring.
+- **Scope v1: holes only** (photo taken after arrows are pulled). Detecting
+  arrows still stuck in the boss is much harder (shafts occlude the face) and
+  is not planned.
+- 3-spot faces: three small faces per image — more geometry, same approach.
+- Indoor hall lighting/glare is the main image-quality risk.
+
+## Data model
+
+Core decisions:
+
+- **Face-normalized coordinates**: arrow positions are stored as `x, y` in
+  units of the target face radius, with `(0, 0)` at the center and the face
+  edge at `±1`. This makes ends comparable across distances and face sizes
+  (a 70 m / 122 cm end and an 18 m / 40 cm end produce directly comparable
+  group statistics).
+- **Arrow provenance**: every arrow records how its score was determined —
+  `manual | recognized | corrected` — which later doubles as a measure of
+  recognizer accuracy.
+- **Sync-friendly identity**: all user-data rows carry a UUID (in addition to
+  the local integer primary key) and `created_at` / `modified_at` timestamps,
+  so a sync or backup backend can be added later without re-keying.
+- **Config vs. user data**: round and face definitions are seeded
+  configuration, not user data; they are versioned with the app.
+
+Entities:
+
+- `EquipmentProfile` — id (UUID), name, type (recurve | compound | barebow |
+  other), free-form attributes (JSON), archived flag.
+- `Session` — id, date, discipline (indoor | outdoor | field | free),
+  round definition ref (nullable for free practice), equipment profile ref
+  (nullable), notes.
+- `End` — id, session ref, index within session, distance in meters at that
+  end (field sessions vary per target), face definition ref, optional photo.
+- `Arrow` — id, end ref, score value, `is_x` flag, `x`, `y` (face-normalized,
+  nullable when only a value was recorded), `source` (manual | recognized |
+  corrected).
+- `Photo` — id, content hash (SHA-256 of stored file), end ref, captured-at.
+  Files are stored content-addressed so identical photos deduplicate and
+  sync can verify integrity.
+- `RoundDefinition` / `FaceDefinition` — seeded config: faces (10-zone
+  metric, 3-spot layout, field faces), rounds (ends × arrows × distance ×
+  face).
+
+## Architecture
+
+- **UI**: Flutter, Material 3. State management: Riverpod.
+- **Persistence**: `drift` (SQLite) for structured data; photos as files via
+  a `PhotoStore`, never as BLOBs in the DB.
+- **Photo pipeline**: `image_picker` → downscale + EXIF strip → SHA-256 →
+  `PhotoStore.put()`. The store is an interface (`put`, `get`, `delete`,
+  `exists`) so the backend can stay local-only now and gain a remote backup
+  implementation later without touching callers.
+- **Recognition**: behind an `ArrowRecognitionEngine` interface:
+
+  ```dart
+  abstract interface class ArrowRecognitionEngine {
+    /// [image] is the (perspective-corrected) target photo.
+    /// Returns candidates with confidence; NEVER writes to the database.
+    Future<List<ArrowCandidate>> detectArrows(RecognitionImage image);
+  }
+
+  class ArrowCandidate {
+    final double x;        // face-normalized
+    final double y;        // face-normalized
+    final int scoreValue;
+    final bool isX;
+    final double confidence;
+  }
+  ```
+
+  Planned implementations: `LocalCvEngine` (OpenCV, on-device, offline,
+  private) now, and a `RemoteRecognitionEngine` later if on-device accuracy
+  disappoints — the abstraction keeps that swap cheap. Recognition output is
+  always *proposed* to the user for confirmation; confirmed arrows are saved
+  with `source: recognized`, user-adjusted ones with `source: corrected`.
+- **Domain logic** (scoring rules, round math, stats) lives in a pure Dart
+  package with no Flutter imports, so it is unit-testable without widgets.
+
+## Open decisions
+
+- Photo backup destination (local export? cloud bucket? sync service?) —
+  deferred; `PhotoStore` interface isolates the choice.
+- Remote recognition service (if ever) — provider, cost, privacy posture.
+- Stats scope beyond totals/averages/group spread (trends over time, per-
+  distance breakdowns, equipment comparison).
