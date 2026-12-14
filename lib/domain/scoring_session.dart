@@ -1,0 +1,304 @@
+/// The live, in-progress session.
+library;
+
+import 'equipment.dart';
+import 'rounds.dart';
+import 'session.dart';
+import 'target_face.dart';
+
+/// Where a session currently is.
+enum SessionPhase {
+  /// Practice ends before the scoring round; arrows are recorded but
+  /// never scored.
+  practice,
+
+  /// The scoring round (or free practice).
+  scoring,
+
+  /// Every arrow of the round has been scored.
+  complete,
+}
+
+/// Free-practice configuration (no round structure).
+class FreePracticeSpec {
+  const FreePracticeSpec({
+    required this.distanceM,
+    required this.face,
+    required this.arrowsPerEnd,
+  });
+
+  final double distanceM;
+  final TargetFace face;
+  final int arrowsPerEnd;
+
+  String get title =>
+      'Free practice · ${distanceM % 1 == 0 ? distanceM.toInt() : distanceM} m';
+}
+
+/// An in-progress scoring session.
+///
+/// Arrows are kept in flat lists per phase; ends are derived by
+/// chunking them into fixed-size groups. Auto-advance falls out of the
+/// arithmetic — when the current chunk is full, the next arrow
+/// naturally starts a new end — and undo naturally crosses end
+/// boundaries *within a phase*. The practice→scoring boundary, though,
+/// is only ever crossed by an explicit [beginScoring] call: practice
+/// ends never flow into the round score, not even when the configured
+/// practice end count is exhausted.
+///
+/// Practice arrows are recorded (they leave holes — they matter for
+/// hole subtraction once photo scoring exists) but excluded from
+/// [stats] and round completion.
+///
+/// Multi-segment rounds (distance changes mid-round) are not supported
+/// yet; single-segment rounds only.
+class ScoringSession {
+  const ScoringSession._({
+    required this.round,
+    this.freeSpec,
+    this.equipment,
+    this.practiceEndsTotal = 0,
+    this.practiceArrowsPerEnd = 3,
+    this.practiceArrows = const [],
+    this.scoringStarted = false,
+    this.faceChangedAfterPractice = true,
+    this.arrows = const [],
+  }) : assert(
+         (round == null) != (freeSpec == null),
+         'exactly one of round or freeSpec must be set',
+       );
+
+  factory ScoringSession.forRound(
+    RoundDefinition round, {
+    EquipmentProfile? equipment,
+    int practiceEnds = 0,
+    int practiceArrowsPerEnd = 3,
+  }) => ScoringSession._(
+    round: round,
+    equipment: equipment,
+    practiceEndsTotal: practiceEnds,
+    practiceArrowsPerEnd: practiceArrowsPerEnd,
+  );
+
+  /// Free practice is scoring from the first arrow; it has no practice
+  /// phase of its own.
+  factory ScoringSession.forFreePractice(
+    FreePracticeSpec spec, {
+    EquipmentProfile? equipment,
+  }) => ScoringSession._(
+    round: null,
+    freeSpec: spec,
+    equipment: equipment,
+    scoringStarted: true,
+  );
+
+  final RoundDefinition? round;
+  final FreePracticeSpec? freeSpec;
+
+  /// Equipment this session is tagged with (optional).
+  final EquipmentProfile? equipment;
+
+  /// Configured number of practice ends before the round (0 = none).
+  /// Guidance, not a cap: an extra practice end is allowed.
+  final int practiceEndsTotal;
+
+  /// Arrows per practice end (commonly 3, sometimes more).
+  final int practiceArrowsPerEnd;
+
+  /// Arrows shot during practice — recorded, never scored.
+  final List<ScoredArrow> practiceArrows;
+
+  /// Whether the transition into scoring has happened.
+  final bool scoringStarted;
+
+  /// Whether the faces were changed after practice; decides whether
+  /// practice holes stay known holes (see [endsForHoleTracking]).
+  final bool faceChangedAfterPractice;
+
+  /// Scoring arrows of the round (or all arrows, for free practice).
+  final List<ScoredArrow> arrows;
+
+  // -- Phase ---------------------------------------------------------------
+
+  bool get hasPractice => practiceEndsTotal > 0 && round != null;
+
+  bool get inPractice => hasPractice && !scoringStarted;
+
+  SessionPhase get phase {
+    if (inPractice) return SessionPhase.practice;
+    return isComplete ? SessionPhase.complete : SessionPhase.scoring;
+  }
+
+  // -- Round geometry -------------------------------------------------------
+
+  RoundSegment get _segment {
+    if (round == null) {
+      throw StateError('free practice has no segments');
+    }
+    if (round!.segments.length != 1) {
+      throw UnsupportedError(
+        'multi-segment rounds are not supported yet: ${round!.id}',
+      );
+    }
+    return round!.segments.single;
+  }
+
+  int get arrowsPerEnd =>
+      round != null ? _segment.arrowsPerEnd : freeSpec!.arrowsPerEnd;
+
+  String get title => round?.name ?? freeSpec!.title;
+
+  /// Total ends in the round; null for free practice.
+  int? get totalEnds => round != null ? _segment.ends : null;
+
+  /// True once every arrow of the round has been scored.
+  bool get isComplete => round != null && arrows.length >= round!.arrowCount;
+
+  // -- Practice chunking ----------------------------------------------------
+
+  int get completedPracticeEndCount =>
+      practiceArrows.length ~/ practiceArrowsPerEnd;
+
+  /// Zero-based index of the practice end currently being shot.
+  int get currentPracticeEndIndex => completedPracticeEndCount;
+
+  List<ScoredArrow> get currentPracticeEndArrows =>
+      practiceArrows.sublist(completedPracticeEndCount * practiceArrowsPerEnd);
+
+  List<ShootingEnd> get practiceEnds => List.generate(
+    completedPracticeEndCount,
+    (i) => ShootingEnd(
+      index: i,
+      arrows: practiceArrows.sublist(
+        i * practiceArrowsPerEnd,
+        (i + 1) * practiceArrowsPerEnd,
+      ),
+    ),
+  );
+
+  // -- Scoring chunking -----------------------------------------------------
+
+  /// Number of ends whose arrows are all recorded.
+  int get completedEndCount => arrows.length ~/ arrowsPerEnd;
+
+  /// Zero-based index of the end currently being shot.
+  int get currentEndIndex => completedEndCount;
+
+  /// Arrows of the end in progress (empty right after an end fills).
+  List<ScoredArrow> get currentEndArrows =>
+      arrows.sublist(completedEndCount * arrowsPerEnd);
+
+  /// Completed scoring ends, in shooting order.
+  List<ShootingEnd> get completedEnds => List.generate(
+    completedEndCount,
+    (i) => ShootingEnd(
+      index: i,
+      arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+    ),
+  );
+
+  /// Stats over the scoring arrows only — completed ends plus the
+  /// partial current end. Practice arrows never appear here.
+  SessionStats get stats {
+    final ends = [...completedEnds];
+    final partial = currentEndArrows;
+    if (partial.isNotEmpty) {
+      ends.add(ShootingEnd(index: ends.length, arrows: partial));
+    }
+    return SessionStats(ends);
+  }
+
+  /// All ends on the current physical face, in shooting order:
+  /// practice ends (including one still in progress), then scoring
+  /// ends (including the one in progress). The first scoring end
+  /// carries the face-change marker, so
+  /// `knownHoles(endsForHoleTracking)` keeps practice holes when faces
+  /// were unchanged and drops them when faces were changed.
+  ///
+  /// A hole exists the moment the arrow lands, which is why
+  /// in-progress ends are included: skipping the rest of a practice
+  /// end still leaves real holes, and re-running recognition on the
+  /// current end must subtract that end's already-confirmed arrows.
+  List<ShootingEnd> get endsForHoleTracking {
+    final ends = <ShootingEnd>[...practiceEnds];
+    final partialPractice = currentPracticeEndArrows;
+    if (partialPractice.isNotEmpty) {
+      ends.add(ShootingEnd(index: ends.length, arrows: partialPractice));
+    }
+    final firstScoringIsNewFace = hasPractice && faceChangedAfterPractice;
+    for (var i = 0; i < completedEndCount; i++) {
+      ends.add(
+        ShootingEnd(
+          index: ends.length,
+          arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+          isNewFace: i == 0 && firstScoringIsNewFace,
+        ),
+      );
+    }
+    final partialScoring = currentEndArrows;
+    if (partialScoring.isNotEmpty) {
+      ends.add(
+        ShootingEnd(
+          index: ends.length,
+          arrows: partialScoring,
+          isNewFace: completedEndCount == 0 && firstScoringIsNewFace,
+        ),
+      );
+    }
+    return ends;
+  }
+
+  // -- Transitions ------------------------------------------------------------
+
+  /// Appends an arrow to the current phase; a completed round ignores
+  /// it. Extra arrows beyond the configured practice end count are
+  /// allowed (the count is guidance from the organizer, not a cap).
+  ScoringSession addArrow(ScoredArrow arrow) {
+    if (inPractice) {
+      return _copy(practiceArrows: [...practiceArrows, arrow]);
+    }
+    if (isComplete) {
+      return this;
+    }
+    return _copy(arrows: [...arrows, arrow]);
+  }
+
+  /// Removes the last arrow *within the current phase* — undo never
+  /// crosses the practice→scoring boundary. Unchanged when the phase
+  /// has no arrows yet.
+  ScoringSession undo() {
+    if (inPractice) {
+      if (practiceArrows.isEmpty) return this;
+      return _copy(
+        practiceArrows: practiceArrows.sublist(0, practiceArrows.length - 1),
+      );
+    }
+    if (arrows.isEmpty) return this;
+    return _copy(arrows: arrows.sublist(0, arrows.length - 1));
+  }
+
+  /// The explicit practice→scoring transition. No-op once scoring has
+  /// started (or when there is no practice phase).
+  ScoringSession beginScoring({required bool faceChanged}) {
+    if (!inPractice) return this;
+    return _copy(scoringStarted: true, faceChangedAfterPractice: faceChanged);
+  }
+
+  ScoringSession _copy({
+    List<ScoredArrow>? practiceArrows,
+    List<ScoredArrow>? arrows,
+    bool? scoringStarted,
+    bool? faceChangedAfterPractice,
+  }) => ScoringSession._(
+    round: round,
+    freeSpec: freeSpec,
+    equipment: equipment,
+    practiceEndsTotal: practiceEndsTotal,
+    practiceArrowsPerEnd: practiceArrowsPerEnd,
+    practiceArrows: practiceArrows ?? this.practiceArrows,
+    scoringStarted: scoringStarted ?? this.scoringStarted,
+    faceChangedAfterPractice:
+        faceChangedAfterPractice ?? this.faceChangedAfterPractice,
+    arrows: arrows ?? this.arrows,
+  );
+}

@@ -1,0 +1,188 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/holes.dart';
+import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
+import 'package:archery_scorer/domain/session.dart';
+
+void main() {
+  group('ScoringSession (round)', () {
+    test('completes at the round arrow count and ignores further arrows', () {
+      var session = ScoringSession.forRound(wa18mRecurve);
+      expect(session.phase, SessionPhase.scoring);
+      expect(session.totalEnds, 20);
+      for (var i = 0; i < 60; i++) {
+        session = session.addArrow(const ScoredArrow(value: 10));
+      }
+      expect(session.phase, SessionPhase.complete);
+      expect(session.stats.total, 600);
+      expect(session.addArrow(const ScoredArrow(value: 9)).arrows.length, 60);
+    });
+
+    test('multi-segment rounds are rejected for now', () {
+      const multi = RoundDefinition(
+        id: 'multi',
+        name: 'multi',
+        segments: [
+          RoundSegment(
+            distanceM: 70,
+            face: metricFace122,
+            ends: 6,
+            arrowsPerEnd: 6,
+          ),
+          RoundSegment(
+            distanceM: 50,
+            face: metricFace80,
+            ends: 6,
+            arrowsPerEnd: 3,
+          ),
+        ],
+      );
+      expect(
+        () => ScoringSession.forRound(multi).arrowsPerEnd,
+        throwsUnsupportedError,
+      );
+    });
+
+    test('carries the equipment tag through transitions', () {
+      const bow = EquipmentProfile(
+        id: 'x',
+        name: 'My bow',
+        type: EquipmentType.recurve,
+      );
+      final session = ScoringSession.forFreePractice(
+        const FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+        equipment: bow,
+      );
+      expect(session.equipment?.name, 'My bow');
+      expect(
+        session.addArrow(const ScoredArrow(value: 10)).equipment,
+        same(bow),
+      );
+    });
+  });
+
+  group('ScoringSession (free practice)', () {
+    test('chunks ends and auto-advances', () {
+      var session = ScoringSession.forFreePractice(
+        const FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+      );
+      expect(session.title, contains('18'));
+      session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      session = session.addArrow(const ScoredArrow(value: 10));
+      expect(session.completedEndCount, 0);
+      expect(session.currentEndArrows.length, 2);
+      session = session.addArrow(const ScoredArrow(value: 9));
+      expect(session.completedEndCount, 1);
+      expect(session.currentEndArrows, isEmpty);
+      expect(session.completedEnds.single.total, 29);
+    });
+
+    test('undo crosses end boundaries within the phase', () {
+      var session = ScoringSession.forFreePractice(
+        const FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+      );
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.addArrow(const ScoredArrow(value: 8));
+      session = session.undo();
+      expect(session.completedEndCount, 0);
+      expect(session.currentEndArrows.length, 2);
+      expect(session.stats.total, 19); // partial end included in stats
+    });
+  });
+
+  group('practice phase', () {
+    test('practice arrows are recorded but never scored', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        practiceEnds: 2,
+        practiceArrowsPerEnd: 3,
+      );
+      expect(session.phase, SessionPhase.practice);
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.addArrow(const ScoredArrow(value: 8));
+      expect(session.completedPracticeEndCount, 1);
+      expect(session.currentPracticeEndArrows, isEmpty);
+      expect(session.stats.total, 0);
+      expect(session.completedEndCount, 0);
+    });
+
+    test('scoring never starts on its own, even past the configured count', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      for (var i = 0; i < 6; i++) {
+        // twice the configured practice amount
+        session = session.addArrow(const ScoredArrow(value: 10));
+      }
+      expect(session.phase, SessionPhase.practice);
+      expect(session.completedPracticeEndCount, 2);
+    });
+
+    test('beginScoring is the explicit transition; undo does not cross it', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        practiceEnds: 2,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.beginScoring(faceChanged: false);
+      expect(session.phase, SessionPhase.scoring);
+      expect(session.currentEndIndex, 0);
+      session = session.addArrow(const ScoredArrow(value: 9));
+      expect(session.stats.total, 9);
+      session = session.undo();
+      expect(session.stats.total, 0);
+      // Practice history is intact behind the boundary.
+      expect(session.practiceArrows.length, 1);
+      // Beginning twice is a no-op.
+      expect(
+        session.beginScoring(faceChanged: true).phase,
+        SessionPhase.scoring,
+      );
+    });
+
+    test('practice holes carry over when faces were not changed', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(const ScoredArrow(value: 10, x: 0.1, y: 0));
+      session = session.beginScoring(faceChanged: false);
+      session = session.addArrow(const ScoredArrow(value: 9, x: 0.2, y: 0.1));
+      expect(knownHoles(session.endsForHoleTracking).length, 2);
+    });
+
+    test('practice holes are dropped when faces were changed', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(const ScoredArrow(value: 10, x: 0.1, y: 0));
+      session = session.beginScoring(faceChanged: true);
+      session = session.addArrow(const ScoredArrow(value: 9, x: 0.2, y: 0.1));
+      final holes = knownHoles(session.endsForHoleTracking);
+      expect(holes.length, 1);
+      expect(holes.single.value, 9);
+    });
+  });
+}

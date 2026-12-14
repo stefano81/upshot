@@ -20,6 +20,14 @@ archer, with photo-based arrow recognition as the long-term input method.
   - Free practice — ends of N arrows at any distance, no round structure
 - **Competition support**: official rounds (e.g. WA 720, WA indoor), ends of
   3 or 6 arrows, running totals, X count, countback rules.
+- **Practice ends**: competitions commonly shoot a few practice ends
+  (commonly 3 arrows each, sometimes more) before scoring starts.
+  Practice arrows are recorded but never scored, and the
+  practice→scoring transition is always an explicit user action — it
+  never happens automatically, and undo does not cross it. Whether the
+  faces were changed after practice is captured at that transition,
+  because it decides whether practice holes remain known holes (see
+  "Hole subtraction").
 - **Equipment profiles**: sessions are tagged with an equipment profile
   (recurve / compound / barebow / custom, with free-form attributes) so score
   shifts can be correlated with setup changes.
@@ -75,11 +83,13 @@ Entities:
   other), free-form attributes (JSON), archived flag.
 - `Session` — id, date, discipline (indoor | outdoor | field | free),
   round definition ref (nullable for free practice), equipment profile ref
-  (nullable), notes.
+  (nullable), practice configuration (end count, arrows per end, whether
+  faces were changed after practice), notes.
 - `End` — id, session ref, index within session, distance in meters at that
   end (field sessions vary per target), face definition ref, optional photo,
-  and a `new_face` marker (the physical face was mounted fresh before this
-  end — see "Hole subtraction" below).
+  an `is_practice` flag (recorded, never scored), and a `new_face` marker
+  (the physical face was mounted fresh before this end — see "Hole
+  subtraction" below).
 - `Arrow` — id, end ref, score value, `is_x` flag, `spot` (index of the spot
   hit on multi-spot faces, 0 otherwise), `x`, `y` (face-normalized,
   spot-local, nullable when only a value was recorded), `source`
