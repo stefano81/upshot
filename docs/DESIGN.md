@@ -115,33 +115,45 @@ Entities:
   ```dart
   abstract interface class ArrowRecognitionEngine {
     /// [image] is the (perspective-corrected) target photo.
-    /// [knownHoles] are arrows already counted on the face in use;
-    /// candidates matching them within tolerance are excluded, so a
-    /// photo showing cumulative holes yields only the new end's arrows.
-    /// Returns candidates with confidence; NEVER writes to the database.
-    Future<List<ArrowCandidate>> detectArrows(
-      RecognitionImage image, {
-      List<KnownHole> knownHoles = const [],
-    });
+    /// Returns EVERY hole detected — including ones that match
+    /// already-counted arrows; reconciling against history is the
+    /// confirmation layer's job (see "Hole subtraction"). NEVER writes
+    /// to the database.
+    Future<List<ArrowCandidate>> detectArrows(RecognitionImage image);
   }
 
   class ArrowCandidate {
     final int spot;        // which spot of a multi-spot face
     final double x;        // face-normalized
     final double y;        // face-normalized
-    final int scoreValue;
-    final bool isX;
     final double confidence;
   }
   ```
 
-  **Hole subtraction**: a photo of the face shows *every* hole since the
-  paper was last changed. The caller (confirmation flow) computes the
-  known holes — all positioned arrows since the most recent `new_face`
-  marker on the same spot — and passes them in; the engine excludes
-  candidates within a tolerance of a known hole (tolerance ~ one shaft
-  diameter, in face-normalized units). Known limitation: arrows scored
-  via the value picker carry no position and cannot be subtracted
+  Score value and X for a candidate are derived by the confirmation
+  layer via the domain scoring function; engines only report geometry.
+
+  **Hole subtraction**: a photo of the face shows *every* hole since
+  the paper was last changed. The confirmation flow computes the known
+  holes — all positioned arrows since the most recent `new_face`
+  marker on the same spot — and matches them against the engine's
+  candidates with a domain matcher (nearest match per candidate,
+  tolerance ≈ one hole diameter in face-normalized units). The
+  matching is *visible and reversible*:
+
+  - unmatched candidates are highlighted as the new end's arrows;
+  - candidates matching a known hole are shown dimmed, and the user
+    can promote one back to "new" — arrows sometimes land in an old
+    hole or very close to it, and hiding those matches inside the
+    engine would lose them unrecoverably;
+  - two arrows in the same hole within the *same* end are physically
+    indistinguishable in a photo; the mitigation is the arrow-count
+    gap ("2 arrows missing — tap where they went"), letting the user
+    tap the same position twice.
+
+  Practice ends feed the known-hole set the same way when faces were
+  not changed after practice. Known limitation: arrows scored via the
+  value picker carry no position and cannot be subtracted
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
