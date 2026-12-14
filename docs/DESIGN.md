@@ -77,10 +77,13 @@ Entities:
   round definition ref (nullable for free practice), equipment profile ref
   (nullable), notes.
 - `End` — id, session ref, index within session, distance in meters at that
-  end (field sessions vary per target), face definition ref, optional photo.
-- `Arrow` — id, end ref, score value, `is_x` flag, `x`, `y` (face-normalized,
-  nullable when only a value was recorded), `source` (manual | recognized |
-  corrected).
+  end (field sessions vary per target), face definition ref, optional photo,
+  and a `new_face` marker (the physical face was mounted fresh before this
+  end — see "Hole subtraction" below).
+- `Arrow` — id, end ref, score value, `is_x` flag, `spot` (index of the spot
+  hit on multi-spot faces, 0 otherwise), `x`, `y` (face-normalized,
+  spot-local, nullable when only a value was recorded), `source`
+  (manual | recognized | corrected).
 - `Photo` — id, content hash (SHA-256 of stored file), end ref, captured-at.
   Files are stored content-addressed so identical photos deduplicate and
   sync can verify integrity.
@@ -102,11 +105,18 @@ Entities:
   ```dart
   abstract interface class ArrowRecognitionEngine {
     /// [image] is the (perspective-corrected) target photo.
+    /// [knownHoles] are arrows already counted on the face in use;
+    /// candidates matching them within tolerance are excluded, so a
+    /// photo showing cumulative holes yields only the new end's arrows.
     /// Returns candidates with confidence; NEVER writes to the database.
-    Future<List<ArrowCandidate>> detectArrows(RecognitionImage image);
+    Future<List<ArrowCandidate>> detectArrows(
+      RecognitionImage image, {
+      List<KnownHole> knownHoles = const [],
+    });
   }
 
   class ArrowCandidate {
+    final int spot;        // which spot of a multi-spot face
     final double x;        // face-normalized
     final double y;        // face-normalized
     final int scoreValue;
@@ -114,6 +124,16 @@ Entities:
     final double confidence;
   }
   ```
+
+  **Hole subtraction**: a photo of the face shows *every* hole since the
+  paper was last changed. The caller (confirmation flow) computes the
+  known holes — all positioned arrows since the most recent `new_face`
+  marker on the same spot — and passes them in; the engine excludes
+  candidates within a tolerance of a known hole (tolerance ~ one shaft
+  diameter, in face-normalized units). Known limitation: arrows scored
+  via the value picker carry no position and cannot be subtracted
+  geometrically; if a face mixes picker-scored and photo-scored ends,
+  the user can mark a fresh face to reset tracking.
 
   Planned implementations: `LocalCvEngine` (OpenCV, on-device, offline,
   private) now, and a `RemoteRecognitionEngine` later if on-device accuracy
@@ -128,5 +148,9 @@ Entities:
 - Photo backup destination (local export? cloud bucket? sync service?) —
   deferred; `PhotoStore` interface isolates the choice.
 - Remote recognition service (if ever) — provider, cost, privacy posture.
+- Cross-session face continuity: hole tracking currently resets per session
+  (`new_face` markers within a session). Free practice across days on the
+  same paper would need physical-face identity spanning sessions; decide
+  when that use case matters.
 - Stats scope beyond totals/averages/group spread (trends over time, per-
   distance breakdowns, equipment comparison).

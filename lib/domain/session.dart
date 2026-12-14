@@ -10,13 +10,14 @@ enum ArrowSource { manual, recognized, corrected }
 
 /// One scored arrow.
 ///
-/// [x], [y] are face-normalized coordinates (see [TargetFace] docs) and
-/// are null when only a value was recorded (value-picker input, or a
-/// recognized arrow the user did not position).
+/// [x], [y] are face-normalized, spot-local coordinates (see [TargetFace]
+/// docs) and are null when only a value was recorded (value-picker input,
+/// or a recognized arrow the user did not position).
 class ScoredArrow {
   const ScoredArrow({
     required this.value,
     this.isX = false,
+    this.spot = 0,
     this.x,
     this.y,
     this.source = ArrowSource.manual,
@@ -27,6 +28,10 @@ class ScoredArrow {
 
   /// Landed in the inner-10 ring (only meaningful when value is 10).
   final bool isX;
+
+  /// Index of the spot hit on multi-spot faces (0 on single-spot
+  /// faces). Coordinates are relative to this spot.
+  final int spot;
 
   final double? x;
   final double? y;
@@ -41,11 +46,20 @@ class ScoredArrow {
 
 /// One end: a fixed number of arrows shot from the same spot.
 class ShootingEnd {
-  const ShootingEnd({required this.index, required this.arrows});
+  const ShootingEnd({
+    required this.index,
+    required this.arrows,
+    this.isNewFace = false,
+  });
 
   /// Zero-based position within the session.
   final int index;
   final List<ScoredArrow> arrows;
+
+  /// The physical face was mounted fresh before this end (paper
+  /// changed). Hole tracking (see `knownHoles`) resets here. The first
+  /// end of a session implicitly starts on a fresh face.
+  final bool isNewFace;
 
   int get total => arrows.fold(0, (sum, arrow) => sum + arrow.value);
 
