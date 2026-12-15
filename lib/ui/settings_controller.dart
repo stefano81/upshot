@@ -96,6 +96,14 @@ class SettingsController extends AsyncNotifier<RecognitionSettings> {
     String key,
     String value,
   ) async {
+    // Serialize with the initial load: a mutation landing before the
+    // load completes would otherwise be stomped when build() finishes
+    // and overwrites the state with the previously stored value.
+    try {
+      await future;
+    } catch (_) {
+      // A failed load must not block settings changes.
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(key, value);
     state = AsyncData(update(state.value ?? const RecognitionSettings()));

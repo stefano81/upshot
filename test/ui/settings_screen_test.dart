@@ -61,6 +61,29 @@ void main() {
     expect(calibrationButton.selected, {CalibrationMode.automatic});
   });
 
+  test(
+    'a mutation before the initial load completes is not reverted',
+    () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      // Mutate immediately, without awaiting the initial load — the
+      // slow-first-launch race.
+      await container
+          .read(settingsProvider.notifier)
+          .setEngine(RecognitionEngineChoice.openCv);
+      await container.read(settingsProvider.future);
+
+      // The write won: the late-completing load must not stomp it.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('recognition.engine'), 'openCv');
+      expect(
+        container.read(settingsProvider).value?.engine,
+        RecognitionEngineChoice.openCv,
+      );
+    },
+  );
+
   test('the engine provider follows the setting', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
