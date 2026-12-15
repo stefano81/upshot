@@ -25,6 +25,8 @@ import 'package:image/image.dart' as img;
 import '../domain/holes.dart';
 import '../domain/target_face.dart';
 
+export '../domain/holes.dart' show ArrowCandidate;
+
 /// A perspective-corrected target photo, ready for hole detection.
 ///
 /// The [image] is square with the calibrated spot centered and one
