@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -47,6 +48,17 @@ import 'settings_controller.dart';
 ///
 /// Limitation (v1): on multi-spot faces the calibration covers the
 /// spot you calibrate on (arrows are recorded with spot 0).
+
+/// Where recognition work runs. The pipeline — JPEG decode, the
+/// rectification warp, detection — is seconds of pure CPU on a real
+/// photo; running it on the UI isolate would freeze input past
+/// Android's ANR timeout and never paint the progress chips. The
+/// default runs it in a background isolate; widget tests inject an
+/// inline runner because fake-async cannot host real isolates.
+typedef RecognitionRunner = Future<T> Function<T>(FutureOr<T> Function() work);
+
+Future<T> _runInIsolate<T>(FutureOr<T> Function() work) => Isolate.run(work);
+
 class PhotoScoringView extends StatefulWidget {
   const PhotoScoringView({
     super.key,
@@ -58,6 +70,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     required this.calibrationMode,
+    this.runWork = _runInIsolate,
     required this.onArrow,
   });
 
@@ -88,6 +101,11 @@ class PhotoScoringView extends StatefulWidget {
   /// first (falling back to manual taps when it fails), or manual
   /// four-point taps only.
   final CalibrationMode calibrationMode;
+
+  /// Executes the recognition pipeline. Injectable so tests can run
+  /// it inline; the closure it receives (and what it captures) must
+  /// stay sendable across isolates.
+  final RecognitionRunner runWork;
 
   /// Same contract as [TargetFaceView.onArrow], plus the
   /// provenance: confirming a proposal is `recognized`, promoting a
@@ -134,6 +152,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   bool _recognizing = false;
   bool _recognitionSucceeded = false;
   bool _recognitionFailed = false;
+  bool _autoCalibrating = false;
 
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
@@ -157,12 +176,17 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _noteAutoFailure('Automatic calibration unavailable');
       return;
     }
+    setState(() => _autoCalibrating = true);
     try {
-      final photo = img.decodeImage(widget.photoBytes);
-      final homography = photo == null
-          ? null
-          : const RingHomographyEstimator().estimate(photo);
+      final bytes = widget.photoBytes;
+      final homography = await widget.runWork(() {
+        final photo = img.decodeImage(bytes);
+        return photo == null
+            ? null
+            : const RingHomographyEstimator().estimate(photo);
+      });
       if (!mounted) return;
+      setState(() => _autoCalibrating = false);
       if (homography == null) {
         _noteAutoFailure('Automatic calibration failed');
         return;
@@ -171,6 +195,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       unawaited(_startRecognition());
     } catch (_) {
       if (!mounted) return;
+      setState(() => _autoCalibrating = false);
       _noteAutoFailure('Automatic calibration failed');
     }
   }
@@ -208,6 +233,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _recognizing = false;
     _recognitionSucceeded = false;
     _recognitionFailed = false;
+    _autoCalibrating = false;
   }
 
   // -- Recognition ---------------------------------------------------------
@@ -226,16 +252,21 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _dismissed.clear();
     });
     try {
-      final photo = img.decodeImage(widget.photoBytes);
-      if (photo == null) throw ArgumentError('undecodable photo');
-      final rectified = rectifyToFace(
-        photo,
-        homography,
-        resolution: recognitionResolution(widget.face),
-      );
-      final candidates = await widget.engine.detectArrows(
-        RecognitionImage(image: rectified, face: widget.face),
-      );
+      final bytes = widget.photoBytes;
+      final face = widget.face;
+      final engine = widget.engine;
+      final candidates = await widget.runWork(() async {
+        final photo = img.decodeImage(bytes);
+        if (photo == null) throw ArgumentError('undecodable photo');
+        final rectified = rectifyToFace(
+          photo,
+          homography,
+          resolution: recognitionResolution(face),
+        );
+        return engine.detectArrows(
+          RecognitionImage(image: rectified, face: face),
+        );
+      });
       if (!mounted) return;
       setState(() {
         _matches = matchAgainstKnownHoles(
@@ -340,8 +371,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   }
 
   void _handleScoringTap(Offset position) {
-    // Snap to the nearest proposal within one hole radius — that is
-    // the confirm/promote gesture.
+    // Snap to the nearest proposal within one hole diameter (the
+    // hole-matching tolerance) — deliberately generous so proposals
+    // are easy to hit.
     final snapRadius = _snapRadiusView;
     var best = snapRadius;
     ArrowCandidate? target;
@@ -552,6 +584,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   }
 
   String get _calibrationPrompt {
+    if (_autoCalibrating) return 'Calibrating…';
     if (_calibrationError != null) return _calibrationError!;
     final next = _calibrationPoints.length;
     return 'Tap the ${_labels[next]} edge of the outer ring '

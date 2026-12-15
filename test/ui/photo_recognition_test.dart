@@ -13,6 +13,33 @@ import 'package:archery_scorer/ui/settings_controller.dart';
 
 import '../recognition/synthetic_face.dart';
 
+import 'dart:async';
+
+/// Widget tests run under fake-async, which cannot host the real
+/// isolates the app runs recognition in.
+Future<T> _runInline<T>(FutureOr<T> Function() work) => Future.sync(work);
+
+/// A real painted-face photo with boss margin (the rim must be
+/// inside the frame for automatic calibration).
+Uint8List _paintedFacePhoto() {
+  final face = paintFace(face40Single, resolution: 400);
+  final padded = img.Image(
+    width: face.width + 80,
+    height: face.height + 80,
+    numChannels: 3,
+  );
+  img.fillRect(
+    padded,
+    x1: 0,
+    y1: 0,
+    x2: padded.width - 1,
+    y2: padded.height - 1,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  img.compositeImage(padded, face, dstX: 40, dstY: 40);
+  return Uint8List.fromList(img.encodeJpg(padded));
+}
+
 /// The recognition confirmation flow (docs/DESIGN.md, "Hole
 /// subtraction"): proposals after calibration, snap-confirm as
 /// recognized, promote known-hole matches, gap-fill taps as
@@ -44,6 +71,24 @@ class _FakeEngine implements ArrowRecognitionEngine {
   @override
   Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async =>
       candidates;
+}
+
+/// An engine that waits for a gate before answering — keeps
+/// recognition in flight so the progress chip is observable.
+class _GatedEngine implements ArrowRecognitionEngine {
+  _GatedEngine(this.candidates);
+
+  final List<ArrowCandidate> candidates;
+  final gate = Completer<void>();
+
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.dartCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async {
+    await gate.future;
+    return candidates;
+  }
 }
 
 class _ThrowingEngine implements ArrowRecognitionEngine {
@@ -105,6 +150,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
               remainingArrows: remaining,
               engine: widget.engine,
               calibrationMode: CalibrationMode.manual,
+              runWork: _runInline,
               onArrow: widget.onArrow,
             ),
           ),
@@ -315,21 +361,6 @@ void main() {
     // calibrate itself from the rings, run recognition, and confirm
     // the proposal on tap.
     final capture = _CapturedArrow();
-    final face = paintFace(face40Single, resolution: 400);
-    final padded = img.Image(
-      width: face.width + 80,
-      height: face.height + 80,
-      numChannels: 3,
-    );
-    img.fillRect(
-      padded,
-      x1: 0,
-      y1: 0,
-      x2: padded.width - 1,
-      y2: padded.height - 1,
-      color: img.ColorRgb8(112, 102, 92),
-    );
-    img.compositeImage(padded, face, dstX: 40, dstY: 40);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -339,7 +370,7 @@ void main() {
               width: 400,
               height: 400,
               child: PhotoScoringView(
-                photoBytes: Uint8List.fromList(img.encodeJpg(padded)),
+                photoBytes: _paintedFacePhoto(),
                 face: face40Single,
                 currentArrows: const [],
                 knownHoles: const [],
@@ -349,6 +380,7 @@ void main() {
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
                 calibrationMode: CalibrationMode.automatic,
+                runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
                     ..value = value
@@ -408,6 +440,7 @@ void main() {
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
                 calibrationMode: CalibrationMode.automatic,
+                runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
                     ..value = value
@@ -432,5 +465,70 @@ void main() {
 
     await _calibrate(tester);
     expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+  });
+
+  testWidgets('the recognizing chip shows while the engine works', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    final engine = _GatedEngine([_newCandidate]);
+    await tester.pumpWidget(
+      _harness(capture, engine: engine, remainingArrows: 2),
+    );
+    await _calibrate(tester);
+
+    // Recognition is in flight: the chip paints (it never could when
+    // the pipeline ran synchronously on the UI isolate).
+    expect(find.text('Recognizing…'), findsOneWidget);
+
+    engine.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Recognizing…'), findsNothing);
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+  });
+
+  testWidgets('automatic calibration announces itself while working', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    Future<T> gated<T>(FutureOr<T> Function() work) async {
+      await gate.future;
+      return work();
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 400,
+              child: PhotoScoringView(
+                photoBytes: _paintedFacePhoto(),
+                face: face40Single,
+                currentArrows: const [],
+                knownHoles: const [],
+                knownHolesForRecognition: const [],
+                remainingArrows: 2,
+                engine: _FakeEngine([
+                  const ArrowCandidate(spot: 0, x: 0, y: 0),
+                ]),
+                calibrationMode: CalibrationMode.automatic,
+                runWork: gated,
+                onArrow: (value, isX, spot, x, y, source) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Calibrating…'), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Calibrating…'), findsNothing);
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
   });
 }

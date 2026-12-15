@@ -10,6 +10,8 @@ import 'package:archery_scorer/recognition/engine.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
 import 'package:archery_scorer/ui/settings_controller.dart';
 
+import 'dart:async';
+
 class _ArrowCapture {
   int value = -1;
   bool isX = false;
@@ -24,6 +26,10 @@ Widget _harness(PhotoScoringView view) => MaterialApp(
     body: Center(child: SizedBox(width: 400, height: 400, child: view)),
   ),
 );
+
+/// Widget tests run under fake-async, which cannot host the real
+/// isolates the app runs recognition in.
+Future<T> _runInline<T>(FutureOr<T> Function() work) => Future.sync(work);
 
 /// An engine that finds nothing, successfully — the plain
 /// tap-to-score flow with recognition in the loop.
@@ -53,6 +59,7 @@ PhotoScoringView _view(
   remainingArrows: 6,
   engine: _NoopEngine(),
   calibrationMode: CalibrationMode.manual,
+  runWork: _runInline,
   onArrow: onArrow,
 );
 
