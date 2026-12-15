@@ -8,6 +8,7 @@ import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/recognition/engine.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
+import 'package:archery_scorer/ui/settings_controller.dart';
 
 class _ArrowCapture {
   int value = -1;
@@ -51,6 +52,7 @@ PhotoScoringView _view(
   knownHolesForRecognition: const [],
   remainingArrows: 6,
   engine: _NoopEngine(),
+  calibrationMode: CalibrationMode.manual,
   onArrow: onArrow,
 );
 

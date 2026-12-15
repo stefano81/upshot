@@ -39,7 +39,7 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Phase 2 — assisted recognition
 
-- [ ] `LocalCvEngine` (OpenCV on-device): face detection, ring mapping,
+- [x] `LocalCvEngine` (OpenCV on-device): face detection, ring mapping,
       hole detection → `ArrowCandidate` list.
 - [x] Confirmation UI: unmatched candidates highlighted, known-hole
       matches dimmed but promotable, arrow-count gap ("2 arrows

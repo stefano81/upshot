@@ -1,0 +1,145 @@
+/// Automatic face calibration: estimate the photo→face homography
+/// from the target's rings (docs/DESIGN.md, "Input strategy").
+///
+/// The outer ring — the face rim — is the largest closed contour in
+/// an edge map of the photo (every inner zone boundary is a smaller
+/// concentric curve). Fitting an ellipse to it and matching the
+/// ellipse's axis extremes to the face's cardinal points yields the
+/// calibration, the same four-correspondence form the manual taps
+/// produce — so the rest of the pipeline (rectification, taps, ring
+/// overlay) is unchanged.
+///
+/// v1 is affine: an ellipse determines a circle's image only up to
+/// perspective, and this takes the tilt-free member of that family
+/// (rotation + anisotropic scale, no keystone). For the mild tilts
+/// of a phone photo taken towards the boss that is close; the ring
+/// overlay shows the fit, and the manual four-point calibration
+/// stays the precise path for wonky shots. A future refinement can
+/// use a second ring to solve the true perspective.
+///
+/// The rim must be fully inside the photo: a face that exactly fills
+/// the frame edge-to-edge loses its rim edge at the image border,
+/// and the largest closed contour then becomes an inner zone
+/// boundary. Shoot with a little boss margin.
+///
+/// Requires the OpenCV native library; callers fall back to manual
+/// calibration when [estimate] returns null.
+library;
+
+import 'dart:math' as math;
+
+import 'package:image/image.dart' as img;
+import 'package:opencv_dart/opencv_dart.dart' as cv;
+
+import '../photos/homography.dart';
+
+class RingHomographyEstimator {
+  const RingHomographyEstimator({this.maxAxisRatio = 2.0});
+
+  /// Reject absurdly eccentric rim fits — a real target seen from
+  /// any shootable angle is much rounder than this.
+  final double maxAxisRatio;
+
+  /// Estimates the photo-pixel → face-space homography, or null when
+  /// no plausible rim is found (let the caller fall back to manual
+  /// calibration).
+  Homography? estimate(img.Image photo) {
+    final width = photo.width;
+    final height = photo.height;
+    final gray = cv.Mat.fromList(height, width, cv.MatType.CV_8UC1, [
+      for (final p in photo) (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round(),
+    ]);
+    final blurred = cv.gaussianBlur(gray, (5, 5), 0);
+    final edges = cv.canny(blurred, 80, 160);
+    final (contours, hierarchy) = cv.findContours(
+      edges,
+      cv.RETR_LIST,
+      cv.CHAIN_APPROX_SIMPLE,
+    );
+
+    // The rim encloses every other ring: the largest enclosed area.
+    cv.VecPoint? rim;
+    var rimArea = 0.0;
+    for (final contour in contours) {
+      final area = cv.contourArea(contour);
+      if (area > rimArea) {
+        rimArea = area;
+        rim = contour;
+      }
+    }
+    if (rim == null || rim.length < 5) return null;
+
+    final ellipse = cv.fitEllipse(rim);
+    final center = ellipse.center;
+    final major = math.max(ellipse.size.width, ellipse.size.height);
+    final minor = math.min(ellipse.size.width, ellipse.size.height);
+    gray.dispose();
+    blurred.dispose();
+    edges.dispose();
+    contours.dispose();
+    hierarchy.dispose();
+
+    // Plausibility: a round-enough, substantial ellipse near the
+    // middle of the photo. Anything else is a misdetected rim.
+    if (minor <= 0 || major / minor > maxAxisRatio) return null;
+    if (major < math.min(width, height) / 8) return null;
+    final margin = major;
+    if (center.x < -margin ||
+        center.x > width + margin ||
+        center.y < -margin ||
+        center.y > height + margin) {
+      return null;
+    }
+
+    // The ellipse's axis extremes ↔ the face's cardinal points. The
+    // face is radially symmetric, so the axis-to-cardinal assignment
+    // (and its handedness) only rotates the rectified face — scores
+    // and the ring overlay are unaffected.
+    //
+    // OpenCV's RotatedRect angle belongs to the *width* axis, which
+    // is not necessarily the major one — normalize so the angle and
+    // lengths describe the major axis.
+    var majorAngle = ellipse.angle * math.pi / 180;
+    var majorLength = ellipse.size.width;
+    var minorLength = ellipse.size.height;
+    if (ellipse.size.height > ellipse.size.width) {
+      majorAngle += math.pi / 2;
+      majorLength = ellipse.size.height;
+      minorLength = ellipse.size.width;
+    }
+    final ux = (
+      majorLength / 2 * math.cos(majorAngle),
+      majorLength / 2 * math.sin(majorAngle),
+    );
+    final uy = (
+      -minorLength / 2 * math.sin(majorAngle),
+      minorLength / 2 * math.cos(majorAngle),
+    );
+    return Homography.fromPointPairs([
+      HomographyPointPair(
+        photoX: center.x + ux.$1,
+        photoY: center.y + ux.$2,
+        faceX: 1,
+        faceY: 0,
+      ),
+      HomographyPointPair(
+        photoX: center.x - ux.$1,
+        photoY: center.y - ux.$2,
+        faceX: -1,
+        faceY: 0,
+      ),
+      HomographyPointPair(
+        photoX: center.x + uy.$1,
+        photoY: center.y + uy.$2,
+        faceX: 0,
+        faceY: 1,
+      ),
+      HomographyPointPair(
+        photoX: center.x - uy.$1,
+        photoY: center.y - uy.$2,
+        faceX: 0,
+        faceY: -1,
+      ),
+    ]);
+  }
+}

@@ -9,6 +9,9 @@ import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/recognition/engine.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
+import 'package:archery_scorer/ui/settings_controller.dart';
+
+import '../recognition/synthetic_face.dart';
 
 /// The recognition confirmation flow (docs/DESIGN.md, "Hole
 /// subtraction"): proposals after calibration, snap-confirm as
@@ -101,6 +104,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
               knownHolesForRecognition: widget.knownHolesForRecognition,
               remainingArrows: remaining,
               engine: widget.engine,
+              calibrationMode: CalibrationMode.manual,
               onArrow: widget.onArrow,
             ),
           ),
@@ -303,5 +307,130 @@ void main() {
 
     expect(capture.value, 5);
     expect(capture.source, ArrowSource.manual);
+  });
+
+  testWidgets('automatic mode calibrates from the rings', (tester) async {
+    // A real painted face photo (with boss margin, so the rim is
+    // inside the frame) and a candidate at the center: the view must
+    // calibrate itself from the rings, run recognition, and confirm
+    // the proposal on tap.
+    final capture = _CapturedArrow();
+    final face = paintFace(face40Single, resolution: 400);
+    final padded = img.Image(
+      width: face.width + 80,
+      height: face.height + 80,
+      numChannels: 3,
+    );
+    img.fillRect(
+      padded,
+      x1: 0,
+      y1: 0,
+      x2: padded.width - 1,
+      y2: padded.height - 1,
+      color: img.ColorRgb8(112, 102, 92),
+    );
+    img.compositeImage(padded, face, dstX: 40, dstY: 40);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 400,
+              child: PhotoScoringView(
+                photoBytes: Uint8List.fromList(img.encodeJpg(padded)),
+                face: face40Single,
+                currentArrows: const [],
+                knownHoles: const [],
+                knownHolesForRecognition: const [],
+                remainingArrows: 2,
+                engine: _FakeEngine([
+                  const ArrowCandidate(spot: 0, x: 0, y: 0),
+                ]),
+                calibrationMode: CalibrationMode.automatic,
+                onArrow: (value, isX, spot, x, y, source) {
+                  capture
+                    ..value = value
+                    ..isX = isX
+                    ..spot = spot
+                    ..x = x
+                    ..y = y
+                    ..source = source;
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Calibrated without any taps, and recognition ran.
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+
+    // The face center is the box center (the photo contains
+    // square); tapping it confirms the center proposal.
+    await tester.tapAt(
+      tester.getRect(find.byKey(const ValueKey('photo-scoring-view'))).center,
+    );
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 10);
+    expect(capture.isX, isTrue);
+    expect(capture.x, closeTo(0, 0.03));
+    expect(capture.y, closeTo(0, 0.03));
+    expect(capture.source, ArrowSource.recognized);
+  });
+
+  testWidgets('automatic failure falls back to manual calibration', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 400,
+              child: PhotoScoringView(
+                photoBytes: Uint8List.fromList(
+                  img.encodeJpg(img.Image(width: 400, height: 400)),
+                ),
+                face: face40Single,
+                currentArrows: const [],
+                knownHoles: const [],
+                knownHolesForRecognition: const [],
+                remainingArrows: 2,
+                engine: _FakeEngine([
+                  const ArrowCandidate(spot: 0, x: 0, y: 0),
+                ]),
+                calibrationMode: CalibrationMode.automatic,
+                onArrow: (value, isX, spot, x, y, source) {
+                  capture
+                    ..value = value
+                    ..isX = isX
+                    ..spot = spot
+                    ..x = x
+                    ..y = y
+                    ..source = source;
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A blank photo has no rings: the reason shows where the
+    // calibration prompt lives, and the manual flow takes over.
+    expect(find.textContaining('Automatic calibration failed'), findsOneWidget);
+    expect(find.textContaining('tap the four ring extremes'), findsOneWidget);
+
+    await _calibrate(tester);
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
   });
 }

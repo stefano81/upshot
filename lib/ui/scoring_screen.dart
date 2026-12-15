@@ -378,6 +378,9 @@ Widget _targetSection(
             knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
             remainingArrows: _remainingArrows(session),
             engine: ref.watch(recognitionEngineProvider),
+            calibrationMode:
+                ref.watch(settingsProvider).value?.calibration ??
+                CalibrationMode.manual,
             onArrow: onArrow,
           ),
     orElse: faceView,

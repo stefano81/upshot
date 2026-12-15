@@ -12,6 +12,9 @@ import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import '../photos/rectify.dart';
 import '../recognition/engine.dart';
+import '../recognition/open_cv_engine.dart';
+import '../recognition/ring_homography.dart';
+import 'settings_controller.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
 /// recognition proposals (docs/DESIGN.md, "Input strategy").
@@ -54,6 +57,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.knownHolesForRecognition,
     required this.remainingArrows,
     required this.engine,
+    required this.calibrationMode,
     required this.onArrow,
   });
 
@@ -79,6 +83,11 @@ class PhotoScoringView extends StatefulWidget {
   /// The recognition engine (injected; the settings panel selects
   /// the provider).
   final ArrowRecognitionEngine engine;
+
+  /// How the calibration is obtained: automatic ring estimation
+  /// first (falling back to manual taps when it fails), or manual
+  /// four-point taps only.
+  final CalibrationMode calibrationMode;
 
   /// Same contract as [TargetFaceView.onArrow], plus the
   /// provenance: confirming a proposal is `recognized`, promoting a
@@ -134,6 +143,42 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   void initState() {
     super.initState();
     _photoInfo = _decodeInfo(widget.photoBytes);
+    if (widget.calibrationMode == CalibrationMode.automatic) {
+      unawaited(_autoCalibrate());
+    }
+  }
+
+  /// Automatic calibration: estimate the homography from the face's
+  /// rings. Falls back to the manual four-point flow (with the
+  /// reason shown where the calibration prompt lives) when the
+  /// estimator is unavailable or unconvinced.
+  Future<void> _autoCalibrate() async {
+    if (_homography != null || !OpenCvEngine.isAvailable) {
+      _noteAutoFailure('Automatic calibration unavailable');
+      return;
+    }
+    try {
+      final photo = img.decodeImage(widget.photoBytes);
+      final homography = photo == null
+          ? null
+          : const RingHomographyEstimator().estimate(photo);
+      if (!mounted) return;
+      if (homography == null) {
+        _noteAutoFailure('Automatic calibration failed');
+        return;
+      }
+      setState(() => _homography = homography);
+      unawaited(_startRecognition());
+    } catch (_) {
+      if (!mounted) return;
+      _noteAutoFailure('Automatic calibration failed');
+    }
+  }
+
+  void _noteAutoFailure(String reason) {
+    setState(() {
+      _calibrationError = '$reason — tap the four ring extremes';
+    });
   }
 
   @override
@@ -446,6 +491,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                     padding: const EdgeInsets.all(8),
                     child: TextButton(
                       key: const ValueKey('recalibrate'),
+                      // Recalibrate always means the manual flow:
+                      // pressing it after an automatic calibration
+                      // means the user disagrees with that result.
                       onPressed: () => setState(() {
                         _calibrationPoints.clear();
                         _homography = null;
