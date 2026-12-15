@@ -89,3 +89,18 @@ class Arrows extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// One photo per end (retaking replaces). The image bytes live in the
+/// PhotoStore, content-addressed by [contentHash]; the row is the
+/// reference.
+class Photos extends Table {
+  /// Composite id: `<endId>:<contentHash>`.
+  TextColumn get id => text()();
+  TextColumn get endId => text()();
+  TextColumn get contentHash => text()();
+  DateTimeColumn get capturedAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

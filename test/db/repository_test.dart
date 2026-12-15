@@ -165,4 +165,37 @@ void main() {
     expect(free.isComplete, isFalse);
     expect(free.canResume, isTrue);
   });
+
+  test('photos attach per end and a retake replaces', () async {
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'photo-1');
+    session = session.addArrow(const ScoredArrow(value: 10));
+    await repo.syncSession(session);
+    final endId = 'photo-1:s0';
+
+    final captured = DateTime(2026, 3, 1, 10, 30);
+    await repo.attachPhotoToEnd(
+      endId: endId,
+      contentHash: 'a' * 64,
+      capturedAt: captured,
+    );
+
+    var photo = await repo.photoForEnd(endId);
+    expect(photo, isNotNull);
+    expect(photo!.contentHash, 'a' * 64);
+    expect(photo.capturedAt, captured);
+
+    // Retaking replaces instead of accumulating.
+    await repo.attachPhotoToEnd(
+      endId: endId,
+      contentHash: 'b' * 64,
+      capturedAt: captured.add(const Duration(minutes: 5)),
+    );
+    photo = await repo.photoForEnd(endId);
+    expect(photo!.contentHash, 'b' * 64);
+    expect(photo.capturedAt, captured.add(const Duration(minutes: 5)));
+  });
+
+  test('ends without photos return null', () async {
+    expect(await repo.photoForEnd('no-such-end'), isNull);
+  });
 }

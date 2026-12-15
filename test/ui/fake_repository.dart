@@ -43,6 +43,24 @@ class FakeSessionRepository implements SessionRepository {
   Future<List<ScoringSession>> loadAllSessions() async =>
       sessions.values.toList();
 
+  final _endPhotos = <String, EndPhoto>{};
+
+  @override
+  Future<void> attachPhotoToEnd({
+    required String endId,
+    required String contentHash,
+    required DateTime capturedAt,
+  }) async {
+    _endPhotos[endId] = EndPhoto(
+      endId: endId,
+      contentHash: contentHash,
+      capturedAt: capturedAt,
+    );
+  }
+
+  @override
+  Future<EndPhoto?> photoForEnd(String endId) async => _endPhotos[endId];
+
   @override
   Stream<List<SessionSummary>> watchSessionSummaries() async* {
     yield _summaries();

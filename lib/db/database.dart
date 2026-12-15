@@ -14,14 +14,26 @@ part 'database.g.dart';
 /// The app database. Android/iOS get a file-backed SQLite database in
 /// the app documents directory; tests construct one over an in-memory
 /// connection ([AppDatabase.connect]).
-@DriftDatabase(tables: [EquipmentProfiles, Sessions, Ends, Arrows])
+@DriftDatabase(tables: [EquipmentProfiles, Sessions, Ends, Arrows, Photos])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // v2: end photos (content-hash references into the
+        // PhotoStore).
+        await m.createTable(photos);
+      }
+    },
+  );
 
   static LazyDatabase _openConnection() {
     return LazyDatabase(() async {

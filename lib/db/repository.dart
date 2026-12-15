@@ -19,6 +19,20 @@ import 'database.dart';
 /// the drift implementation lives below, and widget tests use a
 /// timer-free fake — drift's real-async internals do not run under
 /// flutter_test's fake-async clock.
+/// A photo attached to an end: the bytes live in the PhotoStore,
+/// content-addressed by [contentHash].
+class EndPhoto {
+  const EndPhoto({
+    required this.endId,
+    required this.contentHash,
+    required this.capturedAt,
+  });
+
+  final String endId;
+  final String contentHash;
+  final DateTime capturedAt;
+}
+
 /// Read-model for the session history list: one line per stored
 /// session with its scoring aggregates (practice arrows excluded).
 class SessionSummary {
@@ -73,6 +87,17 @@ abstract class SessionRepository {
 
   /// All stored sessions, newest first, with scoring aggregates.
   Stream<List<SessionSummary>> watchSessionSummaries();
+
+  /// Attaches a stored photo (by content hash) to an end. One photo
+  /// per end: a retake replaces the previous one.
+  Future<void> attachPhotoToEnd({
+    required String endId,
+    required String contentHash,
+    required DateTime capturedAt,
+  });
+
+  /// The photo attached to [endId], if any.
+  Future<EndPhoto?> photoForEnd(String endId);
 }
 
 class DriftSessionRepository implements SessionRepository {
@@ -295,6 +320,46 @@ class DriftSessionRepository implements SessionRepository {
       if (session != null) sessions.add(session);
     }
     return sessions;
+  }
+
+  // -- Photos ---------------------------------------------------------------
+
+  @override
+  Future<void> attachPhotoToEnd({
+    required String endId,
+    required String contentHash,
+    required DateTime capturedAt,
+  }) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      // One photo per end: a retake replaces.
+      await (_db.delete(_db.photos)..where((t) => t.endId.equals(endId))).go();
+      await _db
+          .into(_db.photos)
+          .insert(
+            PhotosCompanion.insert(
+              id: '$endId:$contentHash',
+              endId: endId,
+              contentHash: contentHash,
+              capturedAt: capturedAt,
+              createdAt: now,
+            ),
+          );
+    });
+  }
+
+  @override
+  Future<EndPhoto?> photoForEnd(String endId) async {
+    final row = await (_db.select(
+      _db.photos,
+    )..where((t) => t.endId.equals(endId))).getSingleOrNull();
+    return row == null
+        ? null
+        : EndPhoto(
+            endId: row.endId,
+            contentHash: row.contentHash,
+            capturedAt: row.capturedAt,
+          );
   }
 
   // -- Session summaries ----------------------------------------------------
