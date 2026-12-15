@@ -220,6 +220,21 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _resetRecognition();
       });
     }
+    // Settings load asynchronously, so the view can mount with the
+    // loading defaults (any engine, manual calibration) before the
+    // saved selection arrives — react when it does.
+    if (oldWidget.engine != widget.engine && _homography != null) {
+      // Proposals from the previous engine must not linger: they
+      // would misattribute arrows to the wrong provider.
+      unawaited(_startRecognition());
+    }
+    if (oldWidget.calibrationMode != widget.calibrationMode &&
+        widget.calibrationMode == CalibrationMode.automatic &&
+        _homography == null) {
+      unawaited(_autoCalibrate());
+    }
+    // Switching automatic → manual keeps any existing calibration:
+    // it is valid geometry however it was obtained.
   }
 
   static img.DecodeInfo? _decodeInfo(Uint8List bytes) =>

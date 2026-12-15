@@ -110,6 +110,7 @@ class _FlowHarness extends StatefulWidget {
     required this.onArrow,
     this.remainingArrows = 3,
     this.knownHolesForRecognition = const [],
+    this.photoBytes,
   });
 
   final ArrowRecognitionEngine engine;
@@ -117,18 +118,33 @@ class _FlowHarness extends StatefulWidget {
   final int remainingArrows;
   final List<ArrowHole> knownHolesForRecognition;
 
+  /// Defaults to a blank 400×400 photo; the automatic-calibration
+  /// tests pass a painted face.
+  final Uint8List? photoBytes;
+
   @override
   State<_FlowHarness> createState() => _FlowHarnessState();
 }
 
 class _FlowHarnessState extends State<_FlowHarness> {
-  final photoBytes = Uint8List.fromList(
-    img.encodeJpg(img.Image(width: 400, height: 400)),
-  );
+  late final photoBytes =
+      widget.photoBytes ??
+      Uint8List.fromList(img.encodeJpg(img.Image(width: 400, height: 400)));
   List<ScoredArrow> arrows = const [];
   late int remaining = widget.remainingArrows;
+  late ArrowRecognitionEngine engine = widget.engine;
+  CalibrationMode calibrationMode = CalibrationMode.manual;
 
-  void update({List<ScoredArrow>? arrows, int? remaining}) => setState(() {
+  /// Swaps what the parent feeds the view — as the scoring screen
+  /// would when the settings load or change.
+  void update({
+    ArrowRecognitionEngine? engine,
+    CalibrationMode? calibrationMode,
+    List<ScoredArrow>? arrows,
+    int? remaining,
+  }) => setState(() {
+    this.engine = engine ?? this.engine;
+    this.calibrationMode = calibrationMode ?? this.calibrationMode;
     this.arrows = arrows ?? this.arrows;
     this.remaining = remaining ?? this.remaining;
   });
@@ -148,8 +164,8 @@ class _FlowHarnessState extends State<_FlowHarness> {
               knownHoles: const [],
               knownHolesForRecognition: widget.knownHolesForRecognition,
               remainingArrows: remaining,
-              engine: widget.engine,
-              calibrationMode: CalibrationMode.manual,
+              engine: engine,
+              calibrationMode: calibrationMode,
               runWork: _runInline,
               onArrow: widget.onArrow,
             ),
@@ -172,10 +188,12 @@ _FlowHarness _harness(
   ArrowRecognitionEngine? engine,
   int remainingArrows = 3,
   List<ArrowHole> knownHolesForRecognition = const [],
+  Uint8List? photoBytes,
 }) => _FlowHarness(
   engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
   remainingArrows: remainingArrows,
   knownHolesForRecognition: knownHolesForRecognition,
+  photoBytes: photoBytes,
   onArrow: (value, isX, spot, x, y, source) {
     capture
       ..value = value
@@ -530,5 +548,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Calibrating…'), findsNothing);
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+  });
+
+  testWidgets('an engine change re-runs recognition', (tester) async {
+    final capture = _CapturedArrow();
+    final oneCandidate = _FakeEngine([_newCandidate]);
+    final twoCandidates = _FakeEngine([
+      _newCandidate,
+      const ArrowCandidate(spot: 0, x: -0.3, y: 0.2),
+    ]);
+    await tester.pumpWidget(
+      _harness(capture, engine: oneCandidate, remainingArrows: 2),
+    );
+    await _calibrate(tester);
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+
+    // The settings load late and swap the engine: the old engine's
+    // proposals must not linger.
+    tester
+        .state<_FlowHarnessState>(find.byType(_FlowHarness))
+        .update(engine: twoCandidates);
+    await tester.pumpAndSettle();
+
+    // Two pending proposals fill the end: no gap left to call out.
+    expect(find.textContaining('missing — tap where they went'), findsNothing);
+    // ...and one of the new engine's proposals confirms normally.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(170, 220));
+    await tester.pumpAndSettle();
+    expect(capture.source, ArrowSource.recognized);
+    expect(capture.x, closeTo(-0.3, 0.01));
+    expect(capture.y, closeTo(0.2, 0.01));
+  });
+
+  testWidgets('the calibration mode arriving late still auto-calibrates', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        engine: _FakeEngine([_newCandidate]),
+        remainingArrows: 2,
+        photoBytes: _paintedFacePhoto(),
+      ),
+    );
+
+    // Mounted with the loading default (manual): the four-tap prompt.
+    expect(find.textContaining('top edge'), findsOneWidget);
+
+    // The saved preference arrives: automatic mode kicks in without
+    // any taps.
+    tester
+        .state<_FlowHarnessState>(find.byType(_FlowHarness))
+        .update(calibrationMode: CalibrationMode.automatic);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
   });
 }
