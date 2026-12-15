@@ -44,6 +44,11 @@ is the manual input method *and* the correction UI for recognition results.
    data model; round logic; stats.
 2. **Phase 1 — Photo capture**: camera per end, tap-to-score happens *on the
    photo* with perspective correction, so taps map to face coordinates.
+   The correction is a homography estimated from a user-guided
+   four-point calibration (tap the outer ring's four extremes) —
+   deliberately the same transform an automatic detector solves in
+   Phase 2, so the calibration UI doubles as the correction UI for
+   its output.
 3. **Phase 2 — Assisted recognition**: on-device OpenCV — detect face, compute
    ring geometry, detect holes, propose arrows, user confirms/corrects.
 4. **Phase 3 — optional**: learned detector trained on accumulated
