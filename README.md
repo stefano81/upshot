@@ -45,7 +45,8 @@ same-hole and close-group cases. See "Input strategy" in the
   stats) with no Flutter imports, unit-testable on the host VM
 - drift (SQLite) for persistence behind a repository interface;
   photos as content-addressed files via a `PhotoStore`
-- Riverpod for state; OpenCV planned for recognition
+- Riverpod for state; OpenCV (`opencv_dart`, on-device) and a pure-Dart
+  detector behind one recognition engine interface
 
 ## Development
 
@@ -57,6 +58,12 @@ flutter pub get     # install dependencies
 flutter test        # run the test suite (no device needed)
 flutter run         # run on a connected device or emulator
 ```
+
+macOS without full Xcode (Command Line Tools only): the opencv_dart
+native build needs a one-time cache seed — run
+`tool/bootstrap_opencv_native.sh` after `flutter clean` or fresh
+clones (it is idempotent and explains itself). Linux and full-Xcode
+machines, including CI, are not affected.
 
 Running on a physical device: enable Developer options → USB
 debugging on the phone, plug in, accept the debugging prompt.
