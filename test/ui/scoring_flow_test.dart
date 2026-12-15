@@ -18,6 +18,8 @@ class _FakeRepository implements SessionRepository {
   final _equipment = <EquipmentProfile>[];
   final _equipmentController =
       StreamController<List<EquipmentProfile>>.broadcast();
+  final _summariesController =
+      StreamController<List<SessionSummary>>.broadcast();
   final sessions = <String, ScoringSession>{};
 
   @override
@@ -33,10 +35,29 @@ class _FakeRepository implements SessionRepository {
   @override
   Future<void> syncSession(ScoringSession session) async {
     sessions[session.id] = session;
+    _summariesController.add(_summaries());
   }
 
   @override
   Future<ScoringSession?> loadSession(String id) async => sessions[id];
+
+  @override
+  Stream<List<SessionSummary>> watchSessionSummaries() =>
+      _summariesController.stream;
+
+  List<SessionSummary> _summaries() => [
+    for (final session in sessions.values)
+      SessionSummary(
+        id: session.id,
+        date: DateTime.now(),
+        title: session.title,
+        total: session.stats.total,
+        xCount: session.stats.xCount,
+        arrowCount: session.stats.arrowCount,
+        roundArrowCount: session.round?.arrowCount,
+        scoringStarted: session.scoringStarted,
+      ),
+  ];
 }
 
 Future<void> pumpApp(WidgetTester tester) async {
@@ -172,6 +193,41 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
+    expect(find.text('End 1'), findsOneWidget);
+  });
+
+  testWidgets('ended sessions appear in history and resume', (tester) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    // Score one end of 29.
+    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pumpAndSettle();
+
+    // End the session via the app bar menu.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+
+    // The history tile is below the fold.
+    final historyTile = find.textContaining('29 pts · X 1');
+    await tester.scrollUntilVisible(
+      historyTile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(historyTile, findsOneWidget);
+
+    // Tapping it resumes the session exactly where it stopped.
+    await tester.tap(historyTile);
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
     expect(find.text('End 1'), findsOneWidget);
   });
 }

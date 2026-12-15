@@ -103,4 +103,66 @@ void main() {
   test('unknown session id loads nothing', () async {
     expect(await repo.loadSession('nope'), isNull);
   });
+
+  test('session summaries aggregate scoring arrows only', () async {
+    var session = ScoringSession.forRound(
+      wa18mRecurve,
+      id: 'sum-1',
+      practiceEnds: 1,
+      practiceArrowsPerEnd: 3,
+    );
+    // Practice arrows must not show up in the summary.
+    session = session.addArrow(
+      const ScoredArrow(value: 10, isX: true, x: 0.1, y: 0),
+    );
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 9));
+    session = session.beginScoring(faceChanged: false);
+    session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+    session = session.addArrow(const ScoredArrow(value: 7));
+    await repo.syncSession(session);
+
+    final summaries = await repo.watchSessionSummaries().first;
+    expect(summaries.length, 1);
+    final summary = summaries.single;
+    expect(summary.id, 'sum-1');
+    expect(summary.title, 'WA Indoor 18 m — Recurve');
+    expect(summary.total, 17);
+    expect(summary.xCount, 1);
+    expect(summary.arrowCount, 2);
+    expect(summary.roundArrowCount, 60);
+    expect(summary.isComplete, isFalse);
+    expect(summary.canResume, isTrue);
+  });
+
+  test('sessions without arrows appear with zero aggregates', () async {
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 'empty-1'),
+    );
+    final summaries = await repo.watchSessionSummaries().first;
+    expect(summaries.single.id, 'empty-1');
+    expect(summaries.single.total, 0);
+    expect(summaries.single.arrowCount, 0);
+    expect(summaries.single.canResume, isTrue);
+  });
+
+  test('completed sessions report as complete', () async {
+    var session = ScoringSession.forFreePractice(
+      const FreePracticeSpec(
+        distanceM: 18,
+        face: face40Triple,
+        arrowsPerEnd: 3,
+      ),
+      id: 'free-1',
+    );
+    session = session.addArrow(const ScoredArrow(value: 10));
+    await repo.syncSession(session);
+
+    final summaries = await repo.watchSessionSummaries().first;
+    final free = summaries.single;
+    expect(free.title, contains('18'));
+    expect(free.roundArrowCount, isNull);
+    expect(free.isComplete, isFalse);
+    expect(free.canResume, isTrue);
+  });
 }

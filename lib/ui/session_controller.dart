@@ -25,6 +25,11 @@ final equipmentProfilesProvider = StreamProvider<List<EquipmentProfile>>(
   (ref) => ref.watch(repositoryProvider).watchEquipment(),
 );
 
+/// Session history, newest first.
+final sessionSummariesProvider = StreamProvider<List<SessionSummary>>(
+  (ref) => ref.watch(repositoryProvider).watchSessionSummaries(),
+);
+
 /// The active session; null while on the start screen.
 final sessionProvider = NotifierProvider<SessionController, ScoringSession?>(
   SessionController.new,
@@ -84,6 +89,14 @@ class SessionController extends Notifier<ScoringSession?> {
   /// Closes the live session (it stays in the database) and returns to
   /// the start screen.
   void endSession() => state = null;
+
+  /// Loads a stored session into the active slot: incomplete rounds
+  /// resume exactly where they stopped, complete ones reopen in the
+  /// summary view — the phase machine picks the right screen.
+  Future<void> openSession(String id) async {
+    final session = await ref.read(repositoryProvider).loadSession(id);
+    if (session != null) state = session;
+  }
 
   /// Restarts the round from scratch as a *new* session (the previous
   /// attempt stays in the database), keeping equipment and practice

@@ -15,7 +15,7 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Next — features
 
-- [ ] **Session history & resume.** The DB writes sessions nothing reads.
+- [x] **Session history & resume.** The DB writes sessions nothing reads.
       Recent-sessions list on the start screen (date, round, total, X),
       detail view (reuse the summary), and *resume* for incomplete
       rounds — `loadSession()`/`ScoringSession.restore()` already exist

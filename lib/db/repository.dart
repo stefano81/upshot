@@ -19,6 +19,44 @@ import 'database.dart';
 /// the drift implementation lives below, and widget tests use a
 /// timer-free fake — drift's real-async internals do not run under
 /// flutter_test's fake-async clock.
+/// Read-model for the session history list: one line per stored
+/// session with its scoring aggregates (practice arrows excluded).
+class SessionSummary {
+  const SessionSummary({
+    required this.id,
+    required this.date,
+    required this.title,
+    required this.total,
+    required this.xCount,
+    required this.arrowCount,
+    required this.roundArrowCount,
+    required this.scoringStarted,
+  });
+
+  final String id;
+  final DateTime date;
+  final String title;
+  final int total;
+  final int xCount;
+  final int arrowCount;
+
+  /// Total arrows of the round; null for free practice.
+  final int? roundArrowCount;
+
+  /// False while the session never left its practice phase.
+  final bool scoringStarted;
+
+  /// A round session that can still be shot (or has not left
+  /// practice); free practice is always resumable.
+  bool get canResume =>
+      roundArrowCount == null ||
+      arrowCount < roundArrowCount! ||
+      !scoringStarted;
+
+  bool get isComplete =>
+      roundArrowCount != null && arrowCount >= roundArrowCount!;
+}
+
 abstract class SessionRepository {
   Stream<List<EquipmentProfile>> watchEquipment();
 
@@ -29,6 +67,9 @@ abstract class SessionRepository {
 
   /// Rebuilds a session from its rows; null when the id is unknown.
   Future<ScoringSession?> loadSession(String id);
+
+  /// All stored sessions, newest first, with scoring aggregates.
+  Stream<List<SessionSummary>> watchSessionSummaries();
 }
 
 class DriftSessionRepository implements SessionRepository {
@@ -238,4 +279,107 @@ class DriftSessionRepository implements SessionRepository {
       arrows: scoringArrows,
     );
   }
+
+  // -- Session summaries ----------------------------------------------------
+
+  @override
+  Stream<List<SessionSummary>> watchSessionSummaries() {
+    final sessions = _db.sessions;
+    final ends = _db.ends;
+    final arrows = _db.arrows;
+    // One row per scoring arrow (practice ends are excluded by the join
+    // condition), plus one null-arrow row per session without scoring
+    // arrows. The join references all three tables, so the stream
+    // re-emits whenever any of them changes.
+    final query =
+        _db.selectOnly(sessions).join([
+          leftOuterJoin(
+            ends,
+            ends.sessionId.equalsExp(sessions.id) &
+                ends.isPractice.equals(false),
+          ),
+          leftOuterJoin(arrows, arrows.endId.equalsExp(ends.id)),
+        ])..addColumns([
+          sessions.id,
+          sessions.date,
+          sessions.roundId,
+          sessions.distanceM,
+          sessions.faceId,
+          sessions.freeArrowsPerEnd,
+          sessions.scoringStarted,
+          arrows.value,
+          arrows.isX,
+        ]);
+
+    return query.watch().map((rows) {
+      // First pass: aggregate scoring arrows per session.
+      final aggregates = <String, _SummaryAggregates>{};
+      final header = <String, _SessionHeader>{};
+      for (final row in rows) {
+        final id = row.read(sessions.id)!;
+        final aggregate = aggregates.putIfAbsent(id, _SummaryAggregates.new);
+        header.putIfAbsent(id, () {
+          final roundId = row.read(sessions.roundId);
+          final distanceM = row.read(sessions.distanceM);
+          final face = faceById(row.read(sessions.faceId));
+          final freeArrowsPerEnd = row.read(sessions.freeArrowsPerEnd);
+          return _SessionHeader(
+            date: row.read(sessions.date)!,
+            title:
+                roundById(roundId)?.name ??
+                (distanceM != null && face != null && freeArrowsPerEnd != null
+                    ? FreePracticeSpec(
+                        distanceM: distanceM,
+                        face: face,
+                        arrowsPerEnd: freeArrowsPerEnd,
+                      ).title
+                    : 'Session'),
+            roundArrowCount: roundById(roundId)?.arrowCount,
+            scoringStarted: row.read(sessions.scoringStarted) ?? false,
+          );
+        });
+        final value = row.read(arrows.value);
+        if (value != null) {
+          aggregate.arrowCount += 1;
+          aggregate.total += value;
+          if (row.read(arrows.isX) ?? false) aggregate.xCount += 1;
+        }
+      }
+      // Second pass: combine into summaries, newest first.
+      final result = [
+        for (final entry in header.entries)
+          SessionSummary(
+            id: entry.key,
+            date: entry.value.date,
+            title: entry.value.title,
+            total: aggregates[entry.key]!.total,
+            xCount: aggregates[entry.key]!.xCount,
+            arrowCount: aggregates[entry.key]!.arrowCount,
+            roundArrowCount: entry.value.roundArrowCount,
+            scoringStarted: entry.value.scoringStarted,
+          ),
+      ]..sort((a, b) => b.date.compareTo(a.date));
+      return result;
+    });
+  }
+}
+
+class _SummaryAggregates {
+  int total = 0;
+  int xCount = 0;
+  int arrowCount = 0;
+}
+
+class _SessionHeader {
+  _SessionHeader({
+    required this.date,
+    required this.title,
+    required this.roundArrowCount,
+    required this.scoringStarted,
+  });
+
+  final DateTime date;
+  final String title;
+  final int? roundArrowCount;
+  final bool scoringStarted;
 }

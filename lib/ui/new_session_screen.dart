@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../db/repository.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
@@ -134,10 +135,74 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               builder: (context) => _FreePracticeSheet(equipment: _equipment),
             ),
           ),
+          const SizedBox(height: 24),
+          Text('History', style: theme.textTheme.titleMedium),
+          ..._historyTiles(context),
         ],
       ),
     );
   }
+
+  List<Widget> _historyTiles(BuildContext context) {
+    final theme = Theme.of(context);
+    final summaries =
+        ref.watch(sessionSummariesProvider).value ?? <SessionSummary>[];
+    if (summaries.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'No sessions yet',
+            style: theme.textTheme.bodySmall?.apply(
+              color: theme.colorScheme.outline,
+            ),
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final summary in summaries)
+        ListTile(
+          key: ValueKey('history-${summary.id}'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(summary.title),
+          subtitle: Text(
+            '${_formatDate(summary.date)} · '
+            '${summary.total} pts · X ${summary.xCount}',
+          ),
+          trailing: summary.isComplete
+              ? const Icon(Icons.check_circle_outline)
+              : Text(
+                  'resume',
+                  style: theme.textTheme.labelMedium?.apply(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+          onTap: () =>
+              ref.read(sessionProvider.notifier).openSession(summary.id),
+        ),
+    ];
+  }
+
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  static String _formatDate(DateTime date) =>
+      '${date.day} ${_months[date.month - 1]} '
+      '${date.hour.toString().padLeft(2, '0')}:'
+      '${date.minute.toString().padLeft(2, '0')}';
 }
 
 /// Round setup: how many practice ends precede the scoring round.

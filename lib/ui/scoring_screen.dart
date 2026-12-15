@@ -255,6 +255,7 @@ class _ScoringView extends ConsumerWidget {
 
 Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
   return PopupMenuButton<String>(
+    key: const ValueKey('end-session-menu'),
     onSelected: (value) {
       if (value == 'end') {
         ref.read(sessionProvider.notifier).endSession();
