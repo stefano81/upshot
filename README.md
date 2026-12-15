@@ -65,6 +65,11 @@ native build needs a one-time cache seed — run
 clones (it is idempotent and explains itself). Linux and full-Xcode
 machines, including CI, are not affected.
 
+Building for Android additionally needs `ninja` on the PATH
+(`brew install ninja`): dartcv4's native build generates the Android
+CMake project with the Ninja generator. CI's Ubuntu runners ship it
+preinstalled; macOS and Linux desktops may not.
+
 Running on a physical device: enable Developer options → USB
 debugging on the phone, plug in, accept the debugging prompt.
 
