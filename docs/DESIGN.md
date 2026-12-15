@@ -31,8 +31,9 @@ archer, with photo-based arrow recognition as the long-term input method.
 - **Equipment profiles**: sessions are tagged with an equipment profile
   (recurve / compound / barebow / custom, with free-form attributes) so score
   shifts can be correlated with setup changes.
-- **Photos**: one photo per end is kept (not discarded after scoring). Where
-  they get backed up is an open decision; see the `PhotoStore` abstraction.
+- **Photos**: one photo per end is kept (not discarded after scoring).
+  Backup decided: Cloudflare R2 behind a Worker proxy (see "Decided");
+  the `PhotoStore` abstraction isolates the implementation.
 
 ## Input strategy (phased)
 
@@ -168,11 +169,34 @@ Entities:
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
-  Planned implementations: `LocalCvEngine` (OpenCV, on-device, offline,
-  private) now, and a `RemoteRecognitionEngine` later if on-device accuracy
-  disappoints — the abstraction keeps that swap cheap. Recognition output is
-  always *proposed* to the user for confirmation; confirmed arrows are saved
-  with `source: recognized`, user-adjusted ones with `source: corrected`.
+  Implementations: `DartCvEngine` (pure Dart, no native code — the
+  default and the fallback) and `OpenCvEngine` (on-device OpenCV via
+  `opencv_dart`) now; a `RemoteRecognitionEngine` later (Phase 3). The
+  settings panel selects the provider deliberately: both engines run
+  the same sign-agnostic local-contrast algorithm so the comparison
+  isolates the platform, and every non-manual arrow records the engine
+  id alongside its provenance, making per-engine accuracy measurable
+  from real sessions. Recognition output is always *proposed* to the
+  user for confirmation; confirmed arrows are saved with
+  `source: recognized`, user-adjusted ones with `source: corrected`.
+
+  **Provenance semantics** as implemented: the value pad and
+  painted-face taps are `manual`; confirming a proposal is
+  `recognized`; promoting a known-hole match, or positioning an arrow
+  by hand once recognition has run, is `corrected` — those taps are
+  the recognizer's misses, which is exactly what the provenance
+  measures. When recognition fails outright the photo flow degrades
+  to plain tap-to-score as `manual`.
+
+  **Calibration**: user-guided four-point taps (the default), or the
+  settings' automatic mode — `RingHomographyEstimator` finds the rim
+  (the largest closed contour), fits its ellipse and feeds the axis
+  extremes through the same four-correspondence form the manual taps
+  produce; v1 approximates tilt affinely (an ellipse fixes a circle's
+  image only up to perspective) and falls back to manual taps when
+  the fit is not plausible. The calibration lives in photo-pixel
+  space, so it survives layout changes and hands the recognizer
+  exactly the transform it needs (`rectifyToFace`).
 
   **Scope v1**: recognition targets single-spot faces with standard WA
   coloring (metric 10-zone faces, 40–122 cm). 3-spot faces — vertical or
@@ -205,6 +229,23 @@ Entities:
   Docker) or Modal ($30/mo compute credits). The same model exports to
   TFLite, so the eventual on-device `LearnedLocalEngine` (the Phase 3
   endgame) needs no retraining.
+- **Cloud access topology → thin Worker proxy, no ML from the phone**
+  (2026-12-15). Anything shipped in an APK is extractable, and a
+  no-accounts app must hold *some* secret — so the goal is blast-radius
+  minimization, not secret elimination. The R2 token and Roboflow key
+  live only as Cloudflare Worker secrets; the app holds a single
+  revocable bearer token (baked per build; rotation is one env var
+  plus an app update) and talks to nothing else. The Worker mints
+  presigned R2 URLs scoped to the exact content-addressed key — no
+  listing, no arbitrary keys — and rate-limits abuse; free-tier caps
+  (10 GB, 1M writes/month) bound worst-case cost. Training and
+  evaluation happen at dev time against R2 photos plus
+  `corrected`-arrow labels; the trained model ships bundled as TFLite,
+  so production inference is on-device and no image leaves the phone
+  to a third party. `RemoteRecognitionEngine` stays a documented
+  fallback behind a `/recognize` proxy on the same Worker, and the
+  Worker doubles as the seam for the future sync backend — one auth
+  surface, one deployment.
 
 ## Open decisions
 

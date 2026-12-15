@@ -49,30 +49,41 @@ Working list, ordered roughly by priority. Design context lives in
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
       first, plus multi-face detection in the photo.
+- [ ] **Per-engine accuracy stats.** Arrows already record the
+      engine id and provenance; surface the recognition rate per
+      provider (and per face size) in the stats screen — the point
+      of keeping both engines selectable.
+- [ ] **True-perspective auto-calibration.** The ring estimator is
+      affine-only v1; a second concentric ring pins the perspective.
 
 ## Phase 3 — learned recognition & photo backup
 
-Providers decided 2026-12-15 (research and rationale in DESIGN.md,
-"Decided"): **Cloudflare R2** for photos, **Roboflow** for the learned
-detector. Free-tier sizing: one photo per end at ~1.5 MB after
-downscale ≈ 700 MB/year, and ~450 inferences/year for a single archer
-— both tiers have permanent headroom.
+Providers and access topology decided 2026-12-15 (research and
+rationale in DESIGN.md, "Decided"): **Cloudflare R2** for photos,
+**Roboflow** for the learned detector, and a thin **Cloudflare
+Worker** as the app's only cloud endpoint. Free-tier sizing: one
+photo per end at ~1.5 MB after downscale ≈ 700 MB/year, and ~450
+inferences/year for a single archer — both tiers have permanent
+headroom.
 
+- [ ] Cloudflare Worker (the app's only cloud endpoint): bearer-token
+      auth, presigned R2 upload/download URLs scoped to the exact
+      content-addressed key, rate-limited. All cloud credentials live
+      here as Worker secrets — none ship in the app.
 - [ ] `RemotePhotoStore` on R2 (S3-compatible API) behind the existing
-      `PhotoStore` interface. Presigned upload/download URLs minted by
-      a Cloudflare Worker (100k req/day free) so no bucket credentials
-      ship in the app.
-- [ ] Annotate the accumulated per-end photos on Roboflow; train a
-      nano hole detector (YOLO11n / RF-DETR). Free tier allows private
-      projects — verify the data-licensing/"improvement" opt-out in
-      project settings.
-- [ ] `RemoteRecognitionEngine` calling Roboflow's hosted inference
-      API. `corrected` arrows are ground-truth labels, so confirmed
-      corrections keep growing the training set.
-- [ ] On-device endgame, no retraining: export the trained model to
-      TFLite → `LearnedLocalEngine` via `tflite_flutter`. Escape
-      hatches if the hosted API ever binds: self-hosted Roboflow
-      Inference (free) or Modal ($30/mo compute credits).
+      `PhotoStore` interface, uploading via the Worker's presigned
+      URLs. The same Worker is the seam for the future sync backend.
+- [ ] Dev-time training pipeline: per-end photos from R2 plus exported
+      `corrected`-arrow labels → annotate and train a nano hole
+      detector (YOLO11n / RF-DETR) on Roboflow. Verify the
+      data-licensing/"improvement" opt-out on the private project.
+- [ ] `LearnedLocalEngine`: trained model exported to TFLite, bundled
+      in the APK, run via `tflite_flutter`. Production inference
+      stays on-device — the phone never calls Roboflow.
+- [ ] Fallback only if on-device accuracy disappoints:
+      `RemoteRecognitionEngine` via a `/recognize` proxy endpoint on
+      the same Worker (escape hatches: self-hosted Roboflow
+      Inference, Modal).
 
 ## Domain debts (before competition use)
 
