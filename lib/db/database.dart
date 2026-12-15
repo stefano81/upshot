@@ -1,0 +1,32 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../domain/equipment.dart';
+import '../domain/session.dart';
+import 'tables.dart';
+
+part 'database.g.dart';
+
+/// The app database. Android/iOS get a file-backed SQLite database in
+/// the app documents directory; tests construct one over an in-memory
+/// connection ([AppDatabase.connect]).
+@DriftDatabase(tables: [EquipmentProfiles, Sessions, Ends, Arrows])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
+
+  AppDatabase.connect(super.connection);
+
+  @override
+  int get schemaVersion => 1;
+
+  static LazyDatabase _openConnection() {
+    return LazyDatabase(() async {
+      final dir = await getApplicationDocumentsDirectory();
+      return NativeDatabase(File(p.join(dir.path, 'archery_scorer.sqlite')));
+    });
+  }
+}

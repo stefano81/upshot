@@ -1,11 +1,51 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archery_scorer/db/repository.dart';
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/main.dart';
+import 'package:archery_scorer/ui/session_controller.dart';
+
+/// Timer-free repository for widget tests: drift's real-async
+/// internals do not run under flutter_test's fake-async clock, so the
+/// UI tests fake persistence (the drift implementation is covered by
+/// test/db/repository_test.dart).
+class _FakeRepository implements SessionRepository {
+  final _equipment = <EquipmentProfile>[];
+  final _equipmentController =
+      StreamController<List<EquipmentProfile>>.broadcast();
+  final sessions = <String, ScoringSession>{};
+
+  @override
+  Stream<List<EquipmentProfile>> watchEquipment() =>
+      _equipmentController.stream;
+
+  @override
+  Future<void> upsertEquipment(EquipmentProfile profile) async {
+    _equipment.add(profile);
+    _equipmentController.add(List.unmodifiable(_equipment));
+  }
+
+  @override
+  Future<void> syncSession(ScoringSession session) async {
+    sessions[session.id] = session;
+  }
+
+  @override
+  Future<ScoringSession?> loadSession(String id) async => sessions[id];
+}
 
 Future<void> pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(const ProviderScope(child: ArcheryScorerApp()));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [repositoryProvider.overrideWithValue(_FakeRepository())],
+      child: const ArcheryScorerApp(),
+    ),
+  );
 }
 
 /// Opens a round from the start screen, optionally with practice ends.
@@ -36,7 +76,6 @@ void main() {
     expect(find.text('WA Indoor 18 m — Recurve'), findsOneWidget);
     expect(find.text('WA 720 — Recurve 70 m'), findsOneWidget);
     expect(find.text('None'), findsOneWidget);
-    expect(find.text('Free practice'), findsOneWidget);
   });
 
   testWidgets('practice ends precede scoring and need an explicit start', (
@@ -102,6 +141,21 @@ void main() {
     await tester.tap(find.text('New session'));
     await tester.pumpAndSettle();
     expect(find.text('Rounds'), findsOneWidget);
+  });
+
+  testWidgets('adding equipment persists and auto-selects', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('add-equipment')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-name')),
+      'My recurve',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-save')));
+    await tester.pumpAndSettle();
+
+    // Auto-selected in the dropdown after saving.
+    expect(find.text('My recurve'), findsOneWidget);
   });
 
   testWidgets('free practice from the setup sheet', (tester) async {

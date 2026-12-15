@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
@@ -42,9 +43,24 @@ class NewSessionScreen extends ConsumerStatefulWidget {
 class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
   EquipmentProfile? _equipment;
 
+  /// Minimal add-profile dialog; the full management screen comes with
+  /// session history. The new profile is auto-selected on save.
+  Future<void> _addEquipment() async {
+    final profile = await showDialog<EquipmentProfile>(
+      context: context,
+      builder: (dialogContext) => const _AddEquipmentDialog(),
+    );
+    if (profile == null) return;
+    await ref.read(repositoryProvider).upsertEquipment(profile);
+    if (mounted) {
+      setState(() => _equipment = profile);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final profiles = ref.watch(equipmentProfilesProvider);
+    final profiles =
+        ref.watch(equipmentProfilesProvider).value ?? <EquipmentProfile>[];
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -52,24 +68,42 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Equipment', style: theme.textTheme.titleMedium),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Equipment', style: theme.textTheme.titleMedium),
+              ),
+              IconButton(
+                key: const ValueKey('add-equipment'),
+                tooltip: 'Add equipment',
+                icon: const Icon(Icons.add),
+                onPressed: _addEquipment,
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
-          DropdownButtonFormField<EquipmentProfile?>(
-            initialValue: _equipment,
-            isExpanded: true,
+          InputDecorator(
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               isDense: true,
             ),
-            items: [
-              const DropdownMenuItem<EquipmentProfile?>(
-                value: null,
-                child: Text('None'),
-              ),
-              for (final profile in profiles)
-                DropdownMenuItem(value: profile, child: Text(profile.name)),
-            ],
-            onChanged: (profile) => setState(() => _equipment = profile),
+            child: DropdownButton<EquipmentProfile?>(
+              key: const ValueKey('equipment-dropdown'),
+              value: _equipment,
+              hint: const Text('None'),
+              isDense: true,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              items: [
+                const DropdownMenuItem<EquipmentProfile?>(
+                  value: null,
+                  child: Text('None'),
+                ),
+                for (final profile in profiles)
+                  DropdownMenuItem(value: profile, child: Text(profile.name)),
+              ],
+              onChanged: (profile) => setState(() => _equipment = profile),
+            ),
           ),
           const SizedBox(height: 24),
           Text('Rounds', style: theme.textTheme.titleMedium),
@@ -281,6 +315,79 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Owns its text controller so disposal happens when the dialog route
+/// is finally removed — after the exit animation — not when pop()
+/// starts (the TextField still needs the controller during those
+/// frames).
+class _AddEquipmentDialog extends StatefulWidget {
+  const _AddEquipmentDialog();
+
+  @override
+  State<_AddEquipmentDialog> createState() => _AddEquipmentDialogState();
+}
+
+class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
+  final _nameController = TextEditingController();
+  EquipmentType _type = EquipmentType.recurve;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add equipment'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('equipment-name'),
+            controller: _nameController,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<EquipmentType>(
+            initialValue: _type,
+            decoration: const InputDecoration(
+              labelText: 'Type',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final value in EquipmentType.values)
+                DropdownMenuItem(value: value, child: Text(value.name)),
+            ],
+            onChanged: (value) => setState(() => _type = value!),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('equipment-save'),
+          onPressed: () {
+            final name = _nameController.text.trim();
+            if (name.isEmpty) return;
+            Navigator.of(context).pop(
+              EquipmentProfile(id: const Uuid().v4(), name: name, type: _type),
+            );
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

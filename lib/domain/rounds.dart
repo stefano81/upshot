@@ -191,3 +191,32 @@ const List<RoundDefinition> standardRounds = [
   wa18mRecurve,
   wa18mCompound,
 ];
+
+/// All standard faces, for pickers and id lookups.
+const List<TargetFace> standardFaces = [
+  metricFace122,
+  metricFace80,
+  metricFace60,
+  face40Single,
+  face40Triple,
+  face40TripleCompound,
+  compoundFace122,
+];
+
+/// Round lookup by stable id (persistence restore path).
+RoundDefinition? roundById(String? id) {
+  if (id == null) return null;
+  for (final round in standardRounds) {
+    if (round.id == id) return round;
+  }
+  return null;
+}
+
+/// Face lookup by stable id (persistence restore path).
+TargetFace? faceById(String? id) {
+  if (id == null) return null;
+  for (final face in standardFaces) {
+    if (face.id == id) return face;
+  }
+  return null;
+}

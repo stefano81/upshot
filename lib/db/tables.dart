@@ -1,0 +1,91 @@
+/// Drift table definitions — the persisted shape of the design doc's
+/// data model (docs/DESIGN.md, "Data model").
+///
+/// Conventions:
+/// - text UUIDs as keys (sync-friendly; composite ids for ends/arrows
+///   are derived from their parent ids),
+/// - `created_at` / `modified_at` on user-data rows,
+/// - round/face *definitions* are seeded constants in code, referenced
+///   by id — never copied into rows,
+/// - schema version 1; migrations start mattering at version 2.
+library;
+
+import 'package:drift/drift.dart';
+
+import '../domain/equipment.dart';
+import '../domain/session.dart';
+
+/// Row data class is `EquipmentProfileRow` to avoid colliding with the
+/// domain [EquipmentProfile].
+@DataClassName('EquipmentProfileRow')
+class EquipmentProfiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => textEnum<EquipmentType>()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get modifiedAt => dateTime()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Sessions extends Table {
+  TextColumn get id => text()();
+
+  /// Round definition id; null for free practice.
+  TextColumn get roundId => text().nullable()();
+
+  // Free-practice configuration (null for rounds).
+  RealColumn get distanceM => real().nullable()();
+  TextColumn get faceId => text().nullable()();
+  IntColumn get freeArrowsPerEnd => integer().nullable()();
+
+  // Practice configuration.
+  IntColumn get practiceEndsTotal => integer().withDefault(const Constant(0))();
+  IntColumn get practiceArrowsPerEnd =>
+      integer().withDefault(const Constant(3))();
+  BoolColumn get scoringStarted =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get faceChangedAfterPractice =>
+      boolean().withDefault(const Constant(true))();
+
+  TextColumn get equipmentId => text().nullable()();
+  DateTimeColumn get date => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get modifiedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Ends extends Table {
+  /// Composite id: `<sessionId>:p<index>` (practice) or
+  /// `<sessionId>:s<index>` (scoring).
+  TextColumn get id => text()();
+  TextColumn get sessionId => text()();
+  IntColumn get index => integer()();
+  BoolColumn get isPractice => boolean()();
+  BoolColumn get isNewFace => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Arrows extends Table {
+  /// Composite id: `<endId>:a<position>`.
+  TextColumn get id => text()();
+  TextColumn get endId => text()();
+  IntColumn get position => integer()();
+  IntColumn get value => integer()();
+  BoolColumn get isX => boolean()();
+  IntColumn get spot => integer().withDefault(const Constant(0))();
+  RealColumn get x => real().nullable()();
+  RealColumn get y => real().nullable()();
+  TextColumn get source => textEnum<ArrowSource>()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

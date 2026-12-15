@@ -19,6 +19,20 @@ enum SessionPhase {
   complete,
 }
 
+/// One end of a session, annotated with its phase and face-change
+/// marker — the shared shape behind hole tracking and persistence.
+class EndRecord {
+  const EndRecord({
+    required this.end,
+    required this.isPractice,
+    required this.isNewFace,
+  });
+
+  final ShootingEnd end;
+  final bool isPractice;
+  final bool isNewFace;
+}
+
 /// Free-practice configuration (no round structure).
 class FreePracticeSpec {
   const FreePracticeSpec({
@@ -54,6 +68,7 @@ class FreePracticeSpec {
 /// yet; single-segment rounds only.
 class ScoringSession {
   const ScoringSession._({
+    required this.id,
     required this.round,
     this.freeSpec,
     this.equipment,
@@ -70,10 +85,12 @@ class ScoringSession {
 
   factory ScoringSession.forRound(
     RoundDefinition round, {
+    required String id,
     EquipmentProfile? equipment,
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
   }) => ScoringSession._(
+    id: id,
     round: round,
     equipment: equipment,
     practiceEndsTotal: practiceEnds,
@@ -84,13 +101,43 @@ class ScoringSession {
   /// phase of its own.
   factory ScoringSession.forFreePractice(
     FreePracticeSpec spec, {
+    required String id,
     EquipmentProfile? equipment,
   }) => ScoringSession._(
+    id: id,
     round: null,
     freeSpec: spec,
     equipment: equipment,
     scoringStarted: true,
   );
+
+  /// Rebuilds a session from persisted state (repository load path).
+  factory ScoringSession.restore({
+    required String id,
+    RoundDefinition? round,
+    FreePracticeSpec? freeSpec,
+    EquipmentProfile? equipment,
+    int practiceEndsTotal = 0,
+    int practiceArrowsPerEnd = 3,
+    List<ScoredArrow> practiceArrows = const [],
+    bool scoringStarted = false,
+    bool faceChangedAfterPractice = true,
+    List<ScoredArrow> arrows = const [],
+  }) => ScoringSession._(
+    id: id,
+    round: round,
+    freeSpec: freeSpec,
+    equipment: equipment,
+    practiceEndsTotal: practiceEndsTotal,
+    practiceArrowsPerEnd: practiceArrowsPerEnd,
+    practiceArrows: practiceArrows,
+    scoringStarted: scoringStarted,
+    faceChangedAfterPractice: faceChangedAfterPractice,
+    arrows: arrows,
+  );
+
+  /// Stable identity (UUID), sync-friendly per docs/DESIGN.md.
+  final String id;
 
   final RoundDefinition? round;
   final FreePracticeSpec? freeSpec;
@@ -219,33 +266,61 @@ class ScoringSession {
   /// in-progress ends are included: skipping the rest of a practice
   /// end still leaves real holes, and re-running recognition on the
   /// current end must subtract that end's already-confirmed arrows.
-  List<ShootingEnd> get endsForHoleTracking {
-    final ends = <ShootingEnd>[...practiceEnds];
+  List<ShootingEnd> get endsForHoleTracking => [
+    for (final record in endRecords) record.end,
+  ];
+
+  /// The persistence view of the session: every end with its phase and
+  /// face-change marker, in shooting order. One code path behind both
+  /// [endsForHoleTracking] and the repository's row mapping.
+  List<EndRecord> get endRecords {
+    final records = <EndRecord>[
+      for (final end in practiceEnds)
+        EndRecord(end: end, isPractice: true, isNewFace: false),
+    ];
     final partialPractice = currentPracticeEndArrows;
     if (partialPractice.isNotEmpty) {
-      ends.add(ShootingEnd(index: ends.length, arrows: partialPractice));
+      records.add(
+        EndRecord(
+          end: ShootingEnd(index: records.length, arrows: partialPractice),
+          isPractice: true,
+          isNewFace: false,
+        ),
+      );
     }
     final firstScoringIsNewFace = hasPractice && faceChangedAfterPractice;
     for (var i = 0; i < completedEndCount; i++) {
-      ends.add(
-        ShootingEnd(
-          index: ends.length,
-          arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
-          isNewFace: i == 0 && firstScoringIsNewFace,
+      final isNewFace = i == 0 && firstScoringIsNewFace;
+      records.add(
+        EndRecord(
+          // The ShootingEnd carries the flag too: endsForHoleTracking
+          // maps straight to the end, where knownHoles reads it.
+          end: ShootingEnd(
+            index: i,
+            arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+            isNewFace: isNewFace,
+          ),
+          isPractice: false,
+          isNewFace: isNewFace,
         ),
       );
     }
     final partialScoring = currentEndArrows;
     if (partialScoring.isNotEmpty) {
-      ends.add(
-        ShootingEnd(
-          index: ends.length,
-          arrows: partialScoring,
-          isNewFace: completedEndCount == 0 && firstScoringIsNewFace,
+      final isNewFace = completedEndCount == 0 && firstScoringIsNewFace;
+      records.add(
+        EndRecord(
+          end: ShootingEnd(
+            index: completedEndCount,
+            arrows: partialScoring,
+            isNewFace: isNewFace,
+          ),
+          isPractice: false,
+          isNewFace: isNewFace,
         ),
       );
     }
-    return ends;
+    return records;
   }
 
   // -- Transitions ------------------------------------------------------------
@@ -290,6 +365,7 @@ class ScoringSession {
     bool? scoringStarted,
     bool? faceChangedAfterPractice,
   }) => ScoringSession._(
+    id: id,
     round: round,
     freeSpec: freeSpec,
     equipment: equipment,

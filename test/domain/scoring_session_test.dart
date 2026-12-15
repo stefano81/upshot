@@ -9,7 +9,7 @@ import 'package:archery_scorer/domain/session.dart';
 void main() {
   group('ScoringSession (round)', () {
     test('completes at the round arrow count and ignores further arrows', () {
-      var session = ScoringSession.forRound(wa18mRecurve);
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
       expect(session.phase, SessionPhase.scoring);
       expect(session.totalEnds, 20);
       for (var i = 0; i < 60; i++) {
@@ -40,7 +40,7 @@ void main() {
         ],
       );
       expect(
-        () => ScoringSession.forRound(multi).arrowsPerEnd,
+        () => ScoringSession.forRound(multi, id: 'test').arrowsPerEnd,
         throwsUnsupportedError,
       );
     });
@@ -52,6 +52,7 @@ void main() {
         type: EquipmentType.recurve,
       );
       final session = ScoringSession.forFreePractice(
+        id: 'test',
         const FreePracticeSpec(
           distanceM: 18,
           face: face40Triple,
@@ -70,6 +71,7 @@ void main() {
   group('ScoringSession (free practice)', () {
     test('chunks ends and auto-advances', () {
       var session = ScoringSession.forFreePractice(
+        id: 'test',
         const FreePracticeSpec(
           distanceM: 18,
           face: face40Triple,
@@ -89,6 +91,7 @@ void main() {
 
     test('undo crosses end boundaries within the phase', () {
       var session = ScoringSession.forFreePractice(
+        id: 'test',
         const FreePracticeSpec(
           distanceM: 18,
           face: face40Triple,
@@ -109,6 +112,7 @@ void main() {
     test('practice arrows are recorded but never scored', () {
       var session = ScoringSession.forRound(
         wa18mRecurve,
+        id: 'test',
         practiceEnds: 2,
         practiceArrowsPerEnd: 3,
       );
@@ -125,6 +129,7 @@ void main() {
     test('scoring never starts on its own, even past the configured count', () {
       var session = ScoringSession.forRound(
         wa18mRecurve,
+        id: 'test',
         practiceEnds: 1,
         practiceArrowsPerEnd: 3,
       );
@@ -139,6 +144,7 @@ void main() {
     test('beginScoring is the explicit transition; undo does not cross it', () {
       var session = ScoringSession.forRound(
         wa18mRecurve,
+        id: 'test',
         practiceEnds: 2,
         practiceArrowsPerEnd: 3,
       );
@@ -162,6 +168,7 @@ void main() {
     test('practice holes carry over when faces were not changed', () {
       var session = ScoringSession.forRound(
         wa18mRecurve,
+        id: 'test',
         practiceEnds: 1,
         practiceArrowsPerEnd: 3,
       );
@@ -174,6 +181,7 @@ void main() {
     test('practice holes are dropped when faces were changed', () {
       var session = ScoringSession.forRound(
         wa18mRecurve,
+        id: 'test',
         practiceEnds: 1,
         practiceArrowsPerEnd: 3,
       );

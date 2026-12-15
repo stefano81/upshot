@@ -105,7 +105,13 @@ Entities:
 
 - **UI**: Flutter, Material 3. State management: Riverpod.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
-  a `PhotoStore`, never as BLOBs in the DB.
+  a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
+  (the stored rows are made to match the domain object after every
+  mutation — idempotent, crash-safe, one code path) behind a
+  `SessionRepository` interface: drift is the implementation, widget tests
+  use a timer-free fake because drift's real-async internals do not run
+  under flutter_test's fake-async clock, and a sync backend can slot in
+  later.
 - **Photo pipeline**: `image_picker` → downscale + EXIF strip → SHA-256 →
   `PhotoStore.put()`. The store is an interface (`put`, `get`, `delete`,
   `exists`) so the backend can stay local-only now and gain a remote backup

@@ -1,0 +1,241 @@
+import 'package:drift/drift.dart';
+
+import '../domain/equipment.dart';
+import '../domain/rounds.dart';
+import '../domain/scoring_session.dart';
+import '../domain/session.dart';
+import 'database.dart';
+
+/// Persists sessions and equipment.
+///
+/// Sessions sync by *reconciliation*: [syncSession] makes the stored
+/// rows match the given domain object — upserts what is missing,
+/// deletes what disappeared (undo, restart). With one session's worth
+/// of rows (≤ ~100 arrows) a full reconcile per mutation is cheap,
+/// idempotent and crash-safe, and every mutation funnels through one
+/// code path instead of bespoke insert/delete primitives.
+///
+/// An interface (docs/DESIGN.md's "local-first, sync later" seam):
+/// the drift implementation lives below, and widget tests use a
+/// timer-free fake — drift's real-async internals do not run under
+/// flutter_test's fake-async clock.
+abstract class SessionRepository {
+  Stream<List<EquipmentProfile>> watchEquipment();
+
+  Future<void> upsertEquipment(EquipmentProfile profile);
+
+  /// Reconciles the stored rows to match [session].
+  Future<void> syncSession(ScoringSession session);
+
+  /// Rebuilds a session from its rows; null when the id is unknown.
+  Future<ScoringSession?> loadSession(String id);
+}
+
+class DriftSessionRepository implements SessionRepository {
+  final AppDatabase _db;
+
+  DriftSessionRepository(this._db);
+
+  // -- Equipment ---------------------------------------------------------
+
+  @override
+  Stream<List<EquipmentProfile>> watchEquipment() {
+    final query = _db.select(_db.equipmentProfiles)
+      ..where((t) => t.archived.equals(false))
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (row) =>
+                EquipmentProfile(id: row.id, name: row.name, type: row.type),
+          )
+          .toList(),
+    );
+  }
+
+  @override
+  Future<void> upsertEquipment(EquipmentProfile profile) async {
+    final now = DateTime.now();
+    await (_db
+        .into(_db.equipmentProfiles)
+        .insertOnConflictUpdate(
+          EquipmentProfilesCompanion.insert(
+            id: profile.id,
+            name: profile.name,
+            type: profile.type,
+            createdAt: now,
+            modifiedAt: now,
+          ),
+        ));
+  }
+
+  Future<EquipmentProfile?> _equipmentById(String? id) async {
+    if (id == null) return null;
+    final row = await (_db.select(
+      _db.equipmentProfiles,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null
+        ? null
+        : EquipmentProfile(id: row.id, name: row.name, type: row.type);
+  }
+
+  // -- Sessions ----------------------------------------------------------
+
+  @override
+  Future<void> syncSession(ScoringSession session) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.sessions,
+      )..where((t) => t.id.equals(session.id))).getSingleOrNull();
+
+      final createdAt = existing?.createdAt ?? now;
+      await (_db
+          .into(_db.sessions)
+          .insertOnConflictUpdate(
+            SessionsCompanion(
+              id: Value(session.id),
+              roundId: Value(session.round?.id),
+              distanceM: Value(session.freeSpec?.distanceM),
+              faceId: Value(session.freeSpec?.face.id),
+              freeArrowsPerEnd: Value(session.freeSpec?.arrowsPerEnd),
+              practiceEndsTotal: Value(session.practiceEndsTotal),
+              practiceArrowsPerEnd: Value(session.practiceArrowsPerEnd),
+              scoringStarted: Value(session.scoringStarted),
+              faceChangedAfterPractice: Value(session.faceChangedAfterPractice),
+              equipmentId: Value(session.equipment?.id),
+              date: Value(existing?.date ?? now),
+              createdAt: Value(createdAt),
+              modifiedAt: Value(now),
+            ),
+          ));
+
+      final existingEndIds =
+          (await (_db.select(_db.ends)
+                    ..where((t) => t.sessionId.equals(session.id)))
+                  .map((row) => row.id)
+                  .get())
+              .toSet();
+
+      for (final record in session.endRecords) {
+        final prefix = record.isPractice ? 'p' : 's';
+        final endId = '${session.id}:$prefix${record.end.index}';
+        await (_db
+            .into(_db.ends)
+            .insertOnConflictUpdate(
+              EndsCompanion(
+                id: Value(endId),
+                sessionId: Value(session.id),
+                index: Value(record.end.index),
+                isPractice: Value(record.isPractice),
+                isNewFace: Value(record.isNewFace),
+                createdAt: Value(createdAt),
+              ),
+            ));
+        existingEndIds.remove(endId);
+
+        for (final (position, arrow) in record.end.arrows.indexed) {
+          await (_db
+              .into(_db.arrows)
+              .insertOnConflictUpdate(
+                ArrowsCompanion(
+                  id: Value('$endId:a$position'),
+                  endId: Value(endId),
+                  position: Value(position),
+                  value: Value(arrow.value),
+                  isX: Value(arrow.isX),
+                  spot: Value(arrow.spot),
+                  x: Value(arrow.x),
+                  y: Value(arrow.y),
+                  source: Value(arrow.source),
+                  createdAt: Value(createdAt),
+                ),
+              ));
+        }
+        // Arrows beyond the current count disappeared (undo).
+        await (_db.delete(_db.arrows)..where(
+              (t) =>
+                  t.endId.equals(endId) &
+                  t.position.isBiggerOrEqualValue(record.end.arrows.length),
+            ))
+            .go();
+      }
+
+      // Ends that disappeared (fresh face resets, restarts).
+      for (final staleEndId in existingEndIds) {
+        await (_db.delete(
+          _db.arrows,
+        )..where((t) => t.endId.equals(staleEndId))).go();
+        await (_db.delete(
+          _db.ends,
+        )..where((t) => t.id.equals(staleEndId))).go();
+      }
+    });
+  }
+
+  /// Rebuilds a session from its rows; null when the id is unknown.
+  @override
+  Future<ScoringSession?> loadSession(String id) async {
+    final row = await (_db.select(
+      _db.sessions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+
+    final endRows =
+        await (_db.select(_db.ends)
+              ..where((t) => t.sessionId.equals(id))
+              ..orderBy([
+                (t) => OrderingTerm(expression: t.isPractice),
+                (t) => OrderingTerm.asc(t.index),
+              ]))
+            .get();
+
+    Future<List<ScoredArrow>> arrowsOf(String endId) async {
+      final arrowRows =
+          await (_db.select(_db.arrows)
+                ..where((t) => t.endId.equals(endId))
+                ..orderBy([(t) => OrderingTerm.asc(t.position)]))
+              .get();
+      return [
+        for (final a in arrowRows)
+          ScoredArrow(
+            value: a.value,
+            isX: a.isX,
+            spot: a.spot,
+            x: a.x,
+            y: a.y,
+            source: a.source,
+          ),
+      ];
+    }
+
+    final practiceArrows = <ScoredArrow>[];
+    final scoringArrows = <ScoredArrow>[];
+    for (final endRow in endRows) {
+      final arrows = await arrowsOf(endRow.id);
+      (endRow.isPractice ? practiceArrows : scoringArrows).addAll(arrows);
+    }
+
+    final round = roundById(row.roundId);
+    final freeSpec = row.faceId == null
+        ? null
+        : FreePracticeSpec(
+            distanceM: row.distanceM!,
+            face: faceById(row.faceId)!,
+            arrowsPerEnd: row.freeArrowsPerEnd!,
+          );
+
+    return ScoringSession.restore(
+      id: row.id,
+      round: round,
+      freeSpec: freeSpec,
+      equipment: await _equipmentById(row.equipmentId),
+      practiceEndsTotal: row.practiceEndsTotal,
+      practiceArrowsPerEnd: row.practiceArrowsPerEnd,
+      practiceArrows: practiceArrows,
+      scoringStarted: row.scoringStarted,
+      faceChangedAfterPractice: row.faceChangedAfterPractice,
+      arrows: scoringArrows,
+    );
+  }
+}
