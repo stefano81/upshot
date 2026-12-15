@@ -30,7 +30,7 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
-- [ ] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
+- [x] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
       (image_picker → downscale → EXIF strip → store).
 - [x] Photo per end; tap-to-score *on the photo* with perspective
       correction — v1 via user-guided four-point calibration (the
