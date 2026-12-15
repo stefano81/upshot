@@ -29,8 +29,9 @@ import '../domain/target_face.dart';
 ///
 /// The [image] is square with the calibrated spot centered and one
 /// face radius spanning half the image width, so face-normalized
-/// coordinates map to pixels as `x_px = width * (u + 1) / 2` (y grows
-/// downwards, like face space). [face] supplies the expected hole
+/// coordinates map to pixels as `x_px = (u + 1) / 2 * (width - 1)` (y
+/// likewise, downwards — see `rectifyToFace`). [face] supplies the
+/// expected hole
 /// scale: an arrow hole's diameter is the shaft diameter relative to
 /// the face diameter — [holeDiameterPx] — which detectors use to
 /// tune their blob scale and size filters.
