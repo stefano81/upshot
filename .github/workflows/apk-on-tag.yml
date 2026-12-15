@@ -1,0 +1,56 @@
+# Release APK: on every tag, run the tests and attach a release APK
+# to the tag's GitHub release.
+#
+# The APK is debug-signed (no upload keystore is configured) — fine
+# for sideloading your own builds; the version name comes from the
+# tag (v1.2.0 → 1.2.0) and the build number from the run, so builds
+# are distinguishable without touching pubspec.yaml per release.
+
+name: APK on tag
+
+on:
+  push:
+    tags: ['*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Keep in sync with the local toolchain (flutter --version).
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Tests
+        run: flutter test
+
+      - name: Release APK
+        run: >
+          flutter build apk --release
+          --build-name="${GITHUB_REF_NAME#v}"
+          --build-number=${{ github.run_number }}
+
+      - name: Attach APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="archery-scorer-${GITHUB_REF_NAME}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" \
+            --title "$GITHUB_REF_NAME" --generate-notes \
+          || gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
