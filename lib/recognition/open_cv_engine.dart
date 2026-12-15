@@ -82,90 +82,99 @@ class OpenCvEngine implements ArrowRecognitionEngine {
     final innerHalf = math.max(1, (hole / 2).round());
     final outerHalf = math.max(innerHalf + 1, (1.5 * hole).round());
 
-    final gray = cv.Mat.fromList(height, width, cv.MatType.CV_8UC1, [
-      for (final p in image) (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round(),
-    ]);
+    // Native handles are process-global; Dart's GC cannot reclaim
+    // them, so every exit path — including exceptions thrown mid-way
+    // (a bad Mat shape, say) — must dispose. Registered as they are
+    // created, run in the finally below.
+    final dispose = <void Function()>[];
+    try {
+      final gray = cv.Mat.fromList(height, width, cv.MatType.CV_8UC1, [
+        for (final p in image)
+          (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round(),
+      ]);
+      dispose.add(gray.dispose);
 
-    // Saturating 8-bit subtraction splits the signs: dark = max(outer
-    // − inner, 0), light = max(inner − outer, 0).
-    final inner = cv.boxFilter(
-      gray,
-      cv.MatType.CV_8U,
-      (2 * innerHalf + 1, 2 * innerHalf + 1),
-    );
-    final outer = cv.boxFilter(
-      gray,
-      cv.MatType.CV_8U,
-      (2 * outerHalf + 1, 2 * outerHalf + 1),
-    );
-    final responses = [outer.subtractMat(inner), inner.subtractMat(outer)];
+      // Saturating 8-bit subtraction splits the signs: dark = max(
+      // outer − inner, 0), light = max(inner − outer, 0).
+      final inner = cv.boxFilter(gray, cv.MatType.CV_8U, (
+        2 * innerHalf + 1,
+        2 * innerHalf + 1,
+      ));
+      dispose.add(inner.dispose);
+      final outer = cv.boxFilter(gray, cv.MatType.CV_8U, (
+        2 * outerHalf + 1,
+        2 * outerHalf + 1,
+      ));
+      dispose.add(outer.dispose);
+      final responses = [outer.subtractMat(inner), inner.subtractMat(outer)];
+      dispose.addAll([for (final r in responses) r.dispose]);
 
-    final holeArea = math.pi * hole * hole / 4;
-    final center = (math.min(width, height) - 1) / 2;
-    final candidates = <ArrowCandidate>[];
-    for (final response in responses) {
-      final (_, mask) = cv.threshold(
-        response,
-        contrastThreshold,
-        255,
-        cv.THRESH_BINARY,
-      );
-      // RETR_LIST, not RETR_EXTERNAL: the zone-boundary strips form
-      // closed rings around the center, and RETR_EXTERNAL treats
-      // everything spatially inside a ring as a child contour and
-      // drops it — including the actual holes. RETR_LIST returns
-      // every boundary; ring curves die on the area filter below
-      // (their enclosed area is huge), hole blobs survive.
-      final (contours, hierarchy) = cv.findContours(
-        mask,
-        cv.RETR_LIST,
-        cv.CHAIN_APPROX_SIMPLE,
-      );
-      for (final contour in contours) {
-        final area = cv.contourArea(contour);
-        if (area < 0.05 * holeArea || area > 3 * holeArea) continue;
-        // Rotation-invariant shape: a hole blob is a small roundish
-        // disk; zone-boundary fragments are strips — possibly CURVED
-        // (they hug the rings), which a minimum-area rectangle can
-        // miss (a crescent gets a square-ish rect) but a fitted
-        // ellipse exposes (elongated axes). The ellipse needs five
-        // contour points; smaller specks die on the area floor first.
-        if (contour.length < 5) continue;
-        final ellipse = cv.fitEllipse(contour);
-        final major = math.max(ellipse.size.width, ellipse.size.height);
-        final minor = math.min(ellipse.size.width, ellipse.size.height);
-        if (minor <= 0 || major / minor > 2.2) continue;
-        final rect = cv.minAreaRect(contour);
-        if (area / (rect.size.width * rect.size.height) < 0.4) continue;
-        final shapeCenter = ellipse.center;
-        final dx = shapeCenter.x - center;
-        final dy = shapeCenter.y - center;
-        if (math.sqrt(dx * dx + dy * dy) > center * 1.15) continue;
-        final peak = response.atNum(
-          shapeCenter.y.round().clamp(0, height - 1),
-          shapeCenter.x.round().clamp(0, width - 1),
+      final holeArea = math.pi * hole * hole / 4;
+      final center = (math.min(width, height) - 1) / 2;
+      final candidates = <ArrowCandidate>[];
+      for (final response in responses) {
+        final (_, mask) = cv.threshold(
+          response,
+          contrastThreshold,
+          255,
+          cv.THRESH_BINARY,
         );
-        candidates.add(
-          ArrowCandidate(
-            spot: 0,
-            x: 2 * shapeCenter.x / (width - 1) - 1,
-            y: 2 * shapeCenter.y / (height - 1) - 1,
-            confidence: (peak / confidenceContrast).clamp(0.0, 1.0),
-          ),
+        dispose.add(mask.dispose);
+        // RETR_LIST, not RETR_EXTERNAL: the zone-boundary strips
+        // form closed rings around the center, and RETR_EXTERNAL
+        // treats everything spatially inside a ring as a child
+        // contour and drops it — including the actual holes.
+        // RETR_LIST returns every boundary; ring curves die on the
+        // area filter below (their enclosed area is huge), hole
+        // blobs survive.
+        final (contours, hierarchy) = cv.findContours(
+          mask,
+          cv.RETR_LIST,
+          cv.CHAIN_APPROX_SIMPLE,
         );
+        dispose.addAll([contours.dispose, hierarchy.dispose]);
+        for (final contour in contours) {
+          final area = cv.contourArea(contour);
+          if (area < 0.05 * holeArea || area > 3 * holeArea) continue;
+          // Rotation-invariant shape: a hole blob is a small
+          // roundish disk; zone-boundary fragments are strips —
+          // possibly CURVED (they hug the rings), which a
+          // minimum-area rectangle can miss (a crescent gets a
+          // square-ish rect) but a fitted ellipse exposes
+          // (elongated axes). The ellipse needs five contour
+          // points; smaller specks die on the area floor first.
+          if (contour.length < 5) continue;
+          final ellipse = cv.fitEllipse(contour);
+          final major = math.max(ellipse.size.width, ellipse.size.height);
+          final minor = math.min(ellipse.size.width, ellipse.size.height);
+          if (minor <= 0 || major / minor > 2.2) continue;
+          final rect = cv.minAreaRect(contour);
+          if (area / (rect.size.width * rect.size.height) < 0.4) continue;
+          final shapeCenter = ellipse.center;
+          final dx = shapeCenter.x - center;
+          final dy = shapeCenter.y - center;
+          if (math.sqrt(dx * dx + dy * dy) > center * 1.15) continue;
+          final peak = response.atNum(
+            shapeCenter.y.round().clamp(0, height - 1),
+            shapeCenter.x.round().clamp(0, width - 1),
+          );
+          candidates.add(
+            ArrowCandidate(
+              spot: 0,
+              x: 2 * shapeCenter.x / (width - 1) - 1,
+              y: 2 * shapeCenter.y / (height - 1) - 1,
+              confidence: (peak / confidenceContrast).clamp(0.0, 1.0),
+            ),
+          );
+        }
       }
-      mask.dispose();
-      contours.dispose();
-      hierarchy.dispose();
-    }
-    gray.dispose();
-    inner.dispose();
-    outer.dispose();
-    for (final response in responses) {
-      response.dispose();
-    }
 
-    candidates.sort((a, b) => b.confidence.compareTo(a.confidence));
-    return candidates;
+      candidates.sort((a, b) => b.confidence.compareTo(a.confidence));
+      return candidates;
+    } finally {
+      for (final cleanup in dispose) {
+        cleanup();
+      }
+    }
   }
 }

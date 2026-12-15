@@ -57,45 +57,54 @@ class RingHomographyEstimator {
       cv.CHAIN_APPROX_SIMPLE,
     );
 
-    // The rim encloses every other ring: the largest enclosed area.
-    cv.VecPoint? rim;
-    var rimArea = 0.0;
-    for (final contour in contours) {
-      final area = cv.contourArea(contour);
-      if (area > rimArea) {
-        rimArea = area;
-        rim = contour;
+    // Native handles are process-global; Dart's GC cannot reclaim
+    // them, so every exit path — including the plausible-rim
+    // rejections below — must dispose.
+    try {
+      // The rim encloses every other ring: the largest enclosed
+      // area.
+      cv.VecPoint? rim;
+      var rimArea = 0.0;
+      for (final contour in contours) {
+        final area = cv.contourArea(contour);
+        if (area > rimArea) {
+          rimArea = area;
+          rim = contour;
+        }
       }
-    }
-    if (rim == null || rim.length < 5) return null;
+      if (rim == null || rim.length < 5) return null;
 
-    final ellipse = cv.fitEllipse(rim);
+      final ellipse = cv.fitEllipse(rim);
+      final center = ellipse.center;
+      final major = math.max(ellipse.size.width, ellipse.size.height);
+      final minor = math.min(ellipse.size.width, ellipse.size.height);
+
+      // Plausibility: a round-enough, substantial ellipse near the
+      // middle of the photo. Anything else is a misdetected rim.
+      if (minor <= 0 || major / minor > maxAxisRatio) return null;
+      if (major < math.min(width, height) / 8) return null;
+      final margin = major;
+      if (center.x < -margin ||
+          center.x > width + margin ||
+          center.y < -margin ||
+          center.y > height + margin) {
+        return null;
+      }
+      return _homographyFromEllipse(ellipse);
+    } finally {
+      gray.dispose();
+      blurred.dispose();
+      edges.dispose();
+      contours.dispose();
+      hierarchy.dispose();
+    }
+  }
+
+  /// The ellipse's axis extremes ↔ the face's cardinal points (see
+  /// the library docs for the symmetry argument and the affine-v1
+  /// caveat).
+  Homography _homographyFromEllipse(cv.RotatedRect ellipse) {
     final center = ellipse.center;
-    final major = math.max(ellipse.size.width, ellipse.size.height);
-    final minor = math.min(ellipse.size.width, ellipse.size.height);
-    gray.dispose();
-    blurred.dispose();
-    edges.dispose();
-    contours.dispose();
-    hierarchy.dispose();
-
-    // Plausibility: a round-enough, substantial ellipse near the
-    // middle of the photo. Anything else is a misdetected rim.
-    if (minor <= 0 || major / minor > maxAxisRatio) return null;
-    if (major < math.min(width, height) / 8) return null;
-    final margin = major;
-    if (center.x < -margin ||
-        center.x > width + margin ||
-        center.y < -margin ||
-        center.y > height + margin) {
-      return null;
-    }
-
-    // The ellipse's axis extremes ↔ the face's cardinal points. The
-    // face is radially symmetric, so the axis-to-cardinal assignment
-    // (and its handedness) only rotates the rectified face — scores
-    // and the ring overlay are unaffected.
-    //
     // OpenCV's RotatedRect angle belongs to the *width* axis, which
     // is not necessarily the major one — normalize so the angle and
     // lengths describe the major axis.
