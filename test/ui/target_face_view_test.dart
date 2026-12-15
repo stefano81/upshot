@@ -30,7 +30,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture
               ..value = value
               ..isX = isX
@@ -63,7 +63,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture.value = value;
             capture.x = x;
           },
@@ -91,7 +91,7 @@ void main() {
           face: face40Triple,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture
               ..value = value
               ..isX = isX
@@ -127,7 +127,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture
               ..value = value
               ..x = x

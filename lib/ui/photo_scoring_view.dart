@@ -46,8 +46,19 @@ class PhotoScoringView extends StatefulWidget {
   /// Already-counted holes on the face in use (dimmed markers).
   final List<ArrowHole> knownHoles;
 
-  /// Same contract as [TargetFaceView.onArrow].
-  final void Function(int value, bool isX, int spot, double x, double y)
+  /// Same contract as [TargetFaceView.onArrow], plus the provenance:
+  /// taps on the photo are [ArrowSource.manual] for now — once
+  /// recognition proposes candidates, confirming one will be
+  /// `recognized` and any user-positioned arrow in that flow
+  /// `corrected`.
+  final void Function(
+    int value,
+    bool isX,
+    int spot,
+    double x,
+    double y,
+    ArrowSource source,
+  )
   onArrow;
 
   @override
@@ -140,7 +151,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     }
     final (u, v) = _homography!.apply(pixel.dx, pixel.dy);
     final score = scoreArrow(widget.face, u, v);
-    widget.onArrow(score.value, score.isX, 0, u, v);
+    widget.onArrow(score.value, score.isX, 0, u, v, ArrowSource.manual);
   }
 
   @override
@@ -156,7 +167,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           _display = (info == null)
               ? null
               : _PhotoDisplayTransform(
-                  photoSize: Size(info.width.toDouble(), info.height.toDouble()),
+                  photoSize: Size(
+                    info.width.toDouble(),
+                    info.height.toDouble(),
+                  ),
                   widgetSize: constraints.biggest,
                 );
           return Stack(
@@ -326,7 +340,14 @@ class _PhotoOverlayPainter extends CustomPainter {
     }
     for (final arrow in currentArrows) {
       if (arrow.hasPosition) {
-        _paintMarker(canvas, toPhoto, display, arrow.x!, arrow.y!, dimmed: false);
+        _paintMarker(
+          canvas,
+          toPhoto,
+          display,
+          arrow.x!,
+          arrow.y!,
+          dimmed: false,
+        );
       }
     }
   }

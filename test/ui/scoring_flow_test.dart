@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/main.dart';
 
 import 'fake_repository.dart';
@@ -156,7 +157,7 @@ void main() {
   testWidgets('tap-on-target input scores through the target view', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final repo = await pumpApp(tester);
     await startRound(tester);
 
     // Switch to target input.
@@ -174,6 +175,14 @@ void main() {
     await tester.pump();
     await tester.tapAt(rect.center + const Offset(-40, 30));
     await tester.pump();
+
+    // Manual input records its provenance (photo recognition will add
+    // recognized/corrected).
+    final persisted = repo.sessions.values.single;
+    expect(
+      persisted.currentEndArrows.map((a) => a.source),
+      everyElement(ArrowSource.manual),
+    );
 
     // The end auto-advanced (toast with its total).
     expect(find.textContaining('End 1:'), findsOneWidget);

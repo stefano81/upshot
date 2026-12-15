@@ -35,7 +35,16 @@ class TargetFaceView extends StatelessWidget {
   /// Called with the tap's score and face-normalized, spot-local
   /// position. Off-face taps are reported as misses with unclamped
   /// coordinates (a positioned miss is still useful for groups).
-  final void Function(int value, bool isX, int spot, double x, double y)
+  /// Painted-face taps are [ArrowSource.manual] by definition — no
+  /// recognition is involved.
+  final void Function(
+    int value,
+    bool isX,
+    int spot,
+    double x,
+    double y,
+    ArrowSource source,
+  )
   onArrow;
 
   @override
@@ -76,7 +85,7 @@ class TargetFaceView extends StatelessWidget {
     final x = (position.dx - center.dx) / layout.radius;
     final y = (position.dy - center.dy) / layout.radius;
     final score = scoreArrow(face, x, y);
-    onArrow(score.value, score.isX, spot, x, y);
+    onArrow(score.value, score.isX, spot, x, y, ArrowSource.manual);
   }
 }
 

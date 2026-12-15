@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
 
 class _ArrowCapture {
@@ -13,6 +14,7 @@ class _ArrowCapture {
   int spot = -1;
   double x = 0;
   double y = 0;
+  ArrowSource? source;
 }
 
 Widget _harness(PhotoScoringView view) => MaterialApp(
@@ -49,13 +51,14 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture
               ..value = value
               ..isX = isX
               ..spot = spot
               ..x = x
-              ..y = y;
+              ..y = y
+              ..source = source;
           },
         ),
       ),
@@ -78,6 +81,8 @@ void main() {
     expect(capture.spot, 0);
     expect(capture.x, closeTo(0, 0.01));
     expect(capture.y, closeTo(0, 0.01));
+    // Photo taps are manual until recognition proposes candidates.
+    expect(capture.source, ArrowSource.manual);
   });
 
   testWidgets('a perspective-tilted calibration still scores correctly', (
@@ -91,7 +96,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {
+          onArrow: (value, isX, spot, x, y, source) {
             capture
               ..value = value
               ..x = x
@@ -138,7 +143,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) => capture.value = value,
+          onArrow: (value, isX, spot, x, y, source) => capture.value = value,
         ),
       ),
     );
@@ -161,7 +166,7 @@ void main() {
           face: metricFace122,
           currentArrows: const [],
           knownHoles: const [],
-          onArrow: (value, isX, spot, x, y) {},
+          onArrow: (value, isX, spot, x, y, source) {},
         ),
       ),
     );
@@ -197,12 +202,13 @@ void main() {
                     face: metricFace122,
                     currentArrows: const [],
                     knownHoles: const [],
-                    onArrow: (value, isX, spot, x, y) {
+                    onArrow: (value, isX, spot, x, y, source) {
                       capture
                         ..value = value
                         ..isX = isX
                         ..x = x
-                        ..y = y;
+                        ..y = y
+                        ..source = source;
                     },
                   ),
                 );
@@ -221,9 +227,8 @@ void main() {
     // layout change must not reset it.
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
 
-    Rect viewRect() => tester.getRect(
-      find.byKey(const ValueKey('photo-scoring-view')),
-    );
+    Rect viewRect() =>
+        tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
 
     // Face center: the contained 300×300 photo centers in the box, so
     // the widget center is still the face center.

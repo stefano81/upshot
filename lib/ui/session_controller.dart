@@ -142,11 +142,19 @@ class SessionController extends Notifier<ScoringSession?> {
     int spot = 0,
     double? x,
     double? y,
+    ArrowSource source = ArrowSource.manual,
   }) {
     final session = state;
     if (session == null) return;
     state = session.addArrow(
-      ScoredArrow(value: value, isX: isX, spot: spot, x: x, y: y),
+      ScoredArrow(
+        value: value,
+        isX: isX,
+        spot: spot,
+        x: x,
+        y: y,
+        source: source,
+      ),
     );
     _persist();
   }

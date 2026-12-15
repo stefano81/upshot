@@ -94,7 +94,7 @@ class _PracticeView extends ConsumerWidget {
                     ref,
                     session,
                     currentArrows: session.currentPracticeEndArrows,
-                    onArrow: (value, isX, spot, x, y) => _addArrow(
+                    onArrow: (value, isX, spot, x, y, source) => _addArrow(
                       context,
                       ref,
                       value,
@@ -102,6 +102,7 @@ class _PracticeView extends ConsumerWidget {
                       spot: spot,
                       x: x,
                       y: y,
+                      source: source,
                     ),
                   ),
                 ),
@@ -149,11 +150,12 @@ class _PracticeView extends ConsumerWidget {
     int spot = 0,
     double? x,
     double? y,
+    ArrowSource source = ArrowSource.manual,
   }) {
     final before = session.completedPracticeEndCount;
     ref
         .read(sessionProvider.notifier)
-        .addArrow(value, isX: isX, spot: spot, x: x, y: y);
+        .addArrow(value, isX: isX, spot: spot, x: x, y: y, source: source);
     final after = ref.read(sessionProvider)!;
     if (after.completedPracticeEndCount > before) {
       ScaffoldMessenger.of(context)
@@ -253,7 +255,7 @@ class _ScoringView extends ConsumerWidget {
                     ref,
                     session,
                     currentArrows: session.currentEndArrows,
-                    onArrow: (value, isX, spot, x, y) => _addArrow(
+                    onArrow: (value, isX, spot, x, y, source) => _addArrow(
                       context,
                       ref,
                       value,
@@ -261,6 +263,7 @@ class _ScoringView extends ConsumerWidget {
                       spot: spot,
                       x: x,
                       y: y,
+                      source: source,
                     ),
                   ),
                 ),
@@ -306,11 +309,12 @@ class _ScoringView extends ConsumerWidget {
     int spot = 0,
     double? x,
     double? y,
+    ArrowSource source = ArrowSource.manual,
   }) {
     final before = session.completedEndCount;
     ref
         .read(sessionProvider.notifier)
-        .addArrow(value, isX: isX, spot: spot, x: x, y: y);
+        .addArrow(value, isX: isX, spot: spot, x: x, y: y, source: source);
     final after = ref.read(sessionProvider)!;
     // Auto-advance feedback: a brief toast whenever an end is saved.
     if (after.completedEndCount > before) {
@@ -343,7 +347,14 @@ Widget _targetSection(
   WidgetRef ref,
   ScoringSession session, {
   required List<ScoredArrow> currentArrows,
-  required void Function(int value, bool isX, int spot, double x, double y)
+  required void Function(
+    int value,
+    bool isX,
+    int spot,
+    double x,
+    double y,
+    ArrowSource source,
+  )
   onArrow,
 }) {
   Widget faceView() => TargetFaceView(
