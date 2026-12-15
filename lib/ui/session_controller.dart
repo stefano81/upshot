@@ -30,6 +30,28 @@ final photoStoreProvider = Provider<PhotoStore>(
   (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
 );
 
+/// Whether the target section scores on the end's photo (when one is
+/// attached) instead of the painted face. Persists across ends; the
+/// view falls back to the painted face whenever the current end has
+/// no photo.
+class PhotoScoringModeController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setEnabled(bool value) => state = value;
+}
+
+final photoScoringProvider = NotifierProvider<PhotoScoringModeController, bool>(
+  PhotoScoringModeController.new,
+);
+
+/// Decoded photo bytes by content hash (the viewer and the
+/// photo-scoring view read through this).
+final endPhotoBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>((ref, contentHash) {
+      return ref.watch(photoStoreProvider).get(contentHash);
+    });
+
 /// Photo attachment state of the end currently being shot — the
 /// capture button reflects it.
 final currentEndPhotoProvider = StreamProvider<EndPhoto?>((ref) {
@@ -63,6 +85,8 @@ class InputModeController extends Notifier<InputMode> {
 
   void toggle() =>
       state = state == InputMode.pad ? InputMode.target : InputMode.pad;
+
+  void use(InputMode mode) => state = mode;
 }
 
 final inputModeProvider = NotifierProvider<InputModeController, InputMode>(

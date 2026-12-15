@@ -32,8 +32,10 @@ Working list, ordered roughly by priority. Design context lives in
 
 - [ ] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
       (image_picker → downscale → EXIF strip → store).
-- [ ] Photo per end; tap-to-score *on the photo* with perspective
-      correction (homography from the concentric rings).
+- [x] Photo per end; tap-to-score *on the photo* with perspective
+      correction — v1 via user-guided four-point calibration (the
+      same transform Phase 2's detector will solve automatically);
+      automatic ring-based homography can refine this later.
 
 ## Phase 2 — assisted recognition
 

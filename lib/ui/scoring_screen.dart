@@ -10,6 +10,7 @@ import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../domain/target_face.dart';
 import 'session_controller.dart';
+import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
 
 class ScoringScreen extends ConsumerWidget {
@@ -88,10 +89,11 @@ class _PracticeView extends ConsumerWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: TargetFaceView(
-                    face: _effectiveFace(ref, session),
+                  child: _targetSection(
+                    context,
+                    ref,
+                    session,
                     currentArrows: session.currentPracticeEndArrows,
-                    knownHoles: _displayHoles(session),
                     onArrow: (value, isX, spot, x, y) => _addArrow(
                       context,
                       ref,
@@ -246,10 +248,11 @@ class _ScoringView extends ConsumerWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: TargetFaceView(
-                    face: _effectiveFace(ref, session),
+                  child: _targetSection(
+                    context,
+                    ref,
+                    session,
                     currentArrows: session.currentEndArrows,
-                    knownHoles: _displayHoles(session),
                     onArrow: (value, isX, spot, x, y) => _addArrow(
                       context,
                       ref,
@@ -332,6 +335,44 @@ class _ScoringView extends ConsumerWidget {
 // Shared input helpers
 // ---------------------------------------------------------------------------
 
+/// The target input section: the painted face, or — when photo
+/// scoring is enabled and the current end has a photo — the photo
+/// with perspective-corrected tap scoring.
+Widget _targetSection(
+  BuildContext context,
+  WidgetRef ref,
+  ScoringSession session, {
+  required List<ScoredArrow> currentArrows,
+  required void Function(int value, bool isX, int spot, double x, double y)
+  onArrow,
+}) {
+  Widget faceView() => TargetFaceView(
+    face: _effectiveFace(ref, session),
+    currentArrows: currentArrows,
+    knownHoles: _displayHoles(session),
+    onArrow: onArrow,
+  );
+
+  final photo = ref.watch(currentEndPhotoProvider).value;
+  if (photo == null || !ref.watch(photoScoringProvider)) {
+    return faceView();
+  }
+  final bytesAsync = ref.watch(endPhotoBytesProvider(photo.contentHash));
+  return bytesAsync.maybeWhen(
+    data: (bytes) => bytes == null
+        ? faceView()
+        : PhotoScoringView(
+            key: ValueKey('photo-scoring-${photo.contentHash}'),
+            photoBytes: bytes,
+            face: _effectiveFace(ref, session),
+            currentArrows: currentArrows,
+            knownHoles: _displayHoles(session),
+            onArrow: onArrow,
+          ),
+    orElse: faceView,
+  );
+}
+
 /// App bar actions for both shooting views: input-mode toggle, the
 /// line-breaker toggle (target mode only) and the session menu.
 List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
@@ -388,6 +429,18 @@ void _showPhotoSheet(
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _showPhotoViewer(context, ref);
+              },
+            ),
+          if (canView)
+            ListTile(
+              key: const ValueKey('score-on-photo'),
+              leading: const Icon(Icons.touch_app),
+              title: const Text('Score on this photo'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                ref.read(photoScoringProvider.notifier).setEnabled(true);
+                // Photo scoring lives in the target input mode.
+                ref.read(inputModeProvider.notifier).use(InputMode.target);
               },
             ),
           ListTile(

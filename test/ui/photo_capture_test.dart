@@ -94,14 +94,36 @@ void main() {
     expect(repository.endPhotos[session.currentEndId], isNotNull);
     expect(find.byIcon(Icons.photo_camera), findsOneWidget);
 
-    // The attached photo opens in the viewer.
+    // Score on the photo: calibrate a face around the view center,
+    // then tap the center — an X.
     await tester.tap(find.byKey(const ValueKey('capture-photo')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('view-photo')));
+    await tester.tap(find.byKey(const ValueKey('score-on-photo')));
     await tester.pumpAndSettle();
-    expect(find.byType(Image), findsOneWidget);
-    await tester.tap(find.text('Close'));
+
+    final view = find.byKey(const ValueKey('photo-scoring-view'));
+    expect(view, findsOneWidget);
+    final rect = tester.getRect(view);
+    // The 640x480 photo is letterboxed into the view; calibration
+    // works in view space regardless.
+    for (final offset in const [
+      Offset(0, -80),
+      Offset(80, 0),
+      Offset(0, 80),
+      Offset(-80, 0),
+    ]) {
+      await tester.tapAt(rect.center + offset);
+      await tester.pump();
+    }
+    await tester.tapAt(rect.center);
     await tester.pumpAndSettle();
+
+    // The X chip shows in the current end panel.
+    expect(find.text('X'), findsWidgets);
+    expect(
+      repository.sessions.values.single.currentEndArrows.single.isX,
+      isTrue,
+    );
   });
 
   testWidgets('a cancelled pick changes nothing', (tester) async {
