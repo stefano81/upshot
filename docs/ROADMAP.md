@@ -21,7 +21,7 @@ Working list, ordered roughly by priority. Design context lives in
       rounds — `loadSession()`/`ScoringSession.restore()` already exist
       and are tested; the controller just needs to load into
       `sessionProvider`.
-- [ ] **Tap-on-target widget.** Painted target face (CustomPainter),
+- [x] **Tap-on-target widget.** Painted target face (CustomPainter),
       tap → face-normalized coordinates via `scoreArrow`, spot layouts
       for 3-spot, `lineBreaker` toggle surfaced. Doubles as the manual
       input mode and the recognition-correction UI.

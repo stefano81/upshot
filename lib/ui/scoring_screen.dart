@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../domain/target_face.dart';
 import 'session_controller.dart';
+import 'target_face_view.dart';
 
 class ScoringScreen extends ConsumerWidget {
   const ScoringScreen({super.key});
@@ -40,7 +43,7 @@ class _PracticeView extends ConsumerWidget {
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
         title: Text('${session.title} — practice'),
-        actions: [_endSessionMenu(context, ref)],
+        actions: _inputActions(context, ref),
       ),
       body: SafeArea(
         child: Column(
@@ -77,10 +80,32 @@ class _PracticeView extends ConsumerWidget {
                     ?.apply(color: colorScheme.outline),
               ),
             ),
-            const Spacer(),
-            _ValuePad(
-              onKey: (value, isX) => _addArrow(context, ref, value, isX),
-            ),
+            if (ref.watch(inputModeProvider) == InputMode.target)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: TargetFaceView(
+                    face: _effectiveFace(ref, session),
+                    currentArrows: session.currentPracticeEndArrows,
+                    knownHoles: _displayHoles(session),
+                    onArrow: (value, isX, spot, x, y) => _addArrow(
+                      context,
+                      ref,
+                      value,
+                      isX,
+                      spot: spot,
+                      x: x,
+                      y: y,
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              const Spacer(),
+              _ValuePad(
+                onKey: (value, isX) => _addArrow(context, ref, value, isX),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: FilledButton.tonal(
@@ -110,9 +135,19 @@ class _PracticeView extends ConsumerWidget {
     );
   }
 
-  void _addArrow(BuildContext context, WidgetRef ref, int value, bool isX) {
+  void _addArrow(
+    BuildContext context,
+    WidgetRef ref,
+    int value,
+    bool isX, {
+    int spot = 0,
+    double? x,
+    double? y,
+  }) {
     final before = session.completedPracticeEndCount;
-    ref.read(sessionProvider.notifier).addArrow(value, isX: isX);
+    ref
+        .read(sessionProvider.notifier)
+        .addArrow(value, isX: isX, spot: spot, x: x, y: y);
     final after = ref.read(sessionProvider)!;
     if (after.completedPracticeEndCount > before) {
       ScaffoldMessenger.of(context)
@@ -180,10 +215,11 @@ class _ScoringView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = session.stats;
+    final targetMode = ref.watch(inputModeProvider) == InputMode.target;
     return Scaffold(
       appBar: AppBar(
         title: Text(session.title),
-        actions: [_endSessionMenu(context, ref)],
+        actions: _inputActions(context, ref),
       ),
       body: SafeArea(
         child: Column(
@@ -202,12 +238,36 @@ class _ScoringView extends ConsumerWidget {
             const SizedBox(height: 8),
             _StatsRow(stats: stats),
             const Divider(height: 1),
-            Expanded(
-              child: _EndsStrip(ends: session.completedEnds.reversed.toList()),
-            ),
-            _ValuePad(
-              onKey: (value, isX) => _addArrow(context, ref, value, isX),
-            ),
+            if (targetMode)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: TargetFaceView(
+                    face: _effectiveFace(ref, session),
+                    currentArrows: session.currentEndArrows,
+                    knownHoles: _displayHoles(session),
+                    onArrow: (value, isX, spot, x, y) => _addArrow(
+                      context,
+                      ref,
+                      value,
+                      isX,
+                      spot: spot,
+                      x: x,
+                      y: y,
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              Expanded(
+                child: _EndsStrip(
+                  ends: session.completedEnds.reversed.toList(),
+                ),
+              ),
+              _ValuePad(
+                onKey: (value, isX) => _addArrow(context, ref, value, isX),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: FilledButton.tonal(
@@ -230,9 +290,19 @@ class _ScoringView extends ConsumerWidget {
     );
   }
 
-  void _addArrow(BuildContext context, WidgetRef ref, int value, bool isX) {
+  void _addArrow(
+    BuildContext context,
+    WidgetRef ref,
+    int value,
+    bool isX, {
+    int spot = 0,
+    double? x,
+    double? y,
+  }) {
     final before = session.completedEndCount;
-    ref.read(sessionProvider.notifier).addArrow(value, isX: isX);
+    ref
+        .read(sessionProvider.notifier)
+        .addArrow(value, isX: isX, spot: spot, x: x, y: y);
     final after = ref.read(sessionProvider)!;
     // Auto-advance feedback: a brief toast whenever an end is saved.
     if (after.completedEndCount > before) {
@@ -251,6 +321,57 @@ class _ScoringView extends ConsumerWidget {
         );
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Shared input helpers
+// ---------------------------------------------------------------------------
+
+/// App bar actions for both shooting views: input-mode toggle, the
+/// line-breaker toggle (target mode only) and the session menu.
+List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
+  final theme = Theme.of(context);
+  final targetMode = ref.watch(inputModeProvider) == InputMode.target;
+  final lineBreaker = ref.watch(lineBreakerProvider);
+  return [
+    if (targetMode)
+      IconButton(
+        key: const ValueKey('line-breaker-toggle'),
+        tooltip: lineBreaker
+            ? 'Line breaker on (WA rules: shaft touching a line scores higher)'
+            : 'Line breaker off (strict point scoring)',
+        icon: Icon(Icons.rule),
+        color: lineBreaker
+            ? theme.colorScheme.primary
+            : theme.colorScheme.outline,
+        onPressed: () => ref.read(lineBreakerProvider.notifier).toggle(),
+      ),
+    IconButton(
+      key: const ValueKey('input-mode-toggle'),
+      tooltip: targetMode ? 'Switch to value pad' : 'Switch to target',
+      icon: Icon(targetMode ? Icons.grid_on : Icons.adjust),
+      onPressed: () => ref.read(inputModeProvider.notifier).toggle(),
+    ),
+    _endSessionMenu(context, ref),
+  ];
+}
+
+/// The face to paint and score against, with the user's line-breaker
+/// preference applied (painting ignores it; scoring does not).
+TargetFace _effectiveFace(WidgetRef ref, ScoringSession session) =>
+    session.face.copyWith(lineBreaker: ref.watch(lineBreakerProvider));
+
+/// Known holes for the target view: every positioned arrow on the face
+/// in use except the current end's — those are the bright markers.
+List<ArrowHole> _displayHoles(ScoringSession session) {
+  var records = session.endRecords;
+  final current = session.inPractice
+      ? session.currentPracticeEndArrows
+      : session.currentEndArrows;
+  if (current.isNotEmpty && records.isNotEmpty) {
+    records = records.sublist(0, records.length - 1);
+  }
+  return knownHoles([for (final record in records) record.end]);
 }
 
 Widget _endSessionMenu(BuildContext context, WidgetRef ref) {

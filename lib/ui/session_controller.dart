@@ -35,6 +35,36 @@ final sessionProvider = NotifierProvider<SessionController, ScoringSession?>(
   SessionController.new,
 );
 
+/// How arrows are entered on the scoring screen. A preference, not
+/// session state — it survives screen and session switches.
+enum InputMode { pad, target }
+
+class InputModeController extends Notifier<InputMode> {
+  @override
+  InputMode build() => InputMode.pad;
+
+  void toggle() =>
+      state = state == InputMode.pad ? InputMode.target : InputMode.pad;
+}
+
+final inputModeProvider = NotifierProvider<InputModeController, InputMode>(
+  InputModeController.new,
+);
+
+/// Whether line-breaker scoring (shaft touching a line scores higher,
+/// WA rules) applies to tap-on-target input. The value pad is
+/// unaffected — there the human decides.
+class LineBreakerController extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle() => state = !state;
+}
+
+final lineBreakerProvider = NotifierProvider<LineBreakerController, bool>(
+  LineBreakerController.new,
+);
+
 class SessionController extends Notifier<ScoringSession?> {
   @override
   ScoringSession? build() => null;
@@ -64,10 +94,18 @@ class SessionController extends Notifier<ScoringSession?> {
     _persist();
   }
 
-  void addArrow(int value, {bool isX = false}) {
+  void addArrow(
+    int value, {
+    bool isX = false,
+    int spot = 0,
+    double? x,
+    double? y,
+  }) {
     final session = state;
     if (session == null) return;
-    state = session.addArrow(ScoredArrow(value: value, isX: isX));
+    state = session.addArrow(
+      ScoredArrow(value: value, isX: isX, spot: spot, x: x, y: y),
+    );
     _persist();
   }
 

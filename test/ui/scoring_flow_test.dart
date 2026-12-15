@@ -196,6 +196,45 @@ void main() {
     expect(find.text('End 1'), findsOneWidget);
   });
 
+  testWidgets('tap-on-target input scores through the target view', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    // Switch to target input.
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
+
+    // Tap three arrows around the middle spot's center. The exact
+    // values are layout-dependent; the precise coordinate→score math
+    // is covered by target_face_view_test.dart.
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    await tester.tapAt(rect.center);
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(6, 0));
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(-40, 30));
+    await tester.pump();
+
+    // The end auto-advanced (toast with its total).
+    expect(find.textContaining('End 1:'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
+
+    // The line-breaker toggle exists and flips (target mode only).
+    expect(find.byKey(const ValueKey('line-breaker-toggle')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('line-breaker-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
+
+    // Switching back to the pad shows the completed end in the strip.
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1'), findsOneWidget);
+  });
+
   testWidgets('ended sessions appear in history and resume', (tester) async {
     await pumpApp(tester);
     await startRound(tester);
