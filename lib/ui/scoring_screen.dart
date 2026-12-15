@@ -10,6 +10,7 @@ import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../domain/target_face.dart';
 import 'session_controller.dart';
+import 'settings_controller.dart';
 import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
 
@@ -153,9 +154,7 @@ class _PracticeView extends ConsumerWidget {
     ArrowSource source = ArrowSource.manual,
   }) {
     final before = session.completedPracticeEndCount;
-    ref
-        .read(sessionProvider.notifier)
-        .addArrow(value, isX: isX, spot: spot, x: x, y: y, source: source);
+    _addArrowToSession(ref, value, isX, spot, x, y, source);
     final after = ref.read(sessionProvider)!;
     if (after.completedPracticeEndCount > before) {
       ScaffoldMessenger.of(context)
@@ -312,9 +311,7 @@ class _ScoringView extends ConsumerWidget {
     ArrowSource source = ArrowSource.manual,
   }) {
     final before = session.completedEndCount;
-    ref
-        .read(sessionProvider.notifier)
-        .addArrow(value, isX: isX, spot: spot, x: x, y: y, source: source);
+    _addArrowToSession(ref, value, isX, spot, x, y, source);
     final after = ref.read(sessionProvider)!;
     // Auto-advance feedback: a brief toast whenever an end is saved.
     if (after.completedEndCount > before) {
@@ -378,6 +375,9 @@ Widget _targetSection(
             face: _effectiveFace(ref, session),
             currentArrows: currentArrows,
             knownHoles: _displayHoles(session),
+            knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
+            remainingArrows: _remainingArrows(session),
+            engine: ref.watch(recognitionEngineProvider),
             onArrow: onArrow,
           ),
     orElse: faceView,
@@ -508,6 +508,43 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
 /// preference applied (painting ignores it; scoring does not).
 TargetFace _effectiveFace(WidgetRef ref, ScoringSession session) =>
     session.face.copyWith(lineBreaker: ref.watch(lineBreakerProvider));
+
+/// Records an arrow, attaching the active recognition engine's id to
+/// non-manual provenance — that is what makes per-engine accuracy
+/// comparable.
+void _addArrowToSession(
+  WidgetRef ref,
+  int value,
+  bool isX,
+  int spot,
+  double? x,
+  double? y,
+  ArrowSource source,
+) {
+  ref
+      .read(sessionProvider.notifier)
+      .addArrow(
+        value,
+        isX: isX,
+        spot: spot,
+        x: x,
+        y: y,
+        source: source,
+        engine: source == ArrowSource.manual
+            ? null
+            : ref.read(recognitionEngineProvider).id.name,
+      );
+}
+
+/// Arrows still to fill in the end being shot (practice or scoring):
+/// the recognition gap banner's arithmetic.
+int _remainingArrows(ScoringSession session) {
+  if (session.inPractice) {
+    return session.practiceArrowsPerEnd -
+        session.currentPracticeEndArrows.length;
+  }
+  return session.arrowsPerEnd - session.currentEndArrows.length;
+}
 
 /// Known holes for the target view: every positioned arrow on the face
 /// in use except the current end's — those are the bright markers.

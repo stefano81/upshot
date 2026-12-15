@@ -1,0 +1,307 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:archery_scorer/domain/holes.dart';
+import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/session.dart';
+import 'package:archery_scorer/recognition/engine.dart';
+import 'package:archery_scorer/ui/photo_scoring_view.dart';
+
+/// The recognition confirmation flow (docs/DESIGN.md, "Hole
+/// subtraction"): proposals after calibration, snap-confirm as
+/// recognized, promote known-hole matches, gap-fill taps as
+/// corrected, dismissal, undo restoring proposals, engine failure
+/// degrading to manual taps.
+///
+/// Geometry: the photo is a 400×400 JPEG in a 400×400 box (identity
+/// display transform), calibrated with the face as a circle of
+/// radius 100 around the widget center — so face (u, v) sits at view
+/// (200 + 100u, 200 + 100v).
+
+class _CapturedArrow {
+  int value = -1;
+  bool isX = false;
+  int spot = -1;
+  double x = 0;
+  double y = 0;
+  ArrowSource? source;
+}
+
+class _FakeEngine implements ArrowRecognitionEngine {
+  _FakeEngine(this.candidates);
+
+  final List<ArrowCandidate> candidates;
+
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.dartCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async =>
+      candidates;
+}
+
+class _ThrowingEngine implements ArrowRecognitionEngine {
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.openCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async {
+    throw StateError('engine unavailable');
+  }
+}
+
+/// Keeps one PhotoScoringView mounted while the parent-side state
+/// (arrows of the end, arrows remaining) changes — as the scoring
+/// screen would.
+class _FlowHarness extends StatefulWidget {
+  const _FlowHarness({
+    required this.engine,
+    required this.onArrow,
+    this.remainingArrows = 3,
+    this.knownHolesForRecognition = const [],
+  });
+
+  final ArrowRecognitionEngine engine;
+  final void Function(int, bool, int, double, double, ArrowSource) onArrow;
+  final int remainingArrows;
+  final List<ArrowHole> knownHolesForRecognition;
+
+  @override
+  State<_FlowHarness> createState() => _FlowHarnessState();
+}
+
+class _FlowHarnessState extends State<_FlowHarness> {
+  final photoBytes = Uint8List.fromList(
+    img.encodeJpg(img.Image(width: 400, height: 400)),
+  );
+  List<ScoredArrow> arrows = const [];
+  late int remaining = widget.remainingArrows;
+
+  void update({List<ScoredArrow>? arrows, int? remaining}) => setState(() {
+    this.arrows = arrows ?? this.arrows;
+    this.remaining = remaining ?? this.remaining;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 400,
+            height: 400,
+            child: PhotoScoringView(
+              photoBytes: photoBytes,
+              face: metricFace122,
+              currentArrows: arrows,
+              knownHoles: const [],
+              knownHolesForRecognition: widget.knownHolesForRecognition,
+              remainingArrows: remaining,
+              engine: widget.engine,
+              onArrow: widget.onArrow,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The engine's fixed proposals: one new arrow at face (0.3, −0.2)
+/// (radial 0.36 → a 7 on the 122 cm face) and one sitting on a known
+/// hole at (−0.5, 0.5) (radial 0.71 → a 4).
+final _newCandidate = const ArrowCandidate(spot: 0, x: 0.3, y: -0.2);
+final _knownCandidate = const ArrowCandidate(spot: 0, x: -0.5, y: 0.5);
+final _knownHole = const ArrowHole(spot: 0, x: -0.5, y: 0.5, value: 4);
+
+_FlowHarness _harness(
+  _CapturedArrow capture, {
+  ArrowRecognitionEngine? engine,
+  int remainingArrows = 3,
+  List<ArrowHole> knownHolesForRecognition = const [],
+}) => _FlowHarness(
+  engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
+  remainingArrows: remainingArrows,
+  knownHolesForRecognition: knownHolesForRecognition,
+  onArrow: (value, isX, spot, x, y, source) {
+    capture
+      ..value = value
+      ..isX = isX
+      ..spot = spot
+      ..x = x
+      ..y = y
+      ..source = source;
+  },
+);
+
+Future<void> _calibrate(WidgetTester tester) async {
+  final rect = tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
+  await tester.tapAt(rect.center + const Offset(0, -100)); // top
+  await tester.pump();
+  await tester.tapAt(rect.center + const Offset(100, 0)); // right
+  await tester.pump();
+  await tester.tapAt(rect.center + const Offset(0, 100)); // bottom
+  await tester.pump();
+  await tester.tapAt(rect.center + const Offset(-100, 0)); // left
+  await tester.pump();
+  // The fourth tap starts recognition; let it settle.
+  await tester.pumpAndSettle();
+}
+
+Rect _viewRect(WidgetTester tester) =>
+    tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
+
+void main() {
+  testWidgets('proposals appear and the gap banner counts the missing', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    // One pending proposal (the new arrow), one dimmed (the known
+    // hole), three arrows to fill: two missing.
+    expect(find.text('2 arrows missing — tap where they went'), findsOneWidget);
+  });
+
+  testWidgets('tapping a proposal confirms it as recognized', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    // The new candidate sits at view (200 + 30, 200 − 20).
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 7);
+    expect(capture.isX, isFalse);
+    expect(capture.spot, 0);
+    expect(capture.x, closeTo(0.3, 0.01));
+    expect(capture.y, closeTo(-0.2, 0.01));
+    expect(capture.source, ArrowSource.recognized);
+
+    // The parent records the arrow and the end moves on: two arrows
+    // left, no pending proposals.
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 2,
+    );
+    await tester.pump();
+    expect(find.text('2 arrows missing — tap where they went'), findsOneWidget);
+  });
+
+  testWidgets('undo restores the proposal it consumed', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+    expect(capture.source, ArrowSource.recognized);
+
+    // Undo: the arrow disappears from the end.
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(arrows: [], remaining: 3);
+    await tester.pump();
+
+    // The proposal is back — tapping its position confirms it as
+    // recognized again (a consumed proposal would score `corrected`).
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+    expect(capture.source, ArrowSource.recognized);
+    expect(capture.x, closeTo(0.3, 0.01));
+  });
+
+  testWidgets('tapping a known-hole match promotes it as corrected', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    // The matched candidate sits at view (150, 250), drawn dimmed.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(150, 250));
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 4);
+    expect(capture.x, closeTo(-0.5, 0.01));
+    expect(capture.y, closeTo(0.5, 0.01));
+    expect(capture.source, ArrowSource.corrected);
+  });
+
+  testWidgets('taps away from proposals are corrected once recognition ran', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    // A gap-fill tap at face (0, 0.6) → a 5 on the 122 cm face.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(200, 260));
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 5);
+    expect(capture.x, closeTo(0, 0.01));
+    expect(capture.y, closeTo(0.6, 0.01));
+    expect(capture.source, ArrowSource.corrected);
+  });
+
+  testWidgets('a long press dismisses a false proposal', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        engine: _FakeEngine([_newCandidate]),
+        remainingArrows: 2,
+      ),
+    );
+    await _calibrate(tester);
+
+    expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+
+    await tester.longPressAt(
+      _viewRect(tester).topLeft + const Offset(230, 180),
+    );
+    await tester.pumpAndSettle();
+
+    // The dismissed proposal no longer counts toward the end.
+    expect(find.text('2 arrows missing — tap where they went'), findsOneWidget);
+  });
+
+  testWidgets('an engine failure degrades to manual taps', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(_harness(capture, engine: _ThrowingEngine()));
+    await _calibrate(tester);
+
+    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
+
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(200, 260));
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 5);
+    expect(capture.source, ArrowSource.manual);
+  });
+}

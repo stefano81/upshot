@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/session.dart';
+import 'package:archery_scorer/recognition/engine.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
 
 class _ArrowCapture {
@@ -23,6 +24,36 @@ Widget _harness(PhotoScoringView view) => MaterialApp(
   ),
 );
 
+/// An engine that finds nothing, successfully — the plain
+/// tap-to-score flow with recognition in the loop.
+class _NoopEngine implements ArrowRecognitionEngine {
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.dartCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async =>
+      const [];
+}
+
+/// The photo every test scores on: a plain 400×400 JPEG.
+final photoBytes = Uint8List.fromList(
+  img.encodeJpg(img.Image(width: 400, height: 400)),
+);
+
+PhotoScoringView _view(
+  void Function(int, bool, int, double, double, ArrowSource) onArrow, {
+  List<ScoredArrow> currentArrows = const [],
+}) => PhotoScoringView(
+  photoBytes: photoBytes,
+  face: metricFace122,
+  currentArrows: currentArrows,
+  knownHoles: const [],
+  knownHolesForRecognition: const [],
+  remainingArrows: 6,
+  engine: _NoopEngine(),
+  onArrow: onArrow,
+);
+
 /// Calibrates the view with the face as a circle of radius 100 around
 /// the widget center: top, right, bottom, left edge taps.
 Future<void> _calibrate(WidgetTester tester) async {
@@ -35,32 +66,24 @@ Future<void> _calibrate(WidgetTester tester) async {
   await tester.pump();
   await tester.tapAt(rect.center + const Offset(-100, 0)); // left
   await tester.pump();
+  // The fourth tap starts recognition; let it settle.
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  final photoBytes = Uint8List.fromList(
-    img.encodeJpg(img.Image(width: 400, height: 400)),
-  );
-
   testWidgets('calibration then a center tap scores an X', (tester) async {
     final capture = _ArrowCapture();
     await tester.pumpWidget(
       _harness(
-        PhotoScoringView(
-          photoBytes: photoBytes,
-          face: metricFace122,
-          currentArrows: const [],
-          knownHoles: const [],
-          onArrow: (value, isX, spot, x, y, source) {
-            capture
-              ..value = value
-              ..isX = isX
-              ..spot = spot
-              ..x = x
-              ..y = y
-              ..source = source;
-          },
-        ),
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..isX = isX
+            ..spot = spot
+            ..x = x
+            ..y = y
+            ..source = source;
+        }),
       ),
     );
 
@@ -81,8 +104,9 @@ void main() {
     expect(capture.spot, 0);
     expect(capture.x, closeTo(0, 0.01));
     expect(capture.y, closeTo(0, 0.01));
-    // Photo taps are manual until recognition proposes candidates.
-    expect(capture.source, ArrowSource.manual);
+    // Recognition ran (and found nothing): hand-positioned taps are
+    // its misses, recorded as corrections.
+    expect(capture.source, ArrowSource.corrected);
   });
 
   testWidgets('a perspective-tilted calibration still scores correctly', (
@@ -91,18 +115,12 @@ void main() {
     final capture = _ArrowCapture();
     await tester.pumpWidget(
       _harness(
-        PhotoScoringView(
-          photoBytes: photoBytes,
-          face: metricFace122,
-          currentArrows: const [],
-          knownHoles: const [],
-          onArrow: (value, isX, spot, x, y, source) {
-            capture
-              ..value = value
-              ..x = x
-              ..y = y;
-          },
-        ),
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..x = x
+            ..y = y;
+        }),
       ),
     );
 
@@ -138,13 +156,7 @@ void main() {
     final capture = _ArrowCapture();
     await tester.pumpWidget(
       _harness(
-        PhotoScoringView(
-          photoBytes: photoBytes,
-          face: metricFace122,
-          currentArrows: const [],
-          knownHoles: const [],
-          onArrow: (value, isX, spot, x, y, source) => capture.value = value,
-        ),
+        _view((value, isX, spot, x, y, source) => capture.value = value),
       ),
     );
 
@@ -160,15 +172,7 @@ void main() {
 
   testWidgets('recalibrate restarts calibration', (tester) async {
     await tester.pumpWidget(
-      _harness(
-        PhotoScoringView(
-          photoBytes: photoBytes,
-          face: metricFace122,
-          currentArrows: const [],
-          knownHoles: const [],
-          onArrow: (value, isX, spot, x, y, source) {},
-        ),
-      ),
+      _harness(_view((value, isX, spot, x, y, source) {})),
     );
 
     await _calibrate(tester);
@@ -197,20 +201,14 @@ void main() {
                 return SizedBox(
                   width: boxSize.width,
                   height: boxSize.height,
-                  child: PhotoScoringView(
-                    photoBytes: photoBytes,
-                    face: metricFace122,
-                    currentArrows: const [],
-                    knownHoles: const [],
-                    onArrow: (value, isX, spot, x, y, source) {
-                      capture
-                        ..value = value
-                        ..isX = isX
-                        ..x = x
-                        ..y = y
-                        ..source = source;
-                    },
-                  ),
+                  child: _view((value, isX, spot, x, y, source) {
+                    capture
+                      ..value = value
+                      ..isX = isX
+                      ..x = x
+                      ..y = y
+                      ..source = source;
+                  }),
                 );
               },
             ),

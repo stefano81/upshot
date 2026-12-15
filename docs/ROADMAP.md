@@ -41,7 +41,7 @@ Working list, ordered roughly by priority. Design context lives in
 
 - [ ] `LocalCvEngine` (OpenCV on-device): face detection, ring mapping,
       hole detection → `ArrowCandidate` list.
-- [ ] Confirmation UI: unmatched candidates highlighted, known-hole
+- [x] Confirmation UI: unmatched candidates highlighted, known-hole
       matches dimmed but promotable, arrow-count gap ("2 arrows
       missing — tap where they went"), provenance recorded
       (`recognized`/`corrected`).

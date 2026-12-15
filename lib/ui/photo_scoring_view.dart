@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -9,21 +10,37 @@ import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
+import '../photos/rectify.dart';
+import '../recognition/engine.dart';
 
-/// Tap-to-score on the end photo, with perspective correction
-/// (docs/DESIGN.md, Phase 1).
+/// Tap-to-score on the end photo, with perspective correction and
+/// recognition proposals (docs/DESIGN.md, "Input strategy").
 ///
 /// Calibration is user-guided: tap the outer ring's top, right,
 /// bottom and left extremes — four point pairs determine the
-/// homography from *photo-pixel* space to face space (the same
-/// transform an automatic detector will solve in Phase 2, so this
-/// doubles as its correction UI). Keeping the calibration in photo
-/// pixels — not widget coordinates — makes it independent of the
-/// current layout (rotate the phone and it stays valid) and hands
-/// the recognizer exactly the transform it needs to rectify the
-/// photo. Once calibrated, the face's rings are drawn warped over
-/// the photo as feedback, and taps map through the transform into
-/// the normal scoring pipeline.
+/// homography from *photo-pixel* space to face space, kept in photo
+/// pixels so it survives layout changes and feeds the recognizer
+/// directly. Once calibrated, the injected [engine] runs on the
+/// rectified photo and its candidates — matched against the face's
+/// known holes — become *proposals* (docs/DESIGN.md, "Hole
+/// subtraction", visible and reversible):
+///
+/// - unmatched proposals are outlined; tapping one confirms it
+///   (`recognized`);
+/// - proposals matching an already-counted hole are dimmed but
+///   promotable — tapping one scores it (`corrected`), because
+///   arrows sometimes land in old holes;
+/// - a long-press dismisses a false proposal;
+/// - tapping elsewhere positions an arrow by hand (`corrected` once
+///   recognition has run — those taps are the recognizer's misses;
+///   `manual` when recognition never succeeded);
+/// - the arrow-count gap is called out ("2 arrows missing — tap
+///   where they went"), covering the same-hole case two arrows in
+///   one hole can never be told apart in a photo.
+///
+/// Undo needs no special handling: proposal consumption is *derived*
+/// by matching the current end's arrows against the candidates, so
+/// removing an arrow restores its proposal.
 ///
 /// Limitation (v1): on multi-spot faces the calibration covers the
 /// spot you calibrate on (arrows are recorded with spot 0).
@@ -34,6 +51,9 @@ class PhotoScoringView extends StatefulWidget {
     required this.face,
     required this.currentArrows,
     required this.knownHoles,
+    required this.knownHolesForRecognition,
+    required this.remainingArrows,
+    required this.engine,
     required this.onArrow,
   });
 
@@ -43,14 +63,26 @@ class PhotoScoringView extends StatefulWidget {
   /// Arrows of the end in progress (bright markers).
   final List<ScoredArrow> currentArrows;
 
-  /// Already-counted holes on the face in use (dimmed markers).
+  /// Already-counted holes on the face in use, excluding the current
+  /// end's arrows — the display set (those arrows draw bright).
   final List<ArrowHole> knownHoles;
 
-  /// Same contract as [TargetFaceView.onArrow], plus the provenance:
-  /// taps on the photo are [ArrowSource.manual] for now — once
-  /// recognition proposes candidates, confirming one will be
-  /// `recognized` and any user-positioned arrow in that flow
-  /// `corrected`.
+  /// The recognition hole set: every positioned arrow on the face in
+  /// use *including* the current end's confirmed arrows, so
+  /// re-running recognition subtracts them (DESIGN.md).
+  final List<ArrowHole> knownHolesForRecognition;
+
+  /// Arrows still to fill in the current end; drives the
+  /// arrow-count gap banner.
+  final int remainingArrows;
+
+  /// The recognition engine (injected; the settings panel selects
+  /// the provider).
+  final ArrowRecognitionEngine engine;
+
+  /// Same contract as [TargetFaceView.onArrow], plus the
+  /// provenance: confirming a proposal is `recognized`, promoting a
+  /// known-hole match or positioning by hand is `corrected`.
   final void Function(
     int value,
     bool isX,
@@ -87,6 +119,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   Homography? _homography;
   String? _calibrationError;
 
+  /// Recognition results and state.
+  List<CandidateMatch> _matches = const [];
+  final Set<ArrowCandidate> _dismissed = {};
+  bool _recognizing = false;
+  bool _recognitionSucceeded = false;
+  bool _recognitionFailed = false;
+
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
@@ -108,6 +147,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _calibrationPoints.clear();
         _homography = null;
         _calibrationError = null;
+        _resetRecognition();
       });
     }
   }
@@ -117,42 +157,238 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
 
   bool get _calibrating => _homography == null;
 
+  void _resetRecognition() {
+    _matches = const [];
+    _dismissed.clear();
+    _recognizing = false;
+    _recognitionSucceeded = false;
+    _recognitionFailed = false;
+  }
+
+  // -- Recognition ---------------------------------------------------------
+
+  /// Runs the engine on the rectified photo and matches its
+  /// candidates against the known holes (the current end's confirmed
+  /// arrows included, so re-runs subtract them).
+  Future<void> _startRecognition() async {
+    final homography = _homography;
+    if (homography == null || _recognizing) return;
+    setState(() {
+      _recognizing = true;
+      _recognitionSucceeded = false;
+      _recognitionFailed = false;
+      _matches = const [];
+      _dismissed.clear();
+    });
+    try {
+      final photo = img.decodeImage(widget.photoBytes);
+      if (photo == null) throw ArgumentError('undecodable photo');
+      final rectified = rectifyToFace(
+        photo,
+        homography,
+        resolution: recognitionResolution(widget.face),
+      );
+      final candidates = await widget.engine.detectArrows(
+        RecognitionImage(image: rectified, face: widget.face),
+      );
+      if (!mounted) return;
+      setState(() {
+        _matches = matchAgainstKnownHoles(
+          candidates: candidates,
+          knownHoles: widget.knownHolesForRecognition,
+          face: widget.face,
+        );
+        _recognizing = false;
+        _recognitionSucceeded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // The photo flow must survive engine failures: fall back to
+      // plain tap-to-score.
+      setState(() {
+        _recognizing = false;
+        _recognitionFailed = true;
+      });
+    }
+  }
+
+  /// Proposals already turned into arrows — derived from the current
+  /// end's arrows, so undo restores a proposal by itself.
+  Set<ArrowCandidate> get _consumed {
+    final tolerance = holeTolerance(widget.face);
+    final consumed = <ArrowCandidate>{};
+    for (final arrow in widget.currentArrows) {
+      if (!arrow.hasPosition) continue;
+      for (final match in _matches) {
+        if (match.matchesKnown) continue;
+        final candidate = match.candidate;
+        final distance = math.sqrt(
+          (candidate.x - arrow.x!) * (candidate.x - arrow.x!) +
+              (candidate.y - arrow.y!) * (candidate.y - arrow.y!),
+        );
+        if (distance <= tolerance) consumed.add(candidate);
+      }
+    }
+    return consumed;
+  }
+
+  /// Unmatched, unconfirmed, undismissed proposals — the end's
+  /// likely arrows.
+  List<ArrowCandidate> get _pending => [
+    for (final match in _matches)
+      if (!match.matchesKnown &&
+          !_consumed.contains(match.candidate) &&
+          !_dismissed.contains(match.candidate))
+        match.candidate,
+  ];
+
+  /// Proposals sitting on already-counted holes — dimmed, but
+  /// promotable (arrows do land in old holes).
+  List<ArrowCandidate> get _promotable => [
+    for (final match in _matches)
+      if (match.matchesKnown && !_dismissed.contains(match.candidate))
+        match.candidate,
+  ];
+
+  // -- Input ---------------------------------------------------------------
+
   void _handleTap(Offset position) {
     final display = _display;
     // An undecodable photo has no pixel space to map into; the
     // capture pipeline guarantees decodability, so this is a guard,
     // not a flow.
     if (display == null) return;
-    final pixel = display.toPixel(position);
     if (_calibrating) {
-      setState(() {
-        _calibrationPoints.add(pixel);
-        if (_calibrationPoints.length == _facePoints.length) {
-          try {
-            _homography = Homography.fromPointPairs([
-              for (var i = 0; i < _facePoints.length; i++)
-                HomographyPointPair(
-                  photoX: _calibrationPoints[i].dx,
-                  photoY: _calibrationPoints[i].dy,
-                  faceX: _facePoints[i].$1,
-                  faceY: _facePoints[i].$2,
-                ),
-            ]);
-            _calibrationError = null;
-          } on ArgumentError {
-            _calibrationError =
-                'Those points do not define a face — tap the four ring '
-                'extremes again';
-            _calibrationPoints.clear();
-          }
-        }
-      });
+      _handleCalibrationTap(display.toPixel(position));
       return;
     }
+    _handleScoringTap(position);
+  }
+
+  void _handleCalibrationTap(Offset pixel) {
+    setState(() {
+      _calibrationPoints.add(pixel);
+      if (_calibrationPoints.length == _facePoints.length) {
+        try {
+          _homography = Homography.fromPointPairs([
+            for (var i = 0; i < _facePoints.length; i++)
+              HomographyPointPair(
+                photoX: _calibrationPoints[i].dx,
+                photoY: _calibrationPoints[i].dy,
+                faceX: _facePoints[i].$1,
+                faceY: _facePoints[i].$2,
+              ),
+          ]);
+          _calibrationError = null;
+        } on ArgumentError {
+          _calibrationError =
+              'Those points do not define a face — tap the four ring '
+              'extremes again';
+          _calibrationPoints.clear();
+          return;
+        }
+      }
+    });
+    if (_homography != null) {
+      unawaited(_startRecognition());
+    }
+  }
+
+  void _handleScoringTap(Offset position) {
+    // Snap to the nearest proposal within one hole radius — that is
+    // the confirm/promote gesture.
+    final snapRadius = _snapRadiusView;
+    var best = snapRadius;
+    ArrowCandidate? target;
+    var promote = false;
+    for (final candidate in _pending) {
+      final distance = (position - _candidateView(candidate)).distance;
+      if (distance < best) {
+        best = distance;
+        target = candidate;
+        promote = false;
+      }
+    }
+    for (final candidate in _promotable) {
+      final distance = (position - _candidateView(candidate)).distance;
+      if (distance < best) {
+        best = distance;
+        target = candidate;
+        promote = true;
+      }
+    }
+    if (target != null) {
+      _confirm(
+        target,
+        promote ? ArrowSource.corrected : ArrowSource.recognized,
+      );
+      return;
+    }
+
+    // A tap away from every proposal positions an arrow by hand.
+    final display = _display!;
+    final pixel = display.toPixel(position);
     final (u, v) = _homography!.apply(pixel.dx, pixel.dy);
     final score = scoreArrow(widget.face, u, v);
-    widget.onArrow(score.value, score.isX, 0, u, v, ArrowSource.manual);
+    widget.onArrow(
+      score.value,
+      score.isX,
+      0,
+      u,
+      v,
+      // Once recognition has run, hand-positioned arrows are its
+      // misses — that is what `corrected` measures.
+      _recognitionSucceeded ? ArrowSource.corrected : ArrowSource.manual,
+    );
   }
+
+  void _handleLongPress(Offset position) {
+    // Dismiss the nearest pending proposal — false positives should
+    // not nag until the end fills.
+    final snapRadius = _snapRadiusView;
+    var best = snapRadius;
+    ArrowCandidate? target;
+    for (final candidate in _pending) {
+      final distance = (position - _candidateView(candidate)).distance;
+      if (distance < best) {
+        best = distance;
+        target = candidate;
+      }
+    }
+    if (target == null) return;
+    final dismissed = target;
+    setState(() => _dismissed.add(dismissed));
+  }
+
+  void _confirm(ArrowCandidate candidate, ArrowSource source) {
+    final score = scoreArrow(widget.face, candidate.x, candidate.y);
+    widget.onArrow(
+      score.value,
+      score.isX,
+      candidate.spot,
+      candidate.x,
+      candidate.y,
+      source,
+    );
+  }
+
+  // Face-space helpers over the current calibration.
+
+  /// A face-space point in view coordinates.
+  Offset _toView(double x, double y) {
+    final (px, py) = _homography!.inverse.apply(x, y);
+    return _display!.toWidget(Offset(px, py));
+  }
+
+  Offset _candidateView(ArrowCandidate candidate) =>
+      _toView(candidate.x, candidate.y);
+
+  /// One hole radius in view pixels — the snap radius: how close a
+  /// tap must be to a proposal to confirm it.
+  double get _snapRadiusView =>
+      (_toView(0, 0) - _toView(holeTolerance(widget.face), 0)).distance;
+
+  // -- Build ---------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +397,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       key: const ValueKey('photo-scoring-view'),
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) => _handleTap(details.localPosition),
+      onLongPressEnd: (details) => _handleLongPress(details.localPosition),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final info = _photoInfo;
@@ -189,6 +426,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   face: widget.face,
                   currentArrows: widget.currentArrows,
                   knownHoles: widget.knownHoles,
+                  pending: _pending,
+                  promotable: _promotable,
+                  proposalColor: theme.colorScheme.primary,
                 ),
               ),
               if (_calibrating)
@@ -196,23 +436,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   alignment: Alignment.topCenter,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        _calibrationPrompt,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
+                    child: _statusChip(theme, _calibrationPrompt),
                   ),
                 )
-              else
+              else ...[
                 Align(
                   alignment: Alignment.topRight,
                   child: Padding(
@@ -223,16 +450,57 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                         _calibrationPoints.clear();
                         _homography = null;
                         _calibrationError = null;
+                        _resetRecognition();
                       }),
                       child: const Text('recalibrate'),
                     ),
                   ),
                 ),
+                if (_statusText != null)
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _statusChip(theme, _statusText!),
+                    ),
+                  ),
+              ],
             ],
           );
         },
       ),
     );
+  }
+
+  /// Informational chip: never eats input — a decorated container is
+  /// hit-testable, which would block the photo (and the recalibrate
+  /// button) underneath.
+  Widget _statusChip(ThemeData theme, String text) => IgnorePointer(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        key: const ValueKey('recognition-status'),
+        style: theme.textTheme.bodyMedium,
+      ),
+    ),
+  );
+
+  /// The recognition status line: progress, failure, or the
+  /// arrow-count gap.
+  String? get _statusText {
+    if (_recognizing) return 'Recognizing…';
+    if (_recognitionFailed) {
+      return 'Recognition failed — tap to score';
+    }
+    final missing = widget.remainingArrows - _pending.length;
+    if (missing <= 0) return null;
+    final plural = missing == 1 ? '' : 's';
+    return '$missing arrow$plural missing — tap where they went';
   }
 
   String get _calibrationPrompt {
@@ -288,6 +556,9 @@ class _PhotoOverlayPainter extends CustomPainter {
     required this.face,
     required this.currentArrows,
     required this.knownHoles,
+    required this.pending,
+    required this.promotable,
+    required this.proposalColor,
   });
 
   /// Calibration taps, in photo-pixel space.
@@ -299,6 +570,12 @@ class _PhotoOverlayPainter extends CustomPainter {
   final TargetFace face;
   final List<ScoredArrow> currentArrows;
   final List<ArrowHole> knownHoles;
+
+  /// Recognition proposals to draw: unmatched (outlined, bright) and
+  /// known-hole matches (dimmed, promotable).
+  final List<ArrowCandidate> pending;
+  final List<ArrowCandidate> promotable;
+  final Color proposalColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -338,6 +615,16 @@ class _PhotoOverlayPainter extends CustomPainter {
     for (final hole in knownHoles) {
       _paintMarker(canvas, toPhoto, display, hole.x, hole.y, dimmed: true);
     }
+    for (final candidate in promotable) {
+      _paintMarker(
+        canvas,
+        toPhoto,
+        display,
+        candidate.x,
+        candidate.y,
+        dimmed: true,
+      );
+    }
     for (final arrow in currentArrows) {
       if (arrow.hasPosition) {
         _paintMarker(
@@ -349,6 +636,9 @@ class _PhotoOverlayPainter extends CustomPainter {
           dimmed: false,
         );
       }
+    }
+    for (final candidate in pending) {
+      _paintProposal(canvas, toPhoto, display, candidate);
     }
   }
 
@@ -428,11 +718,33 @@ class _PhotoOverlayPainter extends CustomPainter {
     );
   }
 
+  /// A pending proposal: an outlined circle the size of a hole, in
+  /// the theme's highlight color.
+  void _paintProposal(
+    Canvas canvas,
+    Homography toPhoto,
+    _PhotoDisplayTransform display,
+    ArrowCandidate candidate,
+  ) {
+    final (px, py) = toPhoto.apply(candidate.x, candidate.y);
+    final center = display.toWidget(Offset(px, py));
+    canvas.drawCircle(
+      center,
+      9,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = proposalColor,
+    );
+  }
+
   @override
   bool shouldRepaint(_PhotoOverlayPainter oldDelegate) =>
       oldDelegate.calibrationPoints.length != calibrationPoints.length ||
       oldDelegate.display != display ||
       oldDelegate.homography != homography ||
       oldDelegate.currentArrows != currentArrows ||
-      oldDelegate.knownHoles != knownHoles;
+      oldDelegate.knownHoles != knownHoles ||
+      oldDelegate.pending != pending ||
+      oldDelegate.promotable != promotable;
 }

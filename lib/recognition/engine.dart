@@ -78,3 +78,15 @@ abstract interface class ArrowRecognitionEngine {
   /// confirmation layer's job).
   Future<List<ArrowCandidate>> detectArrows(RecognitionImage image);
 }
+
+/// Rectification resolution for [face]: sized so an arrow hole spans
+/// at least [minHoleDiameterPx] pixels — both detectors need roughly
+/// that much to separate a hole from noise — clamped to a sane band
+/// (512 keeps small faces crisp, 1600 caps the warp cost).
+int recognitionResolution(TargetFace face, {int minHoleDiameterPx = 8}) {
+  final faceDiameterMm = face.diameterCm * 10;
+  final shaftDiameterMm = 2 * face.shaftRadiusMm;
+  return (minHoleDiameterPx * faceDiameterMm / shaftDiameterMm)
+      .clamp(512, 1600)
+      .round();
+}
