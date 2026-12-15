@@ -1,0 +1,143 @@
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+
+import 'package:archery_scorer/main.dart';
+import 'package:archery_scorer/photos/photo_store.dart';
+import 'package:archery_scorer/ui/session_controller.dart';
+
+import 'fake_repository.dart';
+import 'scoring_flow_test.dart' show startRound;
+
+/// Returns picker "results" for the capture pipeline.
+class _MockImagePicker extends ImagePickerPlatform {
+  _MockImagePicker(this.file);
+
+  final XFile file;
+
+  @override
+  Future<XFile?> getImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+  }) async => file;
+}
+
+/// In-memory PhotoStore: no file I/O under the fake-async clock.
+class _FakePhotoStore implements PhotoStore {
+  final stored = <String, Uint8List>{};
+
+  @override
+  Future<String> put(Uint8List bytes) async {
+    final hash = 'hash${stored.length}';
+    stored[hash] = bytes;
+    return hash;
+  }
+
+  @override
+  Future<Uint8List?> get(String contentHash) async => stored[contentHash];
+
+  @override
+  Future<void> delete(String contentHash) async => stored.remove(contentHash);
+
+  @override
+  Future<bool> exists(String contentHash) async =>
+      stored.containsKey(contentHash);
+}
+
+void main() {
+  testWidgets('capturing an end photo runs the full pipeline', (tester) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    // A real (tiny) JPEG so processPhoto accepts it.
+    final jpeg = Uint8List.fromList(
+      img.encodeJpg(img.Image(width: 640, height: 480)),
+    );
+    ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repository),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await startRound(tester);
+
+    // No photo yet: outlined camera icon.
+    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    // The pipeline ran: bytes processed and stored, row attached to
+    // the current end, and the icon flipped to "attached".
+    expect(photoStore.stored, hasLength(1));
+    final processed = photoStore.stored.values.single;
+    final decoded = img.decodeJpg(processed)!;
+    expect(decoded.width, 640);
+    expect(decoded.height, 480);
+
+    final session = repository.sessions.values.single;
+    expect(repository.endPhotos[session.currentEndId], isNotNull);
+    expect(find.byIcon(Icons.photo_camera), findsOneWidget);
+
+    // The attached photo opens in the viewer.
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('view-photo')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a cancelled pick changes nothing', (tester) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    ImagePickerPlatform.instance = _MockPickerReturningNothing();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repository),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await startRound(tester);
+
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('take-photo')));
+    await tester.pumpAndSettle();
+
+    expect(photoStore.stored, isEmpty);
+    expect(repository.endPhotos, isEmpty);
+    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+  });
+}
+
+class _MockPickerReturningNothing extends ImagePickerPlatform {
+  @override
+  Future<XFile?> getImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+  }) async => null;
+}

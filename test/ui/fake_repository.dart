@@ -43,7 +43,8 @@ class FakeSessionRepository implements SessionRepository {
   Future<List<ScoringSession>> loadAllSessions() async =>
       sessions.values.toList();
 
-  final _endPhotos = <String, EndPhoto>{};
+  final endPhotos = <String, EndPhoto>{};
+  final _endPhotoController = StreamController<String>.broadcast();
 
   @override
   Future<void> attachPhotoToEnd({
@@ -51,15 +52,24 @@ class FakeSessionRepository implements SessionRepository {
     required String contentHash,
     required DateTime capturedAt,
   }) async {
-    _endPhotos[endId] = EndPhoto(
+    endPhotos[endId] = EndPhoto(
       endId: endId,
       contentHash: contentHash,
       capturedAt: capturedAt,
     );
+    _endPhotoController.add(endId);
   }
 
   @override
-  Future<EndPhoto?> photoForEnd(String endId) async => _endPhotos[endId];
+  Future<EndPhoto?> photoForEnd(String endId) async => endPhotos[endId];
+
+  @override
+  Stream<EndPhoto?> watchPhotoForEnd(String endId) async* {
+    yield endPhotos[endId];
+    yield* _endPhotoController.stream
+        .where((id) => id == endId)
+        .map((id) => endPhotos[id]);
+  }
 
   @override
   Stream<List<SessionSummary>> watchSessionSummaries() async* {

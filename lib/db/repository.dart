@@ -98,6 +98,10 @@ abstract class SessionRepository {
 
   /// The photo attached to [endId], if any.
   Future<EndPhoto?> photoForEnd(String endId);
+
+  /// Live photo attachment state for [endId] (the capture button
+  /// reflects it).
+  Stream<EndPhoto?> watchPhotoForEnd(String endId);
 }
 
 class DriftSessionRepository implements SessionRepository {
@@ -187,8 +191,10 @@ class DriftSessionRepository implements SessionRepository {
               .toSet();
 
       for (final record in session.endRecords) {
-        final prefix = record.isPractice ? 'p' : 's';
-        final endId = '${session.id}:$prefix${record.end.index}';
+        final endId = session.endIdFor(
+          isPractice: record.isPractice,
+          index: record.end.index,
+        );
         await (_db
             .into(_db.ends)
             .insertOnConflictUpdate(
@@ -360,6 +366,20 @@ class DriftSessionRepository implements SessionRepository {
             contentHash: row.contentHash,
             capturedAt: row.capturedAt,
           );
+  }
+
+  @override
+  Stream<EndPhoto?> watchPhotoForEnd(String endId) {
+    final query = _db.select(_db.photos)..where((t) => t.endId.equals(endId));
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final row = rows.single;
+      return EndPhoto(
+        endId: row.endId,
+        contentHash: row.contentHash,
+        capturedAt: row.capturedAt,
+      );
+    });
   }
 
   // -- Session summaries ----------------------------------------------------

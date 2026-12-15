@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../db/database.dart';
 import '../db/repository.dart';
+import '../photos/photo_processing.dart';
+import '../photos/photo_store.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
@@ -19,6 +23,20 @@ final databaseProvider = Provider<AppDatabase>((ref) => AppDatabase());
 final repositoryProvider = Provider<SessionRepository>(
   (ref) => DriftSessionRepository(ref.watch(databaseProvider)),
 );
+
+/// Content-addressed photo storage; local files today, a remote
+/// backup backend someday. The base directory resolves lazily.
+final photoStoreProvider = Provider<PhotoStore>(
+  (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
+);
+
+/// Photo attachment state of the end currently being shot — the
+/// capture button reflects it.
+final currentEndPhotoProvider = StreamProvider<EndPhoto?>((ref) {
+  final session = ref.watch(sessionProvider);
+  if (session == null) return const Stream.empty();
+  return ref.watch(repositoryProvider).watchPhotoForEnd(session.currentEndId);
+});
 
 /// The equipment library, straight from the database.
 final equipmentProfilesProvider = StreamProvider<List<EquipmentProfile>>(
@@ -127,6 +145,26 @@ class SessionController extends Notifier<ScoringSession?> {
   /// Closes the live session (it stays in the database) and returns to
   /// the start screen.
   void endSession() => state = null;
+
+  /// The capture pipeline (docs/DESIGN.md): pick → downscale + EXIF
+  /// strip → content-addressed store → row for the current end. A
+  /// cancelled pick is a no-op.
+  Future<void> capturePhoto(ImageSource source) async {
+    final session = state;
+    if (session == null) return;
+    final picked = await ImagePicker().pickImage(source: source);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    final processed = processPhoto(bytes);
+    final contentHash = await ref.read(photoStoreProvider).put(processed);
+    await ref
+        .read(repositoryProvider)
+        .attachPhotoToEnd(
+          endId: session.currentEndId,
+          contentHash: contentHash,
+          capturedAt: DateTime.now(),
+        );
+  }
 
   /// Loads a stored session into the active slot: incomplete rounds
   /// resume exactly where they stopped, complete ones reopen in the

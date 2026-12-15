@@ -211,6 +211,18 @@ class ScoringSession {
   double get distanceM =>
       round != null ? _segment.distanceM : freeSpec!.distanceM;
 
+  /// Composite end id used by persistence and photo references:
+  /// `<sessionId>:p|s<index>` (practice/scoring phase, index within
+  /// the phase). The single source of truth for the format.
+  String endIdFor({required bool isPractice, required int index}) =>
+      '$id:${isPractice ? 'p' : 's'}$index';
+
+  /// Persistence id of the end currently being shot.
+  String get currentEndId => endIdFor(
+    isPractice: inPractice,
+    index: inPractice ? currentPracticeEndIndex : currentEndIndex,
+  );
+
   String get title => round?.name ?? freeSpec!.title;
 
   /// Total ends in the round; null for free practice.

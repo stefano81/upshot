@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
@@ -337,7 +338,14 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
   final theme = Theme.of(context);
   final targetMode = ref.watch(inputModeProvider) == InputMode.target;
   final lineBreaker = ref.watch(lineBreakerProvider);
+  final hasPhoto = ref.watch(currentEndPhotoProvider).value != null;
   return [
+    IconButton(
+      key: const ValueKey('capture-photo'),
+      tooltip: hasPhoto ? 'End photo (tap to view or retake)' : 'Add end photo',
+      icon: Icon(hasPhoto ? Icons.photo_camera : Icons.photo_camera_outlined),
+      onPressed: () => _showPhotoSheet(context, ref, canView: hasPhoto),
+    ),
     if (targetMode)
       IconButton(
         key: const ValueKey('line-breaker-toggle'),
@@ -358,6 +366,78 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
     ),
     _endSessionMenu(context, ref),
   ];
+}
+
+/// Photo sources for the current end; retaking replaces.
+void _showPhotoSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool canView,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (canView)
+            ListTile(
+              key: const ValueKey('view-photo'),
+              leading: const Icon(Icons.image),
+              title: const Text('View photo'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _showPhotoViewer(context, ref);
+              },
+            ),
+          ListTile(
+            key: const ValueKey('take-photo'),
+            leading: const Icon(Icons.photo_camera),
+            title: Text(canView ? 'Retake with camera' : 'Take photo'),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              ref
+                  .read(sessionProvider.notifier)
+                  .capturePhoto(ImageSource.camera);
+            },
+          ),
+          ListTile(
+            key: const ValueKey('pick-photo'),
+            leading: const Icon(Icons.photo_library),
+            title: const Text('Choose from gallery'),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              ref
+                  .read(sessionProvider.notifier)
+                  .capturePhoto(ImageSource.gallery);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
+  final photo = ref.read(currentEndPhotoProvider).value;
+  if (photo == null) return;
+  final bytes = await ref.read(photoStoreProvider).get(photo.contentHash);
+  if (bytes == null || !context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.memory(bytes),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The face to paint and score against, with the user's line-breaker
