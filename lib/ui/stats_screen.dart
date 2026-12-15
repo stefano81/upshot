@@ -6,8 +6,7 @@ import '../domain/stats.dart';
 import 'session_controller.dart';
 
 /// All stored sessions, for cross-session statistics.
-final allSessionsProvider =
-    FutureProvider<List<ScoringSession>>((ref) async {
+final allSessionsProvider = FutureProvider<List<ScoringSession>>((ref) async {
   return ref.watch(repositoryProvider).loadAllSessions();
 });
 
@@ -49,16 +48,19 @@ class _StatsBody extends StatelessWidget {
       return Center(
         child: Text(
           'No scored sessions yet',
-          style: theme.textTheme.bodySmall
-              ?.apply(color: theme.colorScheme.outline),
+          style: theme.textTheme.bodySmall?.apply(
+            color: theme.colorScheme.outline,
+          ),
         ),
       );
     }
 
     final trends = distanceTrends(scored);
     final equipment = equipmentComparison(scored);
-    final arrowCount =
-        scored.fold(0, (sum, session) => sum + session.stats.arrowCount);
+    final arrowCount = scored.fold(
+      0,
+      (sum, session) => sum + session.stats.arrowCount,
+    );
     final total = scored.fold(0, (sum, session) => sum + session.stats.total);
 
     return ListView(
@@ -77,8 +79,10 @@ class _StatsBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        Text('Average per arrow by distance',
-            style: theme.textTheme.titleMedium),
+        Text(
+          'Average per arrow by distance',
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         for (final trend in trends)
           Padding(
@@ -128,8 +132,9 @@ class _StatTile extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               value,
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -157,14 +162,17 @@ class _TrendRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('${trend.distanceM.toInt()} m',
-                  style: theme.textTheme.titleMedium),
+              Text(
+                '${trend.distanceM.toInt()} m',
+                style: theme.textTheme.titleMedium,
+              ),
               const Spacer(),
               Text(
                 '${trend.points.length} sessions · '
                 'avg ${trend.overallAverage.toStringAsFixed(1)}',
-                style: theme.textTheme.bodySmall
-                    ?.apply(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
               ),
             ],
           ),
@@ -174,9 +182,7 @@ class _TrendRow extends StatelessWidget {
             width: double.infinity,
             child: CustomPaint(
               painter: _SparklinePainter(
-                values: [
-                  for (final point in trend.points) point.average,
-                ],
+                values: [for (final point in trend.points) point.average],
                 color: theme.colorScheme.primary,
                 surface: theme.colorScheme.surface,
               ),
@@ -206,12 +212,10 @@ class _SparklinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
-    final usable =
-        Size(size.width - 2 * _padding, size.height - 2 * _padding);
+    final usable = Size(size.width - 2 * _padding, size.height - 2 * _padding);
 
     Offset pointAt(int index) {
-      final t =
-          values.length == 1 ? 0.5 : index / (values.length - 1);
+      final t = values.length == 1 ? 0.5 : index / (values.length - 1);
       return Offset(
         _padding + t * usable.width,
         _padding + (1 - values[index] / 10) * usable.height,
@@ -225,8 +229,7 @@ class _SparklinePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..color = color;
     if (values.length > 1) {
-      final path = Path()
-        ..moveTo(pointAt(0).dx, pointAt(0).dy);
+      final path = Path()..moveTo(pointAt(0).dx, pointAt(0).dy);
       for (var i = 1; i < values.length; i++) {
         path.lineTo(pointAt(i).dx, pointAt(i).dy);
       }
@@ -270,8 +273,9 @@ class _BarRow extends StatelessWidget {
             Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
             Text(
               caption,
-              style: theme.textTheme.bodySmall
-                  ?.apply(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodySmall?.apply(
+                color: theme.colorScheme.outline,
+              ),
             ),
           ],
         ),
@@ -307,8 +311,9 @@ class _BarRow extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           'avg ${value.toStringAsFixed(1)} per arrow',
-          style: theme.textTheme.bodySmall
-              ?.apply(color: theme.colorScheme.outline),
+          style: theme.textTheme.bodySmall?.apply(
+            color: theme.colorScheme.outline,
+          ),
         ),
       ],
     );
