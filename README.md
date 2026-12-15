@@ -4,28 +4,48 @@ Personal archery scoring app: training log and competition scoring for a
 single archer, with photo-based arrow recognition as the long-term input
 method.
 
-> **Status:** early development (Phase 0 — domain layer). The plan,
-> data model and architecture decisions live in
-> [docs/DESIGN.md](docs/DESIGN.md).
+> **Status:** Phase 0 complete (scoring, persistence, history, stats),
+> Phase 1 (photos) underway. The plan, data model and architecture
+> decisions live in [docs/DESIGN.md](docs/DESIGN.md); the working list
+> in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## What it will do
+## What it does today
 
-- **Manual scoring** — value picker and tap-on-target, for WA indoor,
-  outdoor and field disciplines plus free practice
-- **Photo scoring** — photograph the end, tap arrows on the photo with
-  perspective correction
-- **Assisted recognition** — on-device detection of arrow holes with
-  human confirmation, subtracting holes from earlier ends (the north
-  star; see "Input strategy" in the design doc)
-- **Stats** — totals, averages, group spread, per-distance trends,
-  equipment comparison
+- **Manual scoring, two input modes** — a value pad (X/10–1/M) and a
+  tap-on-target face that computes the score from where you tap, with
+  the WA line-breaker rule toggleable (shaft touching a line scores
+  higher, or strict point scoring)
+- **Competition-grade round flow** — seeded WA rounds (720 outdoor
+  recurve/compound/barebow, 18 m indoor) with practice ends before
+  scoring: recorded but never scored, and an explicit, never-automatic
+  practice→scoring transition that asks whether faces were changed
+  (it decides whether practice holes count as known holes later)
+- **Persistence and history** — every arrow syncs to SQLite as you
+  score; sessions survive app kills and reopen from History exactly
+  where they stopped
+- **Equipment profiles** — sessions tagged with bow setups
+- **End photos** — camera or gallery per end: downscaled, EXIF-stripped,
+  content-addressed by SHA-256; retaking replaces
+- **Stats** — per-distance average trends, equipment comparison,
+  arrow-value distributions, and group spread in on-face centimeters
+  (extreme spread + centroid-based tightness) for tap-scored arrows
+
+## Where it is going
+
+Photograph the end, tap arrows *on the photo* with perspective
+correction, then on-device recognition of arrow holes with human
+confirmation — subtracting holes from earlier ends, including the
+same-hole and close-group cases. See "Input strategy" in the
+[design doc](docs/DESIGN.md).
 
 ## Tech stack
 
 - [Flutter](https://flutter.dev) — Android first, iOS open
-- Pure-Dart domain layer (scoring rules, round math, stats) with no
-  Flutter imports, unit-testable on the host VM
-- drift (SQLite) for persistence; OpenCV planned for recognition
+- Pure-Dart domain layer (scoring rules, round math, hole tracking,
+  stats) with no Flutter imports, unit-testable on the host VM
+- drift (SQLite) for persistence behind a repository interface;
+  photos as content-addressed files via a `PhotoStore`
+- Riverpod for state; OpenCV planned for recognition
 
 ## Development
 
@@ -38,12 +58,24 @@ flutter test        # run the test suite (no device needed)
 flutter run         # run on a connected device or emulator
 ```
 
+Running on a physical device: enable Developer options → USB
+debugging on the phone, plug in, accept the debugging prompt.
+
+After changing the drift tables, regenerate the database code:
+
+```sh
+dart run build_runner build --delete-conflicting-outputs
+```
+
 ## Project layout
 
-- [lib/domain/](lib/domain/) — scoring engine, round definitions,
-  session value types, hole tracking
+- [lib/domain/](lib/domain/) — scoring engine, faces and rounds,
+  session model, hole tracking, statistics (pure Dart)
+- [lib/db/](lib/db/) — drift schema and the session repository
+- [lib/photos/](lib/photos/) — photo store and image processing
+- [lib/ui/](lib/ui/) — screens, controllers, target face widget
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
-  architecture
+  architecture; [docs/ROADMAP.md](docs/ROADMAP.md) — working list
 
 ## License
 
