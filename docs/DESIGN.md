@@ -173,6 +173,13 @@ Entities:
   disappoints — the abstraction keeps that swap cheap. Recognition output is
   always *proposed* to the user for confirmation; confirmed arrows are saved
   with `source: recognized`, user-adjusted ones with `source: corrected`.
+
+  **Scope v1**: recognition targets single-spot faces with standard WA
+  coloring (metric 10-zone faces, 40–122 cm). 3-spot faces — vertical or
+  triangular layouts — and non-standard colorings are explicitly *later*:
+  the rectified image is the one calibrated spot, and the detectors assume
+  WA zone colors (a hole reads dark on the light zones, light on the black
+  zone).
 - **Domain logic** (scoring rules, round math, stats) lives in a pure Dart
   package with no Flutter imports, so it is unit-testable without widgets.
 

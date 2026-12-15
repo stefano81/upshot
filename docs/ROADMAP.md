@@ -45,6 +45,10 @@ Working list, ordered roughly by priority. Design context lives in
       matches dimmed but promotable, arrow-count gap ("2 arrows
       missing — tap where they went"), provenance recorded
       (`recognized`/`corrected`).
+- [ ] **3-spot recognition.** v1 recognition is single-spot on
+      standard WA faces (40–122 cm) only; the vertical and triangular
+      3-spot layouts need per-spot calibration and rectification
+      first, plus multi-face detection in the photo.
 
 ## Domain debts (before competition use)
 
