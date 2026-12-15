@@ -84,6 +84,10 @@ class Arrows extends Table {
   RealColumn get x => real().nullable()();
   RealColumn get y => real().nullable()();
   TextColumn get source => textEnum<ArrowSource>()();
+
+  /// Recognition engine id (`RecognitionEngineId.name`) for
+  /// recognized/corrected arrows; null when manually scored.
+  TextColumn get engine => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override

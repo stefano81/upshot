@@ -143,6 +143,7 @@ class SessionController extends Notifier<ScoringSession?> {
     double? x,
     double? y,
     ArrowSource source = ArrowSource.manual,
+    String? engine,
   }) {
     final session = state;
     if (session == null) return;
@@ -154,6 +155,7 @@ class SessionController extends Notifier<ScoringSession?> {
         x: x,
         y: y,
         source: source,
+        engine: engine,
       ),
     );
     _persist();

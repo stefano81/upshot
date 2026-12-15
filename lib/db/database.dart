@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -31,6 +31,11 @@ class AppDatabase extends _$AppDatabase {
         // v2: end photos (content-hash references into the
         // PhotoStore).
         await m.createTable(photos);
+      }
+      if (from < 3) {
+        // v3: recognition engine id per arrow (recognizer accuracy
+        // comparisons across providers).
+        await m.addColumn(arrows, arrows.engine);
       }
     },
   );

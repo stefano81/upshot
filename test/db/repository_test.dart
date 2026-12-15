@@ -57,7 +57,15 @@ void main() {
     await repo.syncSession(session);
 
     session = session.beginScoring(faceChanged: false);
-    session = session.addArrow(const ScoredArrow(value: 10, x: 0.2, y: -0.1));
+    session = session.addArrow(
+      const ScoredArrow(
+        value: 10,
+        x: 0.2,
+        y: -0.1,
+        source: ArrowSource.recognized,
+        engine: 'dartCv',
+      ),
+    );
     session = session.addArrow(const ScoredArrow(value: 8));
     session = session.undo();
     await repo.syncSession(session);
@@ -70,13 +78,15 @@ void main() {
     expect(loaded.practiceArrows.length, 2);
     expect(loaded.practiceArrows.first.isX, isTrue);
     expect(loaded.practiceArrows.first.x, 0.1);
+    expect(loaded.practiceArrows.first.engine, isNull);
     expect(loaded.scoringStarted, isTrue);
     expect(loaded.faceChangedAfterPractice, isFalse);
     // The undo must have removed the 8 from storage too.
     expect(loaded.arrows.length, 1);
     expect(loaded.arrows.single.value, 10);
     expect(loaded.arrows.single.x, 0.2);
-    expect(loaded.arrows.single.source, ArrowSource.manual);
+    expect(loaded.arrows.single.source, ArrowSource.recognized);
+    expect(loaded.arrows.single.engine, 'dartCv');
   });
 
   test('free practice session round-trips', () async {

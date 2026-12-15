@@ -1728,6 +1728,15 @@ class $ArrowsTable extends Arrows with TableInfo<$ArrowsTable, Arrow> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<ArrowSource>($ArrowsTable.$convertersource);
+  static const VerificationMeta _engineMeta = const VerificationMeta('engine');
+  @override
+  late final GeneratedColumn<String> engine = GeneratedColumn<String>(
+    'engine',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1750,6 +1759,7 @@ class $ArrowsTable extends Arrows with TableInfo<$ArrowsTable, Arrow> {
     x,
     y,
     source,
+    engine,
     createdAt,
   ];
   @override
@@ -1813,6 +1823,12 @@ class $ArrowsTable extends Arrows with TableInfo<$ArrowsTable, Arrow> {
     if (data.containsKey('y')) {
       context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
     }
+    if (data.containsKey('engine')) {
+      context.handle(
+        _engineMeta,
+        engine.isAcceptableOrUnknown(data['engine']!, _engineMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1868,6 +1884,10 @@ class $ArrowsTable extends Arrows with TableInfo<$ArrowsTable, Arrow> {
           data['${effectivePrefix}source'],
         )!,
       ),
+      engine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}engine'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1895,6 +1915,10 @@ class Arrow extends DataClass implements Insertable<Arrow> {
   final double? x;
   final double? y;
   final ArrowSource source;
+
+  /// Recognition engine id (`RecognitionEngineId.name`) for
+  /// recognized/corrected arrows; null when manually scored.
+  final String? engine;
   final DateTime createdAt;
   const Arrow({
     required this.id,
@@ -1906,6 +1930,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
     this.x,
     this.y,
     required this.source,
+    this.engine,
     required this.createdAt,
   });
   @override
@@ -1928,6 +1953,9 @@ class Arrow extends DataClass implements Insertable<Arrow> {
         $ArrowsTable.$convertersource.toSql(source),
       );
     }
+    if (!nullToAbsent || engine != null) {
+      map['engine'] = Variable<String>(engine);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1943,6 +1971,9 @@ class Arrow extends DataClass implements Insertable<Arrow> {
       x: x == null && nullToAbsent ? const Value.absent() : Value(x),
       y: y == null && nullToAbsent ? const Value.absent() : Value(y),
       source: Value(source),
+      engine: engine == null && nullToAbsent
+          ? const Value.absent()
+          : Value(engine),
       createdAt: Value(createdAt),
     );
   }
@@ -1964,6 +1995,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
       source: $ArrowsTable.$convertersource.fromJson(
         serializer.fromJson<String>(json['source']),
       ),
+      engine: serializer.fromJson<String?>(json['engine']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1982,6 +2014,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
       'source': serializer.toJson<String>(
         $ArrowsTable.$convertersource.toJson(source),
       ),
+      'engine': serializer.toJson<String?>(engine),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1996,6 +2029,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
     Value<double?> x = const Value.absent(),
     Value<double?> y = const Value.absent(),
     ArrowSource? source,
+    Value<String?> engine = const Value.absent(),
     DateTime? createdAt,
   }) => Arrow(
     id: id ?? this.id,
@@ -2007,6 +2041,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
     x: x.present ? x.value : this.x,
     y: y.present ? y.value : this.y,
     source: source ?? this.source,
+    engine: engine.present ? engine.value : this.engine,
     createdAt: createdAt ?? this.createdAt,
   );
   Arrow copyWithCompanion(ArrowsCompanion data) {
@@ -2020,6 +2055,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
       x: data.x.present ? data.x.value : this.x,
       y: data.y.present ? data.y.value : this.y,
       source: data.source.present ? data.source.value : this.source,
+      engine: data.engine.present ? data.engine.value : this.engine,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2036,6 +2072,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
           ..write('x: $x, ')
           ..write('y: $y, ')
           ..write('source: $source, ')
+          ..write('engine: $engine, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2052,6 +2089,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
     x,
     y,
     source,
+    engine,
     createdAt,
   );
   @override
@@ -2067,6 +2105,7 @@ class Arrow extends DataClass implements Insertable<Arrow> {
           other.x == this.x &&
           other.y == this.y &&
           other.source == this.source &&
+          other.engine == this.engine &&
           other.createdAt == this.createdAt);
 }
 
@@ -2080,6 +2119,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
   final Value<double?> x;
   final Value<double?> y;
   final Value<ArrowSource> source;
+  final Value<String?> engine;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const ArrowsCompanion({
@@ -2092,6 +2132,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
     this.x = const Value.absent(),
     this.y = const Value.absent(),
     this.source = const Value.absent(),
+    this.engine = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2105,6 +2146,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
     this.x = const Value.absent(),
     this.y = const Value.absent(),
     required ArrowSource source,
+    this.engine = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2124,6 +2166,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
     Expression<double>? x,
     Expression<double>? y,
     Expression<String>? source,
+    Expression<String>? engine,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -2137,6 +2180,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
       if (x != null) 'x': x,
       if (y != null) 'y': y,
       if (source != null) 'source': source,
+      if (engine != null) 'engine': engine,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2152,6 +2196,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
     Value<double?>? x,
     Value<double?>? y,
     Value<ArrowSource>? source,
+    Value<String?>? engine,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -2165,6 +2210,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
       x: x ?? this.x,
       y: y ?? this.y,
       source: source ?? this.source,
+      engine: engine ?? this.engine,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2202,6 +2248,9 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
         $ArrowsTable.$convertersource.toSql(source.value),
       );
     }
+    if (engine.present) {
+      map['engine'] = Variable<String>(engine.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2223,6 +2272,7 @@ class ArrowsCompanion extends UpdateCompanion<Arrow> {
           ..write('x: $x, ')
           ..write('y: $y, ')
           ..write('source: $source, ')
+          ..write('engine: $engine, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3459,6 +3509,7 @@ typedef $$ArrowsTableCreateCompanionBuilder = ArrowsCompanion Function({
   Value<double?> x,
   Value<double?> y,
   required ArrowSource source,
+  Value<String?> engine,
   required DateTime createdAt,
   Value<int> rowid,
 });
@@ -3472,6 +3523,7 @@ typedef $$ArrowsTableUpdateCompanionBuilder = ArrowsCompanion Function({
   Value<double?> x,
   Value<double?> y,
   Value<ArrowSource> source,
+  Value<String?> engine,
   Value<DateTime> createdAt,
   Value<int> rowid,
 });
@@ -3530,6 +3582,11 @@ class $$ArrowsTableFilterComposer
         column: $table.source,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -3591,6 +3648,11 @@ class $$ArrowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3633,6 +3695,9 @@ class $$ArrowsTableAnnotationComposer
   GeneratedColumnWithTypeConverter<ArrowSource, String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
+  GeneratedColumn<String> get engine =>
+      $composableBuilder(column: $table.engine, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
@@ -3674,6 +3739,7 @@ class $$ArrowsTableTableManager
                 Value<double?> x = const Value.absent(),
                 Value<double?> y = const Value.absent(),
                 Value<ArrowSource> source = const Value.absent(),
+                Value<String?> engine = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ArrowsCompanion(
@@ -3686,6 +3752,7 @@ class $$ArrowsTableTableManager
                 x: x,
                 y: y,
                 source: source,
+                engine: engine,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -3700,6 +3767,7 @@ class $$ArrowsTableTableManager
                 Value<double?> x = const Value.absent(),
                 Value<double?> y = const Value.absent(),
                 required ArrowSource source,
+                Value<String?> engine = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ArrowsCompanion.insert(
@@ -3712,6 +3780,7 @@ class $$ArrowsTableTableManager
                 x: x,
                 y: y,
                 source: source,
+                engine: engine,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

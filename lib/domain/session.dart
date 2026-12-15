@@ -21,6 +21,7 @@ class ScoredArrow {
     this.x,
     this.y,
     this.source = ArrowSource.manual,
+    this.engine,
   });
 
   /// Points scored; 0 = miss.
@@ -36,6 +37,12 @@ class ScoredArrow {
   final double? x;
   final double? y;
   final ArrowSource source;
+
+  /// Which recognition engine was involved (a `RecognitionEngineId`
+  /// name) when [source] is `recognized` or `corrected`; null for
+  /// manual arrows. Records the provider behind each arrow so
+  /// recognizer accuracy can be compared across engines.
+  final String? engine;
 
   /// Scorecard notation: `X`, `M` or the plain number.
   String get notation => isX ? 'X' : (value == 0 ? 'M' : '$value');

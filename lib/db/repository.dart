@@ -223,6 +223,7 @@ class DriftSessionRepository implements SessionRepository {
                   x: Value(arrow.x),
                   y: Value(arrow.y),
                   source: Value(arrow.source),
+                  engine: Value(arrow.engine),
                   createdAt: Value(createdAt),
                 ),
               ));
@@ -280,6 +281,7 @@ class DriftSessionRepository implements SessionRepository {
             x: a.x,
             y: a.y,
             source: a.source,
+            engine: a.engine,
           ),
       ];
     }
