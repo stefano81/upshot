@@ -20,14 +20,21 @@ class FakeSessionRepository implements SessionRepository {
   Stream<List<EquipmentProfile>> watchEquipment() async* {
     // Emit current state first so pre-pump seeding is visible to
     // subscribers (a bare broadcast stream drops earlier emissions).
-    yield List.unmodifiable(_equipment);
+    yield _equipmentSnapshot();
     yield* _equipmentController.stream;
   }
+
+  /// Fresh instances on every emission, like drift re-mapping rows —
+  //  the UI must not rely on instance identity.
+  List<EquipmentProfile> _equipmentSnapshot() => [
+    for (final profile in _equipment)
+      EquipmentProfile(id: profile.id, name: profile.name, type: profile.type),
+  ];
 
   @override
   Future<void> upsertEquipment(EquipmentProfile profile) async {
     _equipment.add(profile);
-    _equipmentController.add(List.unmodifiable(_equipment));
+    _equipmentController.add(_equipmentSnapshot());
   }
 
   @override

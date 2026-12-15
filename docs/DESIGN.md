@@ -86,7 +86,10 @@ Core decisions:
 Entities:
 
 - `EquipmentProfile` — id (UUID), name, type (recurve | compound | barebow |
-  other), free-form attributes (JSON), archived flag.
+  other), free-form attributes (JSON), archived flag. Equality is id-based:
+  the repository re-creates instances on every stream emission, so UI
+  selection state (e.g. dropdown values) must match by identity key, not
+  instance — and a rename keeps a stale copy equal to the fresh row.
 - `Session` — id, date, discipline (indoor | outdoor | field | free),
   round definition ref (nullable for free practice), equipment profile ref
   (nullable), practice configuration (end count, arrows per end, whether

@@ -10,6 +10,10 @@ enum EquipmentType { recurve, compound, barebow, other }
 /// shifts can be correlated with setup changes. Free-form attributes
 /// (draw weight, arrow spine, ...) come with the persistence layer;
 /// the domain keeps identity, name and type for now.
+///
+/// Equality is id-based: the repository re-creates instances on every
+/// stream emission, so widgets matching a selected profile against the
+/// list (e.g. DropdownButton) need value semantics, not identity.
 class EquipmentProfile {
   const EquipmentProfile({
     required this.id,
@@ -20,4 +24,11 @@ class EquipmentProfile {
   final String id;
   final String name;
   final EquipmentType type;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is EquipmentProfile && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
