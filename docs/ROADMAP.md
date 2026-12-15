@@ -50,6 +50,30 @@ Working list, ordered roughly by priority. Design context lives in
       3-spot layouts need per-spot calibration and rectification
       first, plus multi-face detection in the photo.
 
+## Phase 3 — learned recognition & photo backup
+
+Providers decided 2026-12-15 (research and rationale in DESIGN.md,
+"Decided"): **Cloudflare R2** for photos, **Roboflow** for the learned
+detector. Free-tier sizing: one photo per end at ~1.5 MB after
+downscale ≈ 700 MB/year, and ~450 inferences/year for a single archer
+— both tiers have permanent headroom.
+
+- [ ] `RemotePhotoStore` on R2 (S3-compatible API) behind the existing
+      `PhotoStore` interface. Presigned upload/download URLs minted by
+      a Cloudflare Worker (100k req/day free) so no bucket credentials
+      ship in the app.
+- [ ] Annotate the accumulated per-end photos on Roboflow; train a
+      nano hole detector (YOLO11n / RF-DETR). Free tier allows private
+      projects — verify the data-licensing/"improvement" opt-out in
+      project settings.
+- [ ] `RemoteRecognitionEngine` calling Roboflow's hosted inference
+      API. `corrected` arrows are ground-truth labels, so confirmed
+      corrections keep growing the training set.
+- [ ] On-device endgame, no retraining: export the trained model to
+      TFLite → `LearnedLocalEngine` via `tflite_flutter`. Escape
+      hatches if the hosted API ever binds: self-hosted Roboflow
+      Inference (free) or Modal ($30/mo compute credits).
+
 ## Domain debts (before competition use)
 
 - [ ] Verify WA round definitions against the current rulebook —
@@ -64,9 +88,7 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Open decisions (from DESIGN.md)
 
-- Photo backup destination (local export / cloud / sync).
 - Cross-session face continuity for hole tracking.
-- Remote recognition service — provider, cost, privacy posture.
 - Sync backend design (schema is already sync-friendly).
 
 ## Later

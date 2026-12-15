@@ -183,11 +183,31 @@ Entities:
 - **Domain logic** (scoring rules, round math, stats) lives in a pure Dart
   package with no Flutter imports, so it is unit-testable without widgets.
 
+## Decided
+
+- **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
+  egress always free, S3-compatible API — slots behind the `PhotoStore`
+  interface; presigned URLs minted by a Cloudflare Worker keep bucket
+  credentials out of the app. Volume: one photo per end, ~1.5 MB after
+  downscale ≈ 700 MB/year, so the tier has years of headroom. Rejected:
+  Firebase Storage (no longer available on the free Spark plan — Blaze
+  with a card on file only), Supabase (1 GB storage, projects pause
+  after a week of inactivity), S3/GCS (12-month trials, not permanent).
+- **Remote recognition → Roboflow** (2026-12-15). Arrow holes are not a
+  COCO class, so "proper ML" means training a custom detector, not
+  calling a generic vision API. Roboflow's free tier covers annotation,
+  training, and a hosted inference API (~10 credits/mo, private
+  projects allowed; a single archer needs ~450 inferences/year).
+  Training data accumulates naturally: every `corrected` arrow is a
+  ground-truth label for its photo. Caveats: check the
+  data-licensing/"improvement" opt-out on private projects (privacy
+  posture); exit paths are self-hosted Roboflow Inference (free,
+  Docker) or Modal ($30/mo compute credits). The same model exports to
+  TFLite, so the eventual on-device `LearnedLocalEngine` (the Phase 3
+  endgame) needs no retraining.
+
 ## Open decisions
 
-- Photo backup destination (local export? cloud bucket? sync service?) —
-  deferred; `PhotoStore` interface isolates the choice.
-- Remote recognition service (if ever) — provider, cost, privacy posture.
 - Cross-session face continuity: hole tracking currently resets per session
   (`new_face` markers within a session). Free practice across days on the
   same paper would need physical-face identity spanning sessions; decide
