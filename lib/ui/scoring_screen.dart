@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../domain/stats.dart';
 import '../domain/target_face.dart';
 import 'session_controller.dart';
 import 'target_face_view.dart';
@@ -262,6 +265,7 @@ class _ScoringView extends ConsumerWidget {
               Expanded(
                 child: _EndsStrip(
                   ends: session.completedEnds.reversed.toList(),
+                  face: session.face,
                 ),
               ),
               _ValuePad(
@@ -494,10 +498,14 @@ class _StatsRow extends StatelessWidget {
 }
 
 class _EndsStrip extends StatelessWidget {
-  const _EndsStrip({required this.ends});
+  const _EndsStrip({required this.ends, this.face});
 
   /// Newest end first.
   final List<ShootingEnd> ends;
+
+  /// The face being shot; when present, positioned ends also show
+  /// their group spread in centimeters.
+  final TargetFace? face;
 
   @override
   Widget build(BuildContext context) {
@@ -550,7 +558,7 @@ class _EndsStrip extends StatelessWidget {
                   ],
                 ),
               ),
-              Text('${end.total}', style: theme.textTheme.titleMedium),
+              _EndTotal(end: end, face: face),
             ],
           ),
         );
@@ -632,6 +640,85 @@ class _ValuePad extends StatelessWidget {
   }
 }
 
+/// End total with its group spread (when the arrows have positions
+/// and the face is known): the spread is in on-face centimeters.
+class _EndTotal extends StatelessWidget {
+  const _EndTotal({required this.end, required this.face});
+
+  final ShootingEnd end;
+  final TargetFace? face;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final stats = face == null ? null : groupStats(end.arrows);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text('${end.total}', style: theme.textTheme.titleMedium),
+        if (stats != null && face != null)
+          Text(
+            '${(stats.extremeSpread * face!.radiusCm).toStringAsFixed(1)} cm',
+            style: theme.textTheme.bodySmall?.apply(
+              color: theme.colorScheme.outline,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Arrow value distribution: one column per value present (M..10),
+/// single hue, count on the cap (dataviz: columns label their caps).
+class _Distribution extends StatelessWidget {
+  const _Distribution({required this.distribution});
+
+  final Map<int, int> distribution;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final maxCount = distribution.values.fold(0, math.max);
+    const plotHeight = 56.0;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final value in distribution.keys)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${distribution[value]}',
+                style: theme.textTheme.labelSmall?.apply(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                width: 18,
+                height: plotHeight * distribution[value]! / maxCount,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value == 0 ? 'M' : '$value',
+                style: theme.textTheme.labelSmall?.apply(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Summary view (round complete)
 // ---------------------------------------------------------------------------
@@ -645,6 +732,16 @@ class _SummaryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final stats = session.stats;
+    final spreads = [
+      for (final end in session.completedEnds)
+        if (groupStats(end.arrows) != null)
+          groupStats(end.arrows)!.extremeSpread,
+    ];
+    final avgSpreadCm = spreads.isEmpty
+        ? null
+        : spreads.fold(0.0, (sum, spread) => sum + spread) /
+              spreads.length *
+              session.face.radiusCm;
     return Scaffold(
       appBar: AppBar(title: Text(session.title)),
       body: SafeArea(
@@ -663,6 +760,13 @@ class _SummaryView extends ConsumerWidget {
                     'X ${stats.xCount} · avg ${stats.average.toStringAsFixed(1)}'
                     ' · ${stats.arrowCount} arrows',
                   ),
+                  if (avgSpreadCm != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'avg group spread ${avgSpreadCm.toStringAsFixed(1)} cm',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
                   if (session.equipment != null) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -673,9 +777,20 @@ class _SummaryView extends ConsumerWidget {
                 ],
               ),
             ),
-            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text('Arrow values', style: theme.textTheme.titleSmall),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _Distribution(distribution: stats.distribution),
+            ),
+            const Divider(height: 16),
             Expanded(
-              child: _EndsStrip(ends: session.completedEnds.reversed.toList()),
+              child: _EndsStrip(
+                ends: session.completedEnds.reversed.toList(),
+                face: session.face,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),

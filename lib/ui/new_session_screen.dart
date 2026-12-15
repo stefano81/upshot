@@ -8,6 +8,7 @@ import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/target_face.dart';
 import 'session_controller.dart';
+import 'stats_screen.dart';
 
 /// Common outdoor and indoor metric distances, in meters.
 const List<double> _distances = [
@@ -65,7 +66,21 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New session')),
+      appBar: AppBar(
+        title: const Text('New session'),
+        actions: [
+          IconButton(
+            key: const ValueKey('open-stats'),
+            tooltip: 'Stats',
+            icon: const Icon(Icons.insights),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const StatsScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

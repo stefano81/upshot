@@ -1,0 +1,132 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
+import 'package:archery_scorer/domain/session.dart';
+import 'package:archery_scorer/main.dart';
+import 'package:archery_scorer/ui/session_controller.dart';
+
+import 'fake_repository.dart';
+
+const _recurve = EquipmentProfile(
+  id: 'r',
+  name: 'Test recurve',
+  type: EquipmentType.recurve,
+);
+
+/// A complete 18 m round with positioned arrows: 20 ends × 3 arrows
+/// scoring 9, each end spread over x ∈ {0, 0.1, 0.2} → extreme spread
+/// 0.2 normalized = 4.0 cm on the 40 cm face.
+ScoringSession _completeRound() {
+  var session = ScoringSession.forRound(
+    wa18mRecurve,
+    id: 'done',
+    equipment: _recurve,
+    startedAt: DateTime(2026, 1, 1),
+  );
+  for (var end = 0; end < 20; end++) {
+    for (var arrow = 0; arrow < 3; arrow++) {
+      session = session.addArrow(
+        ScoredArrow(value: 9, x: 0.1 * arrow, y: 0.05 * end),
+      );
+    }
+  }
+  return session;
+}
+
+ScoringSession _freePracticeSession(double distanceM, int arrows) {
+  var session = ScoringSession.forFreePractice(
+    FreePracticeSpec(distanceM: distanceM, face: face40Triple, arrowsPerEnd: 3),
+    id: 'free-$distanceM',
+    startedAt: DateTime(2026, 1, 2),
+  );
+  for (var i = 0; i < arrows; i++) {
+    session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+  }
+  return session;
+}
+
+void main() {
+  testWidgets('stats screen shows tiles, trends and equipment', (tester) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+    repository.sessions['free-30'] = _freePracticeSession(30, 6);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('open-stats')));
+    await tester.pumpAndSettle();
+
+    // Overview tiles.
+    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Avg / arrow'), findsOneWidget);
+
+    // One trend row per distance, sorted ascending; the arrows tile
+    // counts both sessions (60 + 6).
+    expect(find.text('18 m'), findsOneWidget);
+    expect(find.text('30 m'), findsOneWidget);
+    expect(find.text('66'), findsOneWidget);
+
+    // Equipment comparison row for the tagged profile.
+    expect(find.text('Test recurve'), findsOneWidget);
+    expect(find.text('avg 9.0 per arrow'), findsOneWidget);
+  });
+
+  testWidgets('summary shows distribution and group spread', (tester) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+
+    // Open the completed session from history; it is complete, so the
+    // summary view shows.
+    await tester.scrollUntilVisible(
+      find.textContaining('540 pts'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('540 pts'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Round complete'), findsOneWidget);
+    expect(find.text('540'), findsOneWidget);
+
+    // Distribution: 60 arrows of 9 → column '9' with count 60 on cap.
+    expect(find.text('Arrow values'), findsOneWidget);
+    expect(find.text('9'), findsWidgets);
+    expect(find.text('60'), findsOneWidget);
+
+    // Every end has the same spread: 0.2 × 20 cm radius = 4.0 cm.
+    expect(find.text('avg group spread 4.0 cm'), findsOneWidget);
+    expect(find.text('4.0 cm'), findsWidgets); // per-end rows
+  });
+
+  testWidgets('stats screen handles no data', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-stats')));
+    await tester.pumpAndSettle();
+    expect(find.text('No scored sessions yet'), findsOneWidget);
+  });
+}

@@ -25,7 +25,7 @@ Working list, ordered roughly by priority. Design context lives in
       tap → face-normalized coordinates via `scoreArrow`, spot layouts
       for 3-spot, `lineBreaker` toggle surfaced. Doubles as the manual
       input mode and the recognition-correction UI.
-- [ ] **Stats beyond totals.** Per-distance trends, equipment
+- [x] **Stats beyond totals.** Per-distance trends, equipment
       comparison, group spread (needs arrow positions from the widget).
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
