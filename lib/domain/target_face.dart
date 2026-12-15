@@ -87,4 +87,30 @@ class TargetFace {
   /// Lowest score a hit can receive (innermost zone minus zoneCount
   /// plus one): 1 on a 10-zone face, 5 on the compound 6-zone face.
   int get minHitValue => maxValue - zoneCount + 1;
+
+  /// Copy with overridden fields — used for input-time tweaks such as
+  /// toggling the line-breaker rule.
+  TargetFace copyWith({
+    String? id,
+    String? name,
+    double? diameterCm,
+    int? zoneCount,
+    int? maxValue,
+    bool? hasXRing,
+    bool? innerTenOnly,
+    int? spotCount,
+    bool? lineBreaker,
+    double? shaftRadiusMm,
+  }) => TargetFace(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    diameterCm: diameterCm ?? this.diameterCm,
+    zoneCount: zoneCount ?? this.zoneCount,
+    maxValue: maxValue ?? this.maxValue,
+    hasXRing: hasXRing ?? this.hasXRing,
+    innerTenOnly: innerTenOnly ?? this.innerTenOnly,
+    spotCount: spotCount ?? this.spotCount,
+    lineBreaker: lineBreaker ?? this.lineBreaker,
+    shaftRadiusMm: shaftRadiusMm ?? this.shaftRadiusMm,
+  );
 }

@@ -193,6 +193,10 @@ class ScoringSession {
   int get arrowsPerEnd =>
       round != null ? _segment.arrowsPerEnd : freeSpec!.arrowsPerEnd;
 
+  /// The face being shot — rounds take it from their single segment,
+  /// free practice from its spec.
+  TargetFace get face => round != null ? _segment.face : freeSpec!.face;
+
   String get title => round?.name ?? freeSpec!.title;
 
   /// Total ends in the round; null for free practice.
