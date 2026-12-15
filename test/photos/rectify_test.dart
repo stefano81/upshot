@@ -9,16 +9,15 @@ import 'package:archery_scorer/photos/rectify.dart';
 /// same four cardinal correspondences the calibration UI taps.
 Homography _homographyFromTilt(
   (double, double) Function(double u, double v) tilt,
-) =>
-    Homography.fromPointPairs([
-      for (final (u, v) in [(0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)])
-        HomographyPointPair(
-          photoX: tilt(u, v).$1,
-          photoY: tilt(u, v).$2,
-          faceX: u,
-          faceY: v,
-        ),
-    ]);
+) => Homography.fromPointPairs([
+  for (final (u, v) in [(0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)])
+    HomographyPointPair(
+      photoX: tilt(u, v).$1,
+      photoY: tilt(u, v).$2,
+      faceX: u,
+      faceY: v,
+    ),
+]);
 
 /// Face coordinates → output pixels, per the rectifier's contract.
 int _px(double u, int resolution) => ((u + 1) / 2 * (resolution - 1)).round();
@@ -28,9 +27,23 @@ void main() {
     // 200×200 photo, face radius 100 px centered: photo pixels already
     // are face pixels.
     final photo = img.Image(width: 200, height: 200);
-    img.fillRect(photo, x1: 0, y1: 0, x2: 199, y2: 199, color: img.ColorRgb8(255, 255, 255));
+    img.fillRect(
+      photo,
+      x1: 0,
+      y1: 0,
+      x2: 199,
+      y2: 199,
+      color: img.ColorRgb8(255, 255, 255),
+    );
     // Red marker at face (0.5, 0) = photo (150, 100).
-    img.fillRect(photo, x1: 148, y1: 98, x2: 152, y2: 102, color: img.ColorRgb8(255, 0, 0));
+    img.fillRect(
+      photo,
+      x1: 148,
+      y1: 98,
+      x2: 152,
+      y2: 102,
+      color: img.ColorRgb8(255, 0, 0),
+    );
 
     final homography = _homographyFromTilt(
       (u, v) => (100 + 100 * u, 100 + 100 * v),
@@ -55,14 +68,18 @@ void main() {
   test('a perspective tilt un-warps markers to their face positions', () {
     (double, double) tilt(double u, double v) {
       final w = 1 + 0.05 * u;
-      return (
-        100 + 100 * (u + 0.15 * v) / w,
-        100 + 100 * (v - 0.1 * u) / w,
-      );
+      return (100 + 100 * (u + 0.15 * v) / w, 100 + 100 * (v - 0.1 * u) / w);
     }
 
     final photo = img.Image(width: 200, height: 200);
-    img.fillRect(photo, x1: 0, y1: 0, x2: 199, y2: 199, color: img.ColorRgb8(255, 255, 255));
+    img.fillRect(
+      photo,
+      x1: 0,
+      y1: 0,
+      x2: 199,
+      y2: 199,
+      color: img.ColorRgb8(255, 255, 255),
+    );
     // Red marker at the tilt's image of face (0.3, -0.2) ≈ (126.6, 77.3).
     final (mx, my) = tilt(0.3, -0.2);
     img.fillRect(
@@ -96,26 +113,33 @@ void main() {
     expect(paper.r, greaterThan(200));
   });
 
-  test('face regions outside the photo rectify to transparent', () {
+  test('face regions outside the photo extend the edge pixels', () {
     // The face pokes out of the photo on the right: its center sits
     // at photo (60, 100) with radius 145, so u = 1 maps to x = 205,
     // past the 200-pixel-wide photo.
     final photo = img.Image(width: 200, height: 200);
-    img.fillRect(photo, x1: 0, y1: 0, x2: 199, y2: 199, color: img.ColorRgb8(255, 255, 255));
+    img.fillRect(
+      photo,
+      x1: 0,
+      y1: 0,
+      x2: 199,
+      y2: 199,
+      color: img.ColorRgb8(255, 255, 255),
+    );
 
     final homography = _homographyFromTilt(
       (u, v) => (60 + 145 * u, 100 + 100 * v),
     );
     const resolution = 201;
-    final rectified = rectifyToFace(
-      photo,
-      homography,
-      resolution: resolution,
-    );
+    final rectified = rectifyToFace(photo, homography, resolution: resolution);
 
-    // Face (1, 0) maps to photo x = 205, past the edge: transparent.
-    expect(rectified.getPixel(_px(1, resolution), _px(0, resolution)).a, 0);
-    // The face center (photo 60, 100) is well inside: opaque paper.
+    // Face (1, 0) samples past the photo edge: the edge pixel is
+    // replicated — opaque white paper, no synthetic black boundary
+    // for the detectors to trip over.
+    final extended = rectified.getPixel(_px(1, resolution), _px(0, resolution));
+    expect(extended.a, 255);
+    expect(extended.r, greaterThan(200));
+    // The face center (photo 60, 100) is well inside: same paper.
     final paper = rectified.getPixel(_px(0, resolution), _px(0, resolution));
     expect(paper.a, 255);
     expect(paper.r, greaterThan(200));
