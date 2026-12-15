@@ -173,4 +173,72 @@ void main() {
     expect(find.textContaining('top edge'), findsOneWidget);
     expect(find.byKey(const ValueKey('recalibrate')), findsNothing);
   });
+
+  testWidgets('calibration survives a layout change', (tester) async {
+    final capture = _ArrowCapture();
+
+    // A harness whose box can be resized mid-test: the photo (400×400)
+    // starts filling a 400×400 box, then the box becomes 500×300 —
+    // the photo re-contains to 300×300, centered.
+    var boxSize = const Size(400, 400);
+    late void Function(Size) resize;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                resize = (size) => setState(() => boxSize = size);
+                return SizedBox(
+                  width: boxSize.width,
+                  height: boxSize.height,
+                  child: PhotoScoringView(
+                    photoBytes: photoBytes,
+                    face: metricFace122,
+                    currentArrows: const [],
+                    knownHoles: const [],
+                    onArrow: (value, isX, spot, x, y) {
+                      capture
+                        ..value = value
+                        ..isX = isX
+                        ..x = x
+                        ..y = y;
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _calibrate(tester);
+    resize(const Size(500, 300));
+    await tester.pump();
+
+    // Still calibrated — the transform moved to photo pixels, so the
+    // layout change must not reset it.
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+
+    Rect viewRect() => tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+
+    // Face center: the contained 300×300 photo centers in the box, so
+    // the widget center is still the face center.
+    await tester.tapAt(viewRect().center);
+    await tester.pump();
+    expect(capture.value, 10);
+    expect(capture.x, closeTo(0, 0.01));
+    expect(capture.y, closeTo(0, 0.01));
+
+    // Face (0.5, 0): the calibration puts the face radius at 100 px
+    // in the 400×400 photo, so this is photo pixel (250, 200), which
+    // displays at widget (100 + 250 * 0.75, 200 * 0.75) = (287.5, 150).
+    await tester.tapAt(viewRect().topLeft + const Offset(287.5, 150));
+    await tester.pump();
+    expect(capture.x, closeTo(0.5, 0.01));
+    expect(capture.y, closeTo(0, 0.01));
+  });
 }
