@@ -46,6 +46,7 @@ dependencies:
   image_picker: ^1.2.4
   image_picker_platform_interface: ^2.11.2
   opencv_dart: ^2.3.3
+  shared_preferences: ^2.5.3
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
