@@ -93,4 +93,11 @@ class SessionStats {
   /// Number of arrows scoring exactly [value] (an X counts as a 10).
   int countValue(int value) =>
       ends.fold(0, (sum, end) => sum + end.countValue(value));
+
+  /// Arrow value counts, value → number of arrows (an X counts as a
+  /// 10). Useful for "where am I losing points" distributions.
+  Map<int, int> get distribution => {
+    for (var value = 0; value <= 10; value++)
+      if (countValue(value) > 0) value: countValue(value),
+  };
 }

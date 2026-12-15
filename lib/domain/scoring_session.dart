@@ -69,6 +69,7 @@ class FreePracticeSpec {
 class ScoringSession {
   const ScoringSession._({
     required this.id,
+    required this.startedAt,
     required this.round,
     this.freeSpec,
     this.equipment,
@@ -89,8 +90,10 @@ class ScoringSession {
     EquipmentProfile? equipment,
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
+    DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
+    startedAt: startedAt ?? DateTime.now(),
     round: round,
     equipment: equipment,
     practiceEndsTotal: practiceEnds,
@@ -103,8 +106,10 @@ class ScoringSession {
     FreePracticeSpec spec, {
     required String id,
     EquipmentProfile? equipment,
+    DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
+    startedAt: startedAt ?? DateTime.now(),
     round: null,
     freeSpec: spec,
     equipment: equipment,
@@ -114,6 +119,7 @@ class ScoringSession {
   /// Rebuilds a session from persisted state (repository load path).
   factory ScoringSession.restore({
     required String id,
+    required DateTime startedAt,
     RoundDefinition? round,
     FreePracticeSpec? freeSpec,
     EquipmentProfile? equipment,
@@ -125,6 +131,7 @@ class ScoringSession {
     List<ScoredArrow> arrows = const [],
   }) => ScoringSession._(
     id: id,
+    startedAt: startedAt,
     round: round,
     freeSpec: freeSpec,
     equipment: equipment,
@@ -138,6 +145,9 @@ class ScoringSession {
 
   /// Stable identity (UUID), sync-friendly per docs/DESIGN.md.
   final String id;
+
+  /// When the session was started (trends and history ordering).
+  final DateTime startedAt;
 
   final RoundDefinition? round;
   final FreePracticeSpec? freeSpec;
@@ -196,6 +206,10 @@ class ScoringSession {
   /// The face being shot — rounds take it from their single segment,
   /// free practice from its spec.
   TargetFace get face => round != null ? _segment.face : freeSpec!.face;
+
+  /// The distance being shot, in meters (trend grouping key).
+  double get distanceM =>
+      round != null ? _segment.distanceM : freeSpec!.distanceM;
 
   String get title => round?.name ?? freeSpec!.title;
 
@@ -370,6 +384,7 @@ class ScoringSession {
     bool? faceChangedAfterPractice,
   }) => ScoringSession._(
     id: id,
+    startedAt: startedAt,
     round: round,
     freeSpec: freeSpec,
     equipment: equipment,

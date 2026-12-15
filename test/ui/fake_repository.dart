@@ -1,0 +1,65 @@
+import 'dart:async';
+
+import 'package:archery_scorer/db/repository.dart';
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
+
+/// Timer-free repository for widget tests: drift's real-async
+/// internals do not run under flutter_test's fake-async clock, so the
+/// UI tests fake persistence (the drift implementation is covered by
+/// test/db/repository_test.dart).
+class FakeSessionRepository implements SessionRepository {
+  final _equipment = <EquipmentProfile>[];
+  final _equipmentController =
+      StreamController<List<EquipmentProfile>>.broadcast();
+  final _summariesController =
+      StreamController<List<SessionSummary>>.broadcast();
+  final sessions = <String, ScoringSession>{};
+
+  @override
+  Stream<List<EquipmentProfile>> watchEquipment() async* {
+    // Emit current state first so pre-pump seeding is visible to
+    // subscribers (a bare broadcast stream drops earlier emissions).
+    yield List.unmodifiable(_equipment);
+    yield* _equipmentController.stream;
+  }
+
+  @override
+  Future<void> upsertEquipment(EquipmentProfile profile) async {
+    _equipment.add(profile);
+    _equipmentController.add(List.unmodifiable(_equipment));
+  }
+
+  @override
+  Future<void> syncSession(ScoringSession session) async {
+    sessions[session.id] = session;
+    _summariesController.add(_summaries());
+  }
+
+  @override
+  Future<ScoringSession?> loadSession(String id) async => sessions[id];
+
+  @override
+  Future<List<ScoringSession>> loadAllSessions() async =>
+      sessions.values.toList();
+
+  @override
+  Stream<List<SessionSummary>> watchSessionSummaries() async* {
+    yield _summaries();
+    yield* _summariesController.stream;
+  }
+
+  List<SessionSummary> _summaries() => [
+    for (final session in sessions.values)
+      SessionSummary(
+        id: session.id,
+        date: session.startedAt,
+        title: session.title,
+        total: session.stats.total,
+        xCount: session.stats.xCount,
+        arrowCount: session.stats.arrowCount,
+        roundArrowCount: session.round?.arrowCount,
+        scoringStarted: session.scoringStarted,
+      ),
+  ];
+}

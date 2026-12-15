@@ -68,6 +68,9 @@ abstract class SessionRepository {
   /// Rebuilds a session from its rows; null when the id is unknown.
   Future<ScoringSession?> loadSession(String id);
 
+  /// All stored sessions, newest first (stats input).
+  Future<List<ScoringSession>> loadAllSessions();
+
   /// All stored sessions, newest first, with scoring aggregates.
   Stream<List<SessionSummary>> watchSessionSummaries();
 }
@@ -145,7 +148,7 @@ class DriftSessionRepository implements SessionRepository {
               scoringStarted: Value(session.scoringStarted),
               faceChangedAfterPractice: Value(session.faceChangedAfterPractice),
               equipmentId: Value(session.equipment?.id),
-              date: Value(existing?.date ?? now),
+              date: Value(existing?.date ?? session.startedAt),
               createdAt: Value(createdAt),
               modifiedAt: Value(now),
             ),
@@ -268,6 +271,7 @@ class DriftSessionRepository implements SessionRepository {
 
     return ScoringSession.restore(
       id: row.id,
+      startedAt: row.date,
       round: round,
       freeSpec: freeSpec,
       equipment: await _equipmentById(row.equipmentId),
@@ -278,6 +282,19 @@ class DriftSessionRepository implements SessionRepository {
       faceChangedAfterPractice: row.faceChangedAfterPractice,
       arrows: scoringArrows,
     );
+  }
+
+  @override
+  Future<List<ScoringSession>> loadAllSessions() async {
+    final rows = await (_db.select(
+      _db.sessions,
+    )..orderBy([(t) => OrderingTerm.desc(t.date)])).get();
+    final sessions = <ScoringSession>[];
+    for (final row in rows) {
+      final session = await loadSession(row.id);
+      if (session != null) sessions.add(session);
+    }
+    return sessions;
   }
 
   // -- Session summaries ----------------------------------------------------

@@ -1,0 +1,180 @@
+/// Grouping and trend statistics: what the position data is for.
+library;
+
+import 'dart:math' as math;
+
+import 'scoring_session.dart';
+import 'session.dart';
+
+/// Grouping statistics for a set of positioned arrows, in
+/// face-normalized units — multiply by the face radius to get
+/// centimeters on the face.
+class GroupStats {
+  const GroupStats({
+    required this.arrowCount,
+    required this.centroidX,
+    required this.centroidY,
+    required this.meanRadius,
+    required this.extremeSpread,
+  });
+
+  final int arrowCount;
+
+  /// Group center, face-normalized.
+  final double centroidX;
+  final double centroidY;
+
+  /// Average distance of the arrows from their centroid: how *tight*
+  /// the group is, independent of where it sits on the face.
+  final double meanRadius;
+
+  /// Largest distance between any two arrows — "extreme spread",
+  /// what archers measure with a ruler on the paper.
+  final double extremeSpread;
+}
+
+/// Grouping stats for the positioned arrows in [arrows]; null when
+/// fewer than two arrows have positions (a single arrow has no
+/// spread).
+GroupStats? groupStats(List<ScoredArrow> arrows) {
+  final positioned = [
+    for (final arrow in arrows)
+      if (arrow.hasPosition) arrow,
+  ];
+  if (positioned.length < 2) return null;
+
+  var sumX = 0.0;
+  var sumY = 0.0;
+  for (final arrow in positioned) {
+    sumX += arrow.x!;
+    sumY += arrow.y!;
+  }
+  final centroidX = sumX / positioned.length;
+  final centroidY = sumY / positioned.length;
+
+  var sumRadius = 0.0;
+  for (final arrow in positioned) {
+    sumRadius += _distance(arrow.x!, arrow.y!, centroidX, centroidY);
+  }
+
+  var extremeSpread = 0.0;
+  for (var i = 0; i < positioned.length; i++) {
+    for (var j = i + 1; j < positioned.length; j++) {
+      extremeSpread = math.max(
+        extremeSpread,
+        _distance(
+          positioned[i].x!,
+          positioned[i].y!,
+          positioned[j].x!,
+          positioned[j].y!,
+        ),
+      );
+    }
+  }
+
+  return GroupStats(
+    arrowCount: positioned.length,
+    centroidX: centroidX,
+    centroidY: centroidY,
+    meanRadius: sumRadius / positioned.length,
+    extremeSpread: extremeSpread,
+  );
+}
+
+double _distance(double x1, double y1, double x2, double y2) =>
+    math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+
+/// One session's scoring average, placed in time.
+class TrendPoint {
+  const TrendPoint({
+    required this.date,
+    required this.average,
+    required this.arrowCount,
+  });
+
+  final DateTime date;
+  final double average;
+  final int arrowCount;
+}
+
+/// Average points per arrow over time at one shooting distance.
+class DistanceTrend {
+  const DistanceTrend({required this.distanceM, required this.points});
+
+  final double distanceM;
+
+  /// Chronological.
+  final List<TrendPoint> points;
+
+  /// Weighted by arrows per session.
+  double get overallAverage => points.isEmpty
+      ? 0
+      : points.fold(0.0, (sum, p) => sum + p.average * p.arrowCount) /
+            points.fold(0, (sum, p) => sum + p.arrowCount);
+}
+
+/// Groups scoring sessions by shooting distance into chronological
+/// per-session average trends. Sessions without scoring arrows are
+/// skipped.
+List<DistanceTrend> distanceTrends(List<ScoringSession> sessions) {
+  final byDistance = <double, List<ScoringSession>>{};
+  for (final session in sessions) {
+    if (session.stats.arrowCount == 0) continue;
+    byDistance.putIfAbsent(session.distanceM, () => []).add(session);
+  }
+  final trends = [
+    for (final entry in byDistance.entries)
+      DistanceTrend(
+        distanceM: entry.key,
+        points: [
+          for (final session
+              in (entry.value
+                ..sort((a, b) => a.startedAt.compareTo(b.startedAt))))
+            TrendPoint(
+              date: session.startedAt,
+              average: session.stats.average,
+              arrowCount: session.stats.arrowCount,
+            ),
+        ],
+      ),
+  ]..sort((a, b) => a.distanceM.compareTo(b.distanceM));
+  return trends;
+}
+
+/// Aggregate scoring average for one equipment profile.
+class EquipmentUsage {
+  const EquipmentUsage({
+    required this.name,
+    required this.average,
+    required this.arrowCount,
+    required this.sessionCount,
+  });
+
+  final String name;
+  final double average;
+  final int arrowCount;
+  final int sessionCount;
+}
+
+/// Compares scoring averages across equipment profiles. Sessions
+/// without equipment are skipped.
+List<EquipmentUsage> equipmentComparison(List<ScoringSession> sessions) {
+  final byName = <String, List<ScoringSession>>{};
+  for (final session in sessions) {
+    if (session.stats.arrowCount == 0) continue;
+    final name = session.equipment?.name;
+    if (name == null) continue;
+    byName.putIfAbsent(name, () => []).add(session);
+  }
+  return [
+    for (final entry in byName.entries)
+      EquipmentUsage(
+        name: entry.key,
+        average:
+            entry.value.fold<double>(0, (sum, s) => sum + s.stats.average) /
+            entry.value.length,
+        arrowCount: entry.value.fold(0, (sum, s) => sum + s.stats.arrowCount),
+        sessionCount: entry.value.length,
+      ),
+  ]..sort((a, b) => b.arrowCount.compareTo(a.arrowCount));
+}
