@@ -199,19 +199,66 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
     }
     return [
       for (final summary in summaries)
-        ListTile(
-          key: ValueKey('history-${summary.id}'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(summary.title),
-          subtitle: Text(
-            '${_formatDate(summary.date)} · '
-            '${summary.total} pts · X ${summary.xCount}',
+        Dismissible(
+          key: ValueKey('history-dismiss-${summary.id}'),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 16),
+            color: theme.colorScheme.errorContainer,
+            child: Icon(
+              Symbols.delete_rounded,
+              color: theme.colorScheme.onErrorContainer,
+            ),
           ),
-          trailing: _historyStatus(context, summary),
-          onTap: () =>
-              ref.read(sessionProvider.notifier).openSession(summary.id),
+          confirmDismiss: (_) => _confirmDelete(context, summary),
+          onDismissed: (_) =>
+              ref.read(sessionProvider.notifier).deleteSession(summary.id),
+          child: ListTile(
+            key: ValueKey('history-${summary.id}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(summary.title),
+            subtitle: Text(
+              '${_formatDate(summary.date)} · '
+              '${summary.total} pts · X ${summary.xCount}',
+            ),
+            trailing: _historyStatus(context, summary),
+            onTap: () =>
+                ref.read(sessionProvider.notifier).openSession(summary.id),
+          ),
         ),
     ];
+  }
+
+  /// Deleting is irreversible — there is no sync trash to restore
+  /// from — so a swipe asks before it commits.
+  Future<bool> _confirmDelete(
+    BuildContext context,
+    SessionSummary summary,
+  ) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Delete session?'),
+            content: Text(
+              '"${summary.title}" will be removed for good, photos '
+              'included.',
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey('delete-cancel'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey('delete-confirm'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   /// History status, three-way: complete rounds get the check,

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'dart:typed_data';
+
 import 'package:archery_scorer/domain/equipment.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
@@ -14,6 +16,7 @@ import 'fake_repository.dart';
 import 'package:archery_scorer/ui/equipment_icon.dart';
 import 'package:archery_scorer/ui/session_controller.dart';
 import 'package:archery_scorer/ui/wa_colors.dart';
+import 'package:archery_scorer/photos/photo_store.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the
@@ -428,4 +431,91 @@ void main() {
     expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
     expect(arrows.first.isX, isTrue);
   });
+
+  testWidgets('deleting a history session asks, then removes it for good', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    final photoStore = _RecordingPhotoStore()
+      ..stored['photohash'] = Uint8List.fromList([1, 2, 3]);
+
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'doomed');
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 9));
+    session = session.addArrow(const ScoredArrow(value: 8));
+    await repo.syncSession(session);
+    await repo.attachPhotoToEnd(
+      endId: 'doomed:s0',
+      contentHash: 'photohash',
+      capturedAt: DateTime(2026, 1, 1),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final tile = find.byKey(const ValueKey('history-doomed'));
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Swiping asks first.
+    await tester.drag(tile, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete session?'), findsOneWidget);
+
+    // Cancelling keeps everything.
+    await tester.tap(find.byKey(const ValueKey('delete-cancel')));
+    await tester.pumpAndSettle();
+    expect(repo.sessions.containsKey('doomed'), isTrue);
+
+    // Confirming removes the rows, the photo reference and the
+    // orphaned photo file.
+    await tester.drag(tile, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.sessions.containsKey('doomed'), isFalse);
+    expect(repo.endPhotos, isEmpty);
+    expect(photoStore.deleted, ['photohash']);
+    expect(find.text('No sessions yet'), findsOneWidget);
+  });
+}
+
+/// In-memory PhotoStore that records deletions (the delete flow
+/// must clean up orphaned photo files).
+class _RecordingPhotoStore implements PhotoStore {
+  final stored = <String, Uint8List>{};
+  final deleted = <String>[];
+
+  @override
+  Future<String> put(Uint8List bytes) async {
+    final hash = 'hash${stored.length}';
+    stored[hash] = bytes;
+    return hash;
+  }
+
+  @override
+  Future<Uint8List?> get(String contentHash) async => stored[contentHash];
+
+  @override
+  Future<void> delete(String contentHash) async {
+    deleted.add(contentHash);
+    stored.remove(contentHash);
+  }
+
+  @override
+  Future<bool> exists(String contentHash) async =>
+      stored.containsKey(contentHash);
 }

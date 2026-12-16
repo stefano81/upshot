@@ -87,6 +87,13 @@ abstract class SessionRepository {
   /// Rebuilds a session from its rows; null when the id is unknown.
   Future<ScoringSession?> loadSession(String id);
 
+  /// Deletes the session's rows (arrows, ends, photos, session) in
+  /// one transaction. Returns the content hashes whose photo rows
+  /// went with it and are referenced by no remaining row — the
+  /// caller, who owns the PhotoStore, deletes those files. A hash
+  /// shared with another end's photo survives.
+  Future<List<String>> deleteSession(String id);
+
   /// All stored sessions, newest first (stats input).
   Future<List<ScoringSession>> loadAllSessions();
 
@@ -333,6 +340,40 @@ class DriftSessionRepository implements SessionRepository {
       if (session != null) sessions.add(session);
     }
     return sessions;
+  }
+
+  @override
+  Future<List<String>> deleteSession(String id) async {
+    final hashes = <String>{};
+    await _db.transaction(() async {
+      final endIds =
+          (await (_db.select(_db.ends)..where((t) => t.sessionId.equals(id)))
+                  .map((row) => row.id)
+                  .get())
+              .toSet();
+
+      // The session's photo rows go with it; their hashes may or
+      // may not become orphans (identical bytes can be attached to
+      // another end).
+      final photoRows = await (_db.select(
+        _db.photos,
+      )..where((t) => t.endId.isIn(endIds))).get();
+      hashes.addAll(photoRows.map((row) => row.contentHash));
+
+      await (_db.delete(_db.arrows)..where((t) => t.endId.isIn(endIds))).go();
+      await (_db.delete(_db.photos)..where((t) => t.endId.isIn(endIds))).go();
+      await (_db.delete(_db.ends)..where((t) => t.sessionId.equals(id))).go();
+      await (_db.delete(_db.sessions)..where((t) => t.id.equals(id))).go();
+
+      // Only hashes no remaining row references are orphans.
+      if (hashes.isNotEmpty) {
+        final stillReferenced = await (_db.select(
+          _db.photos,
+        )..where((t) => t.contentHash.isIn(hashes))).get();
+        hashes.removeAll(stillReferenced.map((row) => row.contentHash));
+      }
+    });
+    return hashes.toList();
   }
 
   // -- Photos ---------------------------------------------------------------

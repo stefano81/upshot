@@ -57,7 +57,7 @@ phases. Issue text on GitHub; one-line assessment each:
       helper used by both the face painter and `_ValuePad`; `M`
       goes neutral/outlined so it can't read as a red 8/7. Contrast
       in dark theme is the only real work.
-- [ ] **#4 Delete sessions from History** — M, low risk, and worth
+- [x] **#4 Delete sessions from History** — M, low risk, and worth
       landing early: today every accidental session is permanent.
       Transaction delete (arrows → ends → photos → session) on the
       repository; orphaned photo files cleaned at the controller

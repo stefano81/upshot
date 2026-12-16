@@ -208,6 +208,20 @@ class SessionController extends Notifier<ScoringSession?> {
     if (session != null) state = session;
   }
 
+  /// Deletes a stored session for good: rows first (one
+  /// transaction), then the photo files the delete orphaned — rows
+  /// before files, so a crash mid-way can at worst leave an
+  /// unreferenced file, never a row pointing at nothing. Deleting
+  /// the open session closes it.
+  Future<void> deleteSession(String id) async {
+    final orphanedHashes = await ref.read(repositoryProvider).deleteSession(id);
+    final photoStore = ref.read(photoStoreProvider);
+    for (final hash in orphanedHashes) {
+      await photoStore.delete(hash);
+    }
+    if (state?.id == id) state = null;
+  }
+
   /// Restarts the round from scratch as a *new* session (the previous
   /// attempt stays in the database), keeping equipment and practice
   /// configuration.

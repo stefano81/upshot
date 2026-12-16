@@ -47,6 +47,32 @@ class FakeSessionRepository implements SessionRepository {
   Future<ScoringSession?> loadSession(String id) async => sessions[id];
 
   @override
+  Future<List<String>> deleteSession(String id) async {
+    final session = sessions.remove(id);
+    if (session == null) return const [];
+    final endIds = {
+      for (final record in session.endRecords)
+        session.endIdFor(
+          isPractice: record.isPractice,
+          index: record.end.index,
+        ),
+    };
+    final removed = <String>[];
+    endPhotos.removeWhere((endId, photo) {
+      if (!endIds.contains(endId)) return false;
+      removed.add(photo.contentHash);
+      return true;
+    });
+    // Mirrors the drift implementation: only hashes no remaining
+    // row references are orphans.
+    removed.removeWhere(
+      (hash) => endPhotos.values.any((photo) => photo.contentHash == hash),
+    );
+    _summariesController.add(_summaries());
+    return removed;
+  }
+
+  @override
   Future<List<ScoringSession>> loadAllSessions() async =>
       sessions.values.toList();
 

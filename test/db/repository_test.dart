@@ -208,4 +208,49 @@ void main() {
   test('ends without photos return null', () async {
     expect(await repo.photoForEnd('no-such-end'), isNull);
   });
+
+  test(
+    'deleting a session removes its rows and reports photo orphans',
+    () async {
+      var first = ScoringSession.forRound(wa18mRecurve, id: 'del-1');
+      first = first.addArrow(const ScoredArrow(value: 10));
+      first = first.addArrow(const ScoredArrow(value: 9));
+      first = first.addArrow(const ScoredArrow(value: 8));
+      await repo.syncSession(first);
+      final captured = DateTime(2026, 3, 1, 10, 30);
+
+      var second = ScoringSession.forRound(wa18mRecurve, id: 'del-2');
+      second = second.addArrow(const ScoredArrow(value: 7));
+      await repo.syncSession(second);
+      // Identical bytes attached to another session's end: the hash
+      // must survive the first session's deletion.
+      await repo.attachPhotoToEnd(
+        endId: 'del-1:s0',
+        contentHash: 'a' * 64,
+        capturedAt: captured,
+      );
+      await repo.attachPhotoToEnd(
+        endId: 'del-2:s0',
+        contentHash: 'a' * 64,
+        capturedAt: captured,
+      );
+
+      final sharedOrphans = await repo.deleteSession('del-1');
+      expect(sharedOrphans, isEmpty);
+      expect(await repo.loadSession('del-1'), isNull);
+      expect(await repo.photoForEnd('del-1:s0'), isNull);
+      expect(await repo.photoForEnd('del-2:s0'), isNotNull);
+      final summaries = await repo.watchSessionSummaries().first;
+      expect(summaries.map((s) => s.id), ['del-2']);
+
+      // With the last reference gone the hash becomes an orphan.
+      final orphans = await repo.deleteSession('del-2');
+      expect(orphans, ['a' * 64]);
+      expect(await repo.loadSession('del-2'), isNull);
+      expect(await repo.photoForEnd('del-2:s0'), isNull);
+
+      // Deleting an unknown id is a no-op.
+      expect(await repo.deleteSession('nope'), isEmpty);
+    },
+  );
 }
