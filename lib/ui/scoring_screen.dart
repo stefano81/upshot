@@ -75,6 +75,8 @@ class _PracticeView extends ConsumerWidget {
                           ? session.practiceEnds.last.arrows
                           : const <ScoredArrow>[],
                       slots: session.practiceArrowsPerEnd,
+                      onUndo: () => ref.read(sessionProvider.notifier).undo(),
+                      canUndo: session.practiceArrows.isNotEmpty,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -125,22 +127,6 @@ class _PracticeView extends ConsumerWidget {
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: FilledButton.tonal(
-                onPressed: session.practiceArrows.isEmpty
-                    ? null
-                    : () => ref.read(sessionProvider.notifier).undo(),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Symbols.undo_rounded, size: 18),
-                    SizedBox(width: 8),
-                    Text('Undo last'),
-                  ],
-                ),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: FilledButton(
@@ -229,6 +215,8 @@ class _ScoringView extends ConsumerWidget {
                     ? session.completedEnds.last.arrows
                     : const <ScoredArrow>[],
                 slots: session.arrowsPerEnd,
+                onUndo: () => ref.read(sessionProvider.notifier).undo(),
+                canUndo: session.arrows.isNotEmpty,
               ),
             ),
             const SizedBox(height: 8),
@@ -267,22 +255,6 @@ class _ScoringView extends ConsumerWidget {
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: FilledButton.tonal(
-                onPressed: session.arrows.isEmpty
-                    ? null
-                    : () => ref.read(sessionProvider.notifier).undo(),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Symbols.undo_rounded, size: 18),
-                    SizedBox(width: 8),
-                    Text('Undo last'),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -580,10 +552,17 @@ class _EndPanel extends StatefulWidget {
     required this.arrows,
     required this.completedArrows,
     required this.slots,
+    this.onUndo,
+    this.canUndo = false,
   });
 
   /// Label of the end in progress.
   final String label;
+
+  /// Undo, right where mistakes show — next to the running total,
+  /// a short thumb travel from the pad, live during the hold.
+  final VoidCallback? onUndo;
+  final bool canUndo;
 
   /// Label of the end that just completed (shown during the hold).
   final String completedLabel;
@@ -658,6 +637,12 @@ class _EndPanelState extends State<_EndPanel> {
                 style: theme.textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
+            ),
+            IconButton(
+              key: const ValueKey('undo-last'),
+              tooltip: 'Undo last arrow',
+              icon: const Icon(Symbols.undo_rounded),
+              onPressed: widget.canUndo ? widget.onUndo : null,
             ),
           ],
         ),

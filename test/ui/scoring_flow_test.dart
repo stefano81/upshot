@@ -128,7 +128,7 @@ void main() {
     expect(find.text('End 1'), findsOneWidget);
 
     // Undo crosses back into the just-saved end.
-    await tester.tap(find.text('Undo last'));
+    await tester.tap(find.byKey(const ValueKey('undo-last')));
     await tester.pumpAndSettle();
     expect(find.text('End 1/20'), findsOneWidget);
   });
@@ -529,7 +529,7 @@ void main() {
 
     // Undo is live during the hold: the mis-tapped arrow comes
     // straight back into the end.
-    await tester.tap(find.text('Undo last'));
+    await tester.tap(find.byKey(const ValueKey('undo-last')));
     await tester.pumpAndSettle();
     expect(find.text('End 1/20'), findsOneWidget);
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
