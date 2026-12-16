@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Recognition debugging: real photos and generated artifacts,
+# never committed
+/debug_photos/
+/debug_out/
