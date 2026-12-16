@@ -342,6 +342,23 @@ Entities:
   plan, provider inventory, and milestones:
   [DATA_SERVICE.md](DATA_SERVICE.md).
 
+- **Equipment specs storage → one versioned-JSON column** (2026-12-16,
+  #7). `EquipmentProfiles.specs` holds a single nullable text column
+  with a versioned JSON document — not normalized tables — because a
+  document per row matches the text-UUID sync design, the migration
+  is a cheap nullable `addColumn`, and field evolution happens in the
+  codec instead of the schema. The document is shaped by bow family:
+  a common core (draw weight, draw length, string, brace height),
+  optional `recurve` (recurve *and* barebow — a barebow is a recurve
+  minus accessories), `compound` and `traditional` sections, plus
+  `arrow` and free-form notes. The profile's `EquipmentType` decides
+  which section its editor shows (#9); the codec itself stays
+  family-agnostic and must tolerate unknown versions and unknown
+  fields without throwing — an older build reading a newer document
+  keeps what it understands, which the future sync backend depends
+  on. Numbers store canonically in imperial units (lb, inch,
+  grains); the unit-system preference is a display concern.
+
 ## Open decisions
 
 - Cross-session face continuity: hole tracking currently resets per session

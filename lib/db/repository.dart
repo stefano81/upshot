@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/equipment.dart';
+import '../domain/equipment_specs.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
@@ -131,8 +132,12 @@ class DriftSessionRepository implements SessionRepository {
     return query.watch().map(
       (rows) => rows
           .map(
-            (row) =>
-                EquipmentProfile(id: row.id, name: row.name, type: row.type),
+            (row) => EquipmentProfile(
+              id: row.id,
+              name: row.name,
+              type: row.type,
+              specs: decodeEquipmentSpecs(row.specs),
+            ),
           )
           .toList(),
     );
@@ -148,6 +153,7 @@ class DriftSessionRepository implements SessionRepository {
             id: profile.id,
             name: profile.name,
             type: profile.type,
+            specs: Value(encodeEquipmentSpecs(profile.specs)),
             createdAt: now,
             modifiedAt: now,
           ),
@@ -161,7 +167,12 @@ class DriftSessionRepository implements SessionRepository {
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null
         ? null
-        : EquipmentProfile(id: row.id, name: row.name, type: row.type);
+        : EquipmentProfile(
+            id: row.id,
+            name: row.name,
+            type: row.type,
+            specs: decodeEquipmentSpecs(row.specs),
+          );
   }
 
   // -- Sessions ----------------------------------------------------------

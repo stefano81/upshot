@@ -91,8 +91,9 @@ phases. Issue text on GitHub; one-line assessment each:
 - [ ] **#2 Full equipment profile management** — XL, phased, one
       design decision first (see Open decisions). Un-defers what
       DESIGN.md parked deliberately. Split into sub-issues: #7
-      specs persistence (schema v4→v5, versioned JSON column) and
-      #8 management screen (create/edit/duplicate/archive — the
+      specs persistence (schema v4→v5, versioned JSON column) —
+      landed 2026-12-16, storage decision recorded in DESIGN.md —
+      and #8 management screen (create/edit/duplicate/archive — the
       `archived` column already exists, unused by any UI) are
       phase (a); #9 type-specific fields and sight marks is phase
       (b); #10 setup summaries in session detail/stats is phase
@@ -262,9 +263,9 @@ Rides the Phase 3(b) Worker — one auth surface, one deployment.
 
 - Cross-session face continuity for hole tracking.
 - Sync backend design (schema is already sync-friendly).
-- Equipment specs storage for #2: single versioned JSON column vs
-  normalized tables. Leaning JSON (sync-friendly, cheap migration);
-  decide when #2 phase (a) starts.
+- ~~Equipment specs storage for #2~~ — decided 2026-12-16 (#7):
+  one versioned-JSON column, bow-family-shaped documents; see
+  DESIGN.md "Decided".
 
 ## Later
 

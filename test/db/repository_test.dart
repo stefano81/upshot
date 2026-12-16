@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archery_scorer/db/database.dart';
 import 'package:archery_scorer/db/repository.dart';
 import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/equipment_specs.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
@@ -33,6 +34,48 @@ void main() {
     expect(profiles.single.id, 'e1');
     expect(profiles.single.name, 'My bow');
     expect(profiles.single.type, EquipmentType.recurve);
+    expect(profiles.single.specs, isNull);
+  });
+
+  test('equipment specs round-trip through the specs column', () async {
+    const recurve = EquipmentProfile(
+      id: 'spec-1',
+      name: 'My recurve',
+      type: EquipmentType.recurve,
+      specs: EquipmentSpecs(
+        bow: BowSpecs(drawWeightLb: 40, drawLengthIn: 28.5),
+        recurve: RecurveSpecs(riser: 'Hoyt XR', tillerIn: 0.2),
+        arrow: ArrowSpecs(shaft: 'X10', spine: 500),
+      ),
+    );
+    await repo.upsertEquipment(recurve);
+    final profiles = await repo.watchEquipment().first;
+    final loaded = profiles.singleWhere((p) => p.id == 'spec-1');
+    expect(loaded.specs!.bow.drawWeightLb, 40);
+    expect(loaded.specs!.recurve!.riser, 'Hoyt XR');
+    expect(loaded.specs!.arrow.spine, 500);
+
+    // The session tag path decodes too.
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 'spec-s', equipment: recurve),
+    );
+    final restored = await repo.loadSession('spec-s');
+    expect(restored!.equipment!.specs!.recurve!.tillerIn, 0.2);
+
+    // Re-saving without specs clears the document.
+    await repo.upsertEquipment(
+      const EquipmentProfile(
+        id: 'spec-1',
+        name: 'My recurve',
+        type: EquipmentType.recurve,
+      ),
+    );
+    expect(
+      (await repo.watchEquipment().first)
+          .singleWhere((p) => p.id == 'spec-1')
+          .specs,
+      isNull,
+    );
   });
 
   test('session round-trips through sync and load', () async {

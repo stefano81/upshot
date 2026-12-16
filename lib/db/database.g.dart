@@ -36,6 +36,15 @@ class $EquipmentProfilesTable extends EquipmentProfiles
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<EquipmentType>($EquipmentProfilesTable.$convertertype);
+  static const VerificationMeta _specsMeta = const VerificationMeta('specs');
+  @override
+  late final GeneratedColumn<String> specs = GeneratedColumn<String>(
+    'specs',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -78,6 +87,7 @@ class $EquipmentProfilesTable extends EquipmentProfiles
     id,
     name,
     type,
+    specs,
     createdAt,
     modifiedAt,
     archived,
@@ -106,6 +116,12 @@ class $EquipmentProfilesTable extends EquipmentProfiles
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('specs')) {
+      context.handle(
+        _specsMeta,
+        specs.isAcceptableOrUnknown(data['specs']!, _specsMeta),
+      );
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -152,6 +168,10 @@ class $EquipmentProfilesTable extends EquipmentProfiles
           data['${effectivePrefix}type'],
         )!,
       ),
+      specs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}specs'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -181,6 +201,11 @@ class EquipmentProfileRow extends DataClass
   final String id;
   final String name;
   final EquipmentType type;
+
+  /// Structured setup specs: one versioned-JSON document (see
+  /// domain/equipment_specs.dart — decided against normalized
+  /// tables). Null = no specs recorded.
+  final String? specs;
   final DateTime createdAt;
   final DateTime modifiedAt;
   final bool archived;
@@ -188,6 +213,7 @@ class EquipmentProfileRow extends DataClass
     required this.id,
     required this.name,
     required this.type,
+    this.specs,
     required this.createdAt,
     required this.modifiedAt,
     required this.archived,
@@ -202,6 +228,9 @@ class EquipmentProfileRow extends DataClass
         $EquipmentProfilesTable.$convertertype.toSql(type),
       );
     }
+    if (!nullToAbsent || specs != null) {
+      map['specs'] = Variable<String>(specs);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['modified_at'] = Variable<DateTime>(modifiedAt);
     map['archived'] = Variable<bool>(archived);
@@ -213,6 +242,9 @@ class EquipmentProfileRow extends DataClass
       id: Value(id),
       name: Value(name),
       type: Value(type),
+      specs: specs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(specs),
       createdAt: Value(createdAt),
       modifiedAt: Value(modifiedAt),
       archived: Value(archived),
@@ -230,6 +262,7 @@ class EquipmentProfileRow extends DataClass
       type: $EquipmentProfilesTable.$convertertype.fromJson(
         serializer.fromJson<String>(json['type']),
       ),
+      specs: serializer.fromJson<String?>(json['specs']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       modifiedAt: serializer.fromJson<DateTime>(json['modifiedAt']),
       archived: serializer.fromJson<bool>(json['archived']),
@@ -244,6 +277,7 @@ class EquipmentProfileRow extends DataClass
       'type': serializer.toJson<String>(
         $EquipmentProfilesTable.$convertertype.toJson(type),
       ),
+      'specs': serializer.toJson<String?>(specs),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'modifiedAt': serializer.toJson<DateTime>(modifiedAt),
       'archived': serializer.toJson<bool>(archived),
@@ -254,6 +288,7 @@ class EquipmentProfileRow extends DataClass
     String? id,
     String? name,
     EquipmentType? type,
+    Value<String?> specs = const Value.absent(),
     DateTime? createdAt,
     DateTime? modifiedAt,
     bool? archived,
@@ -261,6 +296,7 @@ class EquipmentProfileRow extends DataClass
     id: id ?? this.id,
     name: name ?? this.name,
     type: type ?? this.type,
+    specs: specs.present ? specs.value : this.specs,
     createdAt: createdAt ?? this.createdAt,
     modifiedAt: modifiedAt ?? this.modifiedAt,
     archived: archived ?? this.archived,
@@ -270,6 +306,7 @@ class EquipmentProfileRow extends DataClass
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
+      specs: data.specs.present ? data.specs.value : this.specs,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       modifiedAt: data.modifiedAt.present
           ? data.modifiedAt.value
@@ -284,6 +321,7 @@ class EquipmentProfileRow extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
+          ..write('specs: $specs, ')
           ..write('createdAt: $createdAt, ')
           ..write('modifiedAt: $modifiedAt, ')
           ..write('archived: $archived')
@@ -293,7 +331,7 @@ class EquipmentProfileRow extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, name, type, createdAt, modifiedAt, archived);
+      Object.hash(id, name, type, specs, createdAt, modifiedAt, archived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -301,6 +339,7 @@ class EquipmentProfileRow extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.type == this.type &&
+          other.specs == this.specs &&
           other.createdAt == this.createdAt &&
           other.modifiedAt == this.modifiedAt &&
           other.archived == this.archived);
@@ -310,6 +349,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<EquipmentType> type;
+  final Value<String?> specs;
   final Value<DateTime> createdAt;
   final Value<DateTime> modifiedAt;
   final Value<bool> archived;
@@ -318,6 +358,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.type = const Value.absent(),
+    this.specs = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.modifiedAt = const Value.absent(),
     this.archived = const Value.absent(),
@@ -327,6 +368,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
     required String id,
     required String name,
     required EquipmentType type,
+    this.specs = const Value.absent(),
     required DateTime createdAt,
     required DateTime modifiedAt,
     this.archived = const Value.absent(),
@@ -340,6 +382,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? type,
+    Expression<String>? specs,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? modifiedAt,
     Expression<bool>? archived,
@@ -349,6 +392,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (type != null) 'type': type,
+      if (specs != null) 'specs': specs,
       if (createdAt != null) 'created_at': createdAt,
       if (modifiedAt != null) 'modified_at': modifiedAt,
       if (archived != null) 'archived': archived,
@@ -360,6 +404,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
     Value<String>? id,
     Value<String>? name,
     Value<EquipmentType>? type,
+    Value<String?>? specs,
     Value<DateTime>? createdAt,
     Value<DateTime>? modifiedAt,
     Value<bool>? archived,
@@ -369,6 +414,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       type: type ?? this.type,
+      specs: specs ?? this.specs,
       createdAt: createdAt ?? this.createdAt,
       modifiedAt: modifiedAt ?? this.modifiedAt,
       archived: archived ?? this.archived,
@@ -389,6 +435,9 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
       map['type'] = Variable<String>(
         $EquipmentProfilesTable.$convertertype.toSql(type.value),
       );
+    }
+    if (specs.present) {
+      map['specs'] = Variable<String>(specs.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -411,6 +460,7 @@ class EquipmentProfilesCompanion extends UpdateCompanion<EquipmentProfileRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
+          ..write('specs: $specs, ')
           ..write('createdAt: $createdAt, ')
           ..write('modifiedAt: $modifiedAt, ')
           ..write('archived: $archived, ')
@@ -2732,6 +2782,7 @@ typedef $$EquipmentProfilesTableCreateCompanionBuilder =
       required String id,
       required String name,
       required EquipmentType type,
+      Value<String?> specs,
       required DateTime createdAt,
       required DateTime modifiedAt,
       Value<bool> archived,
@@ -2742,6 +2793,7 @@ typedef $$EquipmentProfilesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<EquipmentType> type,
+      Value<String?> specs,
       Value<DateTime> createdAt,
       Value<DateTime> modifiedAt,
       Value<bool> archived,
@@ -2771,6 +2823,11 @@ class $$EquipmentProfilesTableFilterComposer
   get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get specs => $composableBuilder(
+    column: $table.specs,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
@@ -2813,6 +2870,11 @@ class $$EquipmentProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get specs => $composableBuilder(
+    column: $table.specs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2846,6 +2908,9 @@ class $$EquipmentProfilesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<EquipmentType, String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get specs =>
+      $composableBuilder(column: $table.specs, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -2902,6 +2967,7 @@ class $$EquipmentProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<EquipmentType> type = const Value.absent(),
+                Value<String?> specs = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> modifiedAt = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
@@ -2910,6 +2976,7 @@ class $$EquipmentProfilesTableTableManager
                 id: id,
                 name: name,
                 type: type,
+                specs: specs,
                 createdAt: createdAt,
                 modifiedAt: modifiedAt,
                 archived: archived,
@@ -2920,6 +2987,7 @@ class $$EquipmentProfilesTableTableManager
                 required String id,
                 required String name,
                 required EquipmentType type,
+                Value<String?> specs = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime modifiedAt,
                 Value<bool> archived = const Value.absent(),
@@ -2928,6 +2996,7 @@ class $$EquipmentProfilesTableTableManager
                 id: id,
                 name: name,
                 type: type,
+                specs: specs,
                 createdAt: createdAt,
                 modifiedAt: modifiedAt,
                 archived: archived,

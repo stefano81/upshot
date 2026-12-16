@@ -22,6 +22,12 @@ class EquipmentProfiles extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get type => textEnum<EquipmentType>()();
+
+  /// Structured setup specs: one versioned-JSON document (see
+  /// domain/equipment_specs.dart — decided against normalized
+  /// tables). Null = no specs recorded.
+  TextColumn get specs => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get modifiedAt => dateTime()();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();

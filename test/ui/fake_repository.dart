@@ -28,7 +28,12 @@ class FakeSessionRepository implements SessionRepository {
   //  the UI must not rely on instance identity.
   List<EquipmentProfile> _equipmentSnapshot() => [
     for (final profile in _equipment)
-      EquipmentProfile(id: profile.id, name: profile.name, type: profile.type),
+      EquipmentProfile(
+        id: profile.id,
+        name: profile.name,
+        type: profile.type,
+        specs: profile.specs,
+      ),
   ];
 
   @override
