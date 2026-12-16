@@ -20,26 +20,70 @@ class FakeSessionRepository implements SessionRepository {
   Stream<List<EquipmentProfile>> watchEquipment() async* {
     // Emit current state first so pre-pump seeding is visible to
     // subscribers (a bare broadcast stream drops earlier emissions).
-    yield _equipmentSnapshot();
-    yield* _equipmentController.stream;
+    yield _snapshot(where: (profile) => !profile.archived);
+    yield* _equipmentController.stream.map(
+      (_) => _snapshot(where: (profile) => !profile.archived),
+    );
+  }
+
+  @override
+  Stream<List<EquipmentProfile>> watchAllEquipment() async* {
+    yield _snapshot();
+    yield* _equipmentController.stream.map((_) => _snapshot());
   }
 
   /// Fresh instances on every emission, like drift re-mapping rows —
   //  the UI must not rely on instance identity.
-  List<EquipmentProfile> _equipmentSnapshot() => [
-    for (final profile in _equipment)
-      EquipmentProfile(
-        id: profile.id,
-        name: profile.name,
-        type: profile.type,
-        specs: profile.specs,
-      ),
-  ];
+  List<EquipmentProfile> _snapshot({bool Function(EquipmentProfile)? where}) {
+    var profiles = _equipment.toList();
+    if (where != null) {
+      profiles = profiles.where(where).toList();
+    }
+    profiles.sort(
+      (a, b) => a.archived == b.archived
+          ? a.name.compareTo(b.name)
+          : (a.archived ? 1 : -1),
+    );
+    return [
+      for (final profile in profiles)
+        EquipmentProfile(
+          id: profile.id,
+          name: profile.name,
+          type: profile.type,
+          specs: profile.specs,
+          archived: profile.archived,
+        ),
+    ];
+  }
 
+  /// Mirrors drift: an edit replaces by id and never touches the
+  /// archived flag.
   @override
   Future<void> upsertEquipment(EquipmentProfile profile) async {
-    _equipment.add(profile);
-    _equipmentController.add(_equipmentSnapshot());
+    final index = _equipment.indexWhere(
+      (existing) => existing.id == profile.id,
+    );
+    if (index == -1) {
+      _equipment.add(profile);
+    } else {
+      _equipment[index] = profile;
+    }
+    _equipmentController.add(_snapshot());
+  }
+
+  @override
+  Future<void> setEquipmentArchived(String id, bool archived) async {
+    final index = _equipment.indexWhere((profile) => profile.id == id);
+    if (index == -1) return;
+    final profile = _equipment[index];
+    _equipment[index] = EquipmentProfile(
+      id: profile.id,
+      name: profile.name,
+      type: profile.type,
+      specs: profile.specs,
+      archived: archived,
+    );
+    _equipmentController.add(_snapshot());
   }
 
   @override

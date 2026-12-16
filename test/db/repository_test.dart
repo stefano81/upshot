@@ -307,4 +307,82 @@ void main() {
     await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'lb-2'));
     expect((await repo.loadSession('lb-2'))!.lineBreaker, isTrue);
   });
+
+  test('upsert preserves createdAt and bumps modifiedAt', () async {
+    await repo.upsertEquipment(
+      const EquipmentProfile(
+        id: 'ts-1',
+        name: 'Bow',
+        type: EquipmentType.recurve,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await repo.upsertEquipment(
+      const EquipmentProfile(
+        id: 'ts-1',
+        name: 'Renamed',
+        type: EquipmentType.recurve,
+      ),
+    );
+    final first = await (db.select(
+      db.equipmentProfiles,
+    )..where((t) => t.id.equals('ts-1'))).getSingle();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await repo.upsertEquipment(
+      const EquipmentProfile(
+        id: 'ts-1',
+        name: 'Renamed',
+        type: EquipmentType.recurve,
+      ),
+    );
+    final row = await (db.select(
+      db.equipmentProfiles,
+    )..where((t) => t.id.equals('ts-1'))).getSingle();
+    expect(row.name, 'Renamed');
+    // Drift stores DateTimes at whole-second resolution, so equal
+    // stamps are possible — what matters is that createdAt never
+    // moves and modifiedAt never goes backwards.
+    expect(row.createdAt, first.createdAt);
+    expect(row.modifiedAt.isBefore(first.modifiedAt), isFalse);
+  });
+
+  test(
+    'archiving hides from the dropdown but keeps sessions resolving',
+    () async {
+      const profile = EquipmentProfile(
+        id: 'arc-1',
+        name: 'Old bow',
+        type: EquipmentType.longbow,
+      );
+      await repo.upsertEquipment(profile);
+      await repo.syncSession(
+        ScoringSession.forRound(wa18mRecurve, id: 'arc-s', equipment: profile),
+      );
+
+      await repo.setEquipmentArchived('arc-1', true);
+
+      expect(await repo.watchEquipment().first, isEmpty);
+      expect((await repo.watchAllEquipment().first).single.archived, isTrue);
+      // Sessions keep resolving their equipment.
+      expect((await repo.loadSession('arc-s'))!.equipment!.name, 'Old bow');
+
+      // Editing an archived profile must not resurrect it.
+      await repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'arc-1',
+          name: 'Old bow renamed',
+          type: EquipmentType.longbow,
+        ),
+      );
+      expect(await repo.watchEquipment().first, isEmpty);
+      expect((await repo.watchAllEquipment().first).single.archived, isTrue);
+
+      // Restoring brings it back to the dropdown.
+      await repo.setEquipmentArchived('arc-1', false);
+      expect(
+        (await repo.watchEquipment().first).single.name,
+        'Old bow renamed',
+      );
+    },
+  );
 }

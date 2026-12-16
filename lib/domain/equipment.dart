@@ -32,6 +32,7 @@ class EquipmentProfile {
     required this.name,
     required this.type,
     this.specs,
+    this.archived = false,
   });
 
   final String id;
@@ -41,6 +42,12 @@ class EquipmentProfile {
   /// The setup this profile describes; null until #8's editor
   /// exists to fill it.
   final EquipmentSpecs? specs;
+
+  /// Library-management flag: archived profiles leave the
+  /// session-creation dropdown but stay listed in the manager —
+  /// sessions must keep resolving their equipment forever, so
+  /// archiving is the only removal there is.
+  final bool archived;
 
   @override
   bool operator ==(Object other) =>

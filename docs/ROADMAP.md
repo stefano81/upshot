@@ -93,9 +93,10 @@ phases. Issue text on GitHub; one-line assessment each:
       DESIGN.md parked deliberately. Split into sub-issues: #7
       specs persistence (schema v4→v5, versioned JSON column) —
       landed 2026-12-16, storage decision recorded in DESIGN.md —
-      and #8 management screen (create/edit/duplicate/archive — the
-      `archived` column already exists, unused by any UI) are
-      phase (a); #9 type-specific fields and sight marks is phase
+      and #8 management screen (create/edit/duplicate/archive;
+      landed 2026-12-16 with the unit-aware editor and the
+      createdAt-preserving upsert) are phase (a); #9 type-specific
+      fields and sight marks is phase
       (b); #10 setup summaries in session detail/stats is phase
       (c). Execution order per the round-3 re-rank below:
       #7 → #8 → #13 → #9 → #10.

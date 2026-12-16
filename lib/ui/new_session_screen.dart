@@ -9,6 +9,7 @@ import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/target_face.dart';
 import 'equipment_icon.dart';
+import 'equipment_screen.dart';
 import 'session_controller.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -101,6 +102,16 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             children: [
               Expanded(
                 child: Text('Equipment', style: theme.textTheme.titleMedium),
+              ),
+              IconButton(
+                key: const ValueKey('manage-equipment'),
+                tooltip: 'Manage equipment',
+                icon: const Icon(Symbols.inventory_2_rounded),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const EquipmentScreen(),
+                  ),
+                ),
               ),
               IconButton(
                 key: const ValueKey('add-equipment'),

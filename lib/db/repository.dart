@@ -78,9 +78,22 @@ class SessionSummary {
 }
 
 abstract class SessionRepository {
+  /// Active (unarchived) profiles for the session-creation
+  /// dropdown, by name.
   Stream<List<EquipmentProfile>> watchEquipment();
 
+  /// Every profile, archived included — the manager's list.
+  Stream<List<EquipmentProfile>> watchAllEquipment();
+
+  /// Upserts a profile. `createdAt` survives edits (only the first
+  /// save stamps it); `modifiedAt` bumps on every save. The
+  /// archived flag is deliberately not written here — editing a
+  /// profile must not resurrect it.
   Future<void> upsertEquipment(EquipmentProfile profile);
+
+  /// Archives or restores a profile. Archived profiles disappear
+  /// from [watchEquipment] but keep resolving on sessions.
+  Future<void> setEquipmentArchived(String id, bool archived);
 
   /// Reconciles the stored rows to match [session].
   Future<void> syncSession(ScoringSession session);
@@ -129,23 +142,39 @@ class DriftSessionRepository implements SessionRepository {
     final query = _db.select(_db.equipmentProfiles)
       ..where((t) => t.archived.equals(false))
       ..orderBy([(t) => OrderingTerm.asc(t.name)]);
-    return query.watch().map(
-      (rows) => rows
-          .map(
-            (row) => EquipmentProfile(
-              id: row.id,
-              name: row.name,
-              type: row.type,
-              specs: decodeEquipmentSpecs(row.specs),
-            ),
-          )
-          .toList(),
-    );
+    return query.watch().map(_profilesFromRows);
   }
 
   @override
+  Stream<List<EquipmentProfile>> watchAllEquipment() {
+    final query = _db.select(_db.equipmentProfiles)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.archived),
+        (t) => OrderingTerm.asc(t.name),
+      ]);
+    return query.watch().map(_profilesFromRows);
+  }
+
+  List<EquipmentProfile> _profilesFromRows(List<EquipmentProfileRow> rows) => [
+    for (final row in rows)
+      EquipmentProfile(
+        id: row.id,
+        name: row.name,
+        type: row.type,
+        specs: decodeEquipmentSpecs(row.specs),
+        archived: row.archived,
+      ),
+  ];
+
+  @override
   Future<void> upsertEquipment(EquipmentProfile profile) async {
+    final existing = await (_db.select(
+      _db.equipmentProfiles,
+    )..where((t) => t.id.equals(profile.id))).getSingleOrNull();
     final now = DateTime.now();
+    // `archived` is deliberately absent from the companion: not
+    // written on conflict (an edit must not resurrect an archived
+    // profile), defaults to false on insert.
     await (_db
         .into(_db.equipmentProfiles)
         .insertOnConflictUpdate(
@@ -154,10 +183,24 @@ class DriftSessionRepository implements SessionRepository {
             name: profile.name,
             type: profile.type,
             specs: Value(encodeEquipmentSpecs(profile.specs)),
-            createdAt: now,
+            createdAt: existing?.createdAt ?? now,
             modifiedAt: now,
           ),
         ));
+  }
+
+  @override
+  Future<void> setEquipmentArchived(String id, bool archived) async {
+    // The write's future must be the awaited expression — a
+    // `..write` cascade would leave the update racing its readers.
+    await (_db.update(
+      _db.equipmentProfiles,
+    )..where((t) => t.id.equals(id))).write(
+      EquipmentProfilesCompanion(
+        archived: Value(archived),
+        modifiedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<EquipmentProfile?> _equipmentById(String? id) async {
@@ -172,6 +215,7 @@ class DriftSessionRepository implements SessionRepository {
             name: row.name,
             type: row.type,
             specs: decodeEquipmentSpecs(row.specs),
+            archived: row.archived,
           );
   }
 

@@ -1,0 +1,121 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/ui/equipment_screen.dart';
+import 'package:archery_scorer/ui/session_controller.dart';
+
+import 'fake_repository.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Future<void> pumpManager(WidgetTester tester, FakeSessionRepository repo) {
+    return tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: EquipmentScreen()),
+      ),
+    );
+  }
+
+  testWidgets('the manager lists, archives and restores profiles', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository()
+      ..upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Active bow',
+          type: EquipmentType.recurve,
+        ),
+      )
+      ..upsertEquipment(
+        const EquipmentProfile(
+          id: 'p2',
+          name: 'Old bow',
+          type: EquipmentType.longbow,
+          archived: true,
+        ),
+      );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Active bow'), findsOneWidget);
+    // Archived profiles hide behind the filter.
+    expect(find.text('Old bow (archived)'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('show-archived-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('Old bow (archived)'), findsOneWidget);
+
+    // Restore from the row menu.
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unarchive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Old bow'), findsOneWidget);
+
+    // Archiving again hides it once the filter is off.
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('show-archived-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('Old bow'), findsNothing);
+    expect(find.text('Active bow'), findsOneWidget);
+  });
+
+  testWidgets('create, edit and duplicate through the editor', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    // Create: name plus one spec number.
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'My bow',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      '40',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My bow'), findsOneWidget);
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.bow.drawWeightLb, 40);
+
+    // Edit: rename through the row menu.
+    await tester.tap(find.byKey(ValueKey('equipment-menu-${saved.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'My renamed bow',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('My renamed bow'), findsOneWidget);
+    expect(find.text('My bow'), findsNothing);
+
+    // Duplicate carries the specs under a copied name.
+    await tester.tap(find.byKey(ValueKey('equipment-menu-${saved.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicate'));
+    await tester.pumpAndSettle();
+    expect(find.text('My renamed bow (copy)'), findsOneWidget);
+    final all = await repo.watchAllEquipment().first;
+    expect(all, hasLength(2));
+    expect(all.last.specs!.bow.drawWeightLb, 40);
+  });
+}
