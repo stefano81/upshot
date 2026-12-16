@@ -23,7 +23,10 @@ method.
 - **Persistence and history** — every arrow syncs to SQLite as you
   score; sessions survive app kills and reopen from History exactly
   where they stopped
-- **Equipment profiles** — sessions tagged with bow setups
+- **Equipment profiles** — sessions tagged with bow setups: seven
+  bowstyles (recurve, compound, barebow, traditional, longbow,
+  historical, other — a World Archery/IFAA hybrid), each shown with
+  its own glyph in the pickers
 - **End photos** — camera or gallery per end: downscaled, EXIF-stripped,
   content-addressed by SHA-256; retaking replaces
 - **Stats** — per-distance average trends, equipment comparison,
@@ -79,6 +82,14 @@ After changing the drift tables, regenerate the database code:
 dart run build_runner build --delete-conflicting-outputs
 ```
 
+The launcher icon is generated, not hand-drawn: this renders the
+sources and installs the iOS and Android icon sets (including the
+Android adaptive and monochrome layers):
+
+```sh
+dart run tool/app_icon/generate.dart --install .
+```
+
 ## Project layout
 
 - [lib/domain/](lib/domain/) — scoring engine, faces and rounds,
@@ -86,6 +97,11 @@ dart run build_runner build --delete-conflicting-outputs
 - [lib/db/](lib/db/) — drift schema and the session repository
 - [lib/photos/](lib/photos/) — photo store and image processing
 - [lib/ui/](lib/ui/) — screens, controllers, target face widget
+- [assets/icons/](assets/icons/) — equipment-type glyphs, rendered
+  with flutter_svg (Tabler-derived; provenance and license in its
+  README)
+- [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
+  icon generator
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
   architecture; [docs/ROADMAP.md](docs/ROADMAP.md) — working list
 
@@ -94,3 +110,9 @@ dart run build_runner build --delete-conflicting-outputs
 Copyright (c) 2026 Stefano Braghin.
 
 Licensed under the [GNU General Public License v3](LICENSE).
+
+Bundled third-party assets keep their upstream licenses: the
+equipment-type glyphs in [assets/icons/](assets/icons/) derive from
+[Tabler Icons](https://github.com/tabler/tabler-icons) (MIT); the
+license notice and provenance live in
+[assets/icons/README.md](assets/icons/README.md).
