@@ -442,10 +442,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       return value == null ? null : storedWeight(value, units);
     }
 
-    int? storedInt(String key) {
-      final value = parse(key);
-      return value == null ? null : value.round();
-    }
+    int? storedInt(String key) => parse(key)?.round();
 
     final recurve = _isRecurveFamily(_type)
         ? RecurveSpecs(
