@@ -149,7 +149,7 @@ void main() {
     // Barebow: sighted gear hidden (WA rules), takedown core stays.
     await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('barebow'));
+    await tester.tap(find.text('Barebow'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('equipment-editor-riser')),
@@ -173,7 +173,7 @@ void main() {
     // Compound: its own gear, sighted again.
     await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('compound'));
+    await tester.tap(find.text('Compound'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('equipment-editor-camType')),
@@ -189,7 +189,7 @@ void main() {
     // Longbow: a plain bow, no sight marks.
     await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('longbow'));
+    await tester.tap(find.text('Longbow'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('equipment-editor-construction')),

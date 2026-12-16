@@ -10,14 +10,6 @@ import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
 
-/// One editor field of a bow-family section: the controller key,
-/// its label, and how its unit suffix is built (null = plain text).
-typedef _FamilyField = ({
-  String key,
-  String label,
-  String? Function(UnitSystem)? unit,
-});
-
 /// Every equipment profile, archived included — the manager's list.
 final allEquipmentProvider = StreamProvider<List<EquipmentProfile>>(
   (ref) => ref.watch(repositoryProvider).watchAllEquipment(),
@@ -27,9 +19,7 @@ final allEquipmentProvider = StreamProvider<List<EquipmentProfile>>(
 /// duplicate and archive actions. Archived profiles leave the
 /// session-creation dropdown but stay listed here — sessions must
 /// keep resolving their equipment, so archiving is the only
-/// removal there is. The editor writes the #7 specs model (family
-/// sections); the deeper per-division field set and sight marks
-/// are #9.
+/// removal there is.
 class EquipmentScreen extends ConsumerStatefulWidget {
   const EquipmentScreen({super.key});
 
@@ -88,7 +78,9 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
     final theme = Theme.of(context);
     final units =
         ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
-    final summary = _specSummary(profile, units);
+    // The leading icon already says the bowstyle — the subtitle
+    // carries the setup instead of repeating it.
+    final summary = equipmentSummary(profile.specs, units);
     return ListTile(
       key: ValueKey('equipment-${profile.id}'),
       contentPadding: EdgeInsets.zero,
@@ -102,19 +94,12 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
             ? theme.textTheme.bodyLarge?.apply(color: theme.colorScheme.outline)
             : null,
       ),
-      subtitle: summary == null
-          ? Text(
-              profile.type.name,
-              style: theme.textTheme.bodySmall?.apply(
-                color: theme.colorScheme.outline,
-              ),
-            )
-          : Text(
-              '${profile.type.name} · $summary',
-              style: theme.textTheme.bodySmall?.apply(
-                color: theme.colorScheme.outline,
-              ),
-            ),
+      subtitle: Text(
+        summary ?? 'No specs yet',
+        style: theme.textTheme.bodySmall?.apply(
+          color: theme.colorScheme.outline,
+        ),
+      ),
       trailing: PopupMenuButton<String>(
         key: ValueKey('equipment-menu-${profile.id}'),
         onSelected: (value) => _onMenuSelected(context, value, profile),
@@ -160,17 +145,13 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
       ),
     );
   }
-
-  /// One line of the profile's setup, in the reader's units.
-  static String? _specSummary(EquipmentProfile profile, UnitSystem units) =>
-      equipmentSummary(profile.specs, units);
 }
 
 /// Creates a profile ([profile] null) or edits an existing one.
-/// The form shows the common bow facts, the family section matching
-/// the selected type (the document shape from #7), and the arrow
-/// setup — all optional. Numbers display in the reader's units and
-/// store canonically imperial.
+/// The form groups into cards that mirror the physical bow — bow,
+/// accessories, sight marks, arrows, notes — rather than the specs
+/// document's sections. All fields optional; numbers display in the
+/// reader's units and store canonically imperial.
 class EquipmentEditorScreen extends ConsumerStatefulWidget {
   const EquipmentEditorScreen({super.key, this.profile});
 
@@ -229,57 +210,6 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       type == EquipmentType.traditional ||
       type == EquipmentType.longbow ||
       type == EquipmentType.historical;
-
-  /// Field specs for the active type: key, label, and the unit
-  /// suffix builder (null = a plain text field). Only what the
-  /// bowstyle uses is listed — irrelevant fields are hidden, never
-  /// merely blank.
-  List<_FamilyField> _familyFields() {
-    switch (_type) {
-      case EquipmentType.recurve:
-        return [
-          (key: 'riser', label: 'Riser', unit: null),
-          (key: 'limbs', label: 'Limbs', unit: null),
-          (key: 'tillerIn', label: 'Tiller', unit: _lengthUnit),
-          (key: 'sight', label: 'Sight', unit: null),
-          (key: 'stabilizers', label: 'Stabilizers', unit: null),
-          (key: 'clicker', label: 'Clicker', unit: null),
-          (key: 'plunger', label: 'Plunger', unit: null),
-          (key: 'arrowRest', label: 'Arrow rest', unit: null),
-        ];
-      case EquipmentType.barebow:
-        return [
-          (key: 'riser', label: 'Riser', unit: null),
-          (key: 'limbs', label: 'Limbs', unit: null),
-          (key: 'tillerIn', label: 'Tiller', unit: _lengthUnit),
-          (key: 'plunger', label: 'Plunger', unit: null),
-          (key: 'arrowRest', label: 'Arrow rest', unit: null),
-        ];
-      case EquipmentType.compound:
-        return [
-          (key: 'make', label: 'Bow', unit: null),
-          (key: 'camType', label: 'Cam type', unit: null),
-          (key: 'letOffPct', label: 'Let-off', unit: _percentUnit),
-          (key: 'scope', label: 'Scope', unit: null),
-          (key: 'peepSight', label: 'Peep sight', unit: null),
-          (key: 'releaseAid', label: 'Release aid', unit: null),
-          (key: 'arrowRest', label: 'Arrow rest', unit: null),
-        ];
-      case EquipmentType.traditional:
-      case EquipmentType.longbow:
-      case EquipmentType.historical:
-        return [
-          (key: 'make', label: 'Bow', unit: null),
-          (key: 'construction', label: 'Construction', unit: null),
-          (key: 'material', label: 'Material', unit: null),
-        ];
-      case EquipmentType.other:
-        return const [];
-    }
-  }
-
-  static String? _lengthUnit(UnitSystem units) => lengthUnit(units);
-  static String? _percentUnit(UnitSystem units) => '%';
 
   /// Fills the controllers from the loaded profile (or empties
   /// them), pre-converting canonical units for display.
@@ -340,7 +270,6 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final units =
         ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
     return Scaffold(
@@ -351,173 +280,49 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                key: const ValueKey('equipment-editor-name'),
-                controller: _name,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextField(
+                  key: const ValueKey('equipment-editor-name'),
+                  controller: _name,
+                  decoration: _decor('Name'),
                 ),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<EquipmentType>(
-                key: const ValueKey('equipment-editor-type'),
-                initialValue: _type,
-                decoration: const InputDecoration(
-                  labelText: 'Type',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final value in EquipmentType.values)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Row(
-                        children: [
-                          EquipmentTypeIcon(type: value),
-                          const SizedBox(width: 8),
-                          Text(value.name),
-                        ],
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: DropdownButtonFormField<EquipmentType>(
+                  key: const ValueKey('equipment-editor-type'),
+                  initialValue: _type,
+                  decoration: _decor('Type'),
+                  items: [
+                    for (final value in EquipmentType.values)
+                      DropdownMenuItem(
+                        value: value,
+                        child: Row(
+                          children: [
+                            EquipmentTypeIcon(type: value),
+                            const SizedBox(width: 8),
+                            Text(_typeLabel(value)),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
-                // Switching type only changes which fields are
-                // visible — entered values are kept.
-                onChanged: (value) => setState(() => _type = value!),
-              ),
-              const SizedBox(height: 16),
-              Text('Bow', style: theme.textTheme.titleSmall),
-              _numberField('drawWeightLb', 'Draw weight', weightUnit(units)),
-              _numberField('drawLengthIn', 'Draw length', lengthUnit(units)),
-              _textField('stringMaterial', 'String material'),
-              _numberField('stringStrands', 'String strands', null),
-              _textField('nockingPoint', 'Nocking point'),
-              _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
-              if (_familyFields().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(_type.name, style: theme.textTheme.titleSmall),
-                for (final field in _familyFields())
-                  field.unit == null
-                      ? _textField(field.key, field.label)
-                      : _numberField(
-                          field.key,
-                          field.label,
-                          field.unit!(units),
-                        ),
-              ],
-              if (_isSighted(_type)) ...[
-                const SizedBox(height: 8),
-                Text('Sight marks', style: theme.textTheme.titleSmall),
-                for (final (index, row) in _sightMarks.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                key: ValueKey('sight-mark-$index-distance'),
-                                controller: row.distance,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Distance (m)',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                key: ValueKey('sight-mark-$index-elevation'),
-                                controller: row.elevation,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Elevation',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              key: ValueKey('sight-mark-$index-remove'),
-                              tooltip: 'Remove sight mark',
-                              icon: const Icon(Symbols.close_rounded),
-                              onPressed: () => setState(() {
-                                _sightMarks[index].dispose();
-                                _sightMarks.removeAt(index);
-                              }),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                key: ValueKey('sight-mark-$index-windage'),
-                                controller: row.windage,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Windage',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              flex: 2,
-                              child: TextField(
-                                key: ValueKey('sight-mark-$index-note'),
-                                controller: row.note,
-                                decoration: const InputDecoration(
-                                  labelText: 'Note',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const ValueKey('sight-mark-add'),
-                    onPressed: () =>
-                        setState(() => _sightMarks.add(_SightMarkRow())),
-                    icon: const Icon(Symbols.add_rounded),
-                    label: const Text('Add sight mark'),
-                  ),
+                  ],
+                  // Switching type only changes which fields are
+                  // visible — entered values are kept.
+                  onChanged: (value) => setState(() => _type = value!),
                 ),
-              ],
-              const SizedBox(height: 8),
-              Text('Arrow', style: theme.textTheme.titleSmall),
-              _textField('shaft', 'Shaft'),
-              _textField('arrowMaterial', 'Material'),
-              _numberField('spine', 'Spine', null),
-              _numberField('cutLengthIn', 'Cut length', lengthUnit(units)),
-              _textField('pointType', 'Point type'),
-              _numberField('pointWeightGr', 'Point weight', 'gr'),
-              _textField('fletching', 'Fletching'),
-              _textField('nocks', 'Nocks'),
-              const SizedBox(height: 8),
-              Text('Notes', style: theme.textTheme.titleSmall),
-              _textField('notes', 'Tuning / setup notes'),
+              ),
+              ..._bowSection(context, units),
+              ..._accessorySection(context),
+              if (_isSighted(_type)) ..._sightMarksSection(context),
+              ..._arrowSection(context, units),
+              ..._section(context, 'Notes', [
+                _textField('notes', 'Tuning / setup notes'),
+              ]),
             ],
           ),
         ),
@@ -535,15 +340,228 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     );
   }
 
+  // -- Section layout -------------------------------------------------------
+  //
+  // The cards mirror the physical bow (identity, core facts,
+  // accessories, arrows, notes), not the specs document's family
+  // sections — the UI does not have to map the storage 1:1. All
+  // controller keys are unchanged from the first editor, so
+  // loading and saving are untouched.
+
+  /// A titled card group: the form's visual structure.
+  List<Widget> _section(
+    BuildContext context,
+    String title,
+    List<Widget> fields,
+  ) {
+    return [
+      const SizedBox(height: 12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              ...fields,
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// The bow itself: the bowstyle's identity fields merged with
+  /// the shared core facts — one card per bow.
+  List<Widget> _bowSection(BuildContext context, UnitSystem units) {
+    final identity = switch (_type) {
+      EquipmentType.recurve || EquipmentType.barebow => [
+        _textField('riser', 'Riser'),
+        _textField('limbs', 'Limbs'),
+      ],
+      EquipmentType.compound => [
+        _textField('make', 'Bow'),
+        _row(
+          _textField('camType', 'Cam type'),
+          _numberField('letOffPct', 'Let-off', '%'),
+        ),
+      ],
+      EquipmentType.traditional ||
+      EquipmentType.longbow ||
+      EquipmentType.historical => [
+        _textField('make', 'Bow'),
+        _row(
+          _textField('construction', 'Construction'),
+          _textField('material', 'Material'),
+        ),
+      ],
+      EquipmentType.other => const <Widget>[],
+    };
+    return _section(context, 'Bow', [
+      ...identity,
+      _row(
+        _numberField('drawWeightLb', 'Draw weight', weightUnit(units)),
+        _numberField('drawLengthIn', 'Draw length', lengthUnit(units)),
+      ),
+      if (_isRecurveFamily(_type))
+        _row(
+          _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
+          _numberField('tillerIn', 'Tiller', lengthUnit(units)),
+        )
+      else
+        _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
+      _row(
+        _textField('stringMaterial', 'String material'),
+        _numberField('stringStrands', 'String strands', null),
+      ),
+      _textField('nockingPoint', 'Nocking point'),
+    ]);
+  }
+
+  /// The sighted/accessoried gear per bowstyle; an empty list
+  /// hides the card entirely.
+  List<Widget> _accessorySection(BuildContext context) {
+    final accessories = switch (_type) {
+      EquipmentType.recurve => [
+        _textField('sight', 'Sight'),
+        _textField('stabilizers', 'Stabilizers'),
+        _textField('clicker', 'Clicker'),
+        _row(
+          _textField('plunger', 'Plunger'),
+          _textField('arrowRest', 'Arrow rest'),
+        ),
+      ],
+      EquipmentType.barebow => [
+        _row(
+          _textField('plunger', 'Plunger'),
+          _textField('arrowRest', 'Arrow rest'),
+        ),
+      ],
+      EquipmentType.compound => [
+        _textField('scope', 'Scope'),
+        _row(
+          _textField('peepSight', 'Peep sight'),
+          _textField('releaseAid', 'Release aid'),
+        ),
+        _textField('arrowRest', 'Arrow rest'),
+      ],
+      _ => const <Widget>[],
+    };
+    if (accessories.isEmpty) return const [];
+    return _section(context, 'Accessories', accessories);
+  }
+
+  /// One mark per row: distance, elevation and windage side by
+  /// side, the note below.
+  List<Widget> _sightMarksSection(BuildContext context) {
+    return _section(context, 'Sight marks', [
+      for (final (index, row) in _sightMarks.indexed) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: ValueKey('sight-mark-$index-distance'),
+                  controller: row.distance,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: _decor('Distance (m)'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: ValueKey('sight-mark-$index-elevation'),
+                  controller: row.elevation,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: _decor('Elevation'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: ValueKey('sight-mark-$index-windage'),
+                  controller: row.windage,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: _decor('Windage'),
+                ),
+              ),
+              IconButton(
+                key: ValueKey('sight-mark-$index-remove'),
+                tooltip: 'Remove sight mark',
+                icon: const Icon(Symbols.close_rounded),
+                onPressed: () => setState(() {
+                  _sightMarks[index].dispose();
+                  _sightMarks.removeAt(index);
+                }),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextField(
+            key: ValueKey('sight-mark-$index-note'),
+            controller: row.note,
+            decoration: _decor('Note'),
+          ),
+        ),
+      ],
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('sight-mark-add'),
+            onPressed: () => setState(() => _sightMarks.add(_SightMarkRow())),
+            icon: const Icon(Symbols.add_rounded),
+            label: const Text('Add sight mark'),
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  List<Widget> _arrowSection(BuildContext context, UnitSystem units) {
+    return _section(context, 'Arrows', [
+      _row(
+        _textField('shaft', 'Shaft'),
+        _textField('arrowMaterial', 'Material'),
+      ),
+      _row(
+        _numberField('spine', 'Spine', null),
+        _numberField('cutLengthIn', 'Cut length', lengthUnit(units)),
+      ),
+      _row(
+        _textField('pointType', 'Point type'),
+        _numberField('pointWeightGr', 'Point weight', 'gr'),
+      ),
+      _textField('fletching', 'Fletching'),
+      _textField('nocks', 'Nocks'),
+    ]);
+  }
+
   Widget _textField(String key, String label) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: TextField(
       key: ValueKey('equipment-editor-$key'),
       controller: _fields[key],
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: _decor(label),
     ),
   );
 
@@ -556,12 +574,35 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         decimal: true,
         signed: true,
       ),
-      decoration: InputDecoration(
-        labelText: unit == null ? label : '$label ($unit)',
-        border: const OutlineInputBorder(),
-      ),
+      decoration: _decor(label, unit: unit),
     ),
   );
+
+  /// Two short fields side by side — the form's rhythm breaker.
+  Widget _row(Widget a, Widget b) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: a),
+      const SizedBox(width: 8),
+      Expanded(child: b),
+    ],
+  );
+
+  /// The field look: filled, dense, softly rounded — no outline
+  /// boxes stacked to the horizon.
+  static InputDecoration _decor(String label, {String? unit}) =>
+      InputDecoration(
+        labelText: unit == null ? label : '$label ($unit)',
+        filled: true,
+        isDense: true,
+        border: const OutlineInputBorder(
+          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+      );
+
+  static String _typeLabel(EquipmentType type) =>
+      type.name[0].toUpperCase() + type.name.substring(1);
 
   void _save() {
     final name = _name.text.trim();
