@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archery_scorer/domain/equipment.dart';
 import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/main.dart';
 
 import 'fake_repository.dart';
 
+import 'package:archery_scorer/ui/equipment_icon.dart';
 import 'package:archery_scorer/ui/session_controller.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
@@ -133,8 +135,45 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('equipment-save')));
     await tester.pumpAndSettle();
 
-    // Auto-selected in the dropdown after saving.
+    // Auto-selected in the dropdown after saving, with its type icon.
     expect(find.text('My recurve'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is EquipmentTypeIcon && widget.type == EquipmentType.recurve,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('every equipment type gets its own icon', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('add-equipment')));
+    await tester.pumpAndSettle();
+
+    // The closed type picker shows the default (recurve) glyph.
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is EquipmentTypeIcon && widget.type == EquipmentType.recurve,
+      ),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+
+    // Open the type menu: each division renders its own glyph, and the
+    // SVG assets actually load (a missing asset would throw).
+    await tester.tap(find.text('recurve'));
+    await tester.pumpAndSettle();
+    for (final type in EquipmentType.values) {
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is EquipmentTypeIcon && widget.type == type,
+        ),
+        findsWidgets,
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('free practice from the setup sheet', (tester) async {

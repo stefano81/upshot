@@ -89,7 +89,13 @@ Entities:
   other), free-form attributes (JSON), archived flag. Equality is id-based:
   the repository re-creates instances on every stream emission, so UI
   selection state (e.g. dropdown values) must match by identity key, not
-  instance — and a rename keeps a stale copy equal to the fresh row.
+  instance — and a rename keeps a stale copy equal to the fresh row. Each
+  type renders a distinct stroke glyph (`EquipmentTypeIcon`, assets/icons/):
+  recurve = recurve-profile bow with sight and stabilizer, compound = cams,
+  barebow = plain D-profile bow, other = bow and arrow. No open icon set
+  distinguishes bow divisions (checked Iconify's catalog), so the glyphs are
+  derived from Tabler's MIT-licensed `bow` icon — provenance and license in
+  assets/icons/README.md.
 - `Session` — id, date, discipline (indoor | outdoor | field | free),
   round definition ref (nullable for free practice), equipment profile ref
   (nullable), practice configuration (end count, arrows per end, whether

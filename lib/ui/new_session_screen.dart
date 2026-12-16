@@ -7,6 +7,7 @@ import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/target_face.dart';
+import 'equipment_icon.dart';
 import 'session_controller.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -127,7 +128,16 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
                   child: Text('None'),
                 ),
                 for (final profile in profiles)
-                  DropdownMenuItem(value: profile, child: Text(profile.name)),
+                  DropdownMenuItem(
+                    value: profile,
+                    child: Row(
+                      children: [
+                        EquipmentTypeIcon(type: profile.type),
+                        const SizedBox(width: 8),
+                        Text(profile.name),
+                      ],
+                    ),
+                  ),
               ],
               onChanged: (profile) => setState(() => _equipment = profile),
             ),
@@ -456,7 +466,16 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
             ),
             items: [
               for (final value in EquipmentType.values)
-                DropdownMenuItem(value: value, child: Text(value.name)),
+                DropdownMenuItem(
+                  value: value,
+                  child: Row(
+                    children: [
+                      EquipmentTypeIcon(type: value),
+                      const SizedBox(width: 8),
+                      Text(value.name),
+                    ],
+                  ),
+                ),
             ],
             onChanged: (value) => setState(() => _type = value!),
           ),
