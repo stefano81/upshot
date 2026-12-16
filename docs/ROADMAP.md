@@ -5,9 +5,13 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Now — housekeeping
 
-- [ ] **Push to GitHub and get CI running.** 14 local commits, CI never
-      executed (the debug-APK build step is untested). After the first
-      green run: enable branch protection requiring the CI check on PRs.
+- [ ] **Get CI green.** The repo is pushed and CI runs, but every run
+      on main fails inside the opencv_dart native build — macOS
+      Command Line Tools without full Xcode (upstream issue drafted in
+      `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
+      `tool/bootstrap_opencv_native.sh`). Until it is green the check
+      says nothing; after the first green run, enable branch
+      protection requiring it on PRs.
 - [ ] **First run on Android.** System image is downloading; then: create
       the `flutter_dev` AVD → boot emulator → `flutter run` → drive a
       session end-to-end (adb taps + screenshots). Nothing has run on a
@@ -27,6 +31,56 @@ Working list, ordered roughly by priority. Design context lives in
       input mode and the recognition-correction UI.
 - [x] **Stats beyond totals.** Per-distance trends, equipment
       comparison, group spread (needs arrow positions from the widget).
+
+## Feedback round 1 — issues #1–#6 (triaged 2026-12-16)
+
+First external feedback (florenzi002). All six are feasible; ordered
+by impact-to-effort below, with the two big ones (#3, #2) split into
+phases. Issue text on GitHub; one-line assessment each:
+
+- [ ] **#1 Flag incomplete rounds in History** — S, low risk. All
+      the data is already in `SessionSummary`
+      (`roundArrowCount`, `arrowCount`, `scoringStarted`); only the
+      `_historyTiles` trailing widget needs a three-way split:
+      complete / incomplete with `X/N arrows` progress / free
+      practice, which is never "incomplete". Pure UI, quick win.
+- [ ] **#6 Migrate to Material Symbols icons** — S–M, low risk.
+      14 `Icons.*` usages across two screens plus icon finders in
+      one widget test. Land before #5 so the keypad restyle sits on
+      the final icon set. Care points: font bundling/tree-shaking,
+      visual QA against the custom equipment SVGs.
+- [ ] **#5 Ring-colored score keypad** — S, low risk. Extract the
+      WA palette from `_FacePainter._zoneColor` into one shared
+      helper used by both the face painter and `_ValuePad`; `M`
+      goes neutral/outlined so it can't read as a red 8/7. Contrast
+      in dark theme is the only real work.
+- [ ] **#4 Delete sessions from History** — M, low risk, and worth
+      landing early: today every accidental session is permanent.
+      Transaction delete (arrows → ends → photos → session) on the
+      repository; orphaned photo files cleaned at the controller
+      seam (the repository deliberately holds no PhotoStore
+      reference) by re-checking the hash against remaining `Photos`
+      rows after the commit; confirmation dialog in the UI; clear
+      `sessionProvider` if the deleted session is open.
+- [ ] **#3 Per-session grouping & spread stats + over-time replay**
+      — L, split in two phases. (a) `GroupStats` grows median
+      radius (robust to single flyers — good statistical call) and
+      centroid offset, computed per end and for the whole session,
+      surfaced in a per-session stats view; (b) the animated replay
+      (scrubber, accumulating impacts, evolving centroid/spread
+      circle, trend chart) reusing the `TargetFaceView` painter
+      under an animation controller. (a) first: most of the value
+      for a fraction of the effort.
+- [ ] **#2 Full equipment profile management** — XL, phased, one
+      design decision first (see Open decisions). Un-defers what
+      DESIGN.md parked deliberately. Split into sub-issues: #7
+      specs persistence (schema v3→v4, versioned JSON column) and
+      #8 management screen (create/edit/duplicate/archive — the
+      `archived` column already exists, unused by any UI) are
+      phase (a); #9 type-specific fields and sight marks is phase
+      (b); #10 setup summaries in session detail/stats is phase
+      (c). Land the schema bump before Phase 3 cloud sync freezes
+      the shape.
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
@@ -97,10 +151,13 @@ headroom.
 - [ ] Multi-segment rounds (distance changes mid-round) — currently
       rejected with `UnsupportedError`.
 
-## Open decisions (from DESIGN.md)
+## Open decisions
 
 - Cross-session face continuity for hole tracking.
 - Sync backend design (schema is already sync-friendly).
+- Equipment specs storage for #2: single versioned JSON column vs
+  normalized tables. Leaning JSON (sync-friendly, cheap migration);
+  decide when #2 phase (a) starts.
 
 ## Later
 
