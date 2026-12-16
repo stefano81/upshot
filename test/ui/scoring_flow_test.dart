@@ -460,6 +460,46 @@ void main() {
     expect(arrows.first.isX, isTrue);
   });
 
+  testWidgets('the history row menu opens stats and deletes', (tester) async {
+    final repo = FakeSessionRepository();
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'menu-1');
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 9));
+    session = session.addArrow(const ScoredArrow(value: 8));
+    await repo.syncSession(session);
+
+    await pumpApp(tester, repository: repo);
+    await tester.pumpAndSettle();
+
+    final menu = find.byKey(const ValueKey('history-menu-menu-1'));
+    await tester.scrollUntilVisible(
+      menu,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Grouping stats without resuming the unfinished session.
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grouping stats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Grouping — whole session'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Deleting through the visible menu, not just the swipe.
+    await tester.tap(find.byKey(const ValueKey('history-menu-menu-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete session?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(repo.sessions.containsKey('menu-1'), isFalse);
+    expect(find.text('No sessions yet'), findsOneWidget);
+  });
+
   testWidgets('a completed end holds before the panel clears', (tester) async {
     await pumpApp(tester);
     await startRound(tester);

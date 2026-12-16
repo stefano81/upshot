@@ -7,6 +7,7 @@ import '../domain/equipment.dart';
 import 'equipment_screen.dart';
 import 'new_session_screen.dart';
 import 'session_controller.dart';
+import 'session_stats_view.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 
@@ -147,12 +148,56 @@ class HomeScreen extends ConsumerWidget {
               '${_formatDate(summary.date)} · '
               '${summary.total} pts · X ${summary.xCount}',
             ),
-            trailing: _historyStatus(context, summary),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _historyStatus(context, summary),
+                PopupMenuButton<String>(
+                  key: ValueKey('history-menu-${summary.id}'),
+                  onSelected: (value) =>
+                      _onHistoryMenuSelected(context, ref, value, summary),
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: 'stats',
+                      child: Text('Grouping stats'),
+                    ),
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+              ],
+            ),
             onTap: () =>
                 ref.read(sessionProvider.notifier).openSession(summary.id),
           ),
         ),
     ];
+  }
+
+  /// The row menu: the same delete the swipe offers (visible now,
+  /// not only discoverable by swiping), and grouping stats without
+  /// having to resume an unfinished session first.
+  Future<void> _onHistoryMenuSelected(
+    BuildContext context,
+    WidgetRef ref,
+    String value,
+    SessionSummary summary,
+  ) async {
+    if (value == 'delete') {
+      if (await _confirmDelete(context, summary)) {
+        await ref.read(sessionProvider.notifier).deleteSession(summary.id);
+      }
+    } else if (value == 'stats') {
+      final session = await ref
+          .read(repositoryProvider)
+          .loadSession(summary.id);
+      if (session != null && context.mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => SessionStatsScreen(session: session),
+          ),
+        );
+      }
+    }
   }
 
   /// History status, three-way: complete rounds get the check,
