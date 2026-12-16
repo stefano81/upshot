@@ -338,8 +338,8 @@ Widget _targetSection(
             calibrationMode:
                 ref.watch(settingsProvider).value?.calibration ??
                 CalibrationMode.manual,
-            verboseLogging:
-                ref.watch(settingsProvider).value?.verboseLogging ?? false,
+            developerMode:
+                ref.watch(settingsProvider).value?.developerMode ?? false,
             onArrow: onArrow,
           ),
     orElse: faceView,
@@ -378,19 +378,22 @@ Future<void> _captureAndReport(
   final result = await ref.read(sessionProvider.notifier).capturePhoto(source);
   if (!context.mounted) return;
   if (result is PhotoCaptureFailed) {
-    final verbose = ref.read(settingsProvider).value?.verboseLogging ?? false;
+    final developerMode =
+        ref.read(settingsProvider).value?.developerMode ?? false;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_captureFailureMessage(result, verbose))),
+      SnackBar(content: Text(_captureFailureMessage(result, developerMode))),
     );
   }
 }
 
-/// What a capture failure tells the user: the reason when verbose
-/// logging is on, an actionable summary otherwise. The one failure
+/// What a capture failure tells the user: the reason when developer
+/// mode is on, an actionable summary otherwise. The one failure
 /// users can fix themselves is a camera saving HEIC, which the
 /// pure-Dart decoder cannot read.
-String _captureFailureMessage(PhotoCaptureFailed failure, bool verbose) {
-  if (!verbose) return 'Could not use that photo — nothing was saved.';
+String _captureFailureMessage(PhotoCaptureFailed failure, bool developerMode) {
+  if (!developerMode) {
+    return 'Could not use that photo — nothing was saved.';
+  }
   if (failure.error is ArgumentError) {
     return 'Could not use that photo: unsupported format — does the '
         'camera save HEIC? Switch it to JPEG. (${failure.error})';

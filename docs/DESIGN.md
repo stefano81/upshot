@@ -197,16 +197,21 @@ Entities:
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
-  Implementations: `DartCvEngine` (pure Dart, no native code — the
-  default and the fallback) and `OpenCvEngine` (on-device OpenCV via
-  `opencv_dart`) now; a `RemoteRecognitionEngine` later (Phase 4). The
-  settings panel selects the provider deliberately: both engines run
-  the same sign-agnostic local-contrast algorithm so the comparison
-  isolates the platform, and every non-manual arrow records the engine
-  id alongside its provenance, making per-engine accuracy measurable
-  from real sessions. Recognition output is always *proposed* to the
-  user for confirmation; confirmed arrows are saved with
-  `source: recognized`, user-adjusted ones with `source: corrected`.
+  Implementations: `PeakEngine` (disk-template peak detection — the
+  default, best on real photos: blob merging loses whole hole
+  clusters, which peaks survive; a line cannot correlate with a
+  disk), `DartCvEngine` (pure Dart, no native code) and `OpenCvEngine`
+  (on-device OpenCV via `opencv_dart`) — the two blob engines share
+  one algorithm so their comparison isolates the platform — and a
+  `RemoteRecognitionEngine` later (Phase 4). The settings panel
+  selects the provider deliberately, and every non-manual arrow
+  records the engine id alongside its provenance, making per-engine
+  accuracy measurable from real sessions. A developer-mode toggle
+  (on by default in debug builds) makes failures explain themselves
+  and exposes the detector thresholds for field tuning. Recognition
+  output is always *proposed* to the user for confirmation; confirmed
+  arrows are saved with `source: recognized`, user-adjusted ones with
+  `source: corrected`.
 
   **Provenance semantics** as implemented: the value pad and
   painted-face taps are `manual`; confirming a proposal is

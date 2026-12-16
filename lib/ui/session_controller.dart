@@ -212,7 +212,7 @@ class SessionController extends Notifier<ScoringSession?> {
   }
 
   PhotoCaptureFailed _captureFailed(Object error, StackTrace stack) {
-    if (ref.read(settingsProvider).value?.verboseLogging ?? false) {
+    if (ref.read(settingsProvider).value?.developerMode ?? false) {
       debugPrint('photo capture failed: $error\n$stack');
     }
     return PhotoCaptureFailed(error, stack);

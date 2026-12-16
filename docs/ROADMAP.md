@@ -136,6 +136,12 @@ phases. Issue text on GitHub; one-line assessment each:
       matches dimmed but promotable, arrow-count gap ("2 arrows
       missing — tap where they went"), provenance recorded
       (`recognized`/`corrected`).
+- [x] **PeakEngine (2026-12-16).** Disk-template peak detection,
+      ported from the debug-harness prototype after real-photo
+      testing showed the blob engines lose whole clusters of
+      touching holes to the area filter and fire on creases via the
+      light sign. Now the default engine; thresholds tunable in the
+      settings panel under developer mode.
 - [ ] **3-spot recognition.** v1 recognition is single-spot on
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
@@ -143,9 +149,14 @@ phases. Issue text on GitHub; one-line assessment each:
 - [ ] **Per-engine accuracy stats.** Arrows already record the
       engine id and provenance; surface the recognition rate per
       provider (and per face size) in the stats screen — the point
-      of keeping both engines selectable.
-- [ ] **True-perspective auto-calibration.** The ring estimator is
-      affine-only v1; a second concentric ring pins the perspective.
+      of keeping the engines selectable.
+- [ ] **Auto-calibration on real photos.** The rim-seeking estimator
+      fails whenever the rim blends into the background (dim indoor
+      photos — diagnosed 2026-12-16); the validated direction, zone
+      color radial profiles around inner rings, is prototyped in
+      `tool/photo_stats_test.dart` and needs porting. Afterwards, a
+      second concentric ring can pin the true perspective (the
+      estimator is affine-only v1).
 
 ## Phase 3 — recognition data flywheel & learned engines
 
@@ -168,10 +179,12 @@ can land before any cloud exists.
       photo's content hash, appended per run) — no schema bump, so it
       dodges the #7/#12 v4/v5 queue — and swept by the same
       orphan-cleanup path #4 added. Share-sheet export.
-- [ ] **(b) Collection service** (DATA_SERVICE.md M1–M3): the opt-in
-      setting (off by default; consent text covering training and
-      publication), device-keypair registration, signed run uploads
-      through the Worker into R2, per-device quotas, delete-my-data.
+- [ ] **(b) Collection service** (DATA_SERVICE.md M1–M3; detailed
+      spec drafted in [WORKER_DESIGN.md](WORKER_DESIGN.md)): the
+      opt-in setting (off by default; consent text covering training
+      and publication), device-keypair registration, signed run
+      uploads through the Worker into R2, per-device quotas,
+      delete-my-data.
 - [ ] **(c) Training loop** (dev-time, periodic; DATA_SERVICE.md M4):
       export → local train on the dev laptop (YOLO11n; Kaggle only
       as an escape hatch) → eval against held-out corrections

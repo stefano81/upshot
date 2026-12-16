@@ -2,16 +2,18 @@
 /// on them (docs/DESIGN.md, "Recognition").
 ///
 /// Which provider proposes arrows — and how the face calibration is
-/// obtained — are deliberately user-selectable: the pure-Dart and
-/// OpenCV engines are kept side by side so their real-world accuracy
-/// can be compared (the per-arrow engine id makes that measurable),
-/// and the automatic ring-based calibration is explorable next to
-/// the manual four-point one. Defaults are the dependency-free
-/// paths: the Dart engine and manual calibration.
+/// obtained — are deliberately user-selectable: the engines are kept
+/// side by side so their real-world accuracy can be compared (the
+/// per-arrow engine id makes that measurable), and the automatic
+/// ring-based calibration is explorable next to the manual
+/// four-point one. The default engine is the best performer on real
+/// photos (peak detection, validated 2026-12-16); calibration
+/// defaults to the manual taps, which need no native library.
 ///
-/// [AppSettings.verboseLogging] is the diagnostics toggle: failures
+/// [AppSettings.developerMode] is the diagnostics toggle: failures
 /// report their technical reason in the UI and their stack traces in
-/// the console while it is on.
+/// the console while it is on, and the detector's thresholds become
+/// tunable in the settings panel.
 library;
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
@@ -21,13 +23,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../recognition/dart_cv_engine.dart';
 import '../recognition/engine.dart';
 import '../recognition/open_cv_engine.dart';
+import '../recognition/peak_engine.dart';
 
 /// Which hole-detection engine proposes arrows.
 enum RecognitionEngineChoice {
-  /// `DartCvEngine` — pure Dart, no native dependency.
+  /// `PeakEngine` — disk-template peak detection; the default and
+  /// the best performer on real photos.
+  peak,
+
+  /// `DartCvEngine` — pure-Dart blob detection, no native
+  /// dependency.
   dartCv,
 
-  /// `OpenCvEngine` — on-device OpenCV.
+  /// `OpenCvEngine` — on-device OpenCV, same blob strategy as the
+  /// Dart engine.
   openCv,
 }
 
@@ -44,29 +53,55 @@ enum CalibrationMode {
 /// The app settings, as a whole.
 class AppSettings {
   const AppSettings({
-    this.engine = RecognitionEngineChoice.dartCv,
+    this.engine = RecognitionEngineChoice.peak,
     this.calibration = CalibrationMode.manual,
-    this.verboseLogging = defaultVerboseLogging,
+    this.developerMode = defaultDeveloperMode,
+    this.contrastThreshold = 24,
+    this.scoreThreshold = 0.45,
   });
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;
 
-  /// Whether failures report verbosely: technical reasons in the UI
-  /// (status chips, snackbars) and stack traces in the console.
+  /// Whether the app shows its work: failures report their
+  /// technical reason in the UI (status chips, snackbars) and their
+  /// stack traces in the console, and the detector's thresholds are
+  /// tunable in the settings panel.
   ///
   /// On by default while the app is under development — every debug
   /// build — and off in release builds unless switched on there.
   /// Before a public release, decide whether release users should
   /// keep an opt-in path to this.
-  final bool verboseLogging;
+  final bool developerMode;
 
-  /// The verbose-logging default: every non-release build.
-  static const bool defaultVerboseLogging = !kReleaseMode;
+  /// Minimum inner-vs-outer luminance difference (0–255) for a hole
+  /// candidate — every engine's contrast floor.
+  final double contrastThreshold;
+
+  /// Minimum disk-template correlation (0–1) for a hole candidate —
+  /// the peak engine's shape floor.
+  final double scoreThreshold;
+
+  /// The developer-mode default: every non-release build.
+  static const bool defaultDeveloperMode = !kReleaseMode;
+
+  AppSettings copyWith({
+    RecognitionEngineChoice? engine,
+    CalibrationMode? calibration,
+    bool? developerMode,
+    double? contrastThreshold,
+    double? scoreThreshold,
+  }) => AppSettings(
+    engine: engine ?? this.engine,
+    calibration: calibration ?? this.calibration,
+    developerMode: developerMode ?? this.developerMode,
+    contrastThreshold: contrastThreshold ?? this.contrastThreshold,
+    scoreThreshold: scoreThreshold ?? this.scoreThreshold,
+  );
 }
 
 /// The persisted settings, loaded from SharedPreferences. While the
-/// load is in flight consumers see the defaults (dartCv + manual).
+/// load is in flight consumers see the defaults (peak + manual).
 final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
 );
@@ -74,7 +109,9 @@ final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
 class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
-  static const _verboseKey = 'debug.verboseLogging';
+  static const _developerKey = 'debug.developerMode';
+  static const _contrastKey = 'recognition.contrastThreshold';
+  static const _scoreKey = 'recognition.scoreThreshold';
 
   @override
   Future<AppSettings> build() async {
@@ -86,71 +123,55 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           RecognitionEngineChoice.values.asNameMap()[prefs.getString(
             _engineKey,
           )] ??
-          RecognitionEngineChoice.dartCv,
+          RecognitionEngineChoice.peak,
       calibration:
           CalibrationMode.values.asNameMap()[prefs.getString(
             _calibrationKey,
           )] ??
           CalibrationMode.manual,
-      verboseLogging:
-          prefs.getBool(_verboseKey) ?? AppSettings.defaultVerboseLogging,
+      developerMode:
+          prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
+      contrastThreshold:
+          prefs.getDouble(_contrastKey) ??
+          const AppSettings().contrastThreshold,
+      scoreThreshold:
+          prefs.getDouble(_scoreKey) ?? const AppSettings().scoreThreshold,
     );
   }
 
-  Future<void> setEngine(RecognitionEngineChoice engine) => _set(
-    (settings) => AppSettings(
-      engine: engine,
-      calibration: settings.calibration,
-      verboseLogging: settings.verboseLogging,
-    ),
-    _engineKey,
-    engine.name,
+  Future<void> setEngine(RecognitionEngineChoice engine) => _mutate(
+    (settings) => settings.copyWith(engine: engine),
+    (prefs) => prefs.setString(_engineKey, engine.name),
   );
 
-  Future<void> setCalibration(CalibrationMode calibration) => _set(
-    (settings) => AppSettings(
-      engine: settings.engine,
-      calibration: calibration,
-      verboseLogging: settings.verboseLogging,
-    ),
-    _calibrationKey,
-    calibration.name,
+  Future<void> setCalibration(CalibrationMode calibration) => _mutate(
+    (settings) => settings.copyWith(calibration: calibration),
+    (prefs) => prefs.setString(_calibrationKey, calibration.name),
   );
 
-  Future<void> setVerboseLogging(bool value) => _setBool(
-    (settings) => AppSettings(
-      engine: settings.engine,
-      calibration: settings.calibration,
-      verboseLogging: value,
-    ),
-    _verboseKey,
-    value,
+  Future<void> setDeveloperMode(bool value) => _mutate(
+    (settings) => settings.copyWith(developerMode: value),
+    (prefs) => prefs.setBool(_developerKey, value),
   );
 
-  Future<void> _set(
+  Future<void> setContrastThreshold(double value) => _mutate(
+    (settings) => settings.copyWith(contrastThreshold: value),
+    (prefs) => prefs.setDouble(_contrastKey, value),
+  );
+
+  Future<void> setScoreThreshold(double value) => _mutate(
+    (settings) => settings.copyWith(scoreThreshold: value),
+    (prefs) => prefs.setDouble(_scoreKey, value),
+  );
+
+  /// Applies [update] to the loaded settings and persists it through
+  /// [persist]. Serialized with the initial load: a mutation landing
+  /// before the load completes would otherwise be stomped when
+  /// build() finishes and overwrites the state with the previously
+  /// stored value.
+  Future<void> _mutate(
     AppSettings Function(AppSettings) update,
-    String key,
-    String value,
-  ) async {
-    // Serialize with the initial load: a mutation landing before the
-    // load completes would otherwise be stomped when build() finishes
-    // and overwrites the state with the previously stored value.
-    try {
-      await future;
-    } catch (_) {
-      // A failed load must not block settings changes.
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, value);
-    state = AsyncData(update(state.value ?? const AppSettings()));
-  }
-
-  /// [_set]'s flow for boolean values: SharedPreferences keeps bools
-  /// as bools, so the load reads `getBool`.
-  Future<void> _setBool(
-    AppSettings Function(AppSettings) update,
-    String key,
-    bool value,
+    Future<void> Function(SharedPreferences) persist,
   ) async {
     try {
       await future;
@@ -158,19 +179,26 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       // A failed load must not block settings changes.
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, value);
+    await persist(prefs);
     state = AsyncData(update(state.value ?? const AppSettings()));
   }
 }
 
-/// The active recognition engine, derived from the persisted choice.
-/// Falls back to the pure-Dart engine while settings load, and when
-/// the OpenCV native library cannot load on the machine (the
-/// settings screen shows that availability).
+/// The active recognition engine, derived from the persisted choice
+/// and thresholds. Falls back to the peak engine while settings
+/// load, and to the Dart blob engine when the OpenCV native library
+/// cannot load on the machine (the settings screen shows that
+/// availability).
 final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
-  final choice = ref.watch(settingsProvider).value?.engine;
-  if (choice == RecognitionEngineChoice.openCv && OpenCvEngine.isAvailable) {
-    return const OpenCvEngine();
-  }
-  return const DartCvEngine();
+  final settings = ref.watch(settingsProvider).value;
+  final contrast = settings?.contrastThreshold ?? 24;
+  return switch (settings?.engine) {
+    RecognitionEngineChoice.dartCv => DartCvEngine(contrastThreshold: contrast),
+    RecognitionEngineChoice.openCv when OpenCvEngine.isAvailable =>
+      OpenCvEngine(contrastThreshold: contrast),
+    _ => PeakEngine(
+      contrastThreshold: contrast,
+      scoreThreshold: settings?.scoreThreshold ?? 0.45,
+    ),
+  };
 });

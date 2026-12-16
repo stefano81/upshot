@@ -20,26 +20,34 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: Dart engine, manual calibration.
+    // Defaults: peak engine, manual calibration.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
         );
-    expect(engineButton.selected, {RecognitionEngineChoice.dartCv});
+    expect(engineButton.selected, {RecognitionEngineChoice.peak});
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.manual});
-    // Verbose logging defaults on in debug builds (tests run debug).
-    expect(find.text('Diagnostics'), findsOneWidget);
+    // Developer mode defaults on in debug builds (tests run debug),
+    // which also reveals the threshold sliders.
+    expect(find.text('Developer mode'), findsWidgets);
     expect(
       tester
           .widget<SwitchListTile>(
-            find.byKey(const ValueKey('verbose-logging-toggle')),
+            find.byKey(const ValueKey('developer-mode-toggle')),
           )
           .value,
       isTrue,
     );
+    expect(find.byKey(const ValueKey('contrast-threshold')), findsOneWidget);
+    // The score slider sits below the fold in the test viewport.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-threshold')),
+      200,
+    );
+    expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
   });
 
   testWidgets('selecting a provider persists and reloads', (tester) async {
@@ -50,13 +58,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Automatic'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('verbose-logging-toggle')));
+    // Tuning a threshold persists too (while developer mode — and
+    // with it the sliders — is still on).
+    await tester.drag(
+      find.byKey(const ValueKey('contrast-threshold')),
+      const Offset(100, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'openCv');
     expect(prefs.getString('recognition.calibration'), 'automatic');
-    expect(prefs.getBool('debug.verboseLogging'), isFalse);
+    expect(prefs.getBool('debug.developerMode'), isFalse);
+    expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
 
     // A fresh screen (and settings controller) shows the stored
     // values — the settings screen stores raw strings that survive
@@ -75,11 +91,13 @@ void main() {
     expect(
       tester
           .widget<SwitchListTile>(
-            find.byKey(const ValueKey('verbose-logging-toggle')),
+            find.byKey(const ValueKey('developer-mode-toggle')),
           )
           .value,
       isFalse,
     );
+    // Developer mode off: the tuning sliders are hidden.
+    expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
   });
 
   test(
@@ -109,11 +127,11 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    // Default (and while loading): the Dart engine.
-    expect(container.read(recognitionEngineProvider).id.name, 'dartCv');
+    // Default (and while loading): the peak engine.
+    expect(container.read(recognitionEngineProvider).id.name, 'peak');
 
     await container.read(settingsProvider.future);
-    expect(container.read(recognitionEngineProvider).id.name, 'dartCv');
+    expect(container.read(recognitionEngineProvider).id.name, 'peak');
 
     await container
         .read(settingsProvider.notifier)

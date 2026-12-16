@@ -70,7 +70,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     required this.calibrationMode,
-    this.verboseLogging = false,
+    this.developerMode = false,
     this.runWork = _runInIsolate,
     required this.onArrow,
   });
@@ -105,8 +105,8 @@ class PhotoScoringView extends StatefulWidget {
 
   /// Whether failures explain themselves: the technical reason joins
   /// the status text, and stack traces reach the console. Wired from
-  /// the persisted diagnostics setting; tests pin it explicitly.
-  final bool verboseLogging;
+  /// the persisted developer mode; tests pin it explicitly.
+  final bool developerMode;
 
   /// Executes the recognition pipeline. Injectable so tests can run
   /// it inline; the closure it receives (and what it captures) must
@@ -204,13 +204,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       setState(() => _homography = homography);
       unawaited(_startRecognition());
     } on Object catch (error, stack) {
-      if (widget.verboseLogging) {
+      if (widget.developerMode) {
         debugPrint('automatic calibration failed: $error\n$stack');
       }
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
       _noteAutoFailure(
-        widget.verboseLogging
+        widget.developerMode
             ? 'Automatic calibration failed ($error)'
             : 'Automatic calibration failed',
       );
@@ -315,7 +315,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // The photo flow must survive engine failures: fall back to
       // plain tap-to-score — but say why it did, at least to the
       // console (always) and the status chip (verbose).
-      if (widget.verboseLogging) {
+      if (widget.developerMode) {
         debugPrint('recognition failed: $error\n$stack');
       }
       if (!mounted) return;
@@ -615,7 +615,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     if (_recognizing) return 'Recognizing…';
     if (_recognitionFailed) {
       final error = _recognitionError;
-      if (widget.verboseLogging && error != null) {
+      if (widget.developerMode && error != null) {
         return 'Recognition failed — $error (tap to score)';
       }
       return 'Recognition failed — tap to score';
