@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -123,7 +124,7 @@ class _PracticeView extends ConsumerWidget {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.undo, size: 18),
+                    Icon(Symbols.undo_rounded, size: 18),
                     SizedBox(width: 8),
                     Text('Undo last'),
                   ],
@@ -287,7 +288,7 @@ class _ScoringView extends ConsumerWidget {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.undo, size: 18),
+                    Icon(Symbols.undo_rounded, size: 18),
                     SizedBox(width: 8),
                     Text('Undo last'),
                   ],
@@ -398,7 +399,7 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
     IconButton(
       key: const ValueKey('capture-photo'),
       tooltip: hasPhoto ? 'End photo (tap to view or retake)' : 'Add end photo',
-      icon: Icon(hasPhoto ? Icons.photo_camera : Icons.photo_camera_outlined),
+      icon: Icon(Symbols.photo_camera_rounded, fill: hasPhoto ? 1.0 : 0.0),
       onPressed: () => _showPhotoSheet(context, ref, canView: hasPhoto),
     ),
     if (targetMode)
@@ -407,7 +408,7 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
         tooltip: lineBreaker
             ? 'Line breaker on (WA rules: shaft touching a line scores higher)'
             : 'Line breaker off (strict point scoring)',
-        icon: Icon(Icons.rule),
+        icon: Icon(Symbols.rule_rounded),
         color: lineBreaker
             ? theme.colorScheme.primary
             : theme.colorScheme.outline,
@@ -416,7 +417,7 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
     IconButton(
       key: const ValueKey('input-mode-toggle'),
       tooltip: targetMode ? 'Switch to value pad' : 'Switch to target',
-      icon: Icon(targetMode ? Icons.grid_on : Icons.adjust),
+      icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.adjust_rounded),
       onPressed: () => ref.read(inputModeProvider.notifier).toggle(),
     ),
     _endSessionMenu(context, ref),
@@ -438,7 +439,7 @@ void _showPhotoSheet(
           if (canView)
             ListTile(
               key: const ValueKey('view-photo'),
-              leading: const Icon(Icons.image),
+              leading: const Icon(Symbols.image_rounded),
               title: const Text('View photo'),
               onTap: () {
                 Navigator.of(sheetContext).pop();
@@ -448,7 +449,7 @@ void _showPhotoSheet(
           if (canView)
             ListTile(
               key: const ValueKey('score-on-photo'),
-              leading: const Icon(Icons.touch_app),
+              leading: const Icon(Symbols.touch_app_rounded),
               title: const Text('Score on this photo'),
               onTap: () {
                 Navigator.of(sheetContext).pop();
@@ -459,7 +460,7 @@ void _showPhotoSheet(
             ),
           ListTile(
             key: const ValueKey('take-photo'),
-            leading: const Icon(Icons.photo_camera),
+            leading: const Icon(Symbols.photo_camera_rounded),
             title: Text(canView ? 'Retake with camera' : 'Take photo'),
             onTap: () {
               Navigator.of(sheetContext).pop();
@@ -470,7 +471,7 @@ void _showPhotoSheet(
           ),
           ListTile(
             key: const ValueKey('pick-photo'),
-            leading: const Icon(Icons.photo_library),
+            leading: const Icon(Symbols.photo_library_rounded),
             title: const Text('Choose from gallery'),
             onTap: () {
               Navigator.of(sheetContext).pop();

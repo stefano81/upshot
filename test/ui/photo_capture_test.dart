@@ -51,6 +51,16 @@ class _FakePhotoStore implements PhotoStore {
       stored.containsKey(contentHash);
 }
 
+/// The capture button's camera icon — Material Symbols expresses
+/// the photo-attached state through the variable-font fill axis
+/// (1.0 filled, 0.0 outlined) instead of separate icon constants.
+Icon captureIcon(WidgetTester tester) => tester.widget<Icon>(
+  find.descendant(
+    of: find.byKey(const ValueKey('capture-photo')),
+    matching: find.byType(Icon),
+  ),
+);
+
 void main() {
   testWidgets('capturing an end photo runs the full pipeline', (tester) async {
     final repository = FakeSessionRepository();
@@ -72,9 +82,8 @@ void main() {
     );
     await startRound(tester);
 
-    // No photo yet: outlined camera icon.
-    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.photo_camera), findsNothing);
+    // No photo yet: the camera icon is in its outlined state.
+    expect(captureIcon(tester).fill, 0.0);
 
     await tester.tap(find.byKey(const ValueKey('capture-photo')));
     await tester.pumpAndSettle();
@@ -92,7 +101,7 @@ void main() {
 
     final session = repository.sessions.values.single;
     expect(repository.endPhotos[session.currentEndId], isNotNull);
-    expect(find.byIcon(Icons.photo_camera), findsOneWidget);
+    expect(captureIcon(tester).fill, 1.0);
 
     // Score on the photo: calibrate a face around the view center,
     // then tap the center — an X.
@@ -149,7 +158,7 @@ void main() {
 
     expect(photoStore.stored, isEmpty);
     expect(repository.endPhotos, isEmpty);
-    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+    expect(captureIcon(tester).fill, 0.0);
   });
 }
 

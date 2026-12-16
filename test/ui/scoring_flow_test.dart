@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -342,7 +343,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('history-complete')),
-        matching: find.byIcon(Icons.check_circle_outline),
+        matching: find.byIcon(Symbols.check_circle_rounded),
       ),
       findsOneWidget,
     );

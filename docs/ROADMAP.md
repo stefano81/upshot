@@ -47,7 +47,7 @@ phases. Issue text on GitHub; one-line assessment each:
       `_historyTiles` trailing widget needs a three-way split:
       complete / incomplete with `X/N arrows` progress / free
       practice, which is never "incomplete". Pure UI, quick win.
-- [ ] **#6 Migrate to Material Symbols icons** — S–M, low risk.
+- [x] **#6 Migrate to Material Symbols icons** — S–M, low risk.
       14 `Icons.*` usages across two screens plus icon finders in
       one widget test. Land before #5 so the keypad restyle sits on
       the final icon set. Care points: font bundling/tree-shaking,

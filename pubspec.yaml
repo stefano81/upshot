@@ -48,6 +48,7 @@ dependencies:
   opencv_dart: ^2.3.3
   shared_preferences: ^2.5.3
   flutter_svg: ^2.6.0
+  material_symbols_icons: ^4.2960.0
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
@@ -82,9 +83,9 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
 
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
+  # Keeps the legacy Material Icons font bundled: material_ui's own
+  # internals (e.g. back buttons) still reference Icons.*. The app's
+  # own icons are Material Symbols (material_symbols_icons).
   uses-material-design: true
 
   # Equipment-type glyphs (see assets/icons/README.md for provenance).

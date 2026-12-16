@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -74,7 +75,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           IconButton(
             key: const ValueKey('open-settings'),
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Symbols.settings_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => const SettingsScreen(),
@@ -84,7 +85,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           IconButton(
             key: const ValueKey('open-stats'),
             tooltip: 'Stats',
-            icon: const Icon(Icons.insights),
+            icon: const Icon(Symbols.insights_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => const StatsScreen(),
@@ -104,7 +105,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               IconButton(
                 key: const ValueKey('add-equipment'),
                 tooltip: 'Add equipment',
-                icon: const Icon(Icons.add),
+                icon: const Icon(Symbols.add_rounded),
                 onPressed: _addEquipment,
               ),
             ],
@@ -163,7 +164,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           ListTile(
             key: const ValueKey('free-practice-tile'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.adjust),
+            leading: const Icon(Symbols.adjust_rounded),
             title: const Text('Free practice'),
             subtitle: const Text('Ends of 3 or 6 arrows, any distance'),
             onTap: () => showModalBottomSheet<void>(
@@ -221,7 +222,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
   Widget _historyStatus(BuildContext context, SessionSummary summary) {
     final theme = Theme.of(context);
     if (summary.isComplete) {
-      return const Icon(Icons.check_circle_outline);
+      return const Icon(Symbols.check_circle_rounded);
     }
     if (summary.roundArrowCount == null) {
       return Text(
