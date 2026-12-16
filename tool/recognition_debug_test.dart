@@ -30,11 +30,12 @@
 /// - OUT    output directory (default `debug_out/<photo basename>`).
 ///
 /// The instrumented passes are verbatim copies of the engine
-/// algorithms (dart_cv_engine.dart `_detect`/`_blobs`/`_plausible`,
-/// open_cv_engine.dart `_detect`, ring_homography.dart `estimate`)
-/// plus logging; the real engines run too and their outputs are
-/// cross-checked against the instrumented verdicts — a mismatch
-/// means the copy drifted and its tables cannot be trusted.
+/// algorithms (peak_engine.dart `_detect`/`_diskZncc`, dart_cv_engine
+/// .dart `_detect`/`_blobs`/`_plausible`, open_cv_engine.dart
+/// `_detect`, ring_homography.dart `estimate`) plus logging; the real
+/// engines run too and their outputs are cross-checked against the
+/// instrumented verdicts — a mismatch means the copy drifted and its
+/// tables cannot be trusted.
 library;
 
 import 'dart:io';
@@ -66,8 +67,6 @@ const _threshArg = String.fromEnvironment('THRESH', defaultValue: '');
 const _resArg = String.fromEnvironment('RES', defaultValue: '');
 const _cannyArg = String.fromEnvironment('CANNY', defaultValue: '80,160');
 const _peaksArg = String.fromEnvironment('PEAKS', defaultValue: '1');
-const _moatArg = String.fromEnvironment('MOAT', defaultValue: '');
-const _responseArg = String.fromEnvironment('RESPONSE', defaultValue: 'dob');
 const _scoreArg = String.fromEnvironment('SCORE', defaultValue: '0.45');
 
 void main() {
@@ -217,11 +216,30 @@ Future<void> _run() async {
     _crossCheck('Dart', dartVerdicts, dartCandidates);
   }
 
-  // -- 5b. Experimental peak-based detection -----------------------------
+  // -- 5b. Instrumented PeakEngine pass -----------------------------------
 
   if (_peaksArg == '1') {
-    section('5b. experimental peak detection (zone-aware sign)');
-    _experimentalPeakPass(rectified, face, hole, threshold, outDir, files);
+    section('5b. instrumented PeakEngine pass');
+    final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
+    final realPeak = await PeakEngine(
+      contrastThreshold: threshold,
+      scoreThreshold: peakScore,
+    ).detectArrows(recognition);
+    final instrumentedPeak = _instrumentedPeakPass(
+      rectified,
+      face,
+      hole,
+      threshold,
+      peakScore,
+      outDir,
+      files,
+    );
+    _crossCheckPeak(
+      instrumentedPeak,
+      realPeak,
+      rectified.width,
+      rectified.height,
+    );
   }
 
   // -- 6. Instrumented OpenCV pass --------------------------------------
@@ -784,279 +802,390 @@ class _IntegralImage {
   }
 }
 
-// -- Experimental peak-based detection --------------------------------------
+// -- Instrumented PeakEngine pass -------------------------------------------
 
-/// v2 detection prototype (tool-only; see the session notes in this
-/// file's header). Instead of thresholding the response into blobs
-/// and shape-filtering them — which merges clustered holes into
-/// blobs that die on the area/eccentricity filters — detect local
-/// maxima of the response directly:
-///
-/// - the sign is chosen per ZONE (the rectification tells us where
-///   the black zone is): dark response on gold/red/blue/white, light
-///   response only inside the black annulus — creases and tears in
-///   the outer zones no longer fire the light sign;
-/// - non-maximum suppression at ~0.8 hole diameters separates
-///   touching holes;
-/// - optional moat test (MOAT=1): a real hole's response collapses
-///   just outside it; a ridge (zone line) keeps burning along its
-///   length.
-List<ArrowCandidate> _experimentalPeakPass(
+class _PeakDiag {
+  const _PeakDiag({
+    required this.x,
+    required this.y,
+    required this.shape,
+    required this.contrast,
+    required this.radialPct,
+    required this.confidence,
+  });
+
+  final int x;
+  final int y;
+  final double shape;
+  final double contrast;
+  final double radialPct;
+  final double confidence;
+}
+
+/// Runs PeakEngine's algorithm verbatim (KEEP IN SYNC with
+/// peak_engine.dart `_detect`), logging where pixels die and a
+/// per-candidate table, so a bad run can be explained stage by
+/// stage. The engine's own constants (separation, zone padding,
+/// surround luminance) are copied, not parameterized — this pass
+/// explains the shipped engine, it does not tune a variant.
+List<_PeakDiag> _instrumentedPeakPass(
   img.Image rectified,
   TargetFace face,
   double hole,
-  double threshold,
+  double contrastThreshold,
+  double scoreThreshold,
   Directory outDir,
   List<String> files,
 ) {
   final width = rectified.width;
   final height = rectified.height;
-  final integral = _IntegralImage(rectified);
 
   final innerHalf = math.max(1, (hole / 2).round());
   final outerHalf = math.max(innerHalf + 1, (1.5 * hole).round());
+  final faceRadius = (math.min(width, height) - 1) / 2;
+  final centerX = faceRadius;
+  final centerY = faceRadius;
 
-  final center = (math.min(width, height) - 1) / 2;
-  final faceRadius = center;
-  final sep = math.max(1, (0.8 * hole).floor());
-  final wantMoat = _moatArg == '1';
-  final useZncc = _responseArg == 'zncc';
-  final effectiveThreshold = useZncc ? double.parse(_scoreArg) : threshold;
+  final gray = _peakLuminance(rectified);
+  final integral = _PeakIntegral(gray, width, height);
+  final zncc = _peakDiskZncc(integral, width, height, hole);
 
-  // The black zone of a 10-zone WA face: radial 0.6–0.8 (padded a
-  // little for calibration slop). Light-on-dark detection is only
-  // legitimate there.
-  bool blackZone(double radial) => radial >= 0.55 && radial <= 0.85;
-
-  // The box-contrast (DoB) response is always computed: it is the
-  // detector in DoB mode, and the contrast gate over ZNCC peaks in
-  // ZNCC mode (ZNCC alone lights up on noise in near-flat regions,
-  // where its local-std denominator collapses).
-  final dob = Float32List(width * height);
+  final contrast = Float32List(width * height);
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
-      final inner = integral.boxMean(
-        x - innerHalf,
-        y - innerHalf,
-        x + innerHalf,
-        y + innerHalf,
-      );
-      final outer = integral.boxMean(
-        x - outerHalf,
-        y - outerHalf,
-        x + outerHalf,
-        y + outerHalf,
-      );
-      dob[y * width + x] = outer - inner;
+      contrast[y * width + x] =
+          integral.boxMean(
+            x - outerHalf,
+            y - outerHalf,
+            x + outerHalf,
+            y + outerHalf,
+          ) -
+          integral.boxMean(
+            x - innerHalf,
+            y - innerHalf,
+            x + innerHalf,
+            y + innerHalf,
+          );
     }
   }
-  final response = useZncc ? _diskZncc(rectified, hole) : dob;
 
-  double responseAt(int x, int y) {
-    final v = response[y * width + x];
-    final dx = x - center;
-    final dy = y - center;
-    final radial = math.sqrt(dx * dx + dy * dy) / faceRadius;
-    if (useZncc) {
-      // ZNCC is negative for a DARK disk, positive for a LIGHT one:
-      // flip outside the black zone so holes are always positive.
-      return blackZone(radial) ? v : -v;
+  final zoneSigned = face.zoneCount == 10 && face.maxValue == 10;
+  bool lightHoleExpected(int x, int y) {
+    if (zoneSigned) {
+      final dx = x - centerX;
+      final dy = y - centerY;
+      final radial = math.sqrt(dx * dx + dy * dy) / faceRadius;
+      return radial >= 0.55 && radial <= 0.85;
     }
-    return blackZone(radial) ? -v : v;
+    return zncc[y * width + x] > 0;
   }
 
-  final peaks = <(int, int, double)>[];
+  double shapeAt(int x, int y) {
+    final i = y * width + x;
+    return lightHoleExpected(x, y) ? zncc[i] : -zncc[i];
+  }
+
+  double contrastAt(int x, int y) {
+    final i = y * width + x;
+    return lightHoleExpected(x, y) ? -contrast[i] : contrast[i];
+  }
+
+  final separation = math.max(1, (0.8 * hole).floor());
+  var belowScore = 0;
+  var outsideRadius = 0;
+  var belowContrast = 0;
+  var brightSurround = 0;
+  var suppressed = 0;
+  final candidates = <_PeakDiag>[];
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
-      final v = responseAt(x, y);
-      if (v < effectiveThreshold) continue;
-      final dx = x - center;
-      final dy = y - center;
+      final shape = shapeAt(x, y);
+      if (shape < scoreThreshold) {
+        belowScore++;
+        continue;
+      }
+      final dx = x - centerX;
+      final dy = y - centerY;
       final distance = math.sqrt(dx * dx + dy * dy);
-      if (distance > faceRadius * 1.02) continue;
-
-      // Contrast gate (ZNCC mode): a peak must also clear the
-      // box-contrast threshold with the zone-corrected sign.
-      if (useZncc) {
-        final radial = distance / faceRadius;
-        final contrast = blackZone(radial)
-            ? -dob[y * width + x]
-            : dob[y * width + x];
-        if (contrast < threshold) continue;
+      if (distance > faceRadius * 1.02) {
+        outsideRadius++;
+        continue;
+      }
+      final holeContrast = contrastAt(x, y);
+      if (holeContrast < contrastThreshold) {
+        belowContrast++;
+        continue;
+      }
+      if (lightHoleExpected(x, y) &&
+          integral.boxMean(
+                x - outerHalf,
+                y - outerHalf,
+                x + outerHalf,
+                y + outerHalf,
+              ) >
+              120) {
+        brightSurround++;
+        continue;
       }
 
-      // Local maximum in the suppression window; equal values fall
-      // to the lexicographically first pixel, so plateaus (ridge
-      // tops) yield one peak, not hundreds.
-      var isMax = true;
+      var isPeak = true;
       for (
-        var wy = math.max(0, y - sep);
-        wy <= math.min(height - 1, y + sep) && isMax;
+        var wy = math.max(0, y - separation);
+        wy <= math.min(height - 1, y + separation) && isPeak;
         wy++
       ) {
         for (
-          var wx = math.max(0, x - sep);
-          wx <= math.min(width - 1, x + sep);
+          var wx = math.max(0, x - separation);
+          wx <= math.min(width - 1, x + separation);
           wx++
         ) {
-          final w = responseAt(wx, wy);
-          if (w > v || (w == v && (wy < y || (wy == y && wx < x)))) {
-            isMax = false;
+          final w = shapeAt(wx, wy);
+          if (w > shape || (w == shape && (wy < y || (wy == y && wx < x)))) {
+            isPeak = false;
             break;
           }
         }
       }
-      if (!isMax) continue;
-
-      if (wantMoat) {
-        // The response just outside a true hole collapses; a ridge
-        // keeps burning along its length. Sample a ring at ~1.1
-        // hole diameters and require most of it to be quiet.
-        var quiet = 0;
-        const samples = 12;
-        for (var i = 0; i < samples; i++) {
-          final a = 2 * math.pi * i / samples;
-          final sx = (x + 1.1 * hole * math.cos(a)).round();
-          final sy = (y + 1.1 * hole * math.sin(a)).round();
-          if (sx < 0 || sy < 0 || sx >= width || sy >= height) continue;
-          if (responseAt(sx, sy) < threshold) quiet++;
-        }
-        if (quiet < samples * 0.6) continue;
+      if (!isPeak) {
+        suppressed++;
+        continue;
       }
 
-      peaks.add((x, y, v));
+      candidates.add(
+        _PeakDiag(
+          x: x,
+          y: y,
+          shape: shape,
+          contrast: holeContrast,
+          radialPct: 100 * distance / faceRadius,
+          confidence: (shape * (holeContrast / 96).clamp(0.0, 1.0)).clamp(
+            0.0,
+            1.0,
+          ),
+        ),
+      );
     }
   }
 
-  // Zone breakdown: which ring each peak landed in.
-  final byZone = <int, int>{};
-  for (final (x, y, _) in peaks) {
-    final radial =
-        math.sqrt((x - center) * (x - center) + (y - center) * (y - center)) /
-        faceRadius;
-    final zone = math.min(9, (radial * 10).floor());
-    final value = 10 - zone;
-    byZone[value] = (byZone[value] ?? 0) + 1;
-  }
-  final zoneText = byZone.entries.toList()
-    ..sort((a, b) => b.key.compareTo(a.key));
   print(
-    'peaks: ${peaks.length} '
-    '(by ring: ${zoneText.map((e) => '${e.key}×${e.value}').join(' ')})',
+    '\nPeakEngine stages: $belowScore below score, '
+    '$outsideRadius outside the face, $belowContrast below contrast, '
+    '$brightSurround on bright surround, $suppressed not local maxima '
+    '-> ${candidates.length} candidates',
   );
-  final sortedPeaks = peaks.toList()..sort((a, b) => b.$3.compareTo(a.$3));
-  for (final (x, y, v) in sortedPeaks) {
-    final radial =
-        math.sqrt((x - center) * (x - center) + (y - center) * (y - center)) /
-        faceRadius;
+  final sorted = candidates.toList()
+    ..sort((a, b) => b.confidence.compareTo(a.confidence));
+  print('PeakEngine candidates (confidence, shape, contrast, ring%):');
+  for (final c in sorted) {
     print(
-      '  face(${(2 * x / (width - 1) - 1).toStringAsFixed(3)}, '
-      '${(2 * y / (height - 1) - 1).toStringAsFixed(3)})  '
-      'peak ${v.toStringAsFixed(0)}  ring '
-      '${10 - math.min(9, (radial * 10).floor())}',
+      '  ${c.confidence.toStringAsFixed(2)}  '
+      'shape ${c.shape.toStringAsFixed(2)}  '
+      'contrast ${c.contrast.toStringAsFixed(0)}  '
+      'ring ${c.radialPct.toStringAsFixed(0)}%  '
+      'face(${(2 * c.x / (width - 1) - 1).toStringAsFixed(3)}, '
+      '${(2 * c.y / (height - 1) - 1).toStringAsFixed(3)})',
     );
   }
 
-  final candidates = [
-    for (final (x, y, v) in sortedPeaks)
-      ArrowCandidate(
-        spot: 0,
-        x: 2 * x / (width - 1) - 1,
-        y: 2 * y / (height - 1) - 1,
-        confidence: useZncc ? v : (v / 96).clamp(0.0, 1.0),
-      ),
-  ];
   files.add(
     _save(
       outDir,
       '14_candidates_peaks.png',
-      _encodeCandidateOverlay(rectified, candidates, hole),
+      _encodeCandidateOverlay(rectified, [
+        for (final c in sorted)
+          ArrowCandidate(
+            spot: 0,
+            x: 2 * c.x / (width - 1) - 1,
+            y: 2 * c.y / (height - 1) - 1,
+            confidence: c.confidence,
+          ),
+      ], hole),
     ),
   );
-  return candidates;
+  return sorted;
 }
 
-/// Zero-mean normalized cross-correlation of the grayscale image
-/// with a hole-diameter disk template: +1 where a bright disk of
-/// exactly the hole scale sits (a light hole in the black zone), −1
-/// for a dark disk (a hole on the light zones), ~0 for flat areas
-/// and for thin lines (creases, zone boundaries), which cannot
-/// correlate with a disk.
-Float32List _diskZncc(img.Image rectified, double hole) {
-  final width = rectified.width;
-  final height = rectified.height;
+/// Verbatim copy of PeakEngine._luminance. KEEP IN SYNC.
+Float32List _peakLuminance(img.Image image) {
+  final gray = Float32List(image.width * image.height);
+  var i = 0;
+  for (final p in image) {
+    gray[i++] = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+  }
+  return gray;
+}
 
-  // Window = the template's bounding box (odd side, hole-sized).
-  var box = math.max(3, hole.ceil());
+/// Verbatim copy of PeakEngine._diskZncc (soft two-disk template).
+/// KEEP IN SYNC with peak_engine.dart.
+Float32List _peakDiskZncc(
+  _PeakIntegral integral,
+  int width,
+  int height,
+  double hole,
+) {
+  var box = math.max(3, (1.35 * hole).ceil());
   if (box.isEven) box += 1;
   final half = box ~/ 2;
-  final radius = hole / 2;
 
-  // Gray + prefix sums of g and g².
-  final g = Float32List(width * height);
-  final sum = Float64List((width + 1) * (height + 1));
-  final sumSq = Float64List((width + 1) * (height + 1));
-  for (var y = 0; y < height; y++) {
-    var rowSum = 0.0;
-    var rowSumSq = 0.0;
-    for (var x = 0; x < width; x++) {
-      final p = rectified.getPixel(x, y);
-      final v = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
-      g[y * width + x] = v;
-      rowSum += v;
-      rowSumSq += v * v;
-      sum[(y + 1) * (width + 1) + x + 1] =
-          sum[y * (width + 1) + x + 1] + rowSum;
-      sumSq[(y + 1) * (width + 1) + x + 1] =
-          sumSq[y * (width + 1) + x + 1] + rowSumSq;
-    }
-  }
-  double boxSum(Float64List integral, int x0, int y0, int x1, int y1) {
-    final stride = width + 1;
-    return integral[(y1 + 1) * stride + x1 + 1] -
-        integral[y0 * stride + x1 + 1] -
-        integral[(y1 + 1) * stride + x0] +
-        integral[y0 * stride + x0];
-  }
+  List<int> spansFor(double radius) => [
+    for (var dy = -half; dy <= half; dy++)
+      math.sqrt(math.max(0, radius * radius - dy * dy)).floor(),
+  ];
+  final softness = 0.15 * hole;
+  final innerSpans = spansFor(math.max(0.5, hole / 2 - softness));
+  final outerSpans = spansFor(hole / 2 + softness);
 
-  // Disk row spans and the template normalization constants.
-  final spans = <int>[];
-  final spanRows = <int>[];
-  var diskArea = 0.0;
-  for (var dy = -half; dy <= half; dy++) {
-    final w = math.sqrt(math.max(0, radius * radius - dy * dy)).floor();
-    if (w < 0) continue;
-    spans.add(w);
-    spanRows.add(dy);
-    diskArea += 2 * w + 1;
-  }
+  double diskAreaFor(List<int> spans) =>
+      spans.fold(0.0, (sum, span) => sum + 2 * span + 1);
+  final innerArea = diskAreaFor(innerSpans);
+  final outerArea = diskAreaFor(outerSpans);
+
   final boxArea = (2 * half + 1) * (2 * half + 1);
-  final meanT = diskArea / boxArea;
-  // Σ(t−t̄)² for the 0/1 disk template.
-  final normT = math.sqrt(
-    diskArea * (1 - meanT) * (1 - meanT) + (boxArea - diskArea) * meanT * meanT,
-  );
+  final sumT = 0.5 * innerArea + 0.5 * outerArea;
+  final sumTSq = innerArea + 0.25 * (outerArea - innerArea);
+  final meanT = sumT / boxArea;
+  final normT = math.sqrt(sumTSq - sumT * sumT / boxArea);
 
   final score = Float32List(width * height);
   for (var y = half; y < height - half; y++) {
     for (var x = half; x < width - half; x++) {
-      final boxG = boxSum(sum, x - half, y - half, x + half, y + half);
-      final boxGSq = boxSum(sumSq, x - half, y - half, x + half, y + half);
-      final variance = boxGSq / boxArea - (boxG / boxArea) * (boxG / boxArea);
+      final boxSum = integral.boxSum(x - half, y - half, x + half, y + half);
+      final boxSumSq = integral.boxSumSq(
+        x - half,
+        y - half,
+        x + half,
+        y + half,
+      );
+      final mean = boxSum / boxArea;
+      final variance = boxSumSq / boxArea - mean * mean;
       if (variance <= 1e-6) continue;
-      // Σ g·(t−t̄) = Σ_disk g − t̄·Σ_box g.
-      var diskG = 0.0;
-      for (var i = 0; i < spanRows.length; i++) {
-        final dy = spanRows[i];
-        final w = spans[i];
-        diskG += boxSum(sum, x - w, y + dy, x + w, y + dy);
+
+      var templateSum = 0.0;
+      for (var dy = -half; dy <= half; dy++) {
+        final row = y + dy;
+        templateSum +=
+            0.5 *
+            integral.boxSum(
+              x - innerSpans[dy + half],
+              row,
+              x + innerSpans[dy + half],
+              row,
+            );
+        templateSum +=
+            0.5 *
+            integral.boxSum(
+              x - outerSpans[dy + half],
+              row,
+              x + outerSpans[dy + half],
+              row,
+            );
       }
-      final numerator = diskG - meanT * boxG;
+      final numerator = templateSum - meanT * boxSum;
       score[y * width + x] =
           numerator / (math.sqrt(variance * boxArea) * normT);
     }
   }
   return score;
+}
+
+/// Verbatim copy of PeakEngine._IntegralImage. KEEP IN SYNC.
+class _PeakIntegral {
+  _PeakIntegral(this.gray, this.width, this.height)
+    : _sum = Float64List((width + 1) * (height + 1)),
+      _sumSq = Float64List((width + 1) * (height + 1)) {
+    for (var y = 0; y < height; y++) {
+      var rowSum = 0.0;
+      var rowSumSq = 0.0;
+      for (var x = 0; x < width; x++) {
+        final v = gray[y * width + x];
+        rowSum += v;
+        rowSumSq += v * v;
+        _sum[(y + 1) * (width + 1) + x + 1] =
+            _sum[y * (width + 1) + x + 1] + rowSum;
+        _sumSq[(y + 1) * (width + 1) + x + 1] =
+            _sumSq[y * (width + 1) + x + 1] + rowSumSq;
+      }
+    }
+  }
+
+  final Float32List gray;
+  final int width;
+  final int height;
+  final Float64List _sum;
+  final Float64List _sumSq;
+
+  double boxSum(int x0, int y0, int x1, int y1) {
+    final xa = x0.clamp(0, width - 1);
+    final xb = x1.clamp(0, width - 1);
+    final ya = y0.clamp(0, height - 1);
+    final yb = y1.clamp(0, height - 1);
+    final stride = width + 1;
+    return _sum[(yb + 1) * stride + xb + 1] -
+        _sum[ya * stride + xb + 1] -
+        _sum[(yb + 1) * stride + xa] +
+        _sum[ya * stride + xa];
+  }
+
+  double boxSumSq(int x0, int y0, int x1, int y1) {
+    final xa = x0.clamp(0, width - 1);
+    final xb = x1.clamp(0, width - 1);
+    final ya = y0.clamp(0, height - 1);
+    final yb = y1.clamp(0, height - 1);
+    final stride = width + 1;
+    return _sumSq[(yb + 1) * stride + xb + 1] -
+        _sumSq[ya * stride + xb + 1] -
+        _sumSq[(yb + 1) * stride + xa] +
+        _sumSq[ya * stride + xa];
+  }
+
+  double boxMean(int x0, int y0, int x1, int y1) {
+    final xa = x0.clamp(0, width - 1);
+    final xb = x1.clamp(0, width - 1);
+    final ya = y0.clamp(0, height - 1);
+    final yb = y1.clamp(0, height - 1);
+    final count = (xb - xa + 1) * (yb - ya + 1);
+    return boxSum(xa, ya, xb, yb) / count;
+  }
+}
+
+/// Loud comparison of the instrumented copy against the real
+/// engine: a mismatch means the copy drifted (or the engine changed
+/// without the harness) and the tables above cannot be trusted.
+void _crossCheckPeak(
+  List<_PeakDiag> instrumented,
+  List<ArrowCandidate> real,
+  int width,
+  int height,
+) {
+  if (instrumented.length != real.length) {
+    print(
+      '\n!! PeakEngine CROSS-CHECK MISMATCH: instrumented '
+      '${instrumented.length} vs engine ${real.length} candidates — '
+      'the instrumented copy has drifted; do not trust its tables',
+    );
+    return;
+  }
+  for (var i = 0; i < real.length; i++) {
+    final a = instrumented[i];
+    final b = real[i];
+    // Both lists are confidence-sorted; the engine's face
+    // coordinates map back to pixels for the comparison.
+    final bxPx = (b.x + 1) / 2 * (width - 1);
+    final byPx = (b.y + 1) / 2 * (height - 1);
+    if ((bxPx - a.x).abs() > 1 || (byPx - a.y).abs() > 1) {
+      print(
+        '\n!! PeakEngine CROSS-CHECK MISMATCH at candidate $i: '
+        'instrumented px(${a.x}, ${a.y}) vs engine '
+        'face(${b.x.toStringAsFixed(3)}, ${b.y.toStringAsFixed(3)}) — '
+        'the instrumented copy has drifted; do not trust its tables',
+      );
+      return;
+    }
+  }
+  print(
+    '\nPeakEngine cross-check: instrumented == engine '
+    '(${real.length} candidates)',
+  );
 }
 
 // -- Instrumented OpenCV pass ----------------------------------------------
