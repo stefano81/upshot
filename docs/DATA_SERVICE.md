@@ -110,16 +110,21 @@ into training.
 
 ## API & storage
 
+Detailed spec — endpoints, D1/R2 layout, auth, quotas, and the
+run-record contract — drafted in [WORKER_DESIGN.md](WORKER_DESIGN.md);
+the sketch:
+
 - `POST /v1/register` — register the device public key.
-- `POST /v1/runs` — run-record JSON (written via R2 binding) +
-  presigned PUT URL for the image artifact.
-- `DELETE /v1/data` — device-signed; wipes `runs/<deviceId>/`.
+- `POST /v1/runs` — run-record JSON (written via R2 binding); the
+  image bytes follow via a hash-verified PUT.
+- `DELETE /v1/data` — device-signed; wipes both R2 prefixes.
 - Model distribution bypasses the Worker entirely: weights attach
   to GitHub Releases (free CDN) — bundled in the APK at first,
   fetched as an update later if it ever matters.
 - R2 layout: `runs/<deviceId>/<runId>.json` and
-  `runs/<deviceId>/img/<hash>.jpg` — per-device keying trades
-  cross-device dedup for a trivially correct deletion story.
+  `imgs/<deviceId>/<runId>.jpg` — two prefixes so the lifecycle
+  rule expires only images; per-device keying trades cross-device
+  dedup for a trivially correct deletion story.
 
 ## Upload policy & volume
 
