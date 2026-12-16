@@ -131,6 +131,31 @@ void main() {
     expect(find.text('No scored sessions yet'), findsOneWidget);
   });
 
+  testWidgets('stats reload on revisit after sessions change', (tester) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+    // One session's worth of tiles.
+    expect(find.text('Sessions'), findsOneWidget);
+
+    // Leave, delete the session, come back: the stats must reflect
+    // it — not serve the first load forever.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await repository.deleteSession('done');
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+    expect(find.text('No scored sessions yet'), findsOneWidget);
+  });
+
   testWidgets('setups of one profile compare with their summaries', (
     tester,
   ) async {

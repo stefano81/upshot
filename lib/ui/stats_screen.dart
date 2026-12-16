@@ -7,8 +7,13 @@ import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
 
-/// All stored sessions, for cross-session statistics.
-final allSessionsProvider = FutureProvider<List<ScoringSession>>((ref) async {
+/// All stored sessions, for cross-session statistics. Auto-dispose:
+/// the list reloads on every visit, so deletions and new sessions
+/// are reflected instead of surviving from the first load until an
+/// app restart.
+final allSessionsProvider = FutureProvider.autoDispose<List<ScoringSession>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).loadAllSessions();
 });
 
