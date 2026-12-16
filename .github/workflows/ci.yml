@@ -15,7 +15,10 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Safety net above the observed ~30-minute uncached run: the
+    # first run after a cache-key change still pays full download
+    # and compile costs.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -42,5 +45,23 @@ jobs:
       - name: Tests
         run: flutter test
 
+      # Gradle dependencies and wrapper for the APK build.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The APK build makes Gradle download the ~2 GB NDK on every
+      # run; cache it. The key rides on the pinned Flutter version
+      # because that decides which NDK the build requests — bump
+      # the one, bump the other.
+      - name: Cache the Android NDK
+        uses: actions/cache@v5
+        with:
+          path: /usr/local/lib/android/sdk/ndk
+          key: android-ndk-flutter-3.50.1
+
       - name: Android debug build
-        run: flutter build apk --debug
+        # CI smoke-builds one ABI (arm64 — what any real device is);
+        # the tag-release workflow keeps all ABIs for distribution.
+        # Each ABI recompiles the opencv_dart native part, so this
+        # cuts the native build ~3x.
+        run: >
+          flutter build apk --debug --target-platform android-arm64
