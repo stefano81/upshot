@@ -6,6 +6,7 @@ import '../domain/holes.dart';
 import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
+import 'wa_colors.dart';
 
 /// Tappable target face: paints the rings, shows known holes dimmed and
 /// the current end's arrows bright, and scores taps via the domain
@@ -144,7 +145,7 @@ class _FacePainter extends CustomPainter {
       final outer = r * (zone + 1) / face.zoneCount;
       final isDarkZone = value >= 3 && value <= 4;
       final border = isDarkZone ? Colors.white : Colors.black26;
-      canvas.drawCircle(center, outer, Paint()..color = _zoneColor(value));
+      canvas.drawCircle(center, outer, Paint()..color = waRingColor(value));
       canvas.drawCircle(
         center,
         outer,
@@ -164,15 +165,6 @@ class _FacePainter extends CustomPainter {
           ..color = Colors.black45,
       );
     }
-  }
-
-  /// Approximate WA metric face colors by zone value.
-  Color _zoneColor(int value) {
-    if (value >= 9) return const Color(0xFFFFD54F); // gold
-    if (value >= 7) return const Color(0xFFF44336); // red
-    if (value >= 5) return const Color(0xFF42A5F5); // blue
-    if (value >= 3) return const Color(0xFF212121); // black
-    return const Color(0xFFFAFAFA); // white
   }
 
   void _paintMarker(

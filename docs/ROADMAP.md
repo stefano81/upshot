@@ -52,7 +52,7 @@ phases. Issue text on GitHub; one-line assessment each:
       one widget test. Land before #5 so the keypad restyle sits on
       the final icon set. Care points: font bundling/tree-shaking,
       visual QA against the custom equipment SVGs.
-- [ ] **#5 Ring-colored score keypad** — S, low risk. Extract the
+- [x] **#5 Ring-colored score keypad** — S, low risk. Extract the
       WA palette from `_FacePainter._zoneColor` into one shared
       helper used by both the face painter and `_ValuePad`; `M`
       goes neutral/outlined so it can't read as a red 8/7. Contrast

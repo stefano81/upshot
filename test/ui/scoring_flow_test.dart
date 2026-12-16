@@ -13,6 +13,7 @@ import 'fake_repository.dart';
 
 import 'package:archery_scorer/ui/equipment_icon.dart';
 import 'package:archery_scorer/ui/session_controller.dart';
+import 'package:archery_scorer/ui/wa_colors.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the
@@ -369,5 +370,62 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('the score keypad mirrors the target ring colors', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+    await startRound(tester);
+
+    Color? padColor(String label) => tester
+        .widget<FilledButton>(find.byKey(ValueKey('pad-$label')))
+        .style
+        ?.backgroundColor
+        ?.resolve({});
+
+    // Keys wear their ring colors: X/10/9 gold, 8/7 red, 6/5 blue,
+    // 4/3 black, 2/1 white (X shares 10's gold — same ring).
+    for (final label in const ['X', '10', '9']) {
+      expect(padColor(label), waRingColor(10));
+    }
+    for (final label in const ['8', '7']) {
+      expect(padColor(label), waRingColor(8));
+    }
+    for (final label in const ['6', '5']) {
+      expect(padColor(label), waRingColor(6));
+    }
+    for (final label in const ['4', '3']) {
+      expect(padColor(label), waRingColor(4));
+    }
+    for (final label in const ['2', '1']) {
+      expect(padColor(label), waRingColor(2));
+    }
+    // M is deliberately not red — red is the 8/7 ring here.
+    expect(padColor('M'), isNot(waRingColor(8)));
+
+    // Every key scores its value: one tap each, four full ends.
+    for (final label in const [
+      'X',
+      '10',
+      '9',
+      '8',
+      '7',
+      '6',
+      '5',
+      '4',
+      '3',
+      '2',
+      '1',
+      'M',
+    ]) {
+      await tester.tap(find.byKey(ValueKey('pad-$label')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    final arrows = repo.sessions.values.single.arrows;
+    expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    expect(arrows.first.isX, isTrue);
   });
 }

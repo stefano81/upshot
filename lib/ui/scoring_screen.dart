@@ -14,6 +14,7 @@ import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
+import 'wa_colors.dart';
 
 class ScoringScreen extends ConsumerWidget {
   const ScoringScreen({super.key});
@@ -796,18 +797,27 @@ class _ValuePad extends StatelessWidget {
     BuildContext context,
     ({String label, int value, bool isX}) key,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final Color? background;
-    final Color? foreground;
-    if (key.isX) {
-      background = colorScheme.primaryContainer;
-      foreground = colorScheme.onPrimaryContainer;
-    } else if (key.value == 0) {
-      background = colorScheme.errorContainer;
-      foreground = colorScheme.onErrorContainer;
+    final theme = Theme.of(context);
+    // The keypad mirrors the target face: each key wears its ring
+    // color, so a glance maps keys to rings. X shares 10's gold —
+    // they are the same ring. M stays neutral: red already means
+    // the 8/7 ring here, so an error-red miss would read as a
+    // score.
+    final Color background;
+    final Color foreground;
+    final BorderSide? side;
+    if (key.value == 0) {
+      background = theme.colorScheme.surfaceContainerHighest;
+      foreground = theme.colorScheme.onSurfaceVariant;
+      side = BorderSide(color: theme.colorScheme.outlineVariant);
     } else {
-      background = null;
-      foreground = null;
+      background = waRingColor(key.value);
+      foreground = waOnRingColor(key.value);
+      // The white ring would vanish on light surfaces and the
+      // black one on dark; both get a hairline.
+      side = key.value <= 4
+          ? BorderSide(color: theme.colorScheme.outlineVariant)
+          : null;
     }
     return Padding(
       padding: const EdgeInsets.all(4),
@@ -816,6 +826,7 @@ class _ValuePad extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
+          side: side,
           textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
         ),
         onPressed: () => onKey(key.value, key.isX),
