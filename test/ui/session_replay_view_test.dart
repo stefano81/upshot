@@ -1,0 +1,94 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
+import 'package:archery_scorer/domain/session.dart';
+import 'package:archery_scorer/ui/session_replay_view.dart';
+import 'package:archery_scorer/ui/target_face_view.dart';
+
+void main() {
+  // Two ends of three on a single-spot 40 cm face: a tight end
+  // right of center, then a wide one.
+  ScoringSession replaySession() {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      id: 'replay',
+      startedAt: DateTime(2026, 1, 1),
+    );
+    for (final arrow in const [
+      ScoredArrow(value: 10, x: 0.08, y: 0.0),
+      ScoredArrow(value: 10, x: 0.12, y: 0.0),
+      ScoredArrow(value: 9, x: 0.10, y: 0.02),
+      ScoredArrow(value: 9, x: -0.2, y: -0.2),
+      ScoredArrow(value: 8, x: 0.2, y: 0.2),
+      ScoredArrow(value: 8, x: 0.0, y: 0.0),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    return session;
+  }
+
+  Future<void> pumpReplay(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: SessionReplayScreen(session: replaySession())),
+    );
+    await tester.pump();
+  }
+
+  TargetFaceView faceView(WidgetTester tester) =>
+      tester.widget<TargetFaceView>(find.byType(TargetFaceView));
+
+  testWidgets('starts empty; scrubbing fills the face and the overlay', (
+    tester,
+  ) async {
+    await pumpReplay(tester);
+
+    expect(find.text('Arrow 0 of 6 · End 1'), findsOneWidget);
+    expect(faceView(tester).currentArrows, isEmpty);
+    expect(faceView(tester).knownHoles, isEmpty);
+    expect(faceView(tester).groupOverlay, isNull);
+
+    // Scrub to the end: the earlier end dims, the last end is
+    // bright, the group overlay is up.
+    await tester.drag(find.byType(Slider), const Offset(1000, 0));
+    await tester.pump();
+
+    expect(find.textContaining('Arrow 6 of 6'), findsOneWidget);
+    final view = faceView(tester);
+    expect(view.knownHoles, hasLength(3));
+    expect(view.currentArrows, hasLength(3));
+    // Cumulative centroid over all six arrows: (0.05, 1/300).
+    expect(view.groupOverlay, isNotNull);
+    expect(view.groupOverlay!.centroidX, closeTo(0.05, 1e-9));
+    expect(view.groupOverlay!.endCentroidX, closeTo(0.0, 1e-9));
+  });
+
+  testWidgets('playing advances the timeline arrow by arrow', (tester) async {
+    await pumpReplay(tester);
+
+    await tester.tap(find.byKey(const ValueKey('replay-toggle')));
+    await tester.pump();
+
+    // 600 ms per arrow: 1.3 s in ≈ two arrows shown.
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(find.textContaining('Arrow 2 of 6'), findsOneWidget);
+
+    // A full session length later, the replay is complete.
+    await tester.pump(const Duration(milliseconds: 2300));
+    expect(find.textContaining('Arrow 6 of 6'), findsOneWidget);
+  });
+
+  testWidgets('tapping the trend chart seeks to an end', (tester) async {
+    await pumpReplay(tester);
+
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const ValueKey('replay-trend'))),
+    );
+    await tester.pump();
+
+    // The center of a two-end chart is the second end: all six
+    // arrows shown.
+    expect(find.textContaining('Arrow 6 of 6'), findsOneWidget);
+  });
+}

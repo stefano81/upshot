@@ -86,6 +86,12 @@ void main() {
     expect(find.text('Grouping — whole session'), findsOneWidget);
     expect(find.text('End 1'), findsOneWidget);
     expect(find.textContaining('median'), findsWidgets);
+
+    // Position data present: the replay is reachable.
+    await tester.tap(find.byKey(const ValueKey('open-replay')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('replay-scrubber')), findsOneWidget);
+    expect(find.text('Arrow 0 of 60 · End 1'), findsOneWidget);
   });
 
   testWidgets('the live session menu opens grouping stats', (tester) async {
@@ -99,11 +105,12 @@ void main() {
 
     expect(find.text('Grouping — whole session'), findsOneWidget);
     // Nothing positioned yet: the view explains instead of showing
-    // zeros.
+    // zeros, and the replay stays out of reach.
     expect(
       find.textContaining('Fewer than two positioned arrows'),
       findsOneWidget,
     );
     expect(find.text('End 1'), findsNothing);
+    expect(find.text('Replay session'), findsNothing);
   });
 }

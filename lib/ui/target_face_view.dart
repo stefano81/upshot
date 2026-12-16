@@ -8,6 +8,35 @@ import '../domain/session.dart';
 import '../domain/target_face.dart';
 import 'wa_colors.dart';
 
+/// The evolving group overlay for the replay view: the cumulative
+/// centroid with its median-radius "grouping circle" and the
+/// current end's centroid. Face-normalized, spot-local — drawn
+/// relative to the first spot, which is exact for single-spot
+/// faces and an approximation when arrows spread across spots.
+class GroupOverlay {
+  const GroupOverlay({
+    required this.centroidX,
+    required this.centroidY,
+    required this.radius,
+    this.endCentroidX,
+    this.endCentroidY,
+    required this.color,
+    required this.endColor,
+  });
+
+  final double centroidX;
+  final double centroidY;
+
+  /// Median radius, face-normalized.
+  final double radius;
+
+  final double? endCentroidX;
+  final double? endCentroidY;
+
+  final Color color;
+  final Color endColor;
+}
+
 /// Tappable target face: paints the rings, shows known holes dimmed and
 /// the current end's arrows bright, and scores taps via the domain
 /// scoring function.
@@ -21,6 +50,7 @@ class TargetFaceView extends StatelessWidget {
     required this.currentArrows,
     required this.knownHoles,
     required this.onArrow,
+    this.groupOverlay,
   });
 
   /// The face to paint and score against (an input-time variant with
@@ -48,6 +78,9 @@ class TargetFaceView extends StatelessWidget {
   )
   onArrow;
 
+  /// Optional evolving-group overlay (replay view). Null hides it.
+  final GroupOverlay? groupOverlay;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -64,6 +97,7 @@ class TargetFaceView extends StatelessWidget {
               layout: layout,
               currentArrows: currentArrows,
               knownHoles: knownHoles,
+              groupOverlay: groupOverlay,
             ),
           ),
         );
@@ -115,12 +149,14 @@ class _FacePainter extends CustomPainter {
     required this.layout,
     required this.currentArrows,
     required this.knownHoles,
+    this.groupOverlay,
   });
 
   final TargetFace face;
   final _SpotLayout layout;
   final List<ScoredArrow> currentArrows;
   final List<ArrowHole> knownHoles;
+  final GroupOverlay? groupOverlay;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -134,6 +170,50 @@ class _FacePainter extends CustomPainter {
       if (arrow.hasPosition) {
         _paintMarker(canvas, arrow.spot, arrow.x!, arrow.y!, dimmed: false);
       }
+    }
+    final overlay = groupOverlay;
+    if (overlay != null) {
+      _paintGroupOverlay(canvas, overlay);
+    }
+  }
+
+  /// Cumulative centroid cross + median-radius circle, plus the
+  /// current end's centroid dot — drawn relative to the first spot
+  /// (spot-local coordinates).
+  void _paintGroupOverlay(Canvas canvas, GroupOverlay overlay) {
+    final origin = layout.centers.first;
+    final centroid =
+        origin +
+        Offset(
+          overlay.centroidX * layout.radius,
+          overlay.centroidY * layout.radius,
+        );
+    final circle = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = overlay.color;
+    canvas.drawCircle(centroid, overlay.radius * layout.radius, circle);
+    const arm = 5.0;
+    final cross = Paint()
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = overlay.color;
+    canvas.drawLine(
+      centroid - const Offset(arm, 0),
+      centroid + const Offset(arm, 0),
+      cross,
+    );
+    canvas.drawLine(
+      centroid - const Offset(0, arm),
+      centroid + const Offset(0, arm),
+      cross,
+    );
+
+    final endX = overlay.endCentroidX;
+    final endY = overlay.endCentroidY;
+    if (endX != null && endY != null) {
+      final end = origin + Offset(endX * layout.radius, endY * layout.radius);
+      canvas.drawCircle(end, 4, Paint()..color = overlay.endColor);
     }
   }
 
@@ -199,5 +279,6 @@ class _FacePainter extends CustomPainter {
       oldDelegate.face != face ||
       oldDelegate.layout.radius != layout.radius ||
       oldDelegate.currentArrows != currentArrows ||
-      oldDelegate.knownHoles != knownHoles;
+      oldDelegate.knownHoles != knownHoles ||
+      oldDelegate.groupOverlay != groupOverlay;
 }

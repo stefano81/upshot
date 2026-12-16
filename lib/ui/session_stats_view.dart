@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
+import 'session_replay_view.dart';
 
 /// Per-session grouping stats, in on-face centimeters: the whole
 /// session and each end. Reachable from the summary view, from
@@ -61,6 +62,18 @@ class SessionStatsScreen extends StatelessWidget {
                   overall.centroidX * face.radiusCm,
                   overall.centroidY * face.radiusCm,
                 ),
+              ),
+            ],
+            if (overall != null) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonal(
+                key: const ValueKey('open-replay'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => SessionReplayScreen(session: session),
+                  ),
+                ),
+                child: const Text('Replay session'),
               ),
             ],
             const SizedBox(height: 16),

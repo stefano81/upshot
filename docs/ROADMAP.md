@@ -65,7 +65,7 @@ phases. Issue text on GitHub; one-line assessment each:
       reference) by re-checking the hash against remaining `Photos`
       rows after the commit; confirmation dialog in the UI; clear
       `sessionProvider` if the deleted session is open.
-- [ ] **#3 Per-session grouping & spread stats + over-time replay**
+- [x] **#3 Per-session grouping & spread stats + over-time replay**
       — L, split in two phases:
       - [x] (a) `GroupStats` grew median radius (robust to single
             flyers) and the centroid is surfaced as an on-face
@@ -73,10 +73,13 @@ phases. Issue text on GitHub; one-line assessment each:
             spread / group center, per end and overall, in cm)
             reachable from the summary view, history and the live
             session menu.
-      - [ ] (b) the animated replay: scrubber, accumulating
-            impacts, evolving centroid/spread circle, trend chart —
-            reusing the `TargetFaceView` painter under an
-            animation controller.
+      - [x] (b) the animated replay: play/pause + scrubber (one
+            arrow per 600 ms), impacts accumulating on the face
+            (earlier ends dim, current end bright) with the
+            evolving cumulative group circle and end centroid via
+            `TargetFaceView`'s new group overlay, a tap-to-seek
+            end-by-end median-grouping trend chart, and a
+            "Replay session" entry on the stats view.
 - [ ] **#2 Full equipment profile management** — XL, phased, one
       design decision first (see Open decisions). Un-defers what
       DESIGN.md parked deliberately. Split into sub-issues: #7
