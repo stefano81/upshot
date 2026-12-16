@@ -1,8 +1,18 @@
 /// Equipment profiles: the bows/setups a session can be tagged with.
 library;
 
-/// Bow division of a profile.
-enum EquipmentType { recurve, compound, barebow, other }
+/// Bow division of a profile: World Archery's bowstyles (recurve,
+/// compound, barebow) plus IFAA's (traditional, longbow, historical),
+/// with `other` as the fallback.
+enum EquipmentType {
+  recurve,
+  compound,
+  barebow,
+  traditional,
+  longbow,
+  historical,
+  other,
+}
 
 /// A persistent equipment setup (one bow, one configuration).
 ///

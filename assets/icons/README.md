@@ -1,21 +1,28 @@
 # Equipment type icons
 
-One stroke glyph per `EquipmentType` (recurve, compound, barebow, other),
-rendered by `lib/ui/equipment_icon.dart` via `flutter_svg`.
+One stroke glyph per `EquipmentType` (recurve, compound, barebow,
+traditional, longbow, historical, other), rendered by
+`lib/ui/equipment_icon.dart` via `flutter_svg`.
 
 ## Provenance and license
 
-All four glyphs derive from the `bow` icon of
+All glyphs derive from the `bow` icon of
 [Tabler Icons](https://github.com/tabler/tabler-icons) (`icons/outline/bow.svg`):
 
 - `equipment_other.svg` — Tabler's `bow` verbatim.
 - `equipment_barebow.svg` — Tabler's `bow` with the arrow removed
   (smooth D-profile limb curve + string only).
-- `equipment_recurve.svg` — recurve-profile limbs (S-curve, tips curling
-  past the string nocks), plus a sight (stem + pin circle on the upper
-  limb) and a long stabilizer rod from the grip crossing the string.
+- `equipment_recurve.svg` — recurve-profile limbs
+  (S-curve, tips curling past the string nocks), plus a sight
+  (stem + pin circle on the upper limb) and a long stabilizer rod from the
+  grip crossing the string.
 - `equipment_compound.svg` — redrawn in the same 24×24 stroke-2 style:
   straight riser and limbs, round cams at the tips, string grazing the cams.
+- `equipment_traditional.svg` — recurve-profile limbs, no accessories.
+- `equipment_longbow.svg` — same frame stretched longer and shallower:
+  a tall D-profile arc and string.
+- `equipment_historical.svg` — same frame with siyahs: the limbs kink
+  at the string nocks into short angled tips (Asiatic/horsebow profile).
 
 Tabler Icons is MIT-licensed; the notice below is retained as required.
 

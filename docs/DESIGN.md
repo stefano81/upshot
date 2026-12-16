@@ -29,8 +29,9 @@ archer, with photo-based arrow recognition as the long-term input method.
   because it decides whether practice holes remain known holes (see
   "Hole subtraction").
 - **Equipment profiles**: sessions are tagged with an equipment profile
-  (recurve / compound / barebow / custom, with free-form attributes) so score
-  shifts can be correlated with setup changes.
+  (recurve / compound / barebow / traditional / longbow / historical / other,
+  with free-form attributes) so score shifts can be correlated with setup
+  changes.
 - **Photos**: one photo per end is kept (not discarded after scoring).
   Backup decided: Cloudflare R2 behind a Worker proxy (see "Decided");
   the `PhotoStore` abstraction isolates the implementation.
@@ -86,13 +87,17 @@ Core decisions:
 Entities:
 
 - `EquipmentProfile` — id (UUID), name, type (recurve | compound | barebow |
-  other), free-form attributes (JSON), archived flag. Equality is id-based:
+  traditional | longbow | historical | other — a hybrid of World Archery's
+  and IFAA's bowstyles, stored as text so the set can grow without schema
+  changes), free-form attributes (JSON), archived flag. Equality is id-based:
   the repository re-creates instances on every stream emission, so UI
   selection state (e.g. dropdown values) must match by identity key, not
   instance — and a rename keeps a stale copy equal to the fresh row. Each
   type renders a distinct stroke glyph (`EquipmentTypeIcon`, assets/icons/):
   recurve = recurve-profile bow with sight and stabilizer, compound = cams,
-  barebow = plain D-profile bow, other = bow and arrow. No open icon set
+  barebow = plain D-profile bow, traditional = plain recurve-profile bow,
+  longbow = tall shallow D, historical = siyah recurve, other = bow and
+  arrow. No open icon set
   distinguishes bow divisions (checked Iconify's catalog), so the glyphs are
   derived from Tabler's MIT-licensed `bow` icon — provenance and license in
   assets/icons/README.md.
