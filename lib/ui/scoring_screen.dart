@@ -65,7 +65,14 @@ class _PracticeView extends ConsumerWidget {
                   Expanded(
                     child: _EndPanel(
                       label: endLabel,
+                      completedLabel:
+                          'Practice end ${session.currentPracticeEndIndex}',
                       arrows: session.currentPracticeEndArrows,
+                      completedArrows:
+                          session.currentPracticeEndArrows.isEmpty &&
+                              session.practiceEnds.isNotEmpty
+                          ? session.practiceEnds.last.arrows
+                          : const <ScoredArrow>[],
                       slots: session.practiceArrowsPerEnd,
                     ),
                   ),
@@ -98,23 +105,23 @@ class _PracticeView extends ConsumerWidget {
                     ref,
                     session,
                     currentArrows: session.currentPracticeEndArrows,
-                    onArrow: (value, isX, spot, x, y, source) => _addArrow(
-                      context,
-                      ref,
-                      value,
-                      isX,
-                      spot: spot,
-                      x: x,
-                      y: y,
-                      source: source,
-                    ),
+                    onArrow: (value, isX, spot, x, y, source) =>
+                        _addArrowToSession(
+                          ref,
+                          value,
+                          isX,
+                          spot: spot,
+                          x: x,
+                          y: y,
+                          source: source,
+                        ),
                   ),
                 ),
               )
             else ...[
               const Spacer(),
               _ValuePad(
-                onKey: (value, isX) => _addArrow(context, ref, value, isX),
+                onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
             Padding(
@@ -144,35 +151,6 @@ class _PracticeView extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  void _addArrow(
-    BuildContext context,
-    WidgetRef ref,
-    int value,
-    bool isX, {
-    int spot = 0,
-    double? x,
-    double? y,
-    ArrowSource source = ArrowSource.manual,
-  }) {
-    final before = session.completedPracticeEndCount;
-    _addArrowToSession(ref, value, isX, spot, x, y, source);
-    final after = ref.read(sessionProvider)!;
-    if (after.completedPracticeEndCount > before) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Practice end ${before + 1}'),
-            duration: const Duration(milliseconds: 900),
-            // Float above the value pad / undo button so the toast
-            // never blocks them while it is showing.
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 64),
-          ),
-        );
-    }
   }
 
   /// The practice→scoring boundary is explicit: confirm whether the
@@ -226,6 +204,9 @@ class _ScoringView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = session.stats;
     final targetMode = ref.watch(inputModeProvider) == InputMode.target;
+    String endLabel(int endIndex) =>
+        'End ${endIndex + 1}'
+        '${session.totalEnds != null ? '/${session.totalEnds}' : ''}';
     return Scaffold(
       appBar: AppBar(
         title: Text(session.title),
@@ -238,10 +219,14 @@ class _ScoringView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: _EndPanel(
-                label:
-                    'End ${session.currentEndIndex + 1}'
-                    '${session.totalEnds != null ? '/${session.totalEnds}' : ''}',
+                label: endLabel(session.currentEndIndex),
+                completedLabel: endLabel(session.currentEndIndex - 1),
                 arrows: session.currentEndArrows,
+                completedArrows:
+                    session.currentEndArrows.isEmpty &&
+                        session.completedEnds.isNotEmpty
+                    ? session.completedEnds.last.arrows
+                    : const <ScoredArrow>[],
                 slots: session.arrowsPerEnd,
               ),
             ),
@@ -257,16 +242,16 @@ class _ScoringView extends ConsumerWidget {
                     ref,
                     session,
                     currentArrows: session.currentEndArrows,
-                    onArrow: (value, isX, spot, x, y, source) => _addArrow(
-                      context,
-                      ref,
-                      value,
-                      isX,
-                      spot: spot,
-                      x: x,
-                      y: y,
-                      source: source,
-                    ),
+                    onArrow: (value, isX, spot, x, y, source) =>
+                        _addArrowToSession(
+                          ref,
+                          value,
+                          isX,
+                          spot: spot,
+                          x: x,
+                          y: y,
+                          source: source,
+                        ),
                   ),
                 ),
               )
@@ -278,7 +263,7 @@ class _ScoringView extends ConsumerWidget {
                 ),
               ),
               _ValuePad(
-                onKey: (value, isX) => _addArrow(context, ref, value, isX),
+                onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
             Padding(
@@ -301,37 +286,6 @@ class _ScoringView extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  void _addArrow(
-    BuildContext context,
-    WidgetRef ref,
-    int value,
-    bool isX, {
-    int spot = 0,
-    double? x,
-    double? y,
-    ArrowSource source = ArrowSource.manual,
-  }) {
-    final before = session.completedEndCount;
-    _addArrowToSession(ref, value, isX, spot, x, y, source);
-    final after = ref.read(sessionProvider)!;
-    // Auto-advance feedback: a brief toast whenever an end is saved.
-    if (after.completedEndCount > before) {
-      final total = after.completedEnds.last.total;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('End ${before + 1}: $total'),
-            duration: const Duration(milliseconds: 900),
-            // Float above the value pad / undo button so the toast
-            // never blocks them while it is showing.
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 64),
-          ),
-        );
-    }
   }
 }
 
@@ -549,12 +503,12 @@ TargetFace _effectiveFace(WidgetRef ref, ScoringSession session) =>
 void _addArrowToSession(
   WidgetRef ref,
   int value,
-  bool isX,
-  int spot,
+  bool isX, {
+  int spot = 0,
   double? x,
   double? y,
-  ArrowSource source,
-) {
+  ArrowSource source = ArrowSource.manual,
+}) {
   ref
       .read(sessionProvider.notifier)
       .addArrow(
@@ -620,34 +574,85 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
 // Shared widgets
 // ---------------------------------------------------------------------------
 
-/// Current end chips (or practice end chips) plus the running end total.
-class _EndPanel extends StatelessWidget {
+/// Current end chips (or practice end chips) plus the running end
+/// total. When an end completes, the panel holds the completed
+/// arrows and total behind a countdown bar for a moment before
+/// flipping to the next end's blank slots — a last chance to
+/// verify the end and undo a mis-tap. The next arrow or an undo
+/// ends the hold early; the domain's auto-advance is untouched.
+class _EndPanel extends StatefulWidget {
   const _EndPanel({
     required this.label,
+    required this.completedLabel,
     required this.arrows,
+    required this.completedArrows,
     required this.slots,
   });
 
+  /// Label of the end in progress.
   final String label;
+
+  /// Label of the end that just completed (shown during the hold).
+  final String completedLabel;
+
+  /// Arrows of the end in progress.
   final List<ScoredArrow> arrows;
+
+  /// Arrows of the most recently completed end (empty while an end
+  /// is in progress).
+  final List<ScoredArrow> completedArrows;
+
   final int slots;
+
+  @override
+  State<_EndPanel> createState() => _EndPanelState();
+}
+
+class _EndPanelState extends State<_EndPanel> {
+  static const _holdDuration = Duration(milliseconds: 800);
+
+  bool _holding = false;
+
+  @override
+  void didUpdateWidget(_EndPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The domain advances the instant the last arrow lands — the
+    // current end empties while a full completed end appears. Only
+    // that transition (not rebuilding on an empty end) starts a
+    // hold.
+    if (widget.arrows.isEmpty &&
+        oldWidget.arrows.isNotEmpty &&
+        widget.completedArrows.length == widget.slots) {
+      _holding = true;
+    } else if (widget.arrows.isNotEmpty) {
+      // Undo, or the next end's first arrow, ends the hold early.
+      _holding = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hold = _holding && widget.arrows.isEmpty;
+    final arrows = hold ? widget.completedArrows : widget.arrows;
     final endTotal = arrows.fold<int>(0, (sum, arrow) => sum + arrow.value);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: theme.textTheme.titleMedium),
+        Text(
+          hold ? widget.completedLabel : widget.label,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
-            for (var i = 0; i < slots; i++)
+            for (var i = 0; i < widget.slots; i++)
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: i == slots - 1 ? 0 : 6),
+                  padding: EdgeInsets.only(
+                    right: i == widget.slots - 1 ? 0 : 6,
+                  ),
                   child: _ArrowSlot(
                     arrow: i < arrows.length ? arrows[i] : null,
                   ),
@@ -663,6 +668,20 @@ class _EndPanel extends StatelessWidget {
             ),
           ],
         ),
+        if (hold)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 1.0, end: 0.0),
+              duration: _holdDuration,
+              builder: (context, value, _) => LinearProgressIndicator(
+                key: const ValueKey('end-hold-countdown'),
+                minHeight: 3,
+                value: value,
+              ),
+              onEnd: () => setState(() => _holding = false),
+            ),
+          ),
       ],
     );
   }

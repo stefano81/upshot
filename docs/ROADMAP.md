@@ -97,7 +97,7 @@ phases. Issue text on GitHub; one-line assessment each:
 
 ## Feedback round 2 — issues #11–#12 (triaged 2026-12-16)
 
-- [ ] **#11 Hold the completed end before clearing the slots** —
+- [x] **#11 Hold the completed end before clearing the slots** —
       S–M, pure UI. The instant the last arrow lands, the panel
       flips to blank slots and only a SnackBar shows the total —
       no chance to verify arrows and total together. Leaning the

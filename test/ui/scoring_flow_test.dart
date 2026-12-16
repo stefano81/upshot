@@ -230,8 +230,10 @@ void main() {
       everyElement(ArrowSource.manual),
     );
 
-    // The end auto-advanced (toast with its total).
-    expect(find.textContaining('End 1:'), findsOneWidget);
+    // The end completed and is held on screen behind its countdown
+    // bar before the panel advances.
+    expect(find.text('End 1/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('End 2/20'), findsOneWidget);
 
@@ -430,6 +432,40 @@ void main() {
     final arrows = repo.sessions.values.single.arrows;
     expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
     expect(arrows.first.isX, isTrue);
+  });
+
+  testWidgets('a completed end holds before the panel clears', (tester) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    // Score a full end of 29 (X, 10, 9).
+    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+
+    // The completed end is still on screen — same label, countdown
+    // bar running — instead of instantly blank slots.
+    expect(find.text('End 1/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
+
+    // Undo is live during the hold: the mis-tapped arrow comes
+    // straight back into the end.
+    await tester.tap(find.text('Undo last'));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
+
+    // Re-finish the end and let the hold run out: the next end's
+    // blank slots appear only after the countdown.
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
   });
 
   testWidgets('deleting a history session asks, then removes it for good', (
