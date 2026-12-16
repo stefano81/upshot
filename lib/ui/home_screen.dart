@@ -132,9 +132,12 @@ class HomeScreen extends ConsumerWidget {
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 16),
             color: theme.colorScheme.errorContainer,
-            child: Icon(
-              Symbols.delete_rounded,
-              color: theme.colorScheme.onErrorContainer,
+            child: Semantics(
+              label: 'Delete session',
+              child: Icon(
+                Symbols.delete_rounded,
+                color: theme.colorScheme.onErrorContainer,
+              ),
             ),
           ),
           confirmDismiss: (_) => _confirmDelete(context, summary),

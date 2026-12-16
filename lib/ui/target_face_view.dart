@@ -86,18 +86,21 @@ class TargetFaceView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = _SpotLayout.of(constraints.biggest, face.spotCount);
-        return GestureDetector(
-          key: const ValueKey('target-view'),
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _handleTap(details.localPosition, layout),
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _FacePainter(
-              face: face,
-              layout: layout,
-              currentArrows: currentArrows,
-              knownHoles: knownHoles,
-              groupOverlay: groupOverlay,
+        return Semantics(
+          label: 'Target face. Tap where the arrow landed to score it.',
+          child: GestureDetector(
+            key: const ValueKey('target-view'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _handleTap(details.localPosition, layout),
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _FacePainter(
+                face: face,
+                layout: layout,
+                currentArrows: currentArrows,
+                knownHoles: knownHoles,
+                groupOverlay: groupOverlay,
+              ),
             ),
           ),
         );
