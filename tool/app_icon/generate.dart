@@ -79,20 +79,18 @@ void main(List<String> args) {
 
 /// iOS: one PNG per entry of the existing AppIcon Contents.json.
 void _installIos(String repo, Image full) {
-  final set = Directory(
-    '$repo/ios/Runner/Assets.xcassets/AppIcon.appiconset',
-  );
-  final contents =
-      jsonDecode(File('${set.path}/Contents.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final set = Directory('$repo/ios/Runner/Assets.xcassets/AppIcon.appiconset');
+  final contents = jsonDecode(
+    File('${set.path}/Contents.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   for (final image
       in (contents['images'] as List).cast<Map<String, dynamic>>()) {
     final filename = image['filename'] as String?;
     if (filename == null) continue;
     final base = double.parse((image['size'] as String).split('x')[0]);
     final scale = image['scale'] as String;
-    final px =
-        (base * double.parse(scale.substring(0, scale.length - 1))).round();
+    final px = (base * double.parse(scale.substring(0, scale.length - 1)))
+        .round();
     _writeResized(full, px, '${set.path}/$filename');
   }
 }
@@ -114,8 +112,16 @@ void _installAndroid(String repo, Image full, Image fg, Image mono) {
     final dir = '$res/mipmap-${d.key}';
     Directory(dir).createSync(recursive: true);
     _writeResized(full, (48 * d.value).round(), '$dir/ic_launcher.png');
-    _writeResized(fg, (108 * d.value).round(), '$dir/ic_launcher_foreground.png');
-    _writeResized(mono, (108 * d.value).round(), '$dir/ic_launcher_monochrome.png');
+    _writeResized(
+      fg,
+      (108 * d.value).round(),
+      '$dir/ic_launcher_foreground.png',
+    );
+    _writeResized(
+      mono,
+      (108 * d.value).round(),
+      '$dir/ic_launcher_monochrome.png',
+    );
   }
   final anydpi = Directory('$res/mipmap-anydpi-v26')
     ..createSync(recursive: true);
@@ -137,8 +143,14 @@ void _installAndroid(String repo, Image full, Image fg, Image mono) {
 
 void _writeResized(Image src, int size, String path) {
   File(path).writeAsBytesSync(
-    encodePng(copyResize(src, width: size, height: size,
-        interpolation: Interpolation.average)),
+    encodePng(
+      copyResize(
+        src,
+        width: size,
+        height: size,
+        interpolation: Interpolation.average,
+      ),
+    ),
   );
   // ignore: avoid_print — CLI progress output, not app code.
   print('wrote $path ($size x $size)');
@@ -237,9 +249,8 @@ void _ring(Image img, double radius, double thickness) {
     for (var x = (c - outer).floor(); x <= (c + outer).ceil(); x++) {
       if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
       final d = math.sqrt((x - c) * (x - c) + (y - c) * (y - c));
-      final coverage =
-          (math.min(d + 0.5, outer) - math.max(d - 0.5, inner))
-              .clamp(0.0, 1.0);
+      final coverage = (math.min(d + 0.5, outer) - math.max(d - 0.5, inner))
+          .clamp(0.0, 1.0);
       if (coverage > 0) {
         drawPixel(img, x, y, _white, alpha: coverage);
       }
@@ -248,17 +259,17 @@ void _ring(Image img, double radius, double thickness) {
 }
 
 Image _canvas({required bool transparent}) => Image(
-      width: (_size * _ss).round(),
-      height: (_size * _ss).round(),
-      numChannels: transparent ? 4 : 3,
-    );
+  width: (_size * _ss).round(),
+  height: (_size * _ss).round(),
+  numChannels: transparent ? 4 : 3,
+);
 
 Image _downscale(Image img) => copyResize(
-      img,
-      width: _size.round(),
-      height: _size.round(),
-      interpolation: Interpolation.average,
-    );
+  img,
+  width: _size.round(),
+  height: _size.round(),
+  interpolation: Interpolation.average,
+);
 
 void _write(String outDir, String name, Image img) {
   final file = File('$outDir/$name');

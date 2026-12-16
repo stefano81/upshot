@@ -113,7 +113,5 @@ img.ColorRgb8 _holeColor(TargetFace face, double x, double y) {
   final value = face.maxValue - zone;
   // The 4-3 ring on 10-zone faces.
   final zoneIsBlack = value >= 3 && value <= 4;
-  return zoneIsBlack
-      ? img.ColorRgb8(196, 176, 148)
-      : img.ColorRgb8(28, 25, 22);
+  return zoneIsBlack ? img.ColorRgb8(196, 176, 148) : img.ColorRgb8(28, 25, 22);
 }

@@ -5,13 +5,16 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Now — housekeeping
 
-- [ ] **Get CI green.** The repo is pushed and CI runs, but every run
-      on main fails inside the opencv_dart native build — macOS
-      Command Line Tools without full Xcode (upstream issue drafted in
+- [ ] **Get CI green.** Every run so far died at the *formatting*
+      gate — unformatted files kept landing (the icon-work commits;
+      run `dart format .` before committing). Behind that gate,
+      analyze, tests and the Android debug build have never actually
+      run in CI — the opencv_dart native build on Linux is untested
+      there. Separately, opencv_dart host builds are broken on macOS
+      with Command Line Tools only (upstream issue drafted in
       `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
-      `tool/bootstrap_opencv_native.sh`). Until it is green the check
-      says nothing; after the first green run, enable branch
-      protection requiring it on PRs.
+      `tool/bootstrap_opencv_native.sh`). After the first green run:
+      enable branch protection requiring the CI check on PRs.
 - [ ] **First run on Android.** System image is downloading; then: create
       the `flutter_dev` AVD → boot emulator → `flutter run` → drive a
       session end-to-end (adb taps + screenshots). Nothing has run on a

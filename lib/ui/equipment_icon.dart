@@ -24,8 +24,9 @@ class EquipmentTypeIcon extends StatelessWidget {
       'assets/icons/equipment_${type.name}.svg',
       width: size,
       height: size,
-      colorFilter:
-          color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
+      colorFilter: color == null
+          ? null
+          : ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }
