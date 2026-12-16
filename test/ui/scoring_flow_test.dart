@@ -37,11 +37,14 @@ Future<FakeSessionRepository> pumpApp(
   return repo;
 }
 
-/// Opens a round from the start screen, optionally with practice ends.
+/// Opens a round from the home screen, optionally with practice
+/// ends.
 Future<void> startRound(
   WidgetTester tester, {
   bool withPractice = false,
 }) async {
+  await tester.tap(find.byKey(const ValueKey('home-new-session')));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('WA Indoor 18 m — Recurve'));
   await tester.pumpAndSettle();
   if (!withPractice) {
@@ -62,10 +65,20 @@ Future<void> startRound(
 }
 
 void main() {
-  testWidgets('start screen lists rounds and the equipment picker', (
+  testWidgets('home shows the action cards; setup lists rounds', (
     tester,
   ) async {
     await pumpApp(tester);
+
+    // The home cards.
+    expect(find.byKey(const ValueKey('home-new-session')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-manage-equipment')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-stats')), findsOneWidget);
+
+    // One tap deeper: the session setup with its rounds and the
+    // equipment picker.
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     expect(find.text('WA Indoor 18 m — Recurve'), findsOneWidget);
     expect(find.text('WA 720 — Recurve 70 m'), findsOneWidget);
     expect(find.text('None'), findsOneWidget);
@@ -133,11 +146,18 @@ void main() {
 
     await tester.tap(find.text('New session'));
     await tester.pumpAndSettle();
+    // Ending the round lands on home; the rounds live one card
+    // deeper now.
+    expect(find.byKey(const ValueKey('home-new-session')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     expect(find.text('Rounds'), findsOneWidget);
   });
 
   testWidgets('adding equipment persists and auto-selects', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-equipment')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -160,6 +180,8 @@ void main() {
 
   testWidgets('every equipment type gets its own icon', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-equipment')));
     await tester.pumpAndSettle();
 
@@ -190,6 +212,8 @@ void main() {
 
   testWidgets('free practice from the setup sheet', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     // The tile is below the fold on the 800x600 test surface.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('free-practice-tile')),
@@ -475,6 +499,8 @@ void main() {
     final repo = await pumpApp(tester);
 
     // Start a strict-scoring round.
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('WA Indoor 18 m — Recurve'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(

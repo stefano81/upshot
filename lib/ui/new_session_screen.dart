@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../db/repository.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
@@ -11,8 +10,6 @@ import '../domain/target_face.dart';
 import 'equipment_icon.dart';
 import 'equipment_screen.dart';
 import 'session_controller.dart';
-import 'settings_screen.dart';
-import 'stats_screen.dart';
 
 /// Common outdoor and indoor metric distances, in meters.
 const List<double> _distances = [
@@ -70,31 +67,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('New session'),
-        actions: [
-          IconButton(
-            key: const ValueKey('open-settings'),
-            tooltip: 'Settings',
-            icon: const Icon(Symbols.settings_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const SettingsScreen(),
-              ),
-            ),
-          ),
-          IconButton(
-            key: const ValueKey('open-stats'),
-            tooltip: 'Stats',
-            icon: const Icon(Symbols.insights_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const StatsScreen(),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('New session')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -183,152 +156,10 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               builder: (context) => _FreePracticeSheet(equipment: _equipment),
             ),
           ),
-          const SizedBox(height: 24),
-          Text('History', style: theme.textTheme.titleMedium),
-          ..._historyTiles(context),
         ],
       ),
     );
   }
-
-  List<Widget> _historyTiles(BuildContext context) {
-    final theme = Theme.of(context);
-    final summaries =
-        ref.watch(sessionSummariesProvider).value ?? <SessionSummary>[];
-    if (summaries.isEmpty) {
-      return [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            'No sessions yet',
-            style: theme.textTheme.bodySmall?.apply(
-              color: theme.colorScheme.outline,
-            ),
-          ),
-        ),
-      ];
-    }
-    return [
-      for (final summary in summaries)
-        Dismissible(
-          key: ValueKey('history-dismiss-${summary.id}'),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 16),
-            color: theme.colorScheme.errorContainer,
-            child: Icon(
-              Symbols.delete_rounded,
-              color: theme.colorScheme.onErrorContainer,
-            ),
-          ),
-          confirmDismiss: (_) => _confirmDelete(context, summary),
-          onDismissed: (_) =>
-              ref.read(sessionProvider.notifier).deleteSession(summary.id),
-          child: ListTile(
-            key: ValueKey('history-${summary.id}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(summary.title),
-            subtitle: Text(
-              '${_formatDate(summary.date)} · '
-              '${summary.total} pts · X ${summary.xCount}',
-            ),
-            trailing: _historyStatus(context, summary),
-            onTap: () =>
-                ref.read(sessionProvider.notifier).openSession(summary.id),
-          ),
-        ),
-    ];
-  }
-
-  /// Deleting is irreversible — there is no sync trash to restore
-  /// from — so a swipe asks before it commits.
-  Future<bool> _confirmDelete(
-    BuildContext context,
-    SessionSummary summary,
-  ) async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Delete session?'),
-            content: Text(
-              '"${summary.title}" will be removed for good, photos '
-              'included.',
-            ),
-            actions: [
-              TextButton(
-                key: const ValueKey('delete-cancel'),
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                key: const ValueKey('delete-confirm'),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-  }
-
-  /// History status, three-way: complete rounds get the check,
-  /// unfinished declared rounds show their scored-vs-declared
-  /// progress (a round that never left practice says so), and free
-  /// practice — which declares no arrow count — is never flagged as
-  /// incomplete.
-  Widget _historyStatus(BuildContext context, SessionSummary summary) {
-    final theme = Theme.of(context);
-    if (summary.isComplete) {
-      return const Icon(Symbols.check_circle_rounded);
-    }
-    if (summary.roundArrowCount == null) {
-      return Text(
-        'resume',
-        style: theme.textTheme.labelMedium?.apply(
-          color: theme.colorScheme.primary,
-        ),
-      );
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          summary.scoringStarted ? 'Incomplete' : 'Practice only',
-          style: theme.textTheme.labelSmall?.apply(
-            color: theme.colorScheme.outline,
-          ),
-        ),
-        Text(
-          '${summary.arrowCount}/${summary.roundArrowCount} arrows',
-          style: theme.textTheme.labelMedium?.apply(
-            color: theme.colorScheme.error,
-          ),
-        ),
-      ],
-    );
-  }
-
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  static String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]} '
-      '${date.hour.toString().padLeft(2, '0')}:'
-      '${date.minute.toString().padLeft(2, '0')}';
 }
 
 /// Round setup: how many practice ends precede the scoring round.
@@ -425,7 +256,9 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
                       practiceArrowsPerEnd: _practiceArrowsPerEnd,
                       lineBreaker: _lineBreaker,
                     );
-                Navigator.of(context).pop();
+                // Pop the sheet *and* this setup screen: the home
+                // route underneath now shows the scoring screen.
+                Navigator.of(context).popUntil((route) => route.isFirst);
               },
               child: const Text('Start'),
             ),
@@ -537,7 +370,9 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                       equipment: widget.equipment,
                       lineBreaker: _lineBreaker,
                     );
-                Navigator.of(context).pop();
+                // Pop the sheet *and* this setup screen: the home
+                // route underneath now shows the scoring screen.
+                Navigator.of(context).popUntil((route) => route.isFirst);
               },
               child: const Text('Start'),
             ),

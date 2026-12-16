@@ -62,7 +62,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const ValueKey('open-stats')));
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
     // Overview tiles.
@@ -125,7 +125,7 @@ void main() {
         child: const ArcheryScorerApp(),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('open-stats')));
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
     expect(find.text('No scored sessions yet'), findsOneWidget);
   });

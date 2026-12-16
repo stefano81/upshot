@@ -133,7 +133,7 @@ sheets, `ensureVisible` — which #13 is about to touch again):
   **#7 → #8 → #13 → #9 → #10** — #10 is the simplest slice but
   the most data-gated; #9 is the hardest but second-to-last.
 
-- [ ] **#13 Card-based Home screen** — M, but not where it looks.
+- [x] **#13 Card-based Home screen** — M, but not where it looks.
       The widgets are trivial; the cost is (a) the widest test
       migration on the board — every start-screen flow gains a
       navigation hop, and history relocating to Home reworks the
