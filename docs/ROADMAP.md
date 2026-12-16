@@ -5,16 +5,20 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Now — housekeeping
 
-- [ ] **Get CI green.** Every run so far died at the *formatting*
-      gate — unformatted files kept landing (the icon-work commits;
-      run `dart format .` before committing). Behind that gate,
-      analyze, tests and the Android debug build have never actually
-      run in CI — the opencv_dart native build on Linux is untested
-      there. Separately, opencv_dart host builds are broken on macOS
-      with Command Line Tools only (upstream issue drafted in
+- [ ] **Get CI green.** The format gate is fixed (2026-12-16) and
+      analyze + tests now pass on Linux. The remaining blocker is
+      the Android debug build exceeding the 30-minute job timeout:
+      the runner re-downloads the ~2 GB NDK every run and compiles
+      OpenCV for three ABIs. Speedups, in impact order: build one
+      ABI (`--target-platform android-arm64`), cache the NDK and
+      gradle, cache the native-assets build (`.dart_tool/
+      hooks_runner`), split tests and APK into parallel jobs, and
+      raise the timeout as the safety net. Separately, opencv_dart
+      host builds are broken on macOS with Command Line Tools only
+      (upstream issue drafted in
       `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
-      `tool/bootstrap_opencv_native.sh`). After the first green run:
-      enable branch protection requiring the CI check on PRs.
+      `tool/bootstrap_opencv_native.sh`). After the first green
+      run: enable branch protection requiring the CI check on PRs.
 - [ ] **First run on Android.** System image is downloading; then: create
       the `flutter_dev` AVD → boot emulator → `flutter run` → drive a
       session end-to-end (adb taps + screenshots). Nothing has run on a
@@ -90,6 +94,27 @@ phases. Issue text on GitHub; one-line assessment each:
       (b); #10 setup summaries in session detail/stats is phase
       (c). Land the schema bump before Phase 3 cloud sync freezes
       the shape.
+
+## Feedback round 2 — issues #11–#12 (triaged 2026-12-16)
+
+- [ ] **#11 Hold the completed end before clearing the slots** —
+      S–M, pure UI. The instant the last arrow lands, the panel
+      flips to blank slots and only a SnackBar shows the total —
+      no chance to verify arrows and total together. Leaning the
+      timed hold (~0.8 s with a countdown bar, undo live, next tap
+      skips ahead) over an explicit confirm button: a confirm tap
+      per end would tax competition tempo. The domain's
+      auto-advance stays as is; the hold is presentational. The
+      scoring-flow tests drive straight through end completion, so
+      the test rework is the bulk of the effort.
+- [ ] **#12 Move line-breaker to session creation** — M, one
+      coherent vertical slice: a labeled switch in the round and
+      free-practice sheets, `lineBreaker` persisted on the session
+      (schema bump), fed into `_effectiveFace`, and the titlebar
+      toggle removed — a scoring rule is session state, not UI
+      state. No sub-issues: single migration, single screen.
+      Collides with #7 on the schema counter — whichever lands
+      first takes v4, the other becomes v5.
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
