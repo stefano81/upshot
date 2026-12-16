@@ -69,6 +69,11 @@ class SessionSummary {
 
   bool get isComplete =>
       roundArrowCount != null && arrowCount >= roundArrowCount!;
+
+  /// A declared round that was not finished — including one that
+  /// never left its practice phase. Free practice declares no arrow
+  /// count and is never incomplete.
+  bool get isIncompleteRound => roundArrowCount != null && !isComplete;
 }
 
 abstract class SessionRepository {

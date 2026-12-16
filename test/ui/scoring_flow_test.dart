@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/rounds.dart';
+import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/main.dart';
 
@@ -273,5 +275,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('End 2/20'), findsOneWidget);
     expect(find.text('End 1'), findsOneWidget);
+  });
+
+  testWidgets('history flags incomplete rounds but not free practice', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+
+    // A finished round (60/60) …
+    await repo.syncSession(
+      ScoringSession.restore(
+        id: 'complete',
+        startedAt: DateTime(2026, 1, 4),
+        round: wa18mRecurve,
+        scoringStarted: true,
+        arrows: List.filled(60, const ScoredArrow(value: 10)),
+      ),
+    );
+    // … an abandoned one mid-round (18/60) …
+    await repo.syncSession(
+      ScoringSession.restore(
+        id: 'incomplete',
+        startedAt: DateTime(2026, 1, 3),
+        round: wa18mRecurve,
+        scoringStarted: true,
+        arrows: List.filled(18, const ScoredArrow(value: 9)),
+      ),
+    );
+    // … one that never left practice (0/60; practice arrows don't
+    // count as scoring progress) …
+    await repo.syncSession(
+      ScoringSession.restore(
+        id: 'practice-only',
+        startedAt: DateTime(2026, 1, 2),
+        round: wa18mRecurve,
+        practiceArrows: List.filled(3, const ScoredArrow(value: 10)),
+      ),
+    );
+    // … and open-ended free practice.
+    await repo.syncSession(
+      ScoringSession.restore(
+        id: 'free',
+        startedAt: DateTime(2026, 1, 1),
+        freeSpec: FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+        scoringStarted: true,
+        arrows: List.filled(3, const ScoredArrow(value: 9)),
+      ),
+    );
+
+    await pumpApp(tester, repository: repo);
+    await tester.pumpAndSettle();
+
+    // The history tiles sit at the bottom of the start screen.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('history-complete')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Complete round: the check.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('history-complete')),
+        matching: find.byIcon(Icons.check_circle_outline),
+      ),
+      findsOneWidget,
+    );
+    // Incomplete round: flagged with its progress, not a bare
+    // "resume".
+    expect(find.text('Incomplete'), findsOneWidget);
+    expect(find.text('18/60 arrows'), findsOneWidget);
+    // Practice-only round: flagged as such, zero scoring progress.
+    expect(find.text('Practice only'), findsOneWidget);
+    expect(find.text('0/60 arrows'), findsOneWidget);
+    // Free practice: neutral and resumable — never "incomplete".
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('history-free')),
+        matching: find.text('resume'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('history-free')),
+        matching: find.text('Incomplete'),
+      ),
+      findsNothing,
+    );
   });
 }

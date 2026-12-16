@@ -38,7 +38,7 @@ First external feedback (florenzi002). All six are feasible; ordered
 by impact-to-effort below, with the two big ones (#3, #2) split into
 phases. Issue text on GitHub; one-line assessment each:
 
-- [ ] **#1 Flag incomplete rounds in History** — S, low risk. All
+- [x] **#1 Flag incomplete rounds in History** — S, low risk. All
       the data is already in `SessionSummary`
       (`roundArrowCount`, `arrowCount`, `scoringStarted`); only the
       `_historyTiles` trailing widget needs a three-way split:

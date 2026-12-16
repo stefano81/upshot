@@ -206,18 +206,49 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             '${_formatDate(summary.date)} · '
             '${summary.total} pts · X ${summary.xCount}',
           ),
-          trailing: summary.isComplete
-              ? const Icon(Icons.check_circle_outline)
-              : Text(
-                  'resume',
-                  style: theme.textTheme.labelMedium?.apply(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+          trailing: _historyStatus(context, summary),
           onTap: () =>
               ref.read(sessionProvider.notifier).openSession(summary.id),
         ),
     ];
+  }
+
+  /// History status, three-way: complete rounds get the check,
+  /// unfinished declared rounds show their scored-vs-declared
+  /// progress (a round that never left practice says so), and free
+  /// practice — which declares no arrow count — is never flagged as
+  /// incomplete.
+  Widget _historyStatus(BuildContext context, SessionSummary summary) {
+    final theme = Theme.of(context);
+    if (summary.isComplete) {
+      return const Icon(Icons.check_circle_outline);
+    }
+    if (summary.roundArrowCount == null) {
+      return Text(
+        'resume',
+        style: theme.textTheme.labelMedium?.apply(
+          color: theme.colorScheme.primary,
+        ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          summary.scoringStarted ? 'Incomplete' : 'Practice only',
+          style: theme.textTheme.labelSmall?.apply(
+            color: theme.colorScheme.outline,
+          ),
+        ),
+        Text(
+          '${summary.arrowCount}/${summary.roundArrowCount} arrows',
+          style: theme.textTheme.labelMedium?.apply(
+            color: theme.colorScheme.error,
+          ),
+        ),
+      ],
+    );
   }
 
   static const List<String> _months = [
