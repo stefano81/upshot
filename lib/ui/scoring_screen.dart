@@ -1062,8 +1062,11 @@ class _SummaryView extends ConsumerWidget {
             ),
             const Divider(height: 16),
             Expanded(
+              // Chronological, like a paper scorecard — the live
+              // strip during shooting is newest-first on purpose,
+              // but a finished round reads top-down.
               child: _EndsStrip(
-                ends: session.completedEnds.reversed.toList(),
+                ends: session.completedEnds,
                 face: session.face,
               ),
             ),

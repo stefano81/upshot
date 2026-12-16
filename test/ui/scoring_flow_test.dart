@@ -537,6 +537,12 @@ void main() {
     // The name plus the setup it was shot with.
     expect(find.text('with Target bow'), findsOneWidget);
     expect(find.text('40 lb · 28.5 in · Hoyt XR'), findsOneWidget);
+
+    // The summary reads like a scorecard: End 1 at the top.
+    expect(
+      tester.getTopLeft(find.text('End 1')).dy,
+      lessThan(tester.getTopLeft(find.text('End 2')).dy),
+    );
   });
 
   testWidgets('line-breaker is chosen at creation and survives resume', (
