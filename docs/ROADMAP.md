@@ -147,33 +147,56 @@ phases. Issue text on GitHub; one-line assessment each:
 - [ ] **True-perspective auto-calibration.** The ring estimator is
       affine-only v1; a second concentric ring pins the perspective.
 
-## Phase 3 — learned recognition & photo backup
+## Phase 3 — recognition data flywheel & learned engines
 
-Providers and access topology decided 2026-12-15 (research and
-rationale in DESIGN.md, "Decided"): **Cloudflare R2** for photos,
-**Roboflow** for the learned detector, and a thin **Cloudflare
-Worker** as the app's only cloud endpoint. Free-tier sizing: one
-photo per end at ~1.5 MB after downscale ≈ 700 MB/year, and ~450
-inferences/year for a single archer — both tiers have permanent
-headroom.
+Restructured 2026-12-16 for club-scale open-source adoption: both
+tasks (hole detection, alignment) stay on-device; the cloud only
+collects labels for periodic offline refinement. Service detail,
+provider inventory, and its milestone sub-roadmap live in
+[DATA_SERVICE.md](DATA_SERVICE.md); the decision rationale in
+DESIGN.md ("Decided", 2026-12-16). Capture (a) is pure-local and
+can land before any cloud exists.
 
-- [ ] Cloudflare Worker (the app's only cloud endpoint): bearer-token
-      auth, presigned R2 upload/download URLs scoped to the exact
-      content-addressed key, rate-limited. All cloud credentials live
-      here as Worker secrets — none ship in the app.
+- [ ] **(a) Corpus capture (local only).** Persist what the
+      photo-scoring widget throws away today: engine id + params
+      version, calibration (mode, four taps, homography, auto-failure
+      and re-do flags), every `ArrowCandidate` with its outcome —
+      accepted / moved (proposal→final delta) / dismissed / missed —
+      and known-hole coverage (hole subtraction already computes it;
+      low coverage marks club-shared faces where dismissed ≠ false
+      positive). Written as a PhotoStore sidecar (JSON keyed by the
+      photo's content hash, appended per run) — no schema bump, so it
+      dodges the #7/#12 v4/v5 queue — and swept by the same
+      orphan-cleanup path #4 added. Share-sheet export.
+- [ ] **(b) Collection service** (DATA_SERVICE.md M1–M3): the opt-in
+      setting (off by default; consent text covering training and
+      publication), device-keypair registration, signed run uploads
+      through the Worker into R2, per-device quotas, delete-my-data.
+- [ ] **(c) Training loop** (dev-time, periodic; DATA_SERVICE.md M4):
+      export → local train on the dev laptop (YOLO11n; Kaggle only
+      as an escape hatch) → eval against held-out corrections
+      (task A) and calibration taps (task B) → TFLite → GitHub
+      Release. Human-in-the-loop gate, no auto-deploy.
+- [ ] **(d) `LearnedLocalEngine`** (task A): TFLite via
+      `tflite_flutter` behind `ArrowRecognitionEngine`; the classical
+      engines stay the default and the fallback. Task B prefers the
+      classical second-ring homography (Phase 2 open item) — the
+      accumulated taps are its eval set; a learned keypoint detector
+      only if contour extraction keeps failing on glare/blur.
+- [ ] **(e) Publication**: HF dataset of rectified crops
+      (de-identified by construction), CC BY 4.0 leaning; weights on
+      Releases.
+
+## Phase 4 — photo backup & remote fallback
+
+Rides the Phase 3(b) Worker — one auth surface, one deployment.
+
 - [ ] `RemotePhotoStore` on R2 (S3-compatible API) behind the existing
       `PhotoStore` interface, uploading via the Worker's presigned
       URLs. The same Worker is the seam for the future sync backend.
-- [ ] Dev-time training pipeline: per-end photos from R2 plus exported
-      `corrected`-arrow labels → annotate and train a nano hole
-      detector (YOLO11n / RF-DETR) on Roboflow. Verify the
-      data-licensing/"improvement" opt-out on the private project.
-- [ ] `LearnedLocalEngine`: trained model exported to TFLite, bundled
-      in the APK, run via `tflite_flutter`. Production inference
-      stays on-device — the phone never calls Roboflow.
-- [ ] Fallback only if on-device accuracy disappoints:
-      `RemoteRecognitionEngine` via a `/recognize` proxy endpoint on
-      the same Worker (escape hatches: self-hosted Roboflow
+- [ ] `RemoteRecognitionEngine` via a `/recognize` proxy endpoint on
+      the same Worker — fallback only if on-device accuracy
+      disappoints (escape hatches: self-hosted Roboflow
       Inference, Modal).
 
 ## Domain debts (before competition use)

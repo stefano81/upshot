@@ -11,7 +11,11 @@ archer, with photo-based arrow recognition as the long-term input method.
 ## Product requirements
 
 - **User**: one archer (the developer). Competition-grade correctness of
-  scoring rules; no accounts or multi-user support required.
+  scoring rules; no accounts or multi-user support required. The one
+  exception to solo scale is the data service
+  ([DATA_SERVICE.md](DATA_SERVICE.md)): the open-source release implies
+  club-scale adopters, but that is opt-in telemetry — the app itself
+  never gains multi-user state.
 - **Disciplines** (first-class from day one):
   - Indoor target — 18 m, 40 cm faces, single and 3-spot
   - Outdoor target — metric distances, 122 cm / 80 cm faces
@@ -55,8 +59,11 @@ is the manual input method *and* the correction UI for recognition results.
    failed capture reports itself — never a silent no-op.
 3. **Phase 2 — Assisted recognition**: on-device OpenCV — detect face, compute
    ring geometry, detect holes, propose arrows, user confirms/corrects.
-4. **Phase 3 — optional**: learned detector trained on accumulated
-   corrections; optionally a remote recognition service.
+4. **Phase 3 — data flywheel & learned engines**: corrections and
+   calibration taps accumulate as labels (opt-in telemetry via the
+   data service, [DATA_SERVICE.md](DATA_SERVICE.md)); a learned
+   detector trains on them periodically and ships bundled as TFLite.
+   A remote recognition engine remains a Phase 4 fallback.
 
 ### Recognition feasibility notes
 
@@ -192,7 +199,7 @@ Entities:
 
   Implementations: `DartCvEngine` (pure Dart, no native code — the
   default and the fallback) and `OpenCvEngine` (on-device OpenCV via
-  `opencv_dart`) now; a `RemoteRecognitionEngine` later (Phase 3). The
+  `opencv_dart`) now; a `RemoteRecognitionEngine` later (Phase 4). The
   settings panel selects the provider deliberately: both engines run
   the same sign-agnostic local-contrast algorithm so the comparison
   isolates the platform, and every non-manual arrow records the engine
@@ -298,6 +305,37 @@ Entities:
   the CV/geometry soul, but obscure), *FaceValue* (nice target-face
   pun, too cute for daily use). Repo/directory name `archery-scorer`
   stays — cosmetic, and renaming the checkout costs a session.
+- **Recognition data flywheel → opt-in telemetry, thin Worker+R2,
+  device-key identity** (2026-12-16). Extends the 2026-12-15 cloud
+  decisions to club scale: both recognition tasks (hole detection,
+  alignment) stay on-device — the cloud never runs inference, it
+  collects *labels*: the app's agreement/disagreement with its own
+  proposals (accepted / moved / dismissed / missed, plus calibration
+  taps and failure flags). Participation is a setting, off by
+  default, with consent covering training and the publication of
+  de-identified rectified crops. No accounts: identity is a
+  device-generated keypair; deletion is a signed request wiping the
+  device's R2 prefix; raw artifacts auto-expire; EXIF is already
+  stripped at capture. The upload policy keeps free tiers permanent
+  at club scale — only "interesting" runs plus a ~10% subsample of
+  clean ones, as 1024-px re-encodes (~300 KB): ≈3–4 GB/year at 50
+  active archers vs R2's 10 GB, self-throttling as the model
+  improves. Training runs locally on the developer's laptop
+  (YOLO11n → TFLite is an hour-scale job at this corpus size), so
+  the corpus is processed only by the operator — R2 plus one
+  machine, no third-party training processor in the GDPR story;
+  Kaggle/Colab free GPU is the escape hatch if model size or input
+  resolution outgrows the laptop. Roboflow drops out entirely
+  (further superseding 2026-12-15): assisted labeling of
+  club-shared faces happens locally (CVAT/Label Studio) with
+  pre-annotations exported from the app's own engines — the
+  flywheel pattern applied to labeling — removing its verified
+  caveats (public-by-default projects, licensing-on-by-default) and
+  one more third party from the data path. Publication: rectified
+  face crops only (the warp removes background and bystanders) on HF
+  Datasets, CC BY 4.0 leaning; weights on GitHub Releases. Full
+  plan, provider inventory, and milestones:
+  [DATA_SERVICE.md](DATA_SERVICE.md).
 
 ## Open decisions
 
