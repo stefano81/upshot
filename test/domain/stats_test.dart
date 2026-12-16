@@ -51,6 +51,32 @@ void main() {
       expect(stats.centroidX, closeTo(0.3, 1e-9));
       expect(stats.centroidY, closeTo(0.4, 1e-9));
       expect(stats.meanRadius, closeTo(0.5, 1e-9));
+      // Even count: the median averages the two middle radii.
+      expect(stats.medianRadius, closeTo(0.5, 1e-9));
+    });
+
+    test('median radius is less dragged by a flyer than the mean', () {
+      // Nine arrows in a tight cluster plus one flyer.
+      final arrows = [
+        for (final (dx, dy) in const [
+          (0.00, 0.00),
+          (0.01, 0.00),
+          (-0.01, 0.00),
+          (0.00, 0.01),
+          (0.00, -0.01),
+          (0.01, 0.01),
+          (-0.01, -0.01),
+          (0.01, -0.01),
+          (-0.01, 0.01),
+        ])
+          ScoredArrow(value: 10, x: dx, y: dy),
+        const ScoredArrow(value: 5, x: 0.60, y: 0.0),
+      ];
+      final stats = groupStats(arrows)!;
+      expect(stats.arrowCount, 10);
+      // Both middle radii come from the cluster, not the flyer.
+      expect(stats.medianRadius, lessThan(0.09));
+      expect(stats.meanRadius, greaterThan(stats.medianRadius));
     });
 
     test('positionless arrows are ignored; under two is null', () {
@@ -65,6 +91,61 @@ void main() {
         groupStats(const [ScoredArrow(value: 9), ScoredArrow(value: 8)]),
         isNull,
       );
+    });
+  });
+
+  group('sessionGroupStats', () {
+    test('per end and overall; ends without positions are null', () {
+      var session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+        id: 'sg-1',
+        startedAt: DateTime(2026, 1, 1),
+      );
+      // End 1: three positioned arrows. End 2: one positioned and
+      // two manual — too few positions for end stats, but its
+      // positioned arrow still counts overall.
+      for (final arrow in const [
+        ScoredArrow(value: 10, x: 0.0, y: 0.0),
+        ScoredArrow(value: 9, x: 0.3, y: 0.0),
+        ScoredArrow(value: 9, x: 0.0, y: 0.3),
+        ScoredArrow(value: 8),
+        ScoredArrow(value: 8),
+        ScoredArrow(value: 9, x: -0.3, y: -0.3),
+      ]) {
+        session = session.addArrow(arrow);
+      }
+
+      final group = sessionGroupStats(session);
+      expect(group.perEnd, hasLength(2));
+      expect(group.perEnd[0]!.arrowCount, 3);
+      expect(group.perEnd[1], isNull);
+      expect(group.overall!.arrowCount, 4);
+    });
+
+    test('practice arrows are excluded', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'sg-2',
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(const ScoredArrow(value: 10, x: 0.1, y: 0.1));
+      session = session.addArrow(
+        const ScoredArrow(value: 10, x: -0.1, y: -0.1),
+      );
+      session = session.beginScoring(faceChanged: false);
+      for (final arrow in const [
+        ScoredArrow(value: 9, x: 0.2, y: 0.0),
+        ScoredArrow(value: 9, x: -0.2, y: 0.0),
+        ScoredArrow(value: 8),
+      ]) {
+        session = session.addArrow(arrow);
+      }
+
+      final group = sessionGroupStats(session);
+      expect(group.perEnd, hasLength(1));
+      expect(group.perEnd[0]!.arrowCount, 2);
+      expect(group.overall!.arrowCount, 2);
     });
   });
 

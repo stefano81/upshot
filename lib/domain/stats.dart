@@ -15,6 +15,7 @@ class GroupStats {
     required this.centroidX,
     required this.centroidY,
     required this.meanRadius,
+    required this.medianRadius,
     required this.extremeSpread,
   });
 
@@ -27,6 +28,10 @@ class GroupStats {
   /// Average distance of the arrows from their centroid: how *tight*
   /// the group is, independent of where it sits on the face.
   final double meanRadius;
+
+  /// Median distance from the centroid: like [meanRadius], but one
+  /// flyer cannot drag it — the honest "typical" arrow.
+  final double medianRadius;
 
   /// Largest distance between any two arrows — "extreme spread",
   /// what archers measure with a ruler on the paper.
@@ -52,10 +57,14 @@ GroupStats? groupStats(List<ScoredArrow> arrows) {
   final centroidX = sumX / positioned.length;
   final centroidY = sumY / positioned.length;
 
-  var sumRadius = 0.0;
-  for (final arrow in positioned) {
-    sumRadius += _distance(arrow.x!, arrow.y!, centroidX, centroidY);
-  }
+  final radii = [
+    for (final arrow in positioned)
+      _distance(arrow.x!, arrow.y!, centroidX, centroidY),
+  ]..sort();
+  final mid = radii.length ~/ 2;
+  final medianRadius = radii.length.isOdd
+      ? radii[mid]
+      : (radii[mid - 1] + radii[mid]) / 2;
 
   var extremeSpread = 0.0;
   for (var i = 0; i < positioned.length; i++) {
@@ -76,8 +85,32 @@ GroupStats? groupStats(List<ScoredArrow> arrows) {
     arrowCount: positioned.length,
     centroidX: centroidX,
     centroidY: centroidY,
-    meanRadius: sumRadius / positioned.length,
+    meanRadius: radii.fold(0.0, (sum, radius) => sum + radius) / radii.length,
+    medianRadius: medianRadius,
     extremeSpread: extremeSpread,
+  );
+}
+
+/// One session's grouping, sliced two ways: per scoring end (null
+/// where an end has fewer than two positioned arrows) and across
+/// every positioned scoring arrow.
+class SessionGroupStats {
+  const SessionGroupStats({required this.perEnd, required this.overall});
+
+  /// One entry per scoring end, in shooting order.
+  final List<GroupStats?> perEnd;
+
+  /// Across all positioned scoring arrows.
+  final GroupStats? overall;
+}
+
+/// Grouping stats for [session]'s scoring ends and its scoring
+/// arrows as a whole. Practice arrows are excluded (they are not
+/// part of the scored record).
+SessionGroupStats sessionGroupStats(ScoringSession session) {
+  return SessionGroupStats(
+    perEnd: [for (final end in session.completedEnds) groupStats(end.arrows)],
+    overall: groupStats(session.arrows),
   );
 }
 

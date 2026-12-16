@@ -11,6 +11,7 @@ import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../domain/target_face.dart';
 import 'session_controller.dart';
+import 'session_stats_view.dart';
 import 'settings_controller.dart';
 import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
@@ -570,9 +571,18 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
     onSelected: (value) {
       if (value == 'end') {
         ref.read(sessionProvider.notifier).endSession();
+      } else if (value == 'stats') {
+        final session = ref.read(sessionProvider);
+        if (session == null) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => SessionStatsScreen(session: session),
+          ),
+        );
       }
     },
     itemBuilder: (context) => const [
+      PopupMenuItem(value: 'stats', child: Text('Grouping stats')),
       PopupMenuItem(value: 'end', child: Text('End session')),
     ],
   );
@@ -939,7 +949,21 @@ class _SummaryView extends ConsumerWidget {
               spreads.length *
               session.face.radiusCm;
     return Scaffold(
-      appBar: AppBar(title: Text(session.title)),
+      appBar: AppBar(
+        title: Text(session.title),
+        actions: [
+          IconButton(
+            key: const ValueKey('open-session-stats'),
+            tooltip: 'Grouping stats',
+            icon: const Icon(Symbols.insights_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => SessionStatsScreen(session: session),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

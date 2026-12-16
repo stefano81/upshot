@@ -1,0 +1,180 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/scoring_session.dart';
+import '../domain/stats.dart';
+
+/// Per-session grouping stats, in on-face centimeters: the whole
+/// session and each end. Reachable from the summary view, from
+/// history (complete sessions reopen in the summary) and from the
+/// live session's menu.
+class SessionStatsScreen extends StatelessWidget {
+  const SessionStatsScreen({super.key, required this.session});
+
+  final ScoringSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final face = session.face;
+    final stats = session.stats;
+    final group = sessionGroupStats(session);
+    final overall = group.overall;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(session.title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              '${stats.total} pts · avg ${stats.average.toStringAsFixed(1)}'
+              ' · X ${stats.xCount} · ${stats.arrowCount} arrows',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            Text('Grouping — whole session', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            if (overall == null)
+              Text(
+                'Fewer than two positioned arrows. Score by tapping the '
+                'target (or on the end photo) to collect positions.',
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
+              )
+            else ...[
+              _StatRow(
+                label: 'Median radius',
+                value: '${_cm(overall.medianRadius * face.radiusCm)} cm',
+              ),
+              _StatRow(
+                label: 'Mean radius',
+                value: '${_cm(overall.meanRadius * face.radiusCm)} cm',
+              ),
+              _StatRow(
+                label: 'Extreme spread',
+                value: '${_cm(overall.extremeSpread * face.radiusCm)} cm',
+              ),
+              _StatRow(
+                label: 'Group center',
+                value: _describeOffset(
+                  overall.centroidX * face.radiusCm,
+                  overall.centroidY * face.radiusCm,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text('Per end', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final (index, endStats) in group.perEnd.indexed)
+              _EndStatRow(
+                endIndex: index,
+                score: session.completedEnds[index].total,
+                stats: endStats,
+                radiusCm: face.radiusCm,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _cm(double value) => value.toStringAsFixed(1);
+
+/// Face-normalized y grows downward (the tap keeps the screen
+/// convention), so a positive offset is *low* on the face.
+String _describeOffset(double dxCm, double dyCm) {
+  String axis(double value, String positive, String negative) =>
+      value.abs() < 0.1
+      ? ''
+      : '${value.abs().toStringAsFixed(1)} cm ${value > 0 ? positive : negative}';
+  final parts = [
+    axis(dxCm, 'right', 'left'),
+    axis(dyCm, 'low', 'high'),
+  ].where((part) => part.isNotEmpty).toList();
+  return parts.isEmpty ? 'on center' : parts.join(' · ');
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.apply(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Text(value, style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+/// One end's line: number, score, then grouping (dashes when the
+/// end lacks positions — manual-only ends stay visible).
+class _EndStatRow extends StatelessWidget {
+  const _EndStatRow({
+    required this.endIndex,
+    required this.score,
+    required this.stats,
+    required this.radiusCm,
+  });
+
+  final int endIndex;
+  final int score;
+  final GroupStats? stats;
+  final double radiusCm;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final endStats = stats;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 56,
+            child: Text(
+              'End ${endIndex + 1}',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+          SizedBox(
+            width: 48,
+            child: Text(
+              '$score pts',
+              style: theme.textTheme.bodySmall?.apply(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              endStats == null
+                  ? '—'
+                  : 'median ${_cm(endStats.medianRadius * radiusCm)} cm'
+                        ' · spread ${_cm(endStats.extremeSpread * radiusCm)} cm',
+              textAlign: TextAlign.end,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
