@@ -529,6 +529,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         ),
         defaultValue: const Constant(true),
       );
+  static const VerificationMeta _lineBreakerMeta = const VerificationMeta(
+    'lineBreaker',
+  );
+  @override
+  late final GeneratedColumn<bool> lineBreaker = GeneratedColumn<bool>(
+    'line_breaker',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("line_breaker" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _equipmentIdMeta = const VerificationMeta(
     'equipmentId',
   );
@@ -582,6 +597,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     practiceArrowsPerEnd,
     scoringStarted,
     faceChangedAfterPractice,
+    lineBreaker,
     equipmentId,
     date,
     createdAt,
@@ -667,6 +683,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         ),
       );
     }
+    if (data.containsKey('line_breaker')) {
+      context.handle(
+        _lineBreakerMeta,
+        lineBreaker.isAcceptableOrUnknown(
+          data['line_breaker']!,
+          _lineBreakerMeta,
+        ),
+      );
+    }
     if (data.containsKey('equipment_id')) {
       context.handle(
         _equipmentIdMeta,
@@ -745,6 +770,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.bool,
         data['${effectivePrefix}face_changed_after_practice'],
       )!,
+      lineBreaker: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}line_breaker'],
+      )!,
       equipmentId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}equipment_id'],
@@ -782,6 +811,10 @@ class Session extends DataClass implements Insertable<Session> {
   final int practiceArrowsPerEnd;
   final bool scoringStarted;
   final bool faceChangedAfterPractice;
+
+  /// The session's line-breaker scoring rule (WA shaft-touching-line
+  /// vs strict point), fixed at creation (#12).
+  final bool lineBreaker;
   final String? equipmentId;
   final DateTime date;
   final DateTime createdAt;
@@ -796,6 +829,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.practiceArrowsPerEnd,
     required this.scoringStarted,
     required this.faceChangedAfterPractice,
+    required this.lineBreaker,
     this.equipmentId,
     required this.date,
     required this.createdAt,
@@ -823,6 +857,7 @@ class Session extends DataClass implements Insertable<Session> {
     map['face_changed_after_practice'] = Variable<bool>(
       faceChangedAfterPractice,
     );
+    map['line_breaker'] = Variable<bool>(lineBreaker);
     if (!nullToAbsent || equipmentId != null) {
       map['equipment_id'] = Variable<String>(equipmentId);
     }
@@ -851,6 +886,7 @@ class Session extends DataClass implements Insertable<Session> {
       practiceArrowsPerEnd: Value(practiceArrowsPerEnd),
       scoringStarted: Value(scoringStarted),
       faceChangedAfterPractice: Value(faceChangedAfterPractice),
+      lineBreaker: Value(lineBreaker),
       equipmentId: equipmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(equipmentId),
@@ -879,6 +915,7 @@ class Session extends DataClass implements Insertable<Session> {
       faceChangedAfterPractice: serializer.fromJson<bool>(
         json['faceChangedAfterPractice'],
       ),
+      lineBreaker: serializer.fromJson<bool>(json['lineBreaker']),
       equipmentId: serializer.fromJson<String?>(json['equipmentId']),
       date: serializer.fromJson<DateTime>(json['date']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -900,6 +937,7 @@ class Session extends DataClass implements Insertable<Session> {
       'faceChangedAfterPractice': serializer.toJson<bool>(
         faceChangedAfterPractice,
       ),
+      'lineBreaker': serializer.toJson<bool>(lineBreaker),
       'equipmentId': serializer.toJson<String?>(equipmentId),
       'date': serializer.toJson<DateTime>(date),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -917,6 +955,7 @@ class Session extends DataClass implements Insertable<Session> {
     int? practiceArrowsPerEnd,
     bool? scoringStarted,
     bool? faceChangedAfterPractice,
+    bool? lineBreaker,
     Value<String?> equipmentId = const Value.absent(),
     DateTime? date,
     DateTime? createdAt,
@@ -934,6 +973,7 @@ class Session extends DataClass implements Insertable<Session> {
     scoringStarted: scoringStarted ?? this.scoringStarted,
     faceChangedAfterPractice:
         faceChangedAfterPractice ?? this.faceChangedAfterPractice,
+    lineBreaker: lineBreaker ?? this.lineBreaker,
     equipmentId: equipmentId.present ? equipmentId.value : this.equipmentId,
     date: date ?? this.date,
     createdAt: createdAt ?? this.createdAt,
@@ -960,6 +1000,9 @@ class Session extends DataClass implements Insertable<Session> {
       faceChangedAfterPractice: data.faceChangedAfterPractice.present
           ? data.faceChangedAfterPractice.value
           : this.faceChangedAfterPractice,
+      lineBreaker: data.lineBreaker.present
+          ? data.lineBreaker.value
+          : this.lineBreaker,
       equipmentId: data.equipmentId.present
           ? data.equipmentId.value
           : this.equipmentId,
@@ -983,6 +1026,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('practiceArrowsPerEnd: $practiceArrowsPerEnd, ')
           ..write('scoringStarted: $scoringStarted, ')
           ..write('faceChangedAfterPractice: $faceChangedAfterPractice, ')
+          ..write('lineBreaker: $lineBreaker, ')
           ..write('equipmentId: $equipmentId, ')
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
@@ -1002,6 +1046,7 @@ class Session extends DataClass implements Insertable<Session> {
     practiceArrowsPerEnd,
     scoringStarted,
     faceChangedAfterPractice,
+    lineBreaker,
     equipmentId,
     date,
     createdAt,
@@ -1020,6 +1065,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.practiceArrowsPerEnd == this.practiceArrowsPerEnd &&
           other.scoringStarted == this.scoringStarted &&
           other.faceChangedAfterPractice == this.faceChangedAfterPractice &&
+          other.lineBreaker == this.lineBreaker &&
           other.equipmentId == this.equipmentId &&
           other.date == this.date &&
           other.createdAt == this.createdAt &&
@@ -1036,6 +1082,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<int> practiceArrowsPerEnd;
   final Value<bool> scoringStarted;
   final Value<bool> faceChangedAfterPractice;
+  final Value<bool> lineBreaker;
   final Value<String?> equipmentId;
   final Value<DateTime> date;
   final Value<DateTime> createdAt;
@@ -1051,6 +1098,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.practiceArrowsPerEnd = const Value.absent(),
     this.scoringStarted = const Value.absent(),
     this.faceChangedAfterPractice = const Value.absent(),
+    this.lineBreaker = const Value.absent(),
     this.equipmentId = const Value.absent(),
     this.date = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1067,6 +1115,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.practiceArrowsPerEnd = const Value.absent(),
     this.scoringStarted = const Value.absent(),
     this.faceChangedAfterPractice = const Value.absent(),
+    this.lineBreaker = const Value.absent(),
     this.equipmentId = const Value.absent(),
     required DateTime date,
     required DateTime createdAt,
@@ -1086,6 +1135,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<int>? practiceArrowsPerEnd,
     Expression<bool>? scoringStarted,
     Expression<bool>? faceChangedAfterPractice,
+    Expression<bool>? lineBreaker,
     Expression<String>? equipmentId,
     Expression<DateTime>? date,
     Expression<DateTime>? createdAt,
@@ -1104,6 +1154,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (scoringStarted != null) 'scoring_started': scoringStarted,
       if (faceChangedAfterPractice != null)
         'face_changed_after_practice': faceChangedAfterPractice,
+      if (lineBreaker != null) 'line_breaker': lineBreaker,
       if (equipmentId != null) 'equipment_id': equipmentId,
       if (date != null) 'date': date,
       if (createdAt != null) 'created_at': createdAt,
@@ -1122,6 +1173,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<int>? practiceArrowsPerEnd,
     Value<bool>? scoringStarted,
     Value<bool>? faceChangedAfterPractice,
+    Value<bool>? lineBreaker,
     Value<String?>? equipmentId,
     Value<DateTime>? date,
     Value<DateTime>? createdAt,
@@ -1139,6 +1191,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       scoringStarted: scoringStarted ?? this.scoringStarted,
       faceChangedAfterPractice:
           faceChangedAfterPractice ?? this.faceChangedAfterPractice,
+      lineBreaker: lineBreaker ?? this.lineBreaker,
       equipmentId: equipmentId ?? this.equipmentId,
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
@@ -1181,6 +1234,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
         faceChangedAfterPractice.value,
       );
     }
+    if (lineBreaker.present) {
+      map['line_breaker'] = Variable<bool>(lineBreaker.value);
+    }
     if (equipmentId.present) {
       map['equipment_id'] = Variable<String>(equipmentId.value);
     }
@@ -1211,6 +1267,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('practiceArrowsPerEnd: $practiceArrowsPerEnd, ')
           ..write('scoringStarted: $scoringStarted, ')
           ..write('faceChangedAfterPractice: $faceChangedAfterPractice, ')
+          ..write('lineBreaker: $lineBreaker, ')
           ..write('equipmentId: $equipmentId, ')
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
@@ -2926,6 +2983,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<int> practiceArrowsPerEnd,
   Value<bool> scoringStarted,
   Value<bool> faceChangedAfterPractice,
+  Value<bool> lineBreaker,
   Value<String?> equipmentId,
   required DateTime date,
   required DateTime createdAt,
@@ -2942,6 +3000,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<int> practiceArrowsPerEnd,
   Value<bool> scoringStarted,
   Value<bool> faceChangedAfterPractice,
+  Value<bool> lineBreaker,
   Value<String?> equipmentId,
   Value<DateTime> date,
   Value<DateTime> createdAt,
@@ -3000,6 +3059,11 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<bool> get faceChangedAfterPractice => $composableBuilder(
     column: $table.faceChangedAfterPractice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get lineBreaker => $composableBuilder(
+    column: $table.lineBreaker,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3078,6 +3142,11 @@ class $$SessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get lineBreaker => $composableBuilder(
+    column: $table.lineBreaker,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get equipmentId => $composableBuilder(
     column: $table.equipmentId,
     builder: (column) => ColumnOrderings(column),
@@ -3145,6 +3214,11 @@ class $$SessionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get lineBreaker => $composableBuilder(
+    column: $table.lineBreaker,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get equipmentId => $composableBuilder(
     column: $table.equipmentId,
     builder: (column) => column,
@@ -3199,6 +3273,7 @@ class $$SessionsTableTableManager
                 Value<int> practiceArrowsPerEnd = const Value.absent(),
                 Value<bool> scoringStarted = const Value.absent(),
                 Value<bool> faceChangedAfterPractice = const Value.absent(),
+                Value<bool> lineBreaker = const Value.absent(),
                 Value<String?> equipmentId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -3214,6 +3289,7 @@ class $$SessionsTableTableManager
                 practiceArrowsPerEnd: practiceArrowsPerEnd,
                 scoringStarted: scoringStarted,
                 faceChangedAfterPractice: faceChangedAfterPractice,
+                lineBreaker: lineBreaker,
                 equipmentId: equipmentId,
                 date: date,
                 createdAt: createdAt,
@@ -3231,6 +3307,7 @@ class $$SessionsTableTableManager
                 Value<int> practiceArrowsPerEnd = const Value.absent(),
                 Value<bool> scoringStarted = const Value.absent(),
                 Value<bool> faceChangedAfterPractice = const Value.absent(),
+                Value<bool> lineBreaker = const Value.absent(),
                 Value<String?> equipmentId = const Value.absent(),
                 required DateTime date,
                 required DateTime createdAt,
@@ -3246,6 +3323,7 @@ class $$SessionsTableTableManager
                 practiceArrowsPerEnd: practiceArrowsPerEnd,
                 scoringStarted: scoringStarted,
                 faceChangedAfterPractice: faceChangedAfterPractice,
+                lineBreaker: lineBreaker,
                 equipmentId: equipmentId,
                 date: date,
                 createdAt: createdAt,

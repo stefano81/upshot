@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +36,11 @@ class AppDatabase extends _$AppDatabase {
         // v3: recognition engine id per arrow (recognizer accuracy
         // comparisons across providers).
         await m.addColumn(arrows, arrows.engine);
+      }
+      if (from < 4) {
+        // v4: the line-breaker scoring rule, fixed at session
+        // creation instead of a mid-session UI toggle (#12).
+        await m.addColumn(sessions, sessions.lineBreaker);
       }
     },
   );

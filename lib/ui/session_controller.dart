@@ -94,20 +94,6 @@ final inputModeProvider = NotifierProvider<InputModeController, InputMode>(
   InputModeController.new,
 );
 
-/// Whether line-breaker scoring (shaft touching a line scores higher,
-/// WA rules) applies to tap-on-target input. The value pad is
-/// unaffected — there the human decides.
-class LineBreakerController extends Notifier<bool> {
-  @override
-  bool build() => true;
-
-  void toggle() => state = !state;
-}
-
-final lineBreakerProvider = NotifierProvider<LineBreakerController, bool>(
-  LineBreakerController.new,
-);
-
 class SessionController extends Notifier<ScoringSession?> {
   @override
   ScoringSession? build() => null;
@@ -117,6 +103,7 @@ class SessionController extends Notifier<ScoringSession?> {
     EquipmentProfile? equipment,
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
+    bool lineBreaker = true,
   }) {
     state = ScoringSession.forRound(
       round,
@@ -124,15 +111,21 @@ class SessionController extends Notifier<ScoringSession?> {
       equipment: equipment,
       practiceEnds: practiceEnds,
       practiceArrowsPerEnd: practiceArrowsPerEnd,
+      lineBreaker: lineBreaker,
     );
     _persist();
   }
 
-  void startFreePractice(FreePracticeSpec spec, {EquipmentProfile? equipment}) {
+  void startFreePractice(
+    FreePracticeSpec spec, {
+    EquipmentProfile? equipment,
+    bool lineBreaker = true,
+  }) {
     state = ScoringSession.forFreePractice(
       spec,
       id: _newId(),
       equipment: equipment,
+      lineBreaker: lineBreaker,
     );
     _persist();
   }
@@ -248,8 +241,8 @@ class SessionController extends Notifier<ScoringSession?> {
   }
 
   /// Restarts the round from scratch as a *new* session (the previous
-  /// attempt stays in the database), keeping equipment and practice
-  /// configuration.
+  /// attempt stays in the database), keeping equipment, practice
+  /// configuration and the scoring rule.
   void restartRound() {
     final session = state;
     final round = session?.round;
@@ -260,6 +253,7 @@ class SessionController extends Notifier<ScoringSession?> {
       equipment: session.equipment,
       practiceEnds: session.practiceEndsTotal,
       practiceArrowsPerEnd: session.practiceArrowsPerEnd,
+      lineBreaker: session.lineBreaker,
     );
     _persist();
   }

@@ -253,4 +253,15 @@ void main() {
       expect(await repo.deleteSession('nope'), isEmpty);
     },
   );
+
+  test('the line-breaker rule round-trips', () async {
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 'lb-1', lineBreaker: false),
+    );
+    expect((await repo.loadSession('lb-1'))!.lineBreaker, isFalse);
+
+    // Default stays WA rules.
+    await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'lb-2'));
+    expect((await repo.loadSession('lb-2'))!.lineBreaker, isTrue);
+  });
 }

@@ -312,7 +312,7 @@ Widget _targetSection(
   onArrow,
 }) {
   Widget faceView() => TargetFaceView(
-    face: _effectiveFace(ref, session),
+    face: _effectiveFace(session),
     currentArrows: currentArrows,
     knownHoles: _displayHoles(session),
     onArrow: onArrow,
@@ -329,7 +329,7 @@ Widget _targetSection(
         : PhotoScoringView(
             key: ValueKey('photo-scoring-${photo.contentHash}'),
             photoBytes: bytes,
-            face: _effectiveFace(ref, session),
+            face: _effectiveFace(session),
             currentArrows: currentArrows,
             knownHoles: _displayHoles(session),
             knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
@@ -346,12 +346,10 @@ Widget _targetSection(
   );
 }
 
-/// App bar actions for both shooting views: input-mode toggle, the
-/// line-breaker toggle (target mode only) and the session menu.
+/// App bar actions for both shooting views: photo capture, the
+/// input-mode toggle and the session menu.
 List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
-  final theme = Theme.of(context);
   final targetMode = ref.watch(inputModeProvider) == InputMode.target;
-  final lineBreaker = ref.watch(lineBreakerProvider);
   final hasPhoto = ref.watch(currentEndPhotoProvider).value != null;
   return [
     IconButton(
@@ -360,18 +358,6 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
       icon: Icon(Symbols.photo_camera_rounded, fill: hasPhoto ? 1.0 : 0.0),
       onPressed: () => _showPhotoSheet(context, ref, canView: hasPhoto),
     ),
-    if (targetMode)
-      IconButton(
-        key: const ValueKey('line-breaker-toggle'),
-        tooltip: lineBreaker
-            ? 'Line breaker on (WA rules: shaft touching a line scores higher)'
-            : 'Line breaker off (strict point scoring)',
-        icon: Icon(Symbols.rule_rounded),
-        color: lineBreaker
-            ? theme.colorScheme.primary
-            : theme.colorScheme.outline,
-        onPressed: () => ref.read(lineBreakerProvider.notifier).toggle(),
-      ),
     IconButton(
       key: const ValueKey('input-mode-toggle'),
       tooltip: targetMode ? 'Switch to value pad' : 'Switch to target',
@@ -494,8 +480,11 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
 
 /// The face to paint and score against, with the user's line-breaker
 /// preference applied (painting ignores it; scoring does not).
-TargetFace _effectiveFace(WidgetRef ref, ScoringSession session) =>
-    session.face.copyWith(lineBreaker: ref.watch(lineBreakerProvider));
+/// The face as this session scores it: the session's line-breaker
+/// rule applied. Chosen at creation, immutable after — one round
+/// never mixes scoring rules.
+TargetFace _effectiveFace(ScoringSession session) =>
+    session.face.copyWith(lineBreaker: session.lineBreaker);
 
 /// Records an arrow, attaching the active recognition engine's id to
 /// non-manual provenance — that is what makes per-engine accuracy

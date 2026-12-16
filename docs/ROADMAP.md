@@ -87,7 +87,7 @@ phases. Issue text on GitHub; one-line assessment each:
 - [ ] **#2 Full equipment profile management** — XL, phased, one
       design decision first (see Open decisions). Un-defers what
       DESIGN.md parked deliberately. Split into sub-issues: #7
-      specs persistence (schema v3→v4, versioned JSON column) and
+      specs persistence (schema v4→v5, versioned JSON column) and
       #8 management screen (create/edit/duplicate/archive — the
       `archived` column already exists, unused by any UI) are
       phase (a); #9 type-specific fields and sight marks is phase
@@ -107,14 +107,13 @@ phases. Issue text on GitHub; one-line assessment each:
       auto-advance stays as is; the hold is presentational. The
       scoring-flow tests drive straight through end completion, so
       the test rework is the bulk of the effort.
-- [ ] **#12 Move line-breaker to session creation** — M, one
+- [x] **#12 Move line-breaker to session creation** — M, one
       coherent vertical slice: a labeled switch in the round and
       free-practice sheets, `lineBreaker` persisted on the session
       (schema bump), fed into `_effectiveFace`, and the titlebar
       toggle removed — a scoring rule is session state, not UI
       state. No sub-issues: single migration, single screen.
-      Collides with #7 on the schema counter — whichever lands
-      first takes v4, the other becomes v5.
+      Landed as schema v4 — #7's specs column becomes v4→v5.
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 

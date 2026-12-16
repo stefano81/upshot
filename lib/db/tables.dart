@@ -50,6 +50,10 @@ class Sessions extends Table {
   BoolColumn get faceChangedAfterPractice =>
       boolean().withDefault(const Constant(true))();
 
+  /// The session's line-breaker scoring rule (WA shaft-touching-line
+  /// vs strict point), fixed at creation (#12).
+  BoolColumn get lineBreaker => boolean().withDefault(const Constant(true))();
+
   TextColumn get equipmentId => text().nullable()();
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get createdAt => dateTime()();

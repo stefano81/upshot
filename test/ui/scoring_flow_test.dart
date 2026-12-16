@@ -15,6 +15,7 @@ import 'fake_repository.dart';
 
 import 'package:archery_scorer/ui/equipment_icon.dart';
 import 'package:archery_scorer/ui/session_controller.dart';
+import 'package:archery_scorer/ui/target_face_view.dart';
 import 'package:archery_scorer/ui/wa_colors.dart';
 import 'package:archery_scorer/photos/photo_store.dart';
 
@@ -52,6 +53,10 @@ Future<void> startRound(
     );
     await tester.pump();
   }
+  // The setup sheet scrolls on small surfaces; bring the button
+  // into view before tapping.
+  await tester.ensureVisible(find.text('Start'));
+  await tester.pump();
   await tester.tap(find.text('Start'));
   await tester.pumpAndSettle();
 }
@@ -194,6 +199,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
@@ -236,12 +243,6 @@ void main() {
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('End 2/20'), findsOneWidget);
-
-    // The line-breaker toggle exists and flips (target mode only).
-    expect(find.byKey(const ValueKey('line-breaker-toggle')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('line-breaker-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
 
     // Switching back to the pad shows the completed end in the strip.
     await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
@@ -466,6 +467,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('End 2/20'), findsOneWidget);
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
+  });
+
+  testWidgets('line-breaker is chosen at creation and survives resume', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+
+    // Start a strict-scoring round.
+    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('line-breaker-switch')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('line-breaker-switch')));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // The target view scores with the session's rule — and the old
+    // titlebar toggle is gone.
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TargetFaceView>(find.byType(TargetFaceView))
+          .face
+          .lineBreaker,
+      isFalse,
+    );
+    expect(find.byKey(const ValueKey('line-breaker-toggle')), findsNothing);
+
+    // End and resume: the rule travels with the session.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+    expect(repo.sessions.values.single.lineBreaker, isFalse);
+
+    final tile = find.byKey(
+      ValueKey('history-${repo.sessions.values.single.id}'),
+    );
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    // Target input mode survived along with the session.
+    expect(
+      tester
+          .widget<TargetFaceView>(find.byType(TargetFaceView))
+          .face
+          .lineBreaker,
+      isFalse,
+    );
   });
 
   testWidgets('deleting a history session asks, then removes it for good', (

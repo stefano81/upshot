@@ -78,6 +78,7 @@ class ScoringSession {
     this.practiceArrows = const [],
     this.scoringStarted = false,
     this.faceChangedAfterPractice = true,
+    this.lineBreaker = true,
     this.arrows = const [],
   }) : assert(
          (round == null) != (freeSpec == null),
@@ -90,6 +91,7 @@ class ScoringSession {
     EquipmentProfile? equipment,
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
+    bool lineBreaker = true,
     DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
@@ -98,6 +100,7 @@ class ScoringSession {
     equipment: equipment,
     practiceEndsTotal: practiceEnds,
     practiceArrowsPerEnd: practiceArrowsPerEnd,
+    lineBreaker: lineBreaker,
   );
 
   /// Free practice is scoring from the first arrow; it has no practice
@@ -106,6 +109,7 @@ class ScoringSession {
     FreePracticeSpec spec, {
     required String id,
     EquipmentProfile? equipment,
+    bool lineBreaker = true,
     DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
@@ -113,6 +117,7 @@ class ScoringSession {
     round: null,
     freeSpec: spec,
     equipment: equipment,
+    lineBreaker: lineBreaker,
     scoringStarted: true,
   );
 
@@ -128,6 +133,7 @@ class ScoringSession {
     List<ScoredArrow> practiceArrows = const [],
     bool scoringStarted = false,
     bool faceChangedAfterPractice = true,
+    bool lineBreaker = true,
     List<ScoredArrow> arrows = const [],
   }) => ScoringSession._(
     id: id,
@@ -140,6 +146,7 @@ class ScoringSession {
     practiceArrows: practiceArrows,
     scoringStarted: scoringStarted,
     faceChangedAfterPractice: faceChangedAfterPractice,
+    lineBreaker: lineBreaker,
     arrows: arrows,
   );
 
@@ -171,6 +178,14 @@ class ScoringSession {
   /// Whether the faces were changed after practice; decides whether
   /// practice holes stay known holes (see [endsForHoleTracking]).
   final bool faceChangedAfterPractice;
+
+  /// Whether line-breaker scoring applies (WA rules: a shaft
+  /// touching a line scores the higher value; see
+  /// [TargetFace.lineBreaker]). Chosen when the session is created
+  /// and immutable after — a scoring rule is session state, not a
+  /// UI preference, so resuming preserves it and one round never
+  /// mixes rules across ends.
+  final bool lineBreaker;
 
   /// Scoring arrows of the round (or all arrows, for free practice).
   final List<ScoredArrow> arrows;
@@ -406,6 +421,7 @@ class ScoringSession {
     scoringStarted: scoringStarted ?? this.scoringStarted,
     faceChangedAfterPractice:
         faceChangedAfterPractice ?? this.faceChangedAfterPractice,
+    lineBreaker: lineBreaker,
     arrows: arrows ?? this.arrows,
   );
 }

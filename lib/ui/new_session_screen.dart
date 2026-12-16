@@ -334,70 +334,92 @@ class _RoundSheet extends ConsumerStatefulWidget {
 class _RoundSheetState extends ConsumerState<_RoundSheet> {
   int _practiceEnds = 2;
   int _practiceArrowsPerEnd = 3;
+  bool _lineBreaker = true;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.round.name, style: theme.textTheme.titleLarge),
-          Text(
-            '${widget.round.arrowCount} arrows · '
-            '${widget.round.segments.single.distanceM.toInt()} m',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Practice ends before scoring',
-              style: theme.textTheme.labelLarge,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.round.name, style: theme.textTheme.titleLarge),
+            Text(
+              '${widget.round.arrowCount} arrows · '
+              '${widget.round.segments.single.distanceM.toInt()} m',
+              style: theme.textTheme.bodyMedium,
             ),
-          ),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('None')),
-              ButtonSegment(value: 1, label: Text('1')),
-              ButtonSegment(value: 2, label: Text('2')),
-              ButtonSegment(value: 3, label: Text('3')),
-            ],
-            selected: {_practiceEnds},
-            onSelectionChanged: (selection) =>
-                setState(() => _practiceEnds = selection.first),
-          ),
-          if (_practiceEnds > 0) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Practice ends before scoring',
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+            const SizedBox(height: 8),
             SegmentedButton<int>(
               segments: const [
-                ButtonSegment(value: 3, label: Text('3 arrows / practice end')),
-                ButtonSegment(value: 6, label: Text('6 arrows / practice end')),
+                ButtonSegment(value: 0, label: Text('None')),
+                ButtonSegment(value: 1, label: Text('1')),
+                ButtonSegment(value: 2, label: Text('2')),
+                ButtonSegment(value: 3, label: Text('3')),
               ],
-              selected: {_practiceArrowsPerEnd},
+              selected: {_practiceEnds},
               onSelectionChanged: (selection) =>
-                  setState(() => _practiceArrowsPerEnd = selection.first),
+                  setState(() => _practiceEnds = selection.first),
+            ),
+            if (_practiceEnds > 0) ...[
+              const SizedBox(height: 12),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(
+                    value: 3,
+                    label: Text('3 arrows / practice end'),
+                  ),
+                  ButtonSegment(
+                    value: 6,
+                    label: Text('6 arrows / practice end'),
+                  ),
+                ],
+                selected: {_practiceArrowsPerEnd},
+                onSelectionChanged: (selection) =>
+                    setState(() => _practiceArrowsPerEnd = selection.first),
+              ),
+            ],
+            const SizedBox(height: 8),
+            SwitchListTile(
+              key: const ValueKey('line-breaker-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Line-breaker scoring'),
+              subtitle: const Text(
+                'WA rules: a shaft touching a line scores the higher '
+                'value. Off scores strictly by arrow point.',
+              ),
+              value: _lineBreaker,
+              onChanged: (value) => setState(() => _lineBreaker = value),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () {
+                ref
+                    .read(sessionProvider.notifier)
+                    .startRound(
+                      widget.round,
+                      equipment: widget.equipment,
+                      practiceEnds: _practiceEnds,
+                      practiceArrowsPerEnd: _practiceArrowsPerEnd,
+                      lineBreaker: _lineBreaker,
+                    );
+                Navigator.of(context).pop();
+              },
+              child: const Text('Start'),
             ),
           ],
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              ref
-                  .read(sessionProvider.notifier)
-                  .startRound(
-                    widget.round,
-                    equipment: widget.equipment,
-                    practiceEnds: _practiceEnds,
-                    practiceArrowsPerEnd: _practiceArrowsPerEnd,
-                  );
-              Navigator.of(context).pop();
-            },
-            child: const Text('Start'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -416,84 +438,100 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
   double _distanceM = 18;
   TargetFace _face = face40Triple;
   int _arrowsPerEnd = 3;
+  bool _lineBreaker = true;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Free practice', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Text('Distance'),
-              const SizedBox(width: 16),
-              Expanded(
-                child: DropdownButton<double>(
-                  value: _distanceM,
-                  isExpanded: true,
-                  items: [
-                    for (final distance in _distances)
-                      DropdownMenuItem(
-                        value: distance,
-                        child: Text('${distance.toInt()} m'),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Free practice', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Text('Distance'),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButton<double>(
+                    value: _distanceM,
+                    isExpanded: true,
+                    items: [
+                      for (final distance in _distances)
+                        DropdownMenuItem(
+                          value: distance,
+                          child: Text('${distance.toInt()} m'),
+                        ),
+                    ],
+                    onChanged: (distance) =>
+                        setState(() => _distanceM = distance!),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const Text('Face'),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButton<TargetFace>(
+                    value: _face,
+                    isExpanded: true,
+                    items: [
+                      for (final face in _faces)
+                        DropdownMenuItem(value: face, child: Text(face.name)),
+                    ],
+                    onChanged: (face) => setState(() => _face = face!),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 3, label: Text('3 arrows / end')),
+                ButtonSegment(value: 6, label: Text('6 arrows / end')),
+              ],
+              selected: {_arrowsPerEnd},
+              onSelectionChanged: (selection) =>
+                  setState(() => _arrowsPerEnd = selection.first),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              key: const ValueKey('line-breaker-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Line-breaker scoring'),
+              subtitle: const Text(
+                'WA rules: a shaft touching a line scores the higher '
+                'value. Off scores strictly by arrow point.',
+              ),
+              value: _lineBreaker,
+              onChanged: (value) => setState(() => _lineBreaker = value),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () {
+                ref
+                    .read(sessionProvider.notifier)
+                    .startFreePractice(
+                      FreePracticeSpec(
+                        distanceM: _distanceM,
+                        face: _face,
+                        arrowsPerEnd: _arrowsPerEnd,
                       ),
-                  ],
-                  onChanged: (distance) =>
-                      setState(() => _distanceM = distance!),
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              const Text('Face'),
-              const SizedBox(width: 16),
-              Expanded(
-                child: DropdownButton<TargetFace>(
-                  value: _face,
-                  isExpanded: true,
-                  items: [
-                    for (final face in _faces)
-                      DropdownMenuItem(value: face, child: Text(face.name)),
-                  ],
-                  onChanged: (face) => setState(() => _face = face!),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 3, label: Text('3 arrows / end')),
-              ButtonSegment(value: 6, label: Text('6 arrows / end')),
-            ],
-            selected: {_arrowsPerEnd},
-            onSelectionChanged: (selection) =>
-                setState(() => _arrowsPerEnd = selection.first),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              ref
-                  .read(sessionProvider.notifier)
-                  .startFreePractice(
-                    FreePracticeSpec(
-                      distanceM: _distanceM,
-                      face: _face,
-                      arrowsPerEnd: _arrowsPerEnd,
-                    ),
-                    equipment: widget.equipment,
-                  );
-              Navigator.of(context).pop();
-            },
-            child: const Text('Start'),
-          ),
-        ],
+                      equipment: widget.equipment,
+                      lineBreaker: _lineBreaker,
+                    );
+                Navigator.of(context).pop();
+              },
+              child: const Text('Start'),
+            ),
+          ],
+        ),
       ),
     );
   }
