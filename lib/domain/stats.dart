@@ -3,6 +3,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'equipment.dart';
+import 'equipment_specs.dart';
 import 'scoring_session.dart';
 import 'session.dart';
 
@@ -177,37 +179,55 @@ List<DistanceTrend> distanceTrends(List<ScoringSession> sessions) {
 /// Aggregate scoring average for one equipment profile.
 class EquipmentUsage {
   const EquipmentUsage({
+    required this.profileId,
     required this.name,
     required this.average,
     required this.arrowCount,
     required this.sessionCount,
+    this.specs,
   });
+
+  /// The profile's identity — setups of one profile compare as
+  /// siblings, not as the same row.
+  final String profileId;
 
   final String name;
   final double average;
   final int arrowCount;
   final int sessionCount;
+
+  /// The setup these sessions were shot with (the profile's specs
+  /// at tagging time).
+  final EquipmentSpecs? specs;
 }
 
-/// Compares scoring averages across equipment profiles. Sessions
-/// without equipment are skipped.
+/// Compares scoring averages across equipment *setups*. Sessions
+/// are grouped by profile identity plus its specs at tagging
+/// time, so re-tuning one bow mid-history splits into its own
+/// row — the score-shift-vs-setup-change correlation the profiles
+/// exist for. Sessions without equipment are skipped.
 List<EquipmentUsage> equipmentComparison(List<ScoringSession> sessions) {
-  final byName = <String, List<ScoringSession>>{};
+  final bySetup = <String, List<ScoringSession>>{};
+  final profiles = <String, EquipmentProfile>{};
   for (final session in sessions) {
     if (session.stats.arrowCount == 0) continue;
-    final name = session.equipment?.name;
-    if (name == null) continue;
-    byName.putIfAbsent(name, () => []).add(session);
+    final profile = session.equipment;
+    if (profile == null) continue;
+    final key = '${profile.id}:${encodeEquipmentSpecs(profile.specs) ?? '-'}';
+    bySetup.putIfAbsent(key, () => []).add(session);
+    profiles[key] = profile;
   }
   return [
-    for (final entry in byName.entries)
+    for (final entry in bySetup.entries)
       EquipmentUsage(
-        name: entry.key,
+        profileId: profiles[entry.key]!.id,
+        name: profiles[entry.key]!.name,
         average:
             entry.value.fold<double>(0, (sum, s) => sum + s.stats.average) /
             entry.value.length,
         arrowCount: entry.value.fold(0, (sum, s) => sum + s.stats.arrowCount),
         sessionCount: entry.value.length,
+        specs: profiles[entry.key]!.specs,
       ),
   ]..sort((a, b) => b.arrowCount.compareTo(a.arrowCount));
 }

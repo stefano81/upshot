@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
 import 'session_controller.dart';
+import 'settings_controller.dart';
+import 'units.dart';
 
 /// All stored sessions, for cross-session statistics.
 final allSessionsProvider = FutureProvider<List<ScoringSession>>((ref) async {
@@ -33,13 +35,13 @@ class StatsScreen extends ConsumerWidget {
   }
 }
 
-class _StatsBody extends StatelessWidget {
+class _StatsBody extends ConsumerWidget {
   const _StatsBody({required this.sessions});
 
   final List<ScoringSession> sessions;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scored = sessions
         .where((session) => session.stats.arrowCount > 0)
@@ -99,13 +101,29 @@ class _StatsBody extends StatelessWidget {
               child: _BarRow(
                 label: usage.name,
                 value: usage.average,
-                caption: '${usage.sessionCount} sessions',
+                // The setup each row was shot with, so differences
+                // between rows (and between configurations of one
+                // profile) are visible at a glance (#10).
+                caption: _equipmentCaption(
+                  usage,
+                  ref.watch(settingsProvider).value?.unitSystem ??
+                      UnitSystem.imperial,
+                ),
               ),
             ),
         ],
       ],
     );
   }
+}
+
+/// The bar caption: session count plus the setup those sessions
+/// were shot with.
+String _equipmentCaption(EquipmentUsage usage, UnitSystem units) {
+  final sessions =
+      '${usage.sessionCount} session${usage.sessionCount == 1 ? '' : 's'}';
+  final summary = equipmentSummary(usage.specs, units);
+  return summary == null ? sessions : '$sessions · $summary';
 }
 
 /// Stat tile: label above a semibold value (dataviz "stat tile").

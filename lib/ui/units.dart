@@ -4,6 +4,7 @@
 /// so switching never rewrites stored values.
 library;
 
+import '../domain/equipment_specs.dart';
 import 'settings_controller.dart';
 
 const _lbPerKg = 0.45359237;
@@ -40,4 +41,25 @@ String trimNum(double value) {
         .replaceFirst(RegExp(r'\.$'), '');
   }
   return text;
+}
+
+/// One line describing an equipment setup, in the reader's units —
+/// "40 lb · 28.5 in · Hoyt XR · X10" — wherever a setup needs
+/// identifying beyond its profile's name (#10). Null when nothing
+/// is set.
+String? equipmentSummary(EquipmentSpecs? specs, UnitSystem units) {
+  if (specs == null) return null;
+  final parts = <String>[
+    if (specs.bow.drawWeightLb != null)
+      '${trimNum(displayWeight(specs.bow.drawWeightLb!, units))}'
+          ' ${weightUnit(units)}',
+    if (specs.bow.drawLengthIn != null)
+      '${trimNum(displayLength(specs.bow.drawLengthIn!, units))}'
+          ' ${lengthUnit(units)}',
+    if (specs.recurve?.riser != null) specs.recurve!.riser!,
+    if (specs.compound?.make != null) specs.compound!.make!,
+    if (specs.traditional?.make != null) specs.traditional!.make!,
+    if (specs.arrow.shaft != null) specs.arrow.shaft!,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/equipment_specs.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
@@ -128,5 +129,54 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
     expect(find.text('No scored sessions yet'), findsOneWidget);
+  });
+
+  testWidgets('setups of one profile compare with their summaries', (
+    tester,
+  ) async {
+    const light = EquipmentProfile(
+      id: 'r',
+      name: 'Test recurve',
+      type: EquipmentType.recurve,
+      specs: EquipmentSpecs(bow: BowSpecs(drawWeightLb: 34)),
+    );
+    const heavy = EquipmentProfile(
+      id: 'r',
+      name: 'Test recurve',
+      type: EquipmentType.recurve,
+      specs: EquipmentSpecs(bow: BowSpecs(drawWeightLb: 40)),
+    );
+    ScoringSession shotWith(EquipmentProfile equipment, String id) {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: id,
+        equipment: equipment,
+        startedAt: DateTime(2026, 1, 1),
+      );
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      return session;
+    }
+
+    final repository = FakeSessionRepository();
+    repository.sessions['light'] = shotWith(light, 'light');
+    repository.sessions['heavy-1'] = shotWith(heavy, 'heavy-1');
+    repository.sessions['heavy-2'] = shotWith(heavy, 'heavy-2');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    // Two configurations of one bow: two comparison rows, each
+    // captioned with its setup.
+    expect(find.text('Test recurve'), findsNWidgets(2));
+    expect(find.text('2 sessions · 40 lb'), findsOneWidget);
+    expect(find.text('1 session · 34 lb'), findsOneWidget);
   });
 }

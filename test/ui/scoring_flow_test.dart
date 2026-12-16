@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'dart:typed_data';
 
 import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/equipment_specs.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
@@ -491,6 +492,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('End 2/20'), findsOneWidget);
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
+  });
+
+  testWidgets('the round summary shows the setup it was shot with', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    await repo.syncSession(
+      ScoringSession.restore(
+        id: 'equipped-done',
+        startedAt: DateTime(2026, 1, 4),
+        round: wa18mRecurve,
+        scoringStarted: true,
+        equipment: const EquipmentProfile(
+          id: 'e1',
+          name: 'Target bow',
+          type: EquipmentType.recurve,
+          specs: EquipmentSpecs(
+            bow: BowSpecs(drawWeightLb: 40, drawLengthIn: 28.5),
+            recurve: RecurveSpecs(riser: 'Hoyt XR'),
+          ),
+        ),
+        arrows: [
+          for (var i = 0; i < 60; i++)
+            ScoredArrow(value: 10, x: (i % 5) * 0.02, y: 0.01 * (i % 3)),
+        ],
+      ),
+    );
+
+    await pumpApp(tester, repository: repo);
+    await tester.pumpAndSettle();
+
+    final tile = find.byKey(const ValueKey('history-equipped-done'));
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('Round complete'), findsOneWidget);
+
+    // The name plus the setup it was shot with.
+    expect(find.text('with Target bow'), findsOneWidget);
+    expect(find.text('40 lb · 28.5 in · Hoyt XR'), findsOneWidget);
   });
 
   testWidgets('line-breaker is chosen at creation and survives resume', (

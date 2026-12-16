@@ -10,6 +10,8 @@ import '../domain/target_face.dart';
 import 'equipment_icon.dart';
 import 'equipment_screen.dart';
 import 'session_controller.dart';
+import 'settings_controller.dart';
+import 'units.dart';
 
 /// Common outdoor and indoor metric distances, in meters.
 const List<double> _distances = [
@@ -127,6 +129,21 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               onChanged: (profile) => setState(() => _equipment = profile),
             ),
           ),
+          if (equipmentSummary(
+                _equipment?.specs,
+                ref.watch(settingsProvider).value?.unitSystem ??
+                    UnitSystem.imperial,
+              )
+              case final setup?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                setup,
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
+              ),
+            ),
           const SizedBox(height: 24),
           Text('Rounds', style: theme.textTheme.titleMedium),
           for (final round in standardRounds)

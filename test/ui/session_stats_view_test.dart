@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/equipment_specs.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
@@ -10,6 +14,10 @@ import 'fake_repository.dart';
 import 'scoring_flow_test.dart' show pumpApp, startRound;
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('shows overall and per-end grouping in centimeters', (
     tester,
   ) async {
@@ -33,7 +41,9 @@ void main() {
     }
 
     await tester.pumpWidget(
-      MaterialApp(home: SessionStatsScreen(session: session)),
+      ProviderScope(
+        child: MaterialApp(home: SessionStatsScreen(session: session)),
+      ),
     );
 
     expect(find.text('Grouping — whole session'), findsOneWidget);
@@ -48,6 +58,38 @@ void main() {
     expect(find.text('End 1'), findsOneWidget);
     expect(find.text('End 2'), findsOneWidget);
     expect(find.textContaining('median 0.4 cm'), findsOneWidget);
+  });
+
+  testWidgets('the stats view shows the setup it was shot with', (
+    tester,
+  ) async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      id: 'equipped',
+      startedAt: DateTime(2026, 1, 1),
+      equipment: const EquipmentProfile(
+        id: 'e1',
+        name: 'Target bow',
+        type: EquipmentType.recurve,
+        specs: EquipmentSpecs(
+          bow: BowSpecs(drawWeightLb: 40),
+          arrow: ArrowSpecs(shaft: 'X10'),
+        ),
+      ),
+    );
+    session = session.addArrow(const ScoredArrow(value: 10, x: 0.1, y: 0));
+    session = session.addArrow(const ScoredArrow(value: 9, x: -0.1, y: 0));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(home: SessionStatsScreen(session: session)),
+      ),
+    );
+
+    // Beyond the profile name: the setup, in the reader's units.
+    expect(find.textContaining('with Target bow'), findsOneWidget);
+    expect(find.textContaining('40 lb'), findsOneWidget);
+    expect(find.textContaining('X10'), findsOneWidget);
   });
 
   testWidgets('complete sessions open grouping stats from the summary', (

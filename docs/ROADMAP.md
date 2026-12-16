@@ -88,7 +88,7 @@ phases. Issue text on GitHub; one-line assessment each:
             `TargetFaceView`'s new group overlay, a tap-to-seek
             end-by-end median-grouping trend chart, and a
             "Replay session" entry on the stats view.
-- [ ] **#2 Full equipment profile management** — XL, phased, one
+- [x] **#2 Full equipment profile management** — XL, phased, one
       design decision first (see Open decisions). Un-defers what
       DESIGN.md parked deliberately. Split into sub-issues: #7
       specs persistence (schema v4→v5, versioned JSON column) —
@@ -97,7 +97,8 @@ phases. Issue text on GitHub; one-line assessment each:
       landed 2026-12-16 with the unit-aware editor and the
       createdAt-preserving upsert) are phase (a); #9 type-specific
       fields and sight marks is phase (b) — landed 2026-12-16;
-      #10 setup summaries in session detail/stats is phase
+      #10 setup summaries in session detail/stats is phase (c) —
+      landed 2026-12-16.
       (c). Execution order per the round-3 re-rank below:
       #7 → #8 → #13 → #9 → #10.
 

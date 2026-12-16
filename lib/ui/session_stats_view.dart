@@ -1,20 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
 import 'session_replay_view.dart';
+import 'settings_controller.dart';
+import 'units.dart';
 
 /// Per-session grouping stats, in on-face centimeters: the whole
 /// session and each end. Reachable from the summary view, from
 /// history (complete sessions reopen in the summary) and from the
 /// live session's menu.
-class SessionStatsScreen extends StatelessWidget {
+class SessionStatsScreen extends ConsumerWidget {
   const SessionStatsScreen({super.key, required this.session});
 
   final ScoringSession session;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final face = session.face;
     final stats = session.stats;
@@ -32,6 +35,25 @@ class SessionStatsScreen extends StatelessWidget {
               ' · X ${stats.xCount} · ${stats.arrowCount} arrows',
               style: theme.textTheme.titleMedium,
             ),
+            // The setup the session was shot with, beyond the
+            // profile name (#10).
+            if (session.equipment != null) ...[
+              if (equipmentSummary(
+                    session.equipment!.specs,
+                    ref.watch(settingsProvider).value?.unitSystem ??
+                        UnitSystem.imperial,
+                  )
+                  case final setup?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'with ${session.equipment!.name} · $setup',
+                    style: theme.textTheme.bodySmall?.apply(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ),
+            ],
             const SizedBox(height: 16),
             Text('Grouping — whole session', style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),

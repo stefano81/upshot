@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archery_scorer/domain/equipment.dart';
+import 'package:archery_scorer/domain/equipment_specs.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/scoring_session.dart';
 import 'package:archery_scorer/domain/session.dart';
@@ -225,6 +226,37 @@ void main() {
       expect(usage.first.average, 9);
       expect(usage.last.name, 'Compound');
       expect(usage.last.average, 10);
+    });
+
+    test('setups of one profile compare separately', () {
+      const light = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+        specs: EquipmentSpecs(bow: BowSpecs(drawWeightLb: 34)),
+      );
+      const heavy = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+        specs: EquipmentSpecs(bow: BowSpecs(drawWeightLb: 40)),
+      );
+      final sessions = [
+        _sessionWithArrows([const ScoredArrow(value: 8)], equipment: light),
+        _sessionWithArrows([const ScoredArrow(value: 10)], equipment: heavy),
+        // Same setup again: aggregates with the first heavy session.
+        _sessionWithArrows([const ScoredArrow(value: 10)], equipment: heavy),
+      ];
+
+      final usage = equipmentComparison(sessions);
+      // Two configurations of one bow: two rows, same profile id.
+      expect(usage.length, 2);
+      expect(usage.first.profileId, usage.last.profileId);
+      expect(usage.first.specs!.bow.drawWeightLb, 40);
+      expect(usage.last.specs!.bow.drawWeightLb, 34);
+      expect(usage.first.sessionCount, 2);
+      expect(usage.first.average, 10);
+      expect(usage.last.average, 8);
     });
   });
 

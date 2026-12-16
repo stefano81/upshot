@@ -15,6 +15,7 @@ import 'session_stats_view.dart';
 import 'settings_controller.dart';
 import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
+import 'units.dart';
 import 'wa_colors.dart';
 
 class ScoringScreen extends ConsumerWidget {
@@ -1032,6 +1033,21 @@ class _SummaryView extends ConsumerWidget {
                       'with ${session.equipment!.name}',
                       style: theme.textTheme.bodySmall,
                     ),
+                    // The setup it was shot with, beyond the name
+                    // (#10) — what correlates score shifts with
+                    // setup changes.
+                    if (equipmentSummary(
+                          session.equipment!.specs,
+                          ref.watch(settingsProvider).value?.unitSystem ??
+                              UnitSystem.imperial,
+                        )
+                        case final summary?)
+                      Text(
+                        summary,
+                        style: theme.textTheme.bodySmall?.apply(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
                   ],
                 ],
               ),

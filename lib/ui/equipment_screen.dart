@@ -162,23 +162,8 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
   }
 
   /// One line of the profile's setup, in the reader's units.
-  static String? _specSummary(EquipmentProfile profile, UnitSystem units) {
-    final specs = profile.specs;
-    if (specs == null) return null;
-    final parts = <String>[
-      if (specs.bow.drawWeightLb != null)
-        '${trimNum(displayWeight(specs.bow.drawWeightLb!, units))}'
-            ' ${weightUnit(units)}',
-      if (specs.bow.drawLengthIn != null)
-        '${trimNum(displayLength(specs.bow.drawLengthIn!, units))}'
-            ' ${lengthUnit(units)}',
-      if (specs.recurve?.riser != null) specs.recurve!.riser!,
-      if (specs.compound?.make != null) specs.compound!.make!,
-      if (specs.traditional?.make != null) specs.traditional!.make!,
-      if (specs.arrow.shaft != null) specs.arrow.shaft!,
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
+  static String? _specSummary(EquipmentProfile profile, UnitSystem units) =>
+      equipmentSummary(profile.specs, units);
 }
 
 /// Creates a profile ([profile] null) or edits an existing one.
