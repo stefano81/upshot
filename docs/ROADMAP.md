@@ -19,10 +19,14 @@ Working list, ordered roughly by priority. Design context lives in
       `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
       `tool/bootstrap_opencv_native.sh`). After the first green
       run: enable branch protection requiring the CI check on PRs.
-- [ ] **First run on Android.** System image is downloading; then: create
-      the `flutter_dev` AVD → boot emulator → `flutter run` → drive a
-      session end-to-end (adb taps + screenshots). Nothing has run on a
-      real Android runtime yet — only the host test VM.
+- [ ] **First real Android session.** A physical device ran the app
+      on 2026-12-16 — photo capture and the scoring flow work (the
+      silent-capture bug found that day is fixed). Remaining: drive
+      a full session end-to-end on device — shoot an end, calibrate,
+      let the peak engine propose, confirm — with developer mode on
+      so failures explain themselves in the chips and console; the
+      emulator pass (`flutter_dev` AVD, adb taps + screenshots) can
+      ride along as CI-visible evidence.
 
 ## Next — features
 
@@ -142,6 +146,14 @@ phases. Issue text on GitHub; one-line assessment each:
       touching holes to the area filter and fire on creases via the
       light sign. Now the default engine; thresholds tunable in the
       settings panel under developer mode.
+- [ ] **Second real-photo round.** The peak engine is validated on
+      exactly one photo (the framed 40 cm WebP); run it over the
+      remaining `debug_photos/` shots — a close-up with arrows
+      still in (out of v1 scope, but a stress test) and a zoomed-out
+      whole target — and keep collecting real photos: numbers from
+      `tool/recognition_debug_test.dart`, verdicts from eyes on the
+      overlay PNGs in `debug_out/`. Every round feeds the per-engine
+      accuracy story and, later, the training set.
 - [ ] **3-spot recognition.** v1 recognition is single-spot on
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
