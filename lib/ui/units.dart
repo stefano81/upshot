@@ -29,7 +29,15 @@ String lengthUnit(UnitSystem units) => units == UnitSystem.metric ? 'cm' : 'in';
 
 String weightUnit(UnitSystem units) => units == UnitSystem.metric ? 'kg' : 'lb';
 
-/// Trims trailing zeros: 40.0 → '40', 28.5 → '28.5'.
-String trimNum(double value) => value == value.roundToDouble()
-    ? value.round().toString()
-    : value.toStringAsFixed(1);
+/// Trims to at most two decimals and drops trailing zeros:
+/// 40.0 → '40', 28.5 → '28.5', 2.35 → '2.35' (sight readings carry
+/// hundredths).
+String trimNum(double value) {
+  var text = value.toStringAsFixed(2);
+  if (text.contains('.')) {
+    text = text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  return text;
+}

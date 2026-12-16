@@ -1,5 +1,5 @@
-/// Structured equipment specs (#7 / #2 phase a): the bow and arrow
-/// configuration a profile carries.
+/// Structured equipment specs (#7 / #2 phase a, grown by #9): the
+/// bow and arrow configuration a profile carries.
 ///
 /// Storage is DECIDED (docs/DESIGN.md, "Decided" — equipment specs
 /// storage): one nullable versioned-JSON column, not normalized
@@ -16,17 +16,19 @@
 /// barebow is a recurve minus the accessories), [CompoundSpecs],
 /// [TraditionalSpecs] (traditional, longbow, historical) — next to
 /// a common [BowSpecs] core of facts every style shares. The
-/// profile's [EquipmentType] decides which section its editor
-/// shows and fills (#9); the codec itself stays family-agnostic
-/// and simply persists whichever sections are present. Numbers are
-/// stored in canonical imperial units (lb, inch, grains) — the
-/// unit-system preference is a display concern.
+/// profile's [EquipmentType] decides which section — and, within
+/// the recurve section, which fields — its editor shows; the codec
+/// itself stays family-agnostic and simply persists whichever
+/// sections are present. Numbers are stored in canonical imperial
+/// units (lb, inch, grains); the unit-system preference is a
+/// display concern.
 library;
 
 import 'dart:convert';
 
-/// The document version this build writes. Bump when the field set
-/// changes; [decodeEquipmentSpecs] keeps reading every older one.
+/// The document version this build writes. Additive fields do not
+/// bump it — decoders tolerate unknown fields by design — so a bump
+/// only marks a *semantic* change to existing fields.
 const equipmentSpecsVersion = 1;
 
 /// Bow facts every bowstyle shares. All optional; a style that has
@@ -38,6 +40,7 @@ class BowSpecs {
     this.drawLengthIn,
     this.stringMaterial,
     this.stringStrands,
+    this.nockingPoint,
     this.braceHeightIn,
   });
 
@@ -53,6 +56,9 @@ class BowSpecs {
   /// String strand count.
   final int? stringStrands;
 
+  /// Nocking point placement (free text: e.g. "4 mm high").
+  final String? nockingPoint;
+
   /// Brace height in inches (recurve-family and traditional bows).
   final double? braceHeightIn;
 
@@ -61,15 +67,26 @@ class BowSpecs {
       drawLengthIn == null &&
       stringMaterial == null &&
       stringStrands == null &&
+      nockingPoint == null &&
       braceHeightIn == null;
 }
 
 /// Recurve-family extras (recurve and barebow): takedown bows with
-/// separate riser and limbs. The accessory field set (sight,
-/// stabilizers, clicker, plunger, rest — recurve-only hardware)
-/// grows here in #9.
+/// separate riser and limbs. The sighted/accessoried field set is
+/// recurve-only — a barebow editor shows just riser, limbs, tiller,
+/// plunger and rest (WA barebow rules out sight, clicker and
+/// stabilizers).
 class RecurveSpecs {
-  const RecurveSpecs({this.riser, this.limbs, this.tillerIn});
+  const RecurveSpecs({
+    this.riser,
+    this.limbs,
+    this.tillerIn,
+    this.sight,
+    this.stabilizers,
+    this.clicker,
+    this.plunger,
+    this.arrowRest,
+  });
 
   /// Riser make/model.
   final String? riser;
@@ -80,13 +97,45 @@ class RecurveSpecs {
   /// Tiller in inches (top-minus-bottom limb measurement).
   final double? tillerIn;
 
-  bool get isEmpty => riser == null && limbs == null && tillerIn == null;
+  /// Sight make/model (recurve only).
+  final String? sight;
+
+  /// Stabilizer setup (free text: long rod, side rods, extender,
+  /// damper, weights — recurve only).
+  final String? stabilizers;
+
+  /// Clicker make/model (recurve only).
+  final String? clicker;
+
+  /// Plunger/button make/model.
+  final String? plunger;
+
+  /// Arrow rest make/model.
+  final String? arrowRest;
+
+  bool get isEmpty =>
+      riser == null &&
+      limbs == null &&
+      tillerIn == null &&
+      sight == null &&
+      stabilizers == null &&
+      clicker == null &&
+      plunger == null &&
+      arrowRest == null;
 }
 
-/// Compound extras. The full field set (draw-length modules, peep,
-/// release, rest type) grows here in #9.
+/// Compound extras: the bow is bought whole, scoped, and released
+/// mechanically.
 class CompoundSpecs {
-  const CompoundSpecs({this.make, this.camType, this.letOffPct});
+  const CompoundSpecs({
+    this.make,
+    this.camType,
+    this.letOffPct,
+    this.scope,
+    this.peepSight,
+    this.releaseAid,
+    this.arrowRest,
+  });
 
   /// Bow make/model (a compound is bought whole).
   final String? make;
@@ -98,12 +147,31 @@ class CompoundSpecs {
   /// Let-off percentage (typically 60–90).
   final double? letOffPct;
 
-  bool get isEmpty => make == null && camType == null && letOffPct == null;
+  /// Scope make/model and magnification (the compound "sight").
+  final String? scope;
+
+  /// Peep sight make/size.
+  final String? peepSight;
+
+  /// Release aid type (wrist caliper, thumb, back tension, …).
+  final String? releaseAid;
+
+  /// Arrow rest type (drop-away, containment, …).
+  final String? arrowRest;
+
+  bool get isEmpty =>
+      make == null &&
+      camType == null &&
+      letOffPct == null &&
+      scope == null &&
+      peepSight == null &&
+      releaseAid == null &&
+      arrowRest == null;
 }
 
 /// Traditional-family extras (traditional, longbow, historical):
 /// usually one-piece or takedown wooden bows with no sights or
-/// accessories. #9 grows the field set here.
+/// accessories.
 class TraditionalSpecs {
   const TraditionalSpecs({this.make, this.construction, this.material});
 
@@ -119,21 +187,109 @@ class TraditionalSpecs {
   bool get isEmpty => make == null && construction == null && material == null;
 }
 
-/// Arrow-side setup — largely style-independent (the fletching and
-/// nock field set grows in #9).
+/// Arrow-side setup — largely style-independent.
 class ArrowSpecs {
-  const ArrowSpecs({this.shaft, this.spine, this.pointWeightGr});
+  const ArrowSpecs({
+    this.shaft,
+    this.material,
+    this.spine,
+    this.cutLengthIn,
+    this.pointType,
+    this.pointWeightGr,
+    this.fletching,
+    this.nocks,
+  });
 
   /// Shaft make/model.
   final String? shaft;
 
+  /// Shaft material (carbon, aluminum, wood, …).
+  final String? material;
+
   /// Shaft spine (e.g. 500).
   final double? spine;
+
+  /// Cut length in inches (nock groove to end of shaft).
+  final double? cutLengthIn;
+
+  /// Point type (field, target, blunt, …).
+  final String? pointType;
 
   /// Point weight in grains.
   final double? pointWeightGr;
 
-  bool get isEmpty => shaft == null && spine == null && pointWeightGr == null;
+  /// Fletching setup (free text: vanes or feathers, size, offset
+  /// or helical).
+  final String? fletching;
+
+  /// Nocks (pin, bushing, press-fit, …).
+  final String? nocks;
+
+  bool get isEmpty =>
+      shaft == null &&
+      material == null &&
+      spine == null &&
+      cutLengthIn == null &&
+      pointType == null &&
+      pointWeightGr == null &&
+      fletching == null &&
+      nocks == null;
+}
+
+/// One sight mark: the elevation (and optional windage) that zeros
+/// a known distance. Readings are the sight's own scale numbers —
+/// scales differ per maker, so interpret them against the bow's
+/// sight, not absolutely.
+class SightMark {
+  const SightMark({
+    required this.distanceM,
+    required this.elevation,
+    this.windage,
+    this.note,
+  });
+
+  /// The distance this mark zeros, in meters (18, 50, 70 …).
+  final double distanceM;
+
+  /// Elevation (vertical) scale reading at this distance.
+  final double elevation;
+
+  /// Windage (horizontal) scale reading; often zero and adjusted
+  /// on the day.
+  final double? windage;
+
+  /// Optional context (arrow batch, session conditions).
+  final String? note;
+
+  Map<String, dynamic> toJson() {
+    final note = this.note;
+    return {
+      'distanceM': distanceM,
+      'elevation': elevation,
+      if (windage != null) 'windage': windage,
+      if (note != null && note.isNotEmpty) 'note': note,
+    };
+  }
+
+  static SightMark? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final distance = json['distanceM'];
+    if (distance is! num) return null;
+    // Pre-elevation documents stored a free-text `setting`; keep
+    // reading it when it parses as a number.
+    final elevation = json['elevation'] is num
+        ? json['elevation']
+        : double.tryParse(json['setting'] as String? ?? '');
+    if (elevation == null) return null;
+    final windage = json['windage'];
+    final note = json['note'];
+    return SightMark(
+      distanceM: distance.toDouble(),
+      elevation: elevation.toDouble(),
+      windage: windage is num ? windage.toDouble() : null,
+      note: note is String ? note : null,
+    );
+  }
 }
 
 class EquipmentSpecs {
@@ -143,6 +299,7 @@ class EquipmentSpecs {
     this.compound,
     this.traditional,
     this.arrow = const ArrowSpecs(),
+    this.sightMarks = const [],
     this.notes,
   });
 
@@ -160,6 +317,9 @@ class EquipmentSpecs {
 
   final ArrowSpecs arrow;
 
+  /// Sight marks by distance (sighted bows: recurve, compound).
+  final List<SightMark> sightMarks;
+
   /// Free-form tuning/setup notes.
   final String? notes;
 
@@ -169,6 +329,7 @@ class EquipmentSpecs {
       (compound?.isEmpty ?? true) &&
       (traditional?.isEmpty ?? true) &&
       arrow.isEmpty &&
+      sightMarks.isEmpty &&
       (notes?.isEmpty ?? true);
 }
 
@@ -188,40 +349,59 @@ String? encodeEquipmentSpecs(EquipmentSpecs? specs) {
         'stringMaterial': specs.bow.stringMaterial,
       if (specs.bow.stringStrands != null)
         'stringStrands': specs.bow.stringStrands,
+      if (specs.bow.nockingPoint != null)
+        'nockingPoint': specs.bow.nockingPoint,
       if (specs.bow.braceHeightIn != null)
         'braceHeightIn': specs.bow.braceHeightIn,
     },
     if (specs.recurve != null && !specs.recurve!.isEmpty)
-      'recurve': {
-        if (specs.recurve!.riser != null) 'riser': specs.recurve!.riser,
-        if (specs.recurve!.limbs != null) 'limbs': specs.recurve!.limbs,
-        if (specs.recurve!.tillerIn != null)
-          'tillerIn': specs.recurve!.tillerIn,
-      },
+      'recurve': _stripNulls({
+        'riser': specs.recurve!.riser,
+        'limbs': specs.recurve!.limbs,
+        'tillerIn': specs.recurve!.tillerIn,
+        'sight': specs.recurve!.sight,
+        'stabilizers': specs.recurve!.stabilizers,
+        'clicker': specs.recurve!.clicker,
+        'plunger': specs.recurve!.plunger,
+        'arrowRest': specs.recurve!.arrowRest,
+      }),
     if (specs.compound != null && !specs.compound!.isEmpty)
-      'compound': {
-        if (specs.compound!.make != null) 'make': specs.compound!.make,
-        if (specs.compound!.camType != null) 'camType': specs.compound!.camType,
-        if (specs.compound!.letOffPct != null)
-          'letOffPct': specs.compound!.letOffPct,
-      },
+      'compound': _stripNulls({
+        'make': specs.compound!.make,
+        'camType': specs.compound!.camType,
+        'letOffPct': specs.compound!.letOffPct,
+        'scope': specs.compound!.scope,
+        'peepSight': specs.compound!.peepSight,
+        'releaseAid': specs.compound!.releaseAid,
+        'arrowRest': specs.compound!.arrowRest,
+      }),
     if (specs.traditional != null && !specs.traditional!.isEmpty)
-      'traditional': {
-        if (specs.traditional!.make != null) 'make': specs.traditional!.make,
-        if (specs.traditional!.construction != null)
-          'construction': specs.traditional!.construction,
-        if (specs.traditional!.material != null)
-          'material': specs.traditional!.material,
-      },
-    'arrow': {
-      if (specs.arrow.shaft != null) 'shaft': specs.arrow.shaft,
-      if (specs.arrow.spine != null) 'spine': specs.arrow.spine,
-      if (specs.arrow.pointWeightGr != null)
-        'pointWeightGr': specs.arrow.pointWeightGr,
-    },
+      'traditional': _stripNulls({
+        'make': specs.traditional!.make,
+        'construction': specs.traditional!.construction,
+        'material': specs.traditional!.material,
+      }),
+    'arrow': _stripNulls({
+      'shaft': specs.arrow.shaft,
+      'material': specs.arrow.material,
+      'spine': specs.arrow.spine,
+      'cutLengthIn': specs.arrow.cutLengthIn,
+      'pointType': specs.arrow.pointType,
+      'pointWeightGr': specs.arrow.pointWeightGr,
+      'fletching': specs.arrow.fletching,
+      'nocks': specs.arrow.nocks,
+    }),
+    if (specs.sightMarks.isNotEmpty)
+      'sightMarks': [for (final mark in specs.sightMarks) mark.toJson()],
     if (notes != null && notes.isNotEmpty) 'notes': notes,
   });
 }
+
+/// Drops the null entries so documents stay compact.
+Map<String, dynamic> _stripNulls(Map<String, dynamic> map) => {
+  for (final entry in map.entries)
+    if (entry.value != null) entry.key: entry.value,
+};
 
 /// Decodes the `specs` column: null (or unreadable) documents read
 /// as "no specs". Unknown versions and unknown fields are skipped,
@@ -241,6 +421,7 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
   final compoundMap = document['compound'];
   final traditionalMap = document['traditional'];
   final arrowMap = document['arrow'];
+  final sightMarksList = document['sightMarks'];
   return EquipmentSpecs(
     bow: bowMap is! Map
         ? const BowSpecs()
@@ -249,6 +430,7 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
             drawLengthIn: _number(bowMap, 'drawLengthIn'),
             stringMaterial: _string(bowMap, 'stringMaterial'),
             stringStrands: _int(bowMap, 'stringStrands'),
+            nockingPoint: _string(bowMap, 'nockingPoint'),
             braceHeightIn: _number(bowMap, 'braceHeightIn'),
           ),
     recurve: recurveMap is! Map
@@ -257,6 +439,11 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
             riser: _string(recurveMap, 'riser'),
             limbs: _string(recurveMap, 'limbs'),
             tillerIn: _number(recurveMap, 'tillerIn'),
+            sight: _string(recurveMap, 'sight'),
+            stabilizers: _string(recurveMap, 'stabilizers'),
+            clicker: _string(recurveMap, 'clicker'),
+            plunger: _string(recurveMap, 'plunger'),
+            arrowRest: _string(recurveMap, 'arrowRest'),
           ),
     compound: compoundMap is! Map
         ? null
@@ -264,6 +451,10 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
             make: _string(compoundMap, 'make'),
             camType: _string(compoundMap, 'camType'),
             letOffPct: _number(compoundMap, 'letOffPct'),
+            scope: _string(compoundMap, 'scope'),
+            peepSight: _string(compoundMap, 'peepSight'),
+            releaseAid: _string(compoundMap, 'releaseAid'),
+            arrowRest: _string(compoundMap, 'arrowRest'),
           ),
     traditional: traditionalMap is! Map
         ? null
@@ -276,9 +467,20 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
         ? const ArrowSpecs()
         : ArrowSpecs(
             shaft: _string(arrowMap, 'shaft'),
+            material: _string(arrowMap, 'material'),
             spine: _number(arrowMap, 'spine'),
+            cutLengthIn: _number(arrowMap, 'cutLengthIn'),
+            pointType: _string(arrowMap, 'pointType'),
             pointWeightGr: _number(arrowMap, 'pointWeightGr'),
+            fletching: _string(arrowMap, 'fletching'),
+            nocks: _string(arrowMap, 'nocks'),
           ),
+    sightMarks: sightMarksList is! List
+        ? const []
+        : [
+            for (final mark in sightMarksList)
+              if (SightMark.fromJson(mark) case final parsed?) parsed,
+          ],
     notes: _string(document, 'notes'),
   );
 }

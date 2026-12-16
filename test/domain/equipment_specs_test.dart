@@ -108,5 +108,83 @@ void main() {
       expect(decoded.bow.drawWeightLb, 40.0);
       expect(decoded.bow.stringStrands, 16);
     });
+
+    test('the #9 field set round-trips', () {
+      const specs = EquipmentSpecs(
+        bow: BowSpecs(nockingPoint: '4 mm high'),
+        recurve: RecurveSpecs(
+          sight: 'Shibuya RC',
+          stabilizers: 'Long rod + V-bar',
+          clicker: 'Beiter',
+          plunger: 'Beiter',
+          arrowRest: 'Magnetic',
+        ),
+        compound: CompoundSpecs(
+          scope: 'Axcel 1.5x',
+          peepSight: '1/4"',
+          releaseAid: 'Thumb',
+          arrowRest: 'Drop-away',
+        ),
+        arrow: ArrowSpecs(
+          material: 'carbon',
+          cutLengthIn: 29.125,
+          pointType: 'target',
+          fletching: '3× 2" parabolic, 3° helical',
+          nocks: 'pin',
+        ),
+      );
+      final decoded = decodeEquipmentSpecs(encodeEquipmentSpecs(specs))!;
+      expect(decoded.bow.nockingPoint, '4 mm high');
+      expect(decoded.recurve!.clicker, 'Beiter');
+      expect(decoded.recurve!.stabilizers, 'Long rod + V-bar');
+      expect(decoded.compound!.scope, 'Axcel 1.5x');
+      expect(decoded.compound!.releaseAid, 'Thumb');
+      expect(decoded.arrow.material, 'carbon');
+      expect(decoded.arrow.cutLengthIn, 29.125);
+      expect(decoded.arrow.fletching, contains('helical'));
+      expect(decoded.arrow.nocks, 'pin');
+    });
+
+    test('sight marks round-trip, omitting unset values', () {
+      const specs = EquipmentSpecs(
+        recurve: RecurveSpecs(sight: 'Shibuya RC'),
+        sightMarks: [
+          SightMark(distanceM: 18, elevation: 2.35),
+          SightMark(
+            distanceM: 70,
+            elevation: 5.1,
+            windage: -1.5,
+            note: 'arrow batch A',
+          ),
+        ],
+      );
+      final decoded = decodeEquipmentSpecs(encodeEquipmentSpecs(specs))!;
+      expect(decoded.sightMarks, hasLength(2));
+      expect(decoded.sightMarks.first.distanceM, 18);
+      expect(decoded.sightMarks.first.elevation, 2.35);
+      expect(decoded.sightMarks.first.windage, isNull);
+      expect(decoded.sightMarks.first.note, isNull);
+      expect(decoded.sightMarks.last.windage, -1.5);
+      expect(decoded.sightMarks.last.note, 'arrow batch A');
+      // The encoded document carries only the set values.
+      final document = jsonDecode(encodeEquipmentSpecs(specs)!) as Map;
+      final first = (document['sightMarks'] as List).first as Map;
+      expect(first.containsKey('windage'), isFalse);
+      expect(first.containsKey('note'), isFalse);
+    });
+
+    test('pre-elevation sight marks keep their numeric setting', () {
+      final document = jsonEncode({
+        'v': 1,
+        'sightMarks': [
+          {'distanceM': 50, 'setting': '3.2'},
+          {'distanceM': 70, 'setting': 'top'}, // not numeric: dropped
+        ],
+      });
+      final decoded = decodeEquipmentSpecs(document)!;
+      expect(decoded.sightMarks, hasLength(1));
+      expect(decoded.sightMarks.single.distanceM, 50);
+      expect(decoded.sightMarks.single.elevation, 3.2);
+    });
   });
 }

@@ -199,6 +199,7 @@ class EquipmentEditorScreen extends ConsumerStatefulWidget {
 class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   final _name = TextEditingController();
   final _fields = <String, TextEditingController>{};
+  final _sightMarks = <_SightMarkRow>[];
   late EquipmentType _type;
 
   @override
@@ -208,6 +209,14 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     _name.text = profile?.name ?? '';
     _type = profile?.type ?? EquipmentType.recurve;
     _loadFields();
+    for (final mark in profile?.specs?.sightMarks ?? const <SightMark>[]) {
+      final row = _SightMarkRow()
+        ..distance.text = trimNum(mark.distanceM)
+        ..elevation.text = trimNum(mark.elevation)
+        ..windage.text = mark.windage == null ? '' : trimNum(mark.windage!)
+        ..note.text = mark.note ?? '';
+      _sightMarks.add(row);
+    }
   }
 
   @override
@@ -216,45 +225,72 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     for (final controller in _fields.values) {
       controller.dispose();
     }
+    for (final row in _sightMarks) {
+      row.dispose();
+    }
     super.dispose();
   }
 
-  /// The family section matching a type: what the editor shows (a
-  /// barebow is a recurve minus accessories, so it shares the
-  /// takedown section).
+  /// The family section matching a type: what the editor shows.
+  /// Within the recurve family, barebow drops the sighted gear —
+  /// WA barebow rules out sight, clicker and stabilizers.
   static bool _isRecurveFamily(EquipmentType type) =>
       type == EquipmentType.recurve || type == EquipmentType.barebow;
+
+  static bool _isSighted(EquipmentType type) =>
+      type == EquipmentType.recurve || type == EquipmentType.compound;
 
   static bool _isTraditionalFamily(EquipmentType type) =>
       type == EquipmentType.traditional ||
       type == EquipmentType.longbow ||
       type == EquipmentType.historical;
 
-  /// Field specs for the active family: key, label, and the unit
-  /// suffix builder (null = a plain text field).
+  /// Field specs for the active type: key, label, and the unit
+  /// suffix builder (null = a plain text field). Only what the
+  /// bowstyle uses is listed — irrelevant fields are hidden, never
+  /// merely blank.
   List<_FamilyField> _familyFields() {
-    if (_isRecurveFamily(_type)) {
-      return [
-        (key: 'riser', label: 'Riser', unit: null),
-        (key: 'limbs', label: 'Limbs', unit: null),
-        (key: 'tillerIn', label: 'Tiller', unit: _lengthUnit),
-      ];
+    switch (_type) {
+      case EquipmentType.recurve:
+        return [
+          (key: 'riser', label: 'Riser', unit: null),
+          (key: 'limbs', label: 'Limbs', unit: null),
+          (key: 'tillerIn', label: 'Tiller', unit: _lengthUnit),
+          (key: 'sight', label: 'Sight', unit: null),
+          (key: 'stabilizers', label: 'Stabilizers', unit: null),
+          (key: 'clicker', label: 'Clicker', unit: null),
+          (key: 'plunger', label: 'Plunger', unit: null),
+          (key: 'arrowRest', label: 'Arrow rest', unit: null),
+        ];
+      case EquipmentType.barebow:
+        return [
+          (key: 'riser', label: 'Riser', unit: null),
+          (key: 'limbs', label: 'Limbs', unit: null),
+          (key: 'tillerIn', label: 'Tiller', unit: _lengthUnit),
+          (key: 'plunger', label: 'Plunger', unit: null),
+          (key: 'arrowRest', label: 'Arrow rest', unit: null),
+        ];
+      case EquipmentType.compound:
+        return [
+          (key: 'make', label: 'Bow', unit: null),
+          (key: 'camType', label: 'Cam type', unit: null),
+          (key: 'letOffPct', label: 'Let-off', unit: _percentUnit),
+          (key: 'scope', label: 'Scope', unit: null),
+          (key: 'peepSight', label: 'Peep sight', unit: null),
+          (key: 'releaseAid', label: 'Release aid', unit: null),
+          (key: 'arrowRest', label: 'Arrow rest', unit: null),
+        ];
+      case EquipmentType.traditional:
+      case EquipmentType.longbow:
+      case EquipmentType.historical:
+        return [
+          (key: 'make', label: 'Bow', unit: null),
+          (key: 'construction', label: 'Construction', unit: null),
+          (key: 'material', label: 'Material', unit: null),
+        ];
+      case EquipmentType.other:
+        return const [];
     }
-    if (_type == EquipmentType.compound) {
-      return [
-        (key: 'make', label: 'Bow', unit: null),
-        (key: 'camType', label: 'Cam type', unit: null),
-        (key: 'letOffPct', label: 'Let-off', unit: _percentUnit),
-      ];
-    }
-    if (_isTraditionalFamily(_type)) {
-      return [
-        (key: 'make', label: 'Bow', unit: null),
-        (key: 'construction', label: 'Construction', unit: null),
-        (key: 'material', label: 'Material', unit: null),
-      ];
-    }
-    return const [];
   }
 
   static String? _lengthUnit(UnitSystem units) => lengthUnit(units);
@@ -278,19 +314,34 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       'drawLengthIn': length(specs?.bow.drawLengthIn) ?? '',
       'stringMaterial': text(specs?.bow.stringMaterial) ?? '',
       'stringStrands': text(specs?.bow.stringStrands) ?? '',
+      'nockingPoint': text(specs?.bow.nockingPoint) ?? '',
       'braceHeightIn': length(specs?.bow.braceHeightIn) ?? '',
       'shaft': text(specs?.arrow.shaft) ?? '',
+      'arrowMaterial': text(specs?.arrow.material) ?? '',
       'spine': text(specs?.arrow.spine) ?? '',
+      'cutLengthIn': length(specs?.arrow.cutLengthIn) ?? '',
+      'pointType': text(specs?.arrow.pointType) ?? '',
       'pointWeightGr': text(specs?.arrow.pointWeightGr) ?? '',
+      'fletching': text(specs?.arrow.fletching) ?? '',
+      'nocks': text(specs?.arrow.nocks) ?? '',
       'notes': text(specs?.notes) ?? '',
-      // The family section of the loaded profile — only the one
+      // The family sections of the loaded profile — only the one
       // matching the loaded type pre-fills.
       'riser': text(specs?.recurve?.riser) ?? '',
       'limbs': text(specs?.recurve?.limbs) ?? '',
       'tillerIn': length(specs?.recurve?.tillerIn) ?? '',
+      'sight': text(specs?.recurve?.sight) ?? '',
+      'stabilizers': text(specs?.recurve?.stabilizers) ?? '',
+      'clicker': text(specs?.recurve?.clicker) ?? '',
+      'plunger': text(specs?.recurve?.plunger) ?? '',
+      'arrowRest':
+          text(specs?.recurve?.arrowRest ?? specs?.compound?.arrowRest) ?? '',
       'make': text(specs?.compound?.make ?? specs?.traditional?.make) ?? '',
       'camType': text(specs?.compound?.camType) ?? '',
       'letOffPct': text(specs?.compound?.letOffPct) ?? '',
+      'scope': text(specs?.compound?.scope) ?? '',
+      'peepSight': text(specs?.compound?.peepSight) ?? '',
+      'releaseAid': text(specs?.compound?.releaseAid) ?? '',
       'construction': text(specs?.traditional?.construction) ?? '',
       'material': text(specs?.traditional?.material) ?? '',
     };
@@ -348,10 +399,9 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                       ),
                     ),
                 ],
-                onChanged: (value) => setState(() {
-                  _type = value!;
-                  _loadFields();
-                }),
+                // Switching type only changes which fields are
+                // visible — entered values are kept.
+                onChanged: (value) => setState(() => _type = value!),
               ),
               const SizedBox(height: 16),
               Text('Bow', style: theme.textTheme.titleSmall),
@@ -359,6 +409,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
               _numberField('drawLengthIn', 'Draw length', lengthUnit(units)),
               _textField('stringMaterial', 'String material'),
               _numberField('stringStrands', 'String strands', null),
+              _textField('nockingPoint', 'Nocking point'),
               _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
               if (_familyFields().isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -372,11 +423,113 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                           field.unit!(units),
                         ),
               ],
+              if (_isSighted(_type)) ...[
+                const SizedBox(height: 8),
+                Text('Sight marks', style: theme.textTheme.titleSmall),
+                for (final (index, row) in _sightMarks.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: ValueKey('sight-mark-$index-distance'),
+                                controller: row.distance,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Distance (m)',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                key: ValueKey('sight-mark-$index-elevation'),
+                                controller: row.elevation,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Elevation',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              key: ValueKey('sight-mark-$index-remove'),
+                              tooltip: 'Remove sight mark',
+                              icon: const Icon(Symbols.close_rounded),
+                              onPressed: () => setState(() {
+                                _sightMarks[index].dispose();
+                                _sightMarks.removeAt(index);
+                              }),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: ValueKey('sight-mark-$index-windage'),
+                                controller: row.windage,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Windage',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                key: ValueKey('sight-mark-$index-note'),
+                                controller: row.note,
+                                decoration: const InputDecoration(
+                                  labelText: 'Note',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('sight-mark-add'),
+                    onPressed: () =>
+                        setState(() => _sightMarks.add(_SightMarkRow())),
+                    icon: const Icon(Symbols.add_rounded),
+                    label: const Text('Add sight mark'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Text('Arrow', style: theme.textTheme.titleSmall),
               _textField('shaft', 'Shaft'),
+              _textField('arrowMaterial', 'Material'),
               _numberField('spine', 'Spine', null),
+              _numberField('cutLengthIn', 'Cut length', lengthUnit(units)),
+              _textField('pointType', 'Point type'),
               _numberField('pointWeightGr', 'Point weight', 'gr'),
+              _textField('fletching', 'Fletching'),
+              _textField('nocks', 'Nocks'),
               const SizedBox(height: 8),
               Text('Notes', style: theme.textTheme.titleSmall),
               _textField('notes', 'Tuning / setup notes'),
@@ -449,6 +602,11 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
             riser: _text('riser'),
             limbs: _text('limbs'),
             tillerIn: lengthField('tillerIn'),
+            sight: _text('sight'),
+            stabilizers: _text('stabilizers'),
+            clicker: _text('clicker'),
+            plunger: _text('plunger'),
+            arrowRest: _text('arrowRest'),
           )
         : null;
     final compound = _type == EquipmentType.compound
@@ -456,6 +614,10 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
             make: _text('make'),
             camType: _text('camType'),
             letOffPct: parse('letOffPct'),
+            scope: _text('scope'),
+            peepSight: _text('peepSight'),
+            releaseAid: _text('releaseAid'),
+            arrowRest: _text('arrowRest'),
           )
         : null;
     final traditional = _isTraditionalFamily(_type)
@@ -466,12 +628,32 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           )
         : null;
 
+    // A sight mark needs a distance and an elevation; incomplete
+    // rows are dropped.
+    final sightMarks = <SightMark>[];
+    for (final row in _sightMarks) {
+      final distance = double.tryParse(row.distance.text.trim());
+      final elevation = double.tryParse(row.elevation.text.trim());
+      if (distance == null || elevation == null) continue;
+      final windage = double.tryParse(row.windage.text.trim());
+      final note = row.note.text.trim();
+      sightMarks.add(
+        SightMark(
+          distanceM: distance,
+          elevation: elevation,
+          windage: windage,
+          note: note.isEmpty ? null : note,
+        ),
+      );
+    }
+
     final specs = EquipmentSpecs(
       bow: BowSpecs(
         drawWeightLb: weightField('drawWeightLb'),
         drawLengthIn: lengthField('drawLengthIn'),
         stringMaterial: _text('stringMaterial'),
         stringStrands: storedInt('stringStrands'),
+        nockingPoint: _text('nockingPoint'),
         braceHeightIn: lengthField('braceHeightIn'),
       ),
       recurve: recurve,
@@ -479,9 +661,15 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       traditional: traditional,
       arrow: ArrowSpecs(
         shaft: _text('shaft'),
+        material: _text('arrowMaterial'),
         spine: parse('spine'),
+        cutLengthIn: lengthField('cutLengthIn'),
+        pointType: _text('pointType'),
         pointWeightGr: parse('pointWeightGr'),
+        fletching: _text('fletching'),
+        nocks: _text('nocks'),
       ),
+      sightMarks: sightMarks,
       notes: _text('notes'),
     );
 
@@ -501,5 +689,20 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   String? _text(String key) {
     final value = _fields[key]!.text.trim();
     return value.isEmpty ? null : value;
+  }
+}
+
+/// The controllers of one sight-mark editor row.
+class _SightMarkRow {
+  final distance = TextEditingController();
+  final elevation = TextEditingController();
+  final windage = TextEditingController();
+  final note = TextEditingController();
+
+  void dispose() {
+    distance.dispose();
+    elevation.dispose();
+    windage.dispose();
+    note.dispose();
   }
 }
