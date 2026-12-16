@@ -228,6 +228,25 @@ void main() {
       expect(usage.last.average, 10);
     });
 
+    test('averages are arrow-weighted across sessions', () {
+      const bow = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+      );
+      final sessions = [
+        _sessionWithArrows([
+          const ScoredArrow(value: 10),
+          const ScoredArrow(value: 10),
+          const ScoredArrow(value: 10),
+        ], equipment: bow),
+        _sessionWithArrows([const ScoredArrow(value: 6)], equipment: bow),
+      ];
+
+      // (30 + 6) / 4 arrows = 9 — not the unweighted (10 + 6) / 2.
+      expect(equipmentComparison(sessions).single.average, 9);
+    });
+
     test('setups of one profile compare separately', () {
       const light = EquipmentProfile(
         id: 'r',

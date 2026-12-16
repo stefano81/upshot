@@ -222,9 +222,15 @@ List<EquipmentUsage> equipmentComparison(List<ScoringSession> sessions) {
       EquipmentUsage(
         profileId: profiles[entry.key]!.id,
         name: profiles[entry.key]!.name,
+        // Arrow-weighted, matching the distance trends on the same
+        // screen: a 3-arrow practice must not pull on a 60-arrow
+        // round's average as if it were its equal.
         average:
-            entry.value.fold<double>(0, (sum, s) => sum + s.stats.average) /
-            entry.value.length,
+            entry.value.fold<double>(
+              0,
+              (sum, s) => sum + s.stats.average * s.stats.arrowCount,
+            ) /
+            entry.value.fold(0, (sum, s) => sum + s.stats.arrowCount),
         arrowCount: entry.value.fold(0, (sum, s) => sum + s.stats.arrowCount),
         sessionCount: entry.value.length,
         specs: profiles[entry.key]!.specs,
