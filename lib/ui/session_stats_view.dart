@@ -159,8 +159,9 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-/// One end's line: number, score, then grouping (dashes when the
-/// end lacks positions — manual-only ends stay visible).
+/// One end's entry: number and score on the first line, the
+/// grouping facts on the second — a quiet dash when the end lacks
+/// positions (manual-only ends stay visible).
 class _EndStatRow extends StatelessWidget {
   const _EndStatRow({
     required this.endIndex,
@@ -180,32 +181,28 @@ class _EndStatRow extends StatelessWidget {
     final endStats = stats;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 56,
-            child: Text(
-              'End ${endIndex + 1}',
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            child: Text(
-              '$score pts',
-              style: theme.textTheme.bodySmall?.apply(
-                color: theme.colorScheme.onSurfaceVariant,
+          Row(
+            children: [
+              Text('End ${endIndex + 1}', style: theme.textTheme.bodySmall),
+              const Spacer(),
+              Text(
+                '$score pts',
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ],
           ),
-          Expanded(
-            child: Text(
-              endStats == null
-                  ? '—'
-                  : 'median ${_cm(endStats.medianRadius * radiusCm)} cm'
-                        ' · spread ${_cm(endStats.extremeSpread * radiusCm)} cm',
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodySmall,
+          Text(
+            endStats == null
+                ? '—'
+                : 'median ${_cm(endStats.medianRadius * radiusCm)} cm'
+                      ' · spread ${_cm(endStats.extremeSpread * radiusCm)} cm',
+            style: theme.textTheme.bodySmall?.apply(
+              color: theme.colorScheme.outline,
             ),
           ),
         ],
