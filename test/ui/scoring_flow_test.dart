@@ -83,6 +83,9 @@ void main() {
     expect(find.text('WA Indoor 18 m — Recurve'), findsOneWidget);
     expect(find.text('WA 720 — Recurve 70 m'), findsOneWidget);
     expect(find.text('None'), findsOneWidget);
+    // Rounds grouped by venue, not interleaved.
+    expect(find.text('Outdoor'), findsOneWidget);
+    expect(find.text('Indoor'), findsOneWidget);
   });
 
   testWidgets('practice ends precede scoring and need an explicit start', (

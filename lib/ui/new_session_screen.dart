@@ -146,20 +146,22 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             ),
           const SizedBox(height: 24),
           Text('Rounds', style: theme.textTheme.titleMedium),
-          for (final round in standardRounds)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(round.name),
-              subtitle: Text(
-                '${round.arrowCount} arrows · '
-                '${round.segments.single.distanceM.toInt()} m',
-              ),
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                builder: (context) =>
-                    _RoundSheet(round: round, equipment: _equipment),
-              ),
+          // Grouped by venue — the flat list interleaved outdoor
+          // and indoor rounds into one wall.
+          ..._roundGroup(
+            context,
+            'Outdoor',
+            standardRounds.where(
+              (round) => round.segments.single.distanceM > 25,
             ),
+          ),
+          ..._roundGroup(
+            context,
+            'Indoor',
+            standardRounds.where(
+              (round) => round.segments.single.distanceM <= 25,
+            ),
+          ),
           const SizedBox(height: 24),
           Text('Free practice', style: theme.textTheme.titleMedium),
           ListTile(
@@ -176,6 +178,40 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
         ],
       ),
     );
+  }
+
+  /// One venue group under the Rounds header.
+  List<Widget> _roundGroup(
+    BuildContext context,
+    String label,
+    Iterable<RoundDefinition> rounds,
+  ) {
+    final theme = Theme.of(context);
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge?.apply(
+            color: theme.colorScheme.outline,
+          ),
+        ),
+      ),
+      for (final round in rounds)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(round.name),
+          subtitle: Text(
+            '${round.arrowCount} arrows · '
+            '${round.segments.single.distanceM.toInt()} m',
+          ),
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (context) =>
+                _RoundSheet(round: round, equipment: _equipment),
+          ),
+        ),
+    ];
   }
 }
 
