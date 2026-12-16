@@ -384,6 +384,8 @@ Widget _targetSection(
             calibrationMode:
                 ref.watch(settingsProvider).value?.calibration ??
                 CalibrationMode.manual,
+            verboseLogging:
+                ref.watch(settingsProvider).value?.verboseLogging ?? false,
             onArrow: onArrow,
           ),
     orElse: faceView,
@@ -426,6 +428,36 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
   ];
 }
 
+/// Runs a capture and reports failures — the capture pipeline never
+/// throws, but a silent no-op is indistinguishable from a lost tap.
+Future<void> _captureAndReport(
+  BuildContext context,
+  WidgetRef ref,
+  ImageSource source,
+) async {
+  final result = await ref.read(sessionProvider.notifier).capturePhoto(source);
+  if (!context.mounted) return;
+  if (result is PhotoCaptureFailed) {
+    final verbose = ref.read(settingsProvider).value?.verboseLogging ?? false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_captureFailureMessage(result, verbose))),
+    );
+  }
+}
+
+/// What a capture failure tells the user: the reason when verbose
+/// logging is on, an actionable summary otherwise. The one failure
+/// users can fix themselves is a camera saving HEIC, which the
+/// pure-Dart decoder cannot read.
+String _captureFailureMessage(PhotoCaptureFailed failure, bool verbose) {
+  if (!verbose) return 'Could not use that photo — nothing was saved.';
+  if (failure.error is ArgumentError) {
+    return 'Could not use that photo: unsupported format — does the '
+        'camera save HEIC? Switch it to JPEG. (${failure.error})';
+  }
+  return 'Could not use that photo: ${failure.error}';
+}
+
 /// Photo sources for the current end; retaking replaces.
 void _showPhotoSheet(
   BuildContext context,
@@ -466,9 +498,7 @@ void _showPhotoSheet(
             title: Text(canView ? 'Retake with camera' : 'Take photo'),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              ref
-                  .read(sessionProvider.notifier)
-                  .capturePhoto(ImageSource.camera);
+              _captureAndReport(context, ref, ImageSource.camera);
             },
           ),
           ListTile(
@@ -477,9 +507,7 @@ void _showPhotoSheet(
             title: const Text('Choose from gallery'),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              ref
-                  .read(sessionProvider.notifier)
-                  .capturePhoto(ImageSource.gallery);
+              _captureAndReport(context, ref, ImageSource.gallery);
             },
           ),
         ],

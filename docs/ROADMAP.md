@@ -99,6 +99,10 @@ phases. Issue text on GitHub; one-line assessment each:
       correction — v1 via user-guided four-point calibration (the
       same transform Phase 2's detector will solve automatically);
       automatic ring-based homography can refine this later.
+- [ ] **HEIC captures.** A camera saving HEIC produces photos the
+      pure-Dart decoder rejects; the failure is now reported (with a
+      HEIC hint) instead of swallowed, but converting at capture
+      time or decoding HEIC outright is still open.
 
 ## Phase 2 — assisted recognition
 

@@ -30,6 +30,16 @@ void main() {
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.manual});
+    // Verbose logging defaults on in debug builds (tests run debug).
+    expect(find.text('Diagnostics'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('verbose-logging-toggle')),
+          )
+          .value,
+      isTrue,
+    );
   });
 
   testWidgets('selecting a provider persists and reloads', (tester) async {
@@ -40,10 +50,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Automatic'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verbose-logging-toggle')));
+    await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'openCv');
     expect(prefs.getString('recognition.calibration'), 'automatic');
+    expect(prefs.getBool('debug.verboseLogging'), isFalse);
 
     // A fresh screen (and settings controller) shows the stored
     // values — the settings screen stores raw strings that survive
@@ -59,6 +72,14 @@ void main() {
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.automatic});
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('verbose-logging-toggle')),
+          )
+          .value,
+      isFalse,
+    );
   });
 
   test(

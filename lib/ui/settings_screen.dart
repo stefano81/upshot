@@ -76,6 +76,20 @@ class SettingsScreen extends ConsumerWidget {
               'taps when detection is not confident enough.',
               style: theme.textTheme.bodySmall,
             ),
+            const SizedBox(height: 24),
+            Text('Diagnostics', style: theme.textTheme.titleMedium),
+            SwitchListTile(
+              key: const ValueKey('verbose-logging-toggle'),
+              title: const Text('Verbose logging'),
+              subtitle: const Text(
+                'Failures show their technical reason in the app and '
+                'log stack traces to the console. On by default in '
+                'debug builds.',
+              ),
+              value: settings.verboseLogging,
+              onChanged: (value) =>
+                  ref.read(settingsProvider.notifier).setVerboseLogging(value),
+            ),
           ],
         ),
         orElse: () => const Center(child: CircularProgressIndicator()),

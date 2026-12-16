@@ -103,13 +103,8 @@ void main() {
     expect(repository.endPhotos[session.currentEndId], isNotNull);
     expect(captureIcon(tester).fill, 1.0);
 
-    // Score on the photo: calibrate a face around the view center,
-    // then tap the center — an X.
-    await tester.tap(find.byKey(const ValueKey('capture-photo')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-on-photo')));
-    await tester.pumpAndSettle();
-
+    // A confirmed capture opens photo scoring by itself: no second
+    // trip through the camera sheet.
     final view = find.byKey(const ValueKey('photo-scoring-view'));
     expect(view, findsOneWidget);
     final rect = tester.getRect(view);
@@ -133,6 +128,43 @@ void main() {
       repository.sessions.values.single.currentEndArrows.single.isX,
       isTrue,
     );
+  });
+
+  testWidgets('an unusable photo is reported, not swallowed', (tester) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    // Bytes no decoder claims — the shape of a format the pure-Dart
+    // image package cannot read (a camera saving HEIC, say).
+    ImagePickerPlatform.instance = _MockImagePicker(
+      XFile.fromData(Uint8List.fromList([0, 1, 2, 3])),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repository),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await startRound(tester);
+
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    // Nothing was stored or attached...
+    expect(photoStore.stored, isEmpty);
+    expect(repository.endPhotos, isEmpty);
+    // ...the icon did not flip...
+    expect(captureIcon(tester).fill, 0.0);
+    // ...photo scoring did not open...
+    expect(find.byKey(const ValueKey('photo-scoring-view')), findsNothing);
+    // ...and the failure said so, instead of looking like a no-op.
+    expect(find.textContaining('Could not use that photo'), findsOneWidget);
   });
 
   testWidgets('a cancelled pick changes nothing', (tester) async {

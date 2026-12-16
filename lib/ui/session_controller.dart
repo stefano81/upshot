@@ -14,6 +14,7 @@ import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import 'settings_controller.dart';
 
 /// The app database; drift-backed.
 final databaseProvider = Provider<AppDatabase>((ref) => AppDatabase());
@@ -182,22 +183,46 @@ class SessionController extends Notifier<ScoringSession?> {
 
   /// The capture pipeline (docs/DESIGN.md): pick → downscale + EXIF
   /// strip → content-addressed store → row for the current end. A
-  /// cancelled pick is a no-op.
-  Future<void> capturePhoto(ImageSource source) async {
+  /// cancelled pick is a no-op; a confirmed capture opens photo
+  /// scoring right away — nobody photographs an end they do not want
+  /// to score on. A failure anywhere in the pipeline is *reported*
+  /// ([PhotoCaptureFailed]), never swallowed: "nothing happened"
+  /// without a reason is unfalsifiable from the outside.
+  Future<PhotoCaptureResult> capturePhoto(ImageSource source) async {
     final session = state;
-    if (session == null) return;
-    final picked = await ImagePicker().pickImage(source: source);
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    final processed = processPhoto(bytes);
-    final contentHash = await ref.read(photoStoreProvider).put(processed);
-    await ref
-        .read(repositoryProvider)
-        .attachPhotoToEnd(
-          endId: session.currentEndId,
-          contentHash: contentHash,
-          capturedAt: DateTime.now(),
-        );
+    if (session == null) return const PhotoPickCancelled();
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(source: source);
+    } on Object catch (error, stack) {
+      return _captureFailed(error, stack);
+    }
+    if (picked == null) return const PhotoPickCancelled();
+    try {
+      final bytes = await picked.readAsBytes();
+      final processed = processPhoto(bytes);
+      final contentHash = await ref.read(photoStoreProvider).put(processed);
+      await ref
+          .read(repositoryProvider)
+          .attachPhotoToEnd(
+            endId: session.currentEndId,
+            contentHash: contentHash,
+            capturedAt: DateTime.now(),
+          );
+    } on Object catch (error, stack) {
+      return _captureFailed(error, stack);
+    }
+    ref.read(photoScoringProvider.notifier).setEnabled(true);
+    // Photo scoring lives in the target input mode.
+    ref.read(inputModeProvider.notifier).use(InputMode.target);
+    return const PhotoAttached();
+  }
+
+  PhotoCaptureFailed _captureFailed(Object error, StackTrace stack) {
+    if (ref.read(settingsProvider).value?.verboseLogging ?? false) {
+      debugPrint('photo capture failed: $error\n$stack');
+    }
+    return PhotoCaptureFailed(error, stack);
   }
 
   /// Loads a stored session into the active slot: incomplete rounds
@@ -260,4 +285,31 @@ class SessionController extends Notifier<ScoringSession?> {
   /// Session identity: UUIDs per docs/DESIGN.md ("Sync-friendly
   /// identity"), so a future sync backend never has to re-key.
   String _newId() => const Uuid().v4();
+}
+
+/// What a capture attempt did — the caller turns failures into user
+/// feedback instead of leaving "nothing happened" to guesswork.
+sealed class PhotoCaptureResult {
+  const PhotoCaptureResult();
+}
+
+/// The photo was processed, stored and attached to the end, and photo
+/// scoring opened on it.
+class PhotoAttached extends PhotoCaptureResult {
+  const PhotoAttached();
+}
+
+/// The user closed the camera or picker without confirming a picture.
+/// Not an error — a no-op.
+class PhotoPickCancelled extends PhotoCaptureResult {
+  const PhotoPickCancelled();
+}
+
+/// The pipeline failed. The error and stack trace ride along so the
+/// UI can explain itself (verbosely, when diagnostics are on).
+class PhotoCaptureFailed extends PhotoCaptureResult {
+  const PhotoCaptureFailed(this.error, this.stackTrace);
+
+  final Object error;
+  final StackTrace stackTrace;
 }

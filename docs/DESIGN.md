@@ -50,7 +50,9 @@ is the manual input method *and* the correction UI for recognition results.
    four-point calibration (tap the outer ring's four extremes) —
    deliberately the same transform an automatic detector solves in
    Phase 2, so the calibration UI doubles as the correction UI for
-   its output.
+   its output. A confirmed capture opens photo scoring immediately
+   (nobody photographs an end they do not want to score on), and a
+   failed capture reports itself — never a silent no-op.
 3. **Phase 2 — Assisted recognition**: on-device OpenCV — detect face, compute
    ring geometry, detect holes, propose arrows, user confirms/corrects.
 4. **Phase 3 — optional**: learned detector trained on accumulated
@@ -136,6 +138,11 @@ Entities:
   `PhotoStore.put()`. The store is an interface (`put`, `get`, `delete`,
   `exists`) so the backend can stay local-only now and gain a remote backup
   implementation later without touching callers.
+- **Diagnostics**: failures are surfaced, never swallowed — capture
+  failures snack-bar their reason, recognition and calibration failures
+  carry it in the status chip, and the persisted verbose-logging toggle
+  (settings panel, on by default in debug builds) adds the technical
+  reason to the UI and stack traces to the console.
 - **Recognition**: behind an `ArrowRecognitionEngine` interface:
 
   ```dart

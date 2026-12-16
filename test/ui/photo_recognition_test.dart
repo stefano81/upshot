@@ -111,6 +111,7 @@ class _FlowHarness extends StatefulWidget {
     this.remainingArrows = 3,
     this.knownHolesForRecognition = const [],
     this.photoBytes,
+    this.verboseLogging = false,
   });
 
   final ArrowRecognitionEngine engine;
@@ -121,6 +122,9 @@ class _FlowHarness extends StatefulWidget {
   /// Defaults to a blank 400×400 photo; the automatic-calibration
   /// tests pass a painted face.
   final Uint8List? photoBytes;
+
+  /// Whether failures explain themselves (the diagnostics setting).
+  final bool verboseLogging;
 
   @override
   State<_FlowHarness> createState() => _FlowHarnessState();
@@ -166,6 +170,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
               remainingArrows: remaining,
               engine: engine,
               calibrationMode: calibrationMode,
+              verboseLogging: widget.verboseLogging,
               runWork: _runInline,
               onArrow: widget.onArrow,
             ),
@@ -189,11 +194,13 @@ _FlowHarness _harness(
   int remainingArrows = 3,
   List<ArrowHole> knownHolesForRecognition = const [],
   Uint8List? photoBytes,
+  bool verboseLogging = false,
 }) => _FlowHarness(
   engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
   remainingArrows: remainingArrows,
   knownHolesForRecognition: knownHolesForRecognition,
   photoBytes: photoBytes,
+  verboseLogging: verboseLogging,
   onArrow: (value, isX, spot, x, y, source) {
     capture
       ..value = value
@@ -371,6 +378,24 @@ void main() {
 
     expect(capture.value, 5);
     expect(capture.source, ArrowSource.manual);
+  });
+
+  testWidgets('verbose mode shows the recognition failure reason', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, engine: _ThrowingEngine(), verboseLogging: true),
+    );
+    await _calibrate(tester);
+
+    // The chip carries the engine's reason alongside the fallback
+    // instruction, instead of a bare "it failed".
+    expect(find.textContaining('Recognition failed'), findsOneWidget);
+    expect(
+      find.textContaining('Bad state: engine unavailable'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('automatic mode calibrates from the rings', (tester) async {

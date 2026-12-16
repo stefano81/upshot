@@ -70,6 +70,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     required this.calibrationMode,
+    this.verboseLogging = false,
     this.runWork = _runInIsolate,
     required this.onArrow,
   });
@@ -101,6 +102,11 @@ class PhotoScoringView extends StatefulWidget {
   /// first (falling back to manual taps when it fails), or manual
   /// four-point taps only.
   final CalibrationMode calibrationMode;
+
+  /// Whether failures explain themselves: the technical reason joins
+  /// the status text, and stack traces reach the console. Wired from
+  /// the persisted diagnostics setting; tests pin it explicitly.
+  final bool verboseLogging;
 
   /// Executes the recognition pipeline. Injectable so tests can run
   /// it inline; the closure it receives (and what it captures) must
@@ -152,6 +158,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   bool _recognizing = false;
   bool _recognitionSucceeded = false;
   bool _recognitionFailed = false;
+
+  /// What recognition died of, when it died — shown (verbose) or
+  /// reduced to the generic fallback.
+  Object? _recognitionError;
   bool _autoCalibrating = false;
 
   /// The BoxFit.contain mapping for the current layout, assigned
@@ -193,10 +203,17 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       }
       setState(() => _homography = homography);
       unawaited(_startRecognition());
-    } catch (_) {
+    } on Object catch (error, stack) {
+      if (widget.verboseLogging) {
+        debugPrint('automatic calibration failed: $error\n$stack');
+      }
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
-      _noteAutoFailure('Automatic calibration failed');
+      _noteAutoFailure(
+        widget.verboseLogging
+            ? 'Automatic calibration failed ($error)'
+            : 'Automatic calibration failed',
+      );
     }
   }
 
@@ -248,6 +265,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _recognizing = false;
     _recognitionSucceeded = false;
     _recognitionFailed = false;
+    _recognitionError = null;
     _autoCalibrating = false;
   }
 
@@ -263,6 +281,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _recognizing = true;
       _recognitionSucceeded = false;
       _recognitionFailed = false;
+      _recognitionError = null;
       _matches = const [];
       _dismissed.clear();
     });
@@ -292,13 +311,18 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _recognizing = false;
         _recognitionSucceeded = true;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } on Object catch (error, stack) {
       // The photo flow must survive engine failures: fall back to
-      // plain tap-to-score.
+      // plain tap-to-score — but say why it did, at least to the
+      // console (always) and the status chip (verbose).
+      if (widget.verboseLogging) {
+        debugPrint('recognition failed: $error\n$stack');
+      }
+      if (!mounted) return;
       setState(() {
         _recognizing = false;
         _recognitionFailed = true;
+        _recognitionError = error;
       });
     }
   }
@@ -585,11 +609,15 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     ),
   );
 
-  /// The recognition status line: progress, failure, or the
-  /// arrow-count gap.
+  /// The recognition status line: progress, failure (with its reason
+  /// when verbose), or the arrow-count gap.
   String? get _statusText {
     if (_recognizing) return 'Recognizing…';
     if (_recognitionFailed) {
+      final error = _recognitionError;
+      if (widget.verboseLogging && error != null) {
+        return 'Recognition failed — $error (tap to score)';
+      }
       return 'Recognition failed — tap to score';
     }
     final missing = widget.remainingArrows - _pending.length;
