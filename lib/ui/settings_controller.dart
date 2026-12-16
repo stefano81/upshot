@@ -50,11 +50,18 @@ enum CalibrationMode {
   automatic,
 }
 
+/// How measurements are *displayed*. Equipment specs always store
+/// in canonical imperial units (lb, inch, grains — how gear is
+/// marked); this preference only converts for display, so
+/// switching never rewrites stored values.
+enum UnitSystem { imperial, metric }
+
 /// The app settings, as a whole.
 class AppSettings {
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
     this.calibration = CalibrationMode.manual,
+    this.unitSystem = UnitSystem.imperial,
     this.developerMode = defaultDeveloperMode,
     this.contrastThreshold = 24,
     this.scoreThreshold = 0.45,
@@ -62,6 +69,9 @@ class AppSettings {
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;
+
+  /// Display units for measurements (equipment specs today).
+  final UnitSystem unitSystem;
 
   /// Whether the app shows its work: failures report their
   /// technical reason in the UI (status chips, snackbars) and their
@@ -88,12 +98,14 @@ class AppSettings {
   AppSettings copyWith({
     RecognitionEngineChoice? engine,
     CalibrationMode? calibration,
+    UnitSystem? unitSystem,
     bool? developerMode,
     double? contrastThreshold,
     double? scoreThreshold,
   }) => AppSettings(
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
+    unitSystem: unitSystem ?? this.unitSystem,
     developerMode: developerMode ?? this.developerMode,
     contrastThreshold: contrastThreshold ?? this.contrastThreshold,
     scoreThreshold: scoreThreshold ?? this.scoreThreshold,
@@ -109,6 +121,7 @@ final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
 class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
+  static const _unitsKey = 'units.system';
   static const _developerKey = 'debug.developerMode';
   static const _contrastKey = 'recognition.contrastThreshold';
   static const _scoreKey = 'recognition.scoreThreshold';
@@ -129,6 +142,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
             _calibrationKey,
           )] ??
           CalibrationMode.manual,
+      unitSystem:
+          UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
+          UnitSystem.imperial,
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
       contrastThreshold:
@@ -147,6 +163,11 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setCalibration(CalibrationMode calibration) => _mutate(
     (settings) => settings.copyWith(calibration: calibration),
     (prefs) => prefs.setString(_calibrationKey, calibration.name),
+  );
+
+  Future<void> setUnitSystem(UnitSystem unitSystem) => _mutate(
+    (settings) => settings.copyWith(unitSystem: unitSystem),
+    (prefs) => prefs.setString(_unitsKey, unitSystem.name),
   );
 
   Future<void> setDeveloperMode(bool value) => _mutate(

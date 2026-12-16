@@ -83,6 +83,30 @@ class SettingsScreen extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
+            Text('Units', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SegmentedButton<UnitSystem>(
+              key: const ValueKey('unit-system-choice'),
+              segments: const [
+                ButtonSegment(
+                  value: UnitSystem.imperial,
+                  label: Text('Imperial'),
+                ),
+                ButtonSegment(value: UnitSystem.metric, label: Text('Metric')),
+              ],
+              selected: {settings.unitSystem},
+              onSelectionChanged: (selection) => ref
+                  .read(settingsProvider.notifier)
+                  .setUnitSystem(selection.first),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'How measurements are shown (equipment specs: draw '
+              'weight, draw length, …). Stored values never change '
+              'when you switch.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
             Text('Developer mode', style: theme.textTheme.titleMedium),
             SwitchListTile(
               key: const ValueKey('developer-mode-toggle'),

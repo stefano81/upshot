@@ -20,7 +20,7 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: peak engine, manual calibration.
+    // Defaults: peak engine, manual calibration, imperial units.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
@@ -30,6 +30,10 @@ void main() {
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.manual});
+    final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
+      find.byKey(const ValueKey('unit-system-choice')),
+    );
+    expect(unitsButton.selected, {UnitSystem.imperial});
     // Developer mode defaults on in debug builds (tests run debug),
     // which also reveals the threshold sliders.
     expect(find.text('Developer mode'), findsWidgets);
@@ -41,8 +45,13 @@ void main() {
           .value,
       isTrue,
     );
+    // The developer-mode sliders sit below the fold in the test
+    // viewport.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('contrast-threshold')),
+      200,
+    );
     expect(find.byKey(const ValueKey('contrast-threshold')), findsOneWidget);
-    // The score slider sits below the fold in the test viewport.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-threshold')),
       200,
@@ -58,8 +67,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Automatic'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Metric'));
+    await tester.pumpAndSettle();
     // Tuning a threshold persists too (while developer mode — and
     // with it the sliders — is still on).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('contrast-threshold')),
+      200,
+    );
     await tester.drag(
       find.byKey(const ValueKey('contrast-threshold')),
       const Offset(100, 0),
@@ -71,6 +86,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'openCv');
     expect(prefs.getString('recognition.calibration'), 'automatic');
+    expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
     expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
 
@@ -88,6 +104,10 @@ void main() {
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.automatic});
+    final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
+      find.byKey(const ValueKey('unit-system-choice')),
+    );
+    expect(unitsButton.selected, {UnitSystem.metric});
     expect(
       tester
           .widget<SwitchListTile>(
