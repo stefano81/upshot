@@ -96,8 +96,8 @@ phases. Issue text on GitHub; one-line assessment each:
       `archived` column already exists, unused by any UI) are
       phase (a); #9 type-specific fields and sight marks is phase
       (b); #10 setup summaries in session detail/stats is phase
-      (c). Land the schema bump before Phase 3 cloud sync freezes
-      the shape.
+      (c). Execution order per the round-3 re-rank below:
+      #7 → #8 → #13 → #9 → #10.
 
 ## Feedback round 2 — issues #11–#12 (triaged 2026-12-16)
 
@@ -118,6 +118,28 @@ phases. Issue text on GitHub; one-line assessment each:
       toggle removed — a scoring rule is session state, not UI
       state. No sub-issues: single migration, single screen.
       Landed as schema v4 — #7's specs column becomes v4→v5.
+
+## Feedback round 3 — issue #13 + complexity re-rank (2026-12-16)
+
+Re-ranked the open board by complexity after #11/#12 landed (they
+hardened the suite's navigation assumptions — scrolling setup
+sheets, `ensureVisible` — which #13 is about to touch again):
+
+- Complexity, simplest → hardest: **#10 (S–M) < #7 (M) < #8 (M)**
+  **< #13 (M) < #9 (M–L).**
+- Execution order is dependency-forced, not complexity order:
+  **#7 → #8 → #13 → #9 → #10** — #10 is the simplest slice but
+  the most data-gated; #9 is the hardest but second-to-last.
+
+- [ ] **#13 Card-based Home screen** — M, but not where it looks.
+      The widgets are trivial; the cost is (a) the widest test
+      migration on the board — every start-screen flow gains a
+      navigation hop, and history relocating to Home reworks the
+      #1/#4 test flows — and (b) a hard coupling: the "Manage
+      equipment" card has no destination until #8 exists. Hence
+      its slot between #8 and #9: restructure navigation once,
+      while the suite is already being touched, not after #9
+      piles more onto the start screen.
 
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
