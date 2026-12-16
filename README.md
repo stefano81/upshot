@@ -1,4 +1,4 @@
-# Archery Scorer
+# Upshot
 
 Personal archery scoring app: training log and competition scoring for a
 single archer, with photo-based arrow recognition as the long-term input

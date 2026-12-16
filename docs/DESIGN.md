@@ -1,4 +1,4 @@
-# Archery Scorer — Design
+# Upshot — Design
 
 Personal archery scoring app: training log and competition scoring for a single
 archer, with photo-based arrow recognition as the long-term input method.
@@ -272,6 +272,25 @@ Entities:
   `flutter_launcher_icons` was rejected: its `cli_util` constraint
   conflicts with `flutter_svg`'s `vector_graphics_compiler`, and a dev
   tool shouldn't force a downgrade of a runtime dependency.
+- **App name → Upshot; identifier rename deferred** (2026-12-16). The
+  word's original meaning is the deciding final shot of an archery
+  match — before it generalized to "outcome"; for a scoring app, "the
+  upshot" *is* the score. Short, a real word, works at any level of
+  seriousness. Applied to the *display layer only* for now: Android
+  `label`, iOS `CFBundleDisplayName`, `MaterialApp.title`, README and
+  this file's titles. The identifier layer deliberately stays
+  `archery_scorer` — Dart package name and imports, application ID
+  `com.github.stefano81.archery_scorer`, iOS bundle ID, DB filename,
+  CI artifact names — to keep this diff one line per file. Renaming it
+  is a mechanical sweep (27 files' imports, `MainActivity.kt` package
+  path, `project.pbxproj`, the `.iml`), best done as one commit when
+  the name feels final, and before the first device install bakes the
+  application ID and DB filename into installed state. Rejected names:
+  *Nock* (pure archery identity but utilitarian), *Sagitta* (Latin
+  "arrow", constellation and the arc-height geometry term — fitting
+  the CV/geometry soul, but obscure), *FaceValue* (nice target-face
+  pun, too cute for daily use). Repo/directory name `archery-scorer`
+  stays — cosmetic, and renaming the checkout costs a session.
 
 ## Open decisions
 

@@ -15,7 +15,7 @@ class ArcheryScorerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Archery Scorer',
+      title: 'Upshot',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3E7C3A)),
       ),
