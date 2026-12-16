@@ -458,6 +458,16 @@ void main() {
     final arrows = repo.sessions.values.single.arrows;
     expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
     expect(arrows.first.isX, isTrue);
+
+    // The end-strip chips wear their ring colors (the deferred
+    // half of #5). The newest end — the strip's first visible row —
+    // holds 2, 1 and M.
+    expect(
+      (tester.widget<Container>(find.widgetWithText(Container, '2')).decoration
+              as BoxDecoration)
+          .color,
+      waRingColor(2),
+    );
   });
 
   testWidgets('the history row menu opens stats and deletes', (tester) async {

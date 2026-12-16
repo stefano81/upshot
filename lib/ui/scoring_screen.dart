@@ -777,20 +777,7 @@ class _EndsStrip extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    for (final arrow in end.arrows)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(arrow.notation),
-                      ),
+                    for (final arrow in end.arrows) _arrowChip(context, arrow),
                   ],
                 ),
               ),
@@ -799,6 +786,33 @@ class _EndsStrip extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// One arrow chip, wearing its ring color — the same reading as
+  /// the keypad and the painted face (the deferred half of #5).
+  /// Misses stay neutral; the white and black rings get the
+  /// hairline so they stay visible on light and dark surfaces.
+  Widget _arrowChip(BuildContext context, ScoredArrow arrow) {
+    final theme = Theme.of(context);
+    final miss = arrow.value == 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: miss ? null : waRingColor(arrow.value),
+        border: miss || arrow.value <= 4
+            ? Border.all(color: theme.colorScheme.outlineVariant)
+            : null,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        arrow.notation,
+        style: miss
+            ? null
+            : theme.textTheme.bodySmall?.apply(
+                color: waOnRingColor(arrow.value),
+              ),
+      ),
     );
   }
 }
