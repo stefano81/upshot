@@ -172,12 +172,15 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: _TrendChart(
-                values: medianCm,
-                currentEnd: _endIndex,
-                color: theme.colorScheme.primary,
-                surface: theme.colorScheme.surface,
-                onSeekEnd: _seekToEnd,
+              child: Semantics(
+                label: 'End-by-end median grouping. Tap to jump to an end.',
+                child: _TrendChart(
+                  values: medianCm,
+                  currentEnd: _endIndex,
+                  color: theme.colorScheme.primary,
+                  surface: theme.colorScheme.surface,
+                  onSeekEnd: _seekToEnd,
+                ),
               ),
             ),
             Padding(
@@ -195,12 +198,15 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
                     onPressed: _togglePlay,
                   ),
                   Expanded(
-                    child: Slider(
-                      key: const ValueKey('replay-scrubber'),
-                      value: _controller.value,
-                      onChanged: (value) =>
-                          setState(() => _controller.value = value),
-                      onChangeStart: (_) => _controller.stop(),
+                    child: Semantics(
+                      label: 'Replay position',
+                      child: Slider(
+                        key: const ValueKey('replay-scrubber'),
+                        value: _controller.value,
+                        onChanged: (value) =>
+                            setState(() => _controller.value = value),
+                        onChangeStart: (_) => _controller.stop(),
+                      ),
                     ),
                   ),
                 ],
