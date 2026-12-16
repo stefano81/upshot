@@ -63,6 +63,10 @@ enum RecognitionEngineId {
 
   /// On-device OpenCV (`OpenCvEngine`).
   openCv,
+
+  /// Peak detector (`PeakEngine`): disk-template matching at the
+  /// known hole scale.
+  peak,
 }
 
 /// A hole-detection engine. See the library docs for the full

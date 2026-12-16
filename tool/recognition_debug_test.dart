@@ -53,6 +53,7 @@ import 'package:archery_scorer/photos/rectify.dart';
 import 'package:archery_scorer/recognition/dart_cv_engine.dart';
 import 'package:archery_scorer/recognition/engine.dart';
 import 'package:archery_scorer/recognition/open_cv_engine.dart';
+import 'package:archery_scorer/recognition/peak_engine.dart';
 import 'package:archery_scorer/recognition/ring_homography.dart';
 
 const _photoPath = String.fromEnvironment('PHOTO');
@@ -153,6 +154,7 @@ Future<void> _run() async {
   section('4. real engines (contrastThreshold $threshold)');
   final wantDart = _engineArg == 'dart' || _engineArg == 'both';
   final wantOpenCv = _engineArg == 'opencv' || _engineArg == 'both';
+  final wantPeak = _engineArg == 'peak' || _engineArg == 'all';
 
   var dartCandidates = const <ArrowCandidate>[];
   if (wantDart) {
@@ -178,6 +180,25 @@ Future<void> _run() async {
         outDir,
         '10_candidates_opencv.png',
         _encodeCandidateOverlay(rectified, cvCandidates, hole),
+      ),
+    );
+  }
+
+  if (wantPeak) {
+    final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
+    final peakCandidates = await PeakEngine(
+      contrastThreshold: threshold,
+      scoreThreshold: peakScore,
+    ).detectArrows(recognition);
+    print(
+      '\nPeakEngine (score $peakScore): ${peakCandidates.length} candidates',
+    );
+    _printCandidates(peakCandidates);
+    files.add(
+      _save(
+        outDir,
+        '15_candidates_peak.png',
+        _encodeCandidateOverlay(rectified, peakCandidates, hole),
       ),
     );
   }
