@@ -144,6 +144,35 @@ sheets, `ensureVisible` — which #13 is about to touch again):
       while the suite is already being touched, not after #9
       piles more onto the start screen.
 
+## UI/UX round (2026-12-16, after the equipment track)
+
+A code-level review of every screen — repetition, consistency,
+affordance, flow. Ten fixes landed:
+
+- [x] Stats reload on every visit (`autoDispose`) — deleted and
+      new sessions no longer linger until an app restart.
+- [x] The round summary reads like a scorecard (chronological);
+      the live shooting strip keeps newest-first on purpose.
+- [x] History rows carry visible overflow menus (Delete, Grouping
+      stats) instead of swipe-only delete.
+- [x] End-strip chips wear their ring colors — the deferred half
+      of #5.
+- [x] Two-line per-end rows in the session stats view.
+- [x] Replay chart and scrubber carry semantics labels.
+- [x] Equipment comparison averages are arrow-weighted, matching
+      the distance trends.
+- [x] Target face and swipe-delete affordances announced to
+      assistive tech.
+- [x] Undo is an icon beside the end total — one tap from the
+      pad, live during the hold.
+- [x] Rounds grouped Outdoor / Indoor on the setup screen.
+
+Open notes: i18n (all UI strings are hardcoded English — a
+prerequisite for the club-scale open-source direction, cheapest
+done incrementally), and the two adjacent icon buttons by the
+equipment dropdown (acceptable). Visual verification on a real
+device remains the reviewer the code cannot be.
+
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
 - [x] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
