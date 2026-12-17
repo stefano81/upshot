@@ -6,15 +6,17 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/stats.dart';
+import 'package:upshot/domain/target_face.dart';
 
 ScoringSession _sessionWithArrows(
   List<ScoredArrow> arrows, {
   DateTime? startedAt,
   EquipmentProfile? equipment,
   double distanceM = 18,
+  TargetFace face = face40Triple,
 }) {
   var session = ScoringSession.forFreePractice(
-    FreePracticeSpec(distanceM: distanceM, face: face40Triple, arrowsPerEnd: 3),
+    FreePracticeSpec(distanceM: distanceM, face: face, arrowsPerEnd: 3),
     id: 'test',
     equipment: equipment,
     startedAt: startedAt ?? DateTime(2026, 1, 1),
@@ -24,6 +26,24 @@ ScoringSession _sessionWithArrows(
   }
   return session;
 }
+
+/// An engine proposal confirmed untouched (the clean hit).
+ScoredArrow _recognized(String engine) => ScoredArrow(
+  value: 9,
+  x: 0.1,
+  y: 0.1,
+  source: ArrowSource.recognized,
+  engine: engine,
+);
+
+/// An engine-attributed arrow that was not a clean hit.
+ScoredArrow _corrected(String engine) => ScoredArrow(
+  value: 9,
+  x: 0.2,
+  y: 0.2,
+  source: ArrowSource.corrected,
+  engine: engine,
+);
 
 void main() {
   group('groupStats', () {
@@ -293,6 +313,99 @@ void main() {
         ShootingEnd(index: 1, arrows: [const ScoredArrow(value: 0)]),
       ]);
       expect(stats.distribution, {10: 2, 9: 1, 0: 1});
+    });
+  });
+
+  group('engineAccuracy', () {
+    test('counts kept and corrected per engine and face size', () {
+      final sessions = [
+        _sessionWithArrows([
+          _recognized('peak'),
+          _recognized('peak'),
+          _corrected('peak'),
+          // Manual arrows never enter the counts.
+          const ScoredArrow(value: 7),
+        ]),
+        _sessionWithArrows(
+          [_recognized('dartCv'), _corrected('dartCv')],
+          face: metricFace122,
+          distanceM: 70,
+        ),
+      ];
+
+      final rows = engineAccuracy(sessions);
+
+      expect(rows, hasLength(2));
+      final peak = rows.singleWhere((row) => row.engine == 'peak');
+      expect(peak.diameterCm, 40);
+      expect(peak.recognized, 2);
+      expect(peak.corrected, 1);
+      expect(peak.arrowCount, 3);
+      expect(peak.keptRate, closeTo(2 / 3, 1e-9));
+      final dart = rows.singleWhere((row) => row.engine == 'dartCv');
+      expect(dart.diameterCm, 122);
+      expect(dart.keptRate, 0.5);
+    });
+
+    test('manual-only sessions contribute nothing', () {
+      final sessions = [
+        _sessionWithArrows(const [ScoredArrow(value: 9)]),
+        _sessionWithArrows(const [ScoredArrow(value: 10, isX: true)]),
+      ];
+      expect(engineAccuracy(sessions), isEmpty);
+    });
+
+    test('counts practice arrows — the rate measures the recognizer', () {
+      // A round session still in its practice phase: no scoring
+      // arrows exist, but the recognizer already ran on practice
+      // photos. Dropping those would undercount the engine.
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'practice-photos',
+        practiceEnds: 1,
+        startedAt: DateTime(2026, 1, 1),
+      );
+      session = session.addArrow(_recognized('peak'));
+      session = session.addArrow(_corrected('peak'));
+
+      final rows = engineAccuracy([session]);
+
+      expect(rows, hasLength(1));
+      expect(rows.single.engine, 'peak');
+      expect(rows.single.recognized, 1);
+      expect(rows.single.corrected, 1);
+      expect(rows.single.keptRate, 0.5);
+    });
+
+    test('sorts most-used engine first, face sizes ascending within', () {
+      final sessions = [
+        _sessionWithArrows([_corrected('dartCv'), _corrected('dartCv')]),
+        _sessionWithArrows([
+          _recognized('peak'),
+          _recognized('peak'),
+          _corrected('peak'),
+        ], face: metricFace122),
+        _sessionWithArrows([
+          _recognized('peak'),
+          _recognized('peak'),
+          _corrected('peak'),
+        ]),
+      ];
+
+      final rows = engineAccuracy(sessions);
+
+      // Peak's buckets (3 arrows each) outrank Dart's 2; within
+      // Peak the equal counts tie-break to face size ascending.
+      expect(
+        [for (final row in rows) (row.engine, row.diameterCm)],
+        [('peak', 40.0), ('peak', 122.0), ('dartCv', 40.0)],
+      );
+    });
+
+    test('an engine with no arrows has a kept rate of zero, not NaN', () {
+      const empty = EngineAccuracy(engine: 'openCv', diameterCm: 40);
+      expect(empty.keptRate, 0);
+      expect(empty.keptRate.isNaN, isFalse);
     });
   });
 }

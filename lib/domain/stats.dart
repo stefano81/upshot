@@ -176,6 +176,97 @@ List<DistanceTrend> distanceTrends(List<ScoringSession> sessions) {
   return trends;
 }
 
+/// Recognition outcome counts for one engine on one face size:
+/// how many of its proposals were confirmed untouched versus
+/// corrected, and the kept rate between them (#20). The
+/// arrow-level accuracy signal for choosing an engine — the
+/// run-record sidecars carry the finer-grained per-candidate
+/// view; this one needs no opt-in.
+class EngineAccuracy {
+  const EngineAccuracy({
+    required this.engine,
+    required this.diameterCm,
+    this.recognized = 0,
+    this.corrected = 0,
+  });
+
+  /// `RecognitionEngineId.name` — the engine behind these arrows.
+  final String engine;
+
+  /// Diameter of the face these arrows were recognized on, cm:
+  /// the recognition scale (a hole spans far fewer pixels on a
+  /// 122 cm face than a 40 cm one).
+  final double diameterCm;
+
+  /// Engine proposals confirmed by tapping them, untouched.
+  final int recognized;
+
+  /// Engine-attributed arrows that were not clean hits: promoted
+  /// known-hole matches and hand-positioned taps after a
+  /// recognition run — deliberately the engine's misses (see
+  /// `_handleScoringTap` in the photo scoring view).
+  final int corrected;
+
+  /// Engine-attributed arrows: [recognized] + [corrected].
+  int get arrowCount => recognized + corrected;
+
+  /// [recognized] / [arrowCount]. 0 when there are no arrows —
+  /// an engine with none renders as empty, never NaN.
+  double get keptRate => arrowCount == 0 ? 0 : recognized / arrowCount;
+}
+
+/// Per-engine recognition accuracy across [sessions]: one
+/// [EngineAccuracy] per engine × face size with engine-attributed
+/// arrows. Manual arrows never enter the counts (no engine ran),
+/// so manual-only sessions contribute nothing. Practice arrows
+/// *do* count — unlike the score-shaped stats, this measures the
+/// recognizer, not the archer, and a practice photo is a full
+/// recognition run. Rows sort by arrow count (most-used engine
+/// first), face sizes ascending within an engine.
+List<EngineAccuracy> engineAccuracy(List<ScoringSession> sessions) {
+  // (engine id, face diameter) → [recognized, corrected]. Record
+  // keys give the pair structural equality for free.
+  final counts = <(String, double), List<int>>{};
+  for (final session in sessions) {
+    final diameter = session.face.diameterCm;
+    void tally(ScoredArrow arrow) {
+      final engine = arrow.engine;
+      if (engine == null) return;
+      final count = counts.putIfAbsent((engine, diameter), () => [0, 0]);
+      switch (arrow.source) {
+        case ArrowSource.recognized:
+          count[0]++;
+        case ArrowSource.corrected:
+          count[1]++;
+        case ArrowSource.manual:
+          break; // engine ids ride only on recognized/corrected
+      }
+    }
+
+    for (final arrow in session.arrows) {
+      tally(arrow);
+    }
+    for (final arrow in session.practiceArrows) {
+      tally(arrow);
+    }
+  }
+  return [
+    for (final entry in counts.entries)
+      EngineAccuracy(
+        engine: entry.key.$1,
+        diameterCm: entry.key.$2,
+        recognized: entry.value[0],
+        corrected: entry.value[1],
+      ),
+  ]..sort((a, b) {
+    final byArrows = b.arrowCount.compareTo(a.arrowCount);
+    if (byArrows != 0) return byArrows;
+    final byEngine = a.engine.compareTo(b.engine);
+    if (byEngine != 0) return byEngine;
+    return a.diameterCm.compareTo(b.diameterCm);
+  });
+}
+
 /// Aggregate scoring average for one equipment profile.
 class EquipmentUsage {
   const EquipmentUsage({
