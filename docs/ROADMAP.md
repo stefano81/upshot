@@ -15,10 +15,14 @@ Working list, ordered roughly by priority. Design context lives in
       gradle, cache the native-assets build (`.dart_tool/
       hooks_runner`), split tests and APK into parallel jobs, and
       raise the timeout as the safety net. Separately, opencv_dart
-      host builds are broken on macOS with Command Line Tools only
-      (upstream issue drafted in
-      `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
-      `tool/bootstrap_opencv_native.sh`). After the first green
+      host builds were broken on macOS with Command Line Tools
+      only — fixed upstream in
+      [native_toolchain_cmake#53](https://github.com/rainyl/native_toolchain_cmake/pull/53)
+      (merged 2026-12-16; the companion
+      [opencv_dart#476](https://github.com/rainyl/opencv_dart/pull/476)
+      was closed as resolved by it). Local workaround until a
+      release carries the fix:
+      `tool/bootstrap_opencv_native.sh`. After the first green
       run: enable branch protection requiring the CI check on PRs.
 - [x] **First real Android session** (2026-12-17). A physical
       device ran the app on 2026-12-16 — photo capture and the

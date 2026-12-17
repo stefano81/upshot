@@ -20,11 +20,11 @@
 /// PNGs land; `--install <repo root>` additionally writes the iOS
 /// AppIcon set (sizes parsed from its Contents.json) and the Android
 /// legacy and adaptive launcher icons. If `dart run` fails building
-/// the dartcv4 native hooks (the CLT/CMake issue, see
-/// docs/upstream-opencv-dart-clt-sdk-issue.md), run the script from a
-/// hooks-free scratch package instead: copy it next to a pubspec that
-/// depends on `image`, `dart pub get` there, and pass absolute paths
-/// to `--output` and `--install`.
+/// the dartcv4 native hooks (the CLT/CMake issue, fixed upstream in
+/// https://github.com/rainyl/native_toolchain_cmake/pull/53), run
+/// the script from a hooks-free scratch package instead: copy it
+/// next to a pubspec that depends on `image`, `dart pub get` there,
+/// and pass absolute paths to `--output` and `--install`.
 library;
 
 import 'dart:convert';

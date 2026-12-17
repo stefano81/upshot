@@ -13,8 +13,10 @@ flutter test tool/recognition_debug_test.dart --dart-define=PHOTO=debug_photos/f
 
 `dart run tool/…` does **not** work — the opencv_dart native library
 only builds under `flutter test`. (If a fresh checkout can't build it
-at all on macOS: `tool/bootstrap_opencv_native.sh`, see
-`docs/upstream-opencv-dart-clt-sdk-issue*.md`.)
+at all on macOS: `tool/bootstrap_opencv_native.sh` — the CLT-only
+SDK-lookup bug is fixed upstream in
+[native_toolchain_cmake#53](https://github.com/rainyl/native_toolchain_cmake/pull/53),
+so the workaround retires once a released opencv_dart carries it.)
 
 Prints appear at the **end** of the run — `flutter test` buffers
 them. The run takes ~30–60 s.

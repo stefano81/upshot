@@ -365,5 +365,3 @@ Entities:
   (`new_face` markers within a session). Free practice across days on the
   same paper would need physical-face identity spanning sessions; decide
   when that use case matters.
-- Stats scope beyond totals/averages/group spread (trends over time, per-
-  distance breakdowns, equipment comparison).
