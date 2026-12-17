@@ -7,6 +7,7 @@ import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
+import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/main.dart';
 import 'package:upshot/ui/session_controller.dart';
 
@@ -48,6 +49,46 @@ ScoringSession _freePracticeSession(double distanceM, int arrows) {
   );
   for (var i = 0; i < arrows; i++) {
     session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+  }
+  return session;
+}
+
+/// A free-practice session whose arrows came from photo scoring:
+/// [recognized] proposals confirmed untouched, [corrected] ones
+/// the user had to fix — the two counts behind the kept rate.
+ScoringSession _engineSession(
+  String id,
+  TargetFace face, {
+  required String engine,
+  int recognized = 0,
+  int corrected = 0,
+}) {
+  var session = ScoringSession.forFreePractice(
+    FreePracticeSpec(distanceM: 18, face: face, arrowsPerEnd: 3),
+    id: id,
+    startedAt: DateTime(2026, 1, 3),
+  );
+  for (var i = 0; i < recognized; i++) {
+    session = session.addArrow(
+      ScoredArrow(
+        value: 9,
+        x: 0.1,
+        y: 0.1,
+        source: ArrowSource.recognized,
+        engine: engine,
+      ),
+    );
+  }
+  for (var i = 0; i < corrected; i++) {
+    session = session.addArrow(
+      ScoredArrow(
+        value: 9,
+        x: 0.2,
+        y: 0.2,
+        source: ArrowSource.corrected,
+        engine: engine,
+      ),
+    );
   }
   return session;
 }
@@ -131,6 +172,98 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
     expect(find.text('No scored sessions yet'), findsOneWidget);
+  });
+
+  testWidgets('stats screen shows per-engine recognition accuracy', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['photo'] = _engineSession(
+      'photo',
+      face40Triple,
+      engine: 'peak',
+      recognized: 3,
+      corrected: 1,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    // The engine row: rate, counts, face size.
+    expect(find.text('Recognition accuracy'), findsOneWidget);
+    expect(find.text('Peak · 40 cm'), findsOneWidget);
+    expect(find.text('75% kept'), findsOneWidget);
+    expect(find.text('3 kept · 1 corrected'), findsOneWidget);
+
+    // Engines with no recorded arrows show as empty rows, not
+    // NaN — the comparison the section exists for.
+    expect(find.text('Dart'), findsOneWidget);
+    expect(find.text('OpenCV'), findsOneWidget);
+    expect(find.text('no arrows yet'), findsNWidgets(2));
+  });
+
+  testWidgets('recognition section counts practice-only sessions', (
+    tester,
+  ) async {
+    // A round session still in its practice phase: no scoring
+    // arrows, but the recognizer ran on practice photos. The
+    // section shows without the score tiles.
+    var session = ScoringSession.forRound(
+      wa18mRecurve,
+      id: 'practice-photos',
+      practiceEnds: 1,
+      startedAt: DateTime(2026, 1, 3),
+    );
+    session = session.addArrow(
+      const ScoredArrow(
+        value: 9,
+        x: 0.1,
+        y: 0.1,
+        source: ArrowSource.recognized,
+        engine: 'peak',
+      ),
+    );
+    final repository = FakeSessionRepository();
+    repository.sessions['practice-photos'] = session;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recognition accuracy'), findsOneWidget);
+    expect(find.text('Peak · 40 cm'), findsOneWidget);
+    expect(find.text('No scored sessions yet'), findsNothing);
+    expect(find.text('Sessions'), findsNothing);
+  });
+
+  testWidgets('recognition section hidden without engine arrows', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+    repository.sessions['free-30'] = _freePracticeSession(30, 6);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repository)],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recognition accuracy'), findsNothing);
   });
 
   testWidgets('stats reload on revisit after sessions change', (tester) async {

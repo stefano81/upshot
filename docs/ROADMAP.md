@@ -96,9 +96,12 @@ work.
 
 **Track C — the flywheel (start once A lands):**
 
-- [ ] **Per-engine accuracy stats (#20)** (Phase 2) — S–M, ahead of
-      M0: the refinement trigger, and the outcome semantics M0's
-      run records reuse.
+- [x] **Per-engine accuracy stats (#20)** (Phase 2, 2026-12-17) —
+      landed: kept rate (recognized / engine-attributed arrows)
+      per engine × face size in the stats screen, unused engines
+      shown as empty. Practice arrows count — the rate measures
+      the recognizer, not the archer — so the section also shows
+      for practice-only sessions (the engine-testing case).
 - [x] **M0 corpus capture** (Phase 3(a), 2026-12-17) — done, with
       one addition over the original spec: recording is opt-in
       (developer mode + a record switch, default off) — nothing is
@@ -468,10 +471,10 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
       first, plus multi-face detection in the photo.
-- [ ] **Per-engine accuracy stats (#20).** Arrows already record the
-      engine id and provenance; surface the recognition rate per
-      provider (and per face size) in the stats screen — the point
-      of keeping the engines selectable.
+- [x] **Per-engine accuracy stats (#20)** (2026-12-17). Arrows
+      already record the engine id and provenance; the stats
+      screen surfaces the kept rate per provider and face size —
+      the point of keeping the engines selectable.
 - [ ] **Auto-calibration on real photos (#21).** The rim-seeking
       estimator fails whenever the rim blends into the background
       (dim indoor photos — diagnosed 2026-12-16); the validated

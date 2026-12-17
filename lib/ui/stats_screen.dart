@@ -51,7 +51,11 @@ class _StatsBody extends ConsumerWidget {
     final scored = sessions
         .where((session) => session.stats.arrowCount > 0)
         .toList();
-    if (scored.isEmpty) {
+    // Over every session, not just scored ones: practice photos
+    // are recognition runs too (#20 — the rate measures the
+    // recognizer, not the archer).
+    final recognition = engineAccuracy(sessions);
+    if (scored.isEmpty && recognition.isEmpty) {
       return Center(
         child: Text(
           'No scored sessions yet',
@@ -73,47 +77,81 @@ class _StatsBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            _StatTile(label: 'Sessions', value: '${scored.length}'),
-            const SizedBox(width: 8),
-            _StatTile(label: 'Arrows', value: '$arrowCount'),
-            const SizedBox(width: 8),
-            _StatTile(
-              label: 'Avg / arrow',
-              value: (total / arrowCount).toStringAsFixed(1),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'Average per arrow by distance',
-          style: theme.textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        for (final trend in trends)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _TrendRow(trend: trend),
+        if (scored.isNotEmpty) ...[
+          Row(
+            children: [
+              _StatTile(label: 'Sessions', value: '${scored.length}'),
+              const SizedBox(width: 8),
+              _StatTile(label: 'Arrows', value: '$arrowCount'),
+              const SizedBox(width: 8),
+              _StatTile(
+                label: 'Avg / arrow',
+                value: (total / arrowCount).toStringAsFixed(1),
+              ),
+            ],
           ),
-        if (equipment.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Equipment', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 24),
+          Text(
+            'Average per arrow by distance',
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
-          for (final usage in equipment)
+          for (final trend in trends)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _TrendRow(trend: trend),
+            ),
+          if (equipment.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Equipment', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final usage in equipment)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _BarRow(
+                  label: usage.name,
+                  value: usage.average,
+                  // The setup each row was shot with, so differences
+                  // between rows (and between configurations of one
+                  // profile) are visible at a glance (#10).
+                  caption: _equipmentCaption(
+                    usage,
+                    ref.watch(settingsProvider).value?.unitSystem ??
+                        UnitSystem.imperial,
+                  ),
+                  footer: 'avg ${usage.average.toStringAsFixed(1)} per arrow',
+                ),
+              ),
+          ],
+        ],
+        if (recognition.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('Recognition accuracy', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final row in recognition)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: _BarRow(
-                label: usage.name,
-                value: usage.average,
-                // The setup each row was shot with, so differences
-                // between rows (and between configurations of one
-                // profile) are visible at a glance (#10).
-                caption: _equipmentCaption(
-                  usage,
-                  ref.watch(settingsProvider).value?.unitSystem ??
-                      UnitSystem.imperial,
-                ),
+                label:
+                    '${_engineNames[row.engine] ?? row.engine} · '
+                    '${_faceSizeLabel(row.diameterCm)}',
+                value: row.keptRate,
+                maxValue: 1,
+                caption: '${(row.keptRate * 100).round()}% kept',
+                footer: '${row.recognized} kept · ${row.corrected} corrected',
+              ),
+            ),
+          // Engines with no recorded arrows stay visible as empty
+          // rows — the comparison this section exists for.
+          for (final name in _unusedEngineNames(recognition))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _BarRow(
+                label: name,
+                value: 0,
+                maxValue: 1,
+                caption: '',
+                footer: 'no arrows yet',
               ),
             ),
         ],
@@ -121,6 +159,21 @@ class _StatsBody extends ConsumerWidget {
     );
   }
 }
+
+/// Display names for the recognition engines, matching the settings
+/// panel's segmented button; the keys are `RecognitionEngineId.name`
+/// values as recorded per arrow.
+const _engineNames = {'peak': 'Peak', 'dartCv': 'Dart', 'openCv': 'OpenCV'};
+
+/// Display names of engines with no arrows in [rows].
+List<String> _unusedEngineNames(List<EngineAccuracy> rows) => [
+  for (final entry in _engineNames.entries)
+    if (!rows.any((row) => row.engine == entry.key)) entry.value,
+];
+
+/// Face diameter as a compact label ('40 cm').
+String _faceSizeLabel(double diameterCm) =>
+    diameterCm % 1 == 0 ? '${diameterCm.toInt()} cm' : '$diameterCm cm';
 
 /// The bar caption: session count plus the setup those sessions
 /// were shot with.
@@ -273,17 +326,26 @@ class _SparklinePainter extends CustomPainter {
 }
 
 /// Horizontal comparison bar: single hue, 16px thick, 4px rounded
-/// data-end, square at the baseline, one value at the tip.
+/// data-end, square at the baseline, one value at the tip. The bar
+/// domain is [maxValue] — points per arrow for equipment (10), a
+/// kept rate for recognition (1).
 class _BarRow extends StatelessWidget {
   const _BarRow({
     required this.label,
     required this.value,
     required this.caption,
+    required this.footer,
+    this.maxValue = 10,
   });
 
   final String label;
   final double value;
   final String caption;
+
+  /// The line under the bar ('avg 9.0 per arrow', '3 kept · 1
+  /// corrected').
+  final String footer;
+  final double maxValue;
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +367,7 @@ class _BarRow extends StatelessWidget {
         const SizedBox(height: 4),
         LayoutBuilder(
           builder: (context, constraints) {
-            final fraction = (value / 10).clamp(0.0, 1.0);
+            final fraction = (value / maxValue).clamp(0.0, 1.0);
             return SizedBox(
               height: 16,
               child: Stack(
@@ -333,7 +395,7 @@ class _BarRow extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'avg ${value.toStringAsFixed(1)} per arrow',
+          footer,
           style: theme.textTheme.bodySmall?.apply(
             color: theme.colorScheme.outline,
           ),
