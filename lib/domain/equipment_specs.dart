@@ -477,10 +477,7 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
           ),
     sightMarks: sightMarksList is! List
         ? const []
-        : [
-            for (final mark in sightMarksList)
-              if (SightMark.fromJson(mark) case final parsed?) parsed,
-          ],
+        : [for (final mark in sightMarksList) ?SightMark.fromJson(mark)],
     notes: _string(document, 'notes'),
   );
 }
