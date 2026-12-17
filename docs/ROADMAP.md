@@ -48,9 +48,9 @@ labels lost.
 
 **Track A — correctness (indoor season):**
 
-- [ ] **#14 duplicate-spot penalty** — M, three commits, spec'd
-      in round 4 below. Independent of everything; correctness
-      first.
+- [x] **#14 duplicate-spot penalty** (landed 2026-12-17) — three
+      commits, spec'd in round 4 below. Independent of everything;
+      correctness first.
 - [ ] **Rulebook verification pass** — the Domain-debts WA round
       check merged with countback/tiebreak: one source document,
       one kind of work. Findings become issues; a confirmed
@@ -259,7 +259,8 @@ device remains the reviewer the code cannot be.
 
 ## Feedback round 4 — issue #14 (triaged 2026-12-17)
 
-- [ ] **#14 Duplicate-spot miss penalty on multi-spot faces** — M,
+- [x] **#14 Duplicate-spot miss penalty on multi-spot faces**
+      (landed 2026-12-17, three commits: domain, UI, repository) — M,
       a correctness bug, and top of the dev queue. On a 3-spot
       face, two positioned arrows in the same spot within one end
       must leave only the lowest-scoring arrow counting; the
