@@ -16,6 +16,9 @@
 /// ```
 library;
 
+// print() is the harness's output interface, not stray app logging.
+// ignore_for_file: avoid_print
+
 import 'dart:io';
 import 'dart:math' as math;
 
