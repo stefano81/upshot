@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#
+# Pre-commit gate: every staged .dart file must be dart-format clean,
+# mirroring the CI "Check formatting" step. Only the staged content
+# is checked, so unrelated working-tree changes — another session's
+# in-flight edits among them — never block a commit. Bypass for WIP
+# commits with `git commit --no-verify`; CI still checks everything.
+#
+# One-time install per clone: git config core.hooksPath .githooks
+
+set -euo pipefail
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')"
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+
+status=0
+while IFS= read -r file; do
+  git show ":$file" >"$dir/staged.dart"
+  if ! dart format --output=none --set-exit-if-changed "$dir/staged.dart" >/dev/null 2>&1; then
+    echo "pre-commit: $file is not dart-format clean (staged version)" >&2
+    echo "  fix with: dart format $file && git add $file" >&2
+    status=1
+  fi
+done <<<"$staged"
+
+exit "$status"

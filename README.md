@@ -62,6 +62,18 @@ flutter test        # run the test suite (no device needed)
 flutter run         # run on a connected device or emulator
 ```
 
+A pre-commit hook mirrors CI's format gate: a commit is rejected if
+any staged `.dart` file is not `dart format`-clean. Enable it once
+per clone (the hook checks staged content only, so unrelated
+working-tree changes never block a commit):
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Bypass with `git commit --no-verify` for throwaway WIP commits — CI
+still checks everything pushed.
+
 macOS without full Xcode (Command Line Tools only): the opencv_dart
 native build needs a one-time cache seed — run
 `tool/bootstrap_opencv_native.sh` after `flutter clean` or fresh
