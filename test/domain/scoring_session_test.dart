@@ -198,6 +198,80 @@ void main() {
     });
   });
 
+  group('mid-session new paper', () {
+    test('marks from the current end when it is empty', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      // Two ends done, the third is empty.
+      session = session.markNewFace();
+      expect(session.newFaceFromEnd, 2);
+      expect(session.currentEndIsNewFace, isTrue);
+    });
+
+    test('marks from the next end when the current one has arrows', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      for (var i = 0; i < 7; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      // Two ends done, one arrow in the third.
+      session = session.markNewFace();
+      expect(session.newFaceFromEnd, 3);
+      expect(session.currentEndIsNewFace, isFalse);
+    });
+
+    test('hole tracking resets at the marked end', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(ScoredArrow(value: 9, x: 0.1 * i, y: 0));
+      }
+      session = session.markNewFace();
+      // Two more ends on the fresh paper.
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(ScoredArrow(value: 9, x: -0.1 * i, y: 0.2));
+      }
+      final holes = knownHoles(session.endsForHoleTracking);
+      // Only the arrows after the marker: the six on the fresh
+      // paper, none of the six before it.
+      expect(holes, hasLength(6));
+      expect(holes.every((hole) => hole.y > 0), isTrue);
+    });
+
+    test('an earlier marker is never pushed later', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      session = session.markNewFace(); // from end 2
+      for (var i = 0; i < 3; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      session = session.markNewFace(); // would be 3 — stays 2
+      expect(session.newFaceFromEnd, 2);
+    });
+
+    test('undo keeps the marker: paper reality survives arrow edits', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      session = session.markNewFace();
+      session = session.undo();
+      expect(session.newFaceFromEnd, 2);
+    });
+
+    test('the practice phase carries no mid-session marker', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'test',
+        practiceEnds: 2,
+      );
+      session = session.addArrow(const ScoredArrow(value: 9));
+      expect(session.markNewFace().newFaceFromEnd, isNull);
+    });
+  });
+
   group('practice phase', () {
     test('practice arrows are recorded but never scored', () {
       var session = ScoringSession.forRound(

@@ -56,6 +56,11 @@ class Sessions extends Table {
   BoolColumn get faceChangedAfterPractice =>
       boolean().withDefault(const Constant(true))();
 
+  /// Fresh paper mounted from this scoring end on (hole tracking
+  /// resets there); null when the only boundary is the
+  /// practice→scoring transition.
+  IntColumn get newFaceFromEnd => integer().nullable()();
+
   /// The session's line-breaker scoring rule (WA shaft-touching-line
   /// vs strict point), fixed at creation (#12).
   BoolColumn get lineBreaker => boolean().withDefault(const Constant(true))();

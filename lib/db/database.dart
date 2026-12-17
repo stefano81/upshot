@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,11 @@ class AppDatabase extends _$AppDatabase {
         // v5: structured equipment specs, one versioned-JSON
         // document per profile (#7).
         await m.addColumn(equipmentProfiles, equipmentProfiles.specs);
+      }
+      if (from < 6) {
+        // v6: mid-session new-paper marker — fresh paper from this
+        // scoring end on (hole tracking resets there).
+        await m.addColumn(sessions, sessions.newFaceFromEnd);
       }
     },
   );

@@ -244,6 +244,7 @@ class DriftSessionRepository implements SessionRepository {
               scoringStarted: Value(session.scoringStarted),
               faceChangedAfterPractice: Value(session.faceChangedAfterPractice),
               lineBreaker: Value(session.lineBreaker),
+              newFaceFromEnd: Value(session.newFaceFromEnd),
               equipmentId: Value(session.equipment?.id),
               date: Value(existing?.date ?? session.startedAt),
               createdAt: Value(createdAt),
@@ -382,6 +383,7 @@ class DriftSessionRepository implements SessionRepository {
       scoringStarted: row.scoringStarted,
       faceChangedAfterPractice: row.faceChangedAfterPractice,
       lineBreaker: row.lineBreaker,
+      newFaceFromEnd: row.newFaceFromEnd,
       arrows: scoringArrows,
     );
   }

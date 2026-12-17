@@ -132,6 +132,26 @@ void main() {
     expect(loaded.arrows.single.engine, 'dartCv');
   });
 
+  test('the new-paper marker round-trips', () async {
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'np1');
+    for (var i = 0; i < 7; i++) {
+      session = session.addArrow(const ScoredArrow(value: 9));
+    }
+    session = session.markNewFace();
+    await repo.syncSession(session);
+
+    final loaded = await repo.loadSession('np1');
+    expect(loaded!.newFaceFromEnd, 3);
+    // The current end (2) still shoots the old paper; fresh paper
+    // starts at end 3.
+    expect(loaded.currentEndIsNewFace, isFalse);
+    session = loaded;
+    for (var i = 0; i < 2; i++) {
+      session = session.addArrow(const ScoredArrow(value: 9));
+    }
+    expect(session.currentEndIsNewFace, isTrue);
+  });
+
   test('free practice session round-trips', () async {
     var session = ScoringSession.forFreePractice(
       const FreePracticeSpec(

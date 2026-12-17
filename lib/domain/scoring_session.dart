@@ -1,6 +1,8 @@
 /// The live, in-progress session.
 library;
 
+import 'dart:math' as math;
+
 import 'equipment.dart';
 import 'rounds.dart';
 import 'session.dart';
@@ -79,6 +81,7 @@ class ScoringSession {
     this.scoringStarted = false,
     this.faceChangedAfterPractice = true,
     this.lineBreaker = true,
+    this.newFaceFromEnd,
     this.arrows = const [],
   }) : assert(
          (round == null) != (freeSpec == null),
@@ -134,6 +137,7 @@ class ScoringSession {
     bool scoringStarted = false,
     bool faceChangedAfterPractice = true,
     bool lineBreaker = true,
+    int? newFaceFromEnd,
     List<ScoredArrow> arrows = const [],
   }) => ScoringSession._(
     id: id,
@@ -147,6 +151,7 @@ class ScoringSession {
     scoringStarted: scoringStarted,
     faceChangedAfterPractice: faceChangedAfterPractice,
     lineBreaker: lineBreaker,
+    newFaceFromEnd: newFaceFromEnd,
     arrows: arrows,
   );
 
@@ -343,9 +348,8 @@ class ScoringSession {
         ),
       );
     }
-    final firstScoringIsNewFace = hasPractice && faceChangedAfterPractice;
     for (var i = 0; i < completedEndCount; i++) {
-      final isNewFace = i == 0 && firstScoringIsNewFace;
+      final isNewFace = _scoringEndIsNewFace(i);
       records.add(
         EndRecord(
           // The ShootingEnd carries the flag too: endsForHoleTracking
@@ -363,7 +367,7 @@ class ScoringSession {
     }
     final partialScoring = currentEndArrows;
     if (partialScoring.isNotEmpty) {
-      final isNewFace = completedEndCount == 0 && firstScoringIsNewFace;
+      final isNewFace = _scoringEndIsNewFace(completedEndCount);
       records.add(
         EndRecord(
           end: ShootingEnd(
@@ -416,11 +420,47 @@ class ScoringSession {
     return _copy(scoringStarted: true, faceChangedAfterPractice: faceChanged);
   }
 
+  /// Fresh paper was mounted from scoring end [newFaceFromEnd] on —
+  /// hole tracking resets there. Set mid-session by the new-paper
+  /// action; null when the only fresh-paper boundary is the
+  /// practice→scoring transition ([faceChangedAfterPractice]).
+  final int? newFaceFromEnd;
+
+  /// Whether the end in progress starts a fresh face — the run
+  /// record's corpus-quality flag.
+  bool get currentEndIsNewFace =>
+      !inPractice && _scoringEndIsNewFace(completedEndCount);
+
+  /// The scoring end at a fresh-paper boundary — the first end
+  /// after a face-changing practice, or the end [newFaceFromEnd]
+  /// itself (ends after it accumulate on the new paper normally);
+  /// practice ends never do (nothing scores there).
+  bool _scoringEndIsNewFace(int index) =>
+      (index == 0 && hasPractice && faceChangedAfterPractice) ||
+      index == newFaceFromEnd;
+
+  /// Marks fresh paper as mounted from the next end that has no
+  /// arrows yet — the current end when it is empty, the next one
+  /// otherwise (arrows already in the current end shot on the old
+  /// paper). Hole tracking resets from that end on. No-op during
+  /// practice (the practice→scoring transition carries its own
+  /// face-changed flag), and an earlier marker is never pushed
+  /// later: paper reality is the earliest boundary.
+  ScoringSession markNewFace() {
+    if (inPractice) return this;
+    final from = completedEndCount + (currentEndArrows.isEmpty ? 0 : 1);
+    final existing = newFaceFromEnd;
+    return _copy(
+      newFaceFromEnd: existing == null ? from : math.min(existing, from),
+    );
+  }
+
   ScoringSession _copy({
     List<ScoredArrow>? practiceArrows,
     List<ScoredArrow>? arrows,
     bool? scoringStarted,
     bool? faceChangedAfterPractice,
+    int? newFaceFromEnd,
   }) => ScoringSession._(
     id: id,
     startedAt: startedAt,
@@ -434,6 +474,7 @@ class ScoringSession {
     faceChangedAfterPractice:
         faceChangedAfterPractice ?? this.faceChangedAfterPractice,
     lineBreaker: lineBreaker,
+    newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
     arrows: arrows ?? this.arrows,
   );
 }
