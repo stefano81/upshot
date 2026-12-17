@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:archery_scorer/db/repository.dart';
-import 'package:archery_scorer/domain/equipment.dart';
-import 'package:archery_scorer/domain/scoring_session.dart';
+import 'package:upshot/db/repository.dart';
+import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/domain/scoring_session.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the

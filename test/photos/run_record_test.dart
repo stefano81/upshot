@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/holes.dart'
+import 'package:upshot/domain/holes.dart'
     show ArrowCandidate, ArrowHole, CandidateMatch;
-import 'package:archery_scorer/domain/rounds.dart' show face40Single;
-import 'package:archery_scorer/domain/session.dart'
+import 'package:upshot/domain/rounds.dart' show face40Single;
+import 'package:upshot/domain/session.dart'
     show ArrowSource, ScoredArrow;
-import 'package:archery_scorer/photos/run_record.dart';
+import 'package:upshot/photos/run_record.dart';
 
 void main() {
   test('round-trips a full record through JSON', () {

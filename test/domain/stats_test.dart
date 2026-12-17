@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/equipment.dart';
-import 'package:archery_scorer/domain/equipment_specs.dart';
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/scoring_session.dart';
-import 'package:archery_scorer/domain/session.dart';
-import 'package:archery_scorer/domain/stats.dart';
+import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/domain/equipment_specs.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/scoring_session.dart';
+import 'package:upshot/domain/session.dart';
+import 'package:upshot/domain/stats.dart';
 
 ScoringSession _sessionWithArrows(
   List<ScoredArrow> arrows, {

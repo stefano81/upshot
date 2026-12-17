@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/equipment.dart';
+import 'package:upshot/domain/equipment.dart';
 
 void main() {
   group('equipment profile equality', () {

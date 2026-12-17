@@ -8,10 +8,10 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archery_scorer/main.dart';
-import 'package:archery_scorer/photos/photo_store.dart';
-import 'package:archery_scorer/photos/run_record.dart';
-import 'package:archery_scorer/ui/session_controller.dart';
+import 'package:upshot/main.dart';
+import 'package:upshot/photos/photo_store.dart';
+import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/ui/session_controller.dart';
 
 import 'fake_repository.dart';
 import 'scoring_flow_test.dart' show startRound;

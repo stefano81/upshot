@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archery_scorer/ui/settings_controller.dart';
-import 'package:archery_scorer/ui/settings_screen.dart';
+import 'package:upshot/ui/settings_controller.dart';
+import 'package:upshot/ui/settings_screen.dart';
 
 Widget _harness() =>
     ProviderScope(child: const MaterialApp(home: SettingsScreen()));

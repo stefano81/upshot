@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/session.dart';
+import 'package:upshot/domain/session.dart';
 
 ScoredArrow arrow(int value, {bool isX = false}) =>
     ScoredArrow(value: value, isX: isX);

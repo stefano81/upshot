@@ -9,7 +9,7 @@ import 'dart:math' as math;
 
 import 'package:image/image.dart' as img;
 
-import 'package:archery_scorer/domain/target_face.dart';
+import 'package:upshot/domain/target_face.dart';
 
 /// One punched hole at a face-normalized position. [color] overrides
 /// the automatic hole color (dark on light zones, light boss-through

@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archery_scorer/domain/equipment.dart';
-import 'package:archery_scorer/ui/equipment_screen.dart';
-import 'package:archery_scorer/ui/session_controller.dart';
+import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/ui/equipment_screen.dart';
+import 'package:upshot/ui/session_controller.dart';
 
 import 'fake_repository.dart';
 

@@ -5,21 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'dart:typed_data';
 
-import 'package:archery_scorer/domain/equipment.dart';
-import 'package:archery_scorer/domain/equipment_specs.dart';
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/scoring_session.dart';
-import 'package:archery_scorer/domain/session.dart';
-import 'package:archery_scorer/main.dart';
+import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/domain/equipment_specs.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/scoring_session.dart';
+import 'package:upshot/domain/session.dart';
+import 'package:upshot/main.dart';
 
 import 'fake_repository.dart';
 
-import 'package:archery_scorer/ui/equipment_icon.dart';
-import 'package:archery_scorer/ui/session_controller.dart';
-import 'package:archery_scorer/ui/target_face_view.dart';
-import 'package:archery_scorer/ui/wa_colors.dart';
-import 'package:archery_scorer/photos/photo_store.dart';
-import 'package:archery_scorer/photos/run_record.dart';
+import 'package:upshot/ui/equipment_icon.dart';
+import 'package:upshot/ui/session_controller.dart';
+import 'package:upshot/ui/target_face_view.dart';
+import 'package:upshot/ui/wa_colors.dart';
+import 'package:upshot/photos/photo_store.dart';
+import 'package:upshot/photos/run_record.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the

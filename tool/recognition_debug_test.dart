@@ -49,16 +49,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:opencv_dart/opencv_dart.dart' as cv;
 
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/target_face.dart';
-import 'package:archery_scorer/photos/homography.dart';
-import 'package:archery_scorer/photos/photo_processing.dart';
-import 'package:archery_scorer/photos/rectify.dart';
-import 'package:archery_scorer/recognition/dart_cv_engine.dart';
-import 'package:archery_scorer/recognition/engine.dart';
-import 'package:archery_scorer/recognition/open_cv_engine.dart';
-import 'package:archery_scorer/recognition/peak_engine.dart';
-import 'package:archery_scorer/recognition/ring_homography.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/target_face.dart';
+import 'package:upshot/photos/homography.dart';
+import 'package:upshot/photos/photo_processing.dart';
+import 'package:upshot/photos/rectify.dart';
+import 'package:upshot/recognition/dart_cv_engine.dart';
+import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/open_cv_engine.dart';
+import 'package:upshot/recognition/peak_engine.dart';
+import 'package:upshot/recognition/ring_homography.dart';
 
 const _photoPath = String.fromEnvironment('PHOTO');
 const _faceArg = String.fromEnvironment('FACE', defaultValue: '40');

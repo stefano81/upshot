@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart';
 
-import 'package:archery_scorer/photos/photo_processing.dart';
+import 'package:upshot/photos/photo_processing.dart';
 
 Uint8List _jpegOf(int width, int height) {
   // Content is irrelevant to these tests; a default-filled image

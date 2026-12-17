@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/rounds.dart';
+import 'package:upshot/domain/rounds.dart';
 
 void main() {
   group('face geometry', () {

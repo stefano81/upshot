@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/photos/homography.dart';
+import 'package:upshot/photos/homography.dart';
 
 void main() {
   group('Homography.fromPointPairs', () {

@@ -1,4 +1,4 @@
-import 'package:archery_scorer/recognition/dart_cv_engine.dart';
+import 'package:upshot/recognition/dart_cv_engine.dart';
 
 import 'hole_detector_scenarios.dart';
 

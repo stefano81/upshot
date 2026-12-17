@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/scoring.dart';
-import 'package:archery_scorer/domain/target_face.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/scoring.dart';
+import 'package:upshot/domain/target_face.dart';
 
 void main() {
   group('10-zone metric face (122 cm)', () {

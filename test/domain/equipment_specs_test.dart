@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/equipment_specs.dart';
+import 'package:upshot/domain/equipment_specs.dart';
 
 void main() {
   group('equipment specs codec', () {

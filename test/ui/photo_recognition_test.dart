@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:archery_scorer/domain/holes.dart';
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/session.dart';
-import 'package:archery_scorer/recognition/engine.dart';
-import 'package:archery_scorer/photos/run_record.dart';
-import 'package:archery_scorer/ui/photo_scoring_view.dart';
-import 'package:archery_scorer/ui/settings_controller.dart';
+import 'package:upshot/domain/holes.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/session.dart';
+import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/ui/photo_scoring_view.dart';
+import 'package:upshot/ui/settings_controller.dart';
 
 import '../recognition/synthetic_face.dart';
 

@@ -62,10 +62,15 @@ labels lost.
 
 **Track B — decisions, cheap now:**
 
-- [ ] **Identifier rename go/no-go** — the display name is
-      Upshot; the identifier sweep is one mechanical commit while
-      adopters ≈ 1, ideally before Phase 3(a) adds lib/ files.
-      Decide, then do or drop.
+- [x] **Identifier rename — done (2026-12-17), go.** The Dart
+      package is `upshot` (115 imports, 32 files), the Android ids
+      are `com.github.stefano81.upshot`, the CI artifact is
+      `upshot-<tag>.apk`. The drift database file keeps its
+      `archery_scorer.sqlite` name — renaming it would orphan
+      existing device data; it is an invisible internal detail.
+      Consequence of the applicationId change: the next install is
+      a new app on the device; the old one (and its data) stays
+      until uninstalled.
 - [ ] **i18n setup** — S: pick the mechanism, then migrate in one
       sweep. Decided 2026-12-17: #14's UI ships hardcoded English
       like the rest of the app — mid-feature scaffolding costs

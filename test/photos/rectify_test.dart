@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:archery_scorer/photos/homography.dart';
-import 'package:archery_scorer/photos/rectify.dart';
+import 'package:upshot/photos/homography.dart';
+import 'package:upshot/photos/rectify.dart';
 
 /// Builds the photo→face homography the rectifier consumes from a
 /// face→photo scene mapping (the direction a tilt defines), via the

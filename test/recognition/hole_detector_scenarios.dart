@@ -10,8 +10,8 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/recognition/engine.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/recognition/engine.dart';
 
 import 'synthetic_face.dart';
 

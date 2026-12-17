@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/rounds.dart';
-import 'package:archery_scorer/domain/scoring_session.dart';
-import 'package:archery_scorer/domain/session.dart';
-import 'package:archery_scorer/ui/session_replay_view.dart';
-import 'package:archery_scorer/ui/target_face_view.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/scoring_session.dart';
+import 'package:upshot/domain/session.dart';
+import 'package:upshot/ui/session_replay_view.dart';
+import 'package:upshot/ui/target_face_view.dart';
 
 void main() {
   // Two ends of three on a single-spot 40 cm face: a tight end

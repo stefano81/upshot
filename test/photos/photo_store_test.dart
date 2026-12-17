@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/photos/photo_store.dart';
-import 'package:archery_scorer/photos/run_record.dart';
+import 'package:upshot/photos/photo_store.dart';
+import 'package:upshot/photos/run_record.dart';
 
 void main() {
   late Directory tempDir;
