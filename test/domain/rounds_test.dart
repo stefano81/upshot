@@ -105,5 +105,18 @@ void main() {
       expect(face.innerTenOnly, isTrue);
       expect(face.spotCount, 3);
     });
+
+    test('end structures follow international practice (#18)', () {
+      // Compound 50 m: one face per archer → 24 ends of 3. Recurve
+      // and barebow share 122 cm faces → 12 ends of 6.
+      final compound = wa720Compound.segments.single;
+      expect(compound.ends, 24);
+      expect(compound.arrowsPerEnd, 3);
+      for (final round in [wa720Recurve, wa720Barebow]) {
+        final segment = round.segments.single;
+        expect(segment.ends, 12, reason: round.id);
+        expect(segment.arrowsPerEnd, 6, reason: round.id);
+      }
+    });
   });
 }

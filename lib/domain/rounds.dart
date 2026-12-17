@@ -177,7 +177,11 @@ const RoundDefinition wa720Recurve = RoundDefinition(
 );
 
 /// WA 720 outdoor round, compound: 72 arrows at 50 m on the 80 cm
-/// 6-ring face.
+/// 6-ring face — 24 ends of 3, the international structure (#18:
+/// each archer on their own face, 3–4 per butt, Book 2 §7.2.3, so
+/// all archers shoot simultaneously). The rulebook fixes only
+/// "ends of three or six" (Book 3 §10.1); clubs running 6-arrow
+/// ends use free practice, whose arrows-per-end is configurable.
 const RoundDefinition wa720Compound = RoundDefinition(
   id: 'wa-720-compound',
   name: 'WA 720 — Compound 50 m',
@@ -185,8 +189,8 @@ const RoundDefinition wa720Compound = RoundDefinition(
     RoundSegment(
       distanceM: 50,
       face: compoundFace80,
-      ends: 12,
-      arrowsPerEnd: 6,
+      ends: 24,
+      arrowsPerEnd: 3,
     ),
   ],
 );

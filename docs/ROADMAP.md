@@ -440,7 +440,14 @@ about does not exist.
 - **#18 — compound 720 end structure (decision).** International
       practice is 24 ends of 3 (each archer on their own face, 3–4
       per butt); the app models 12×6. Decide while #15 touches the
-      same round definition.
+      same round definition. **Decided + landed 2026-12-17:**
+      24 ends of 3 — every seeded round models the international
+      structure, the end panel matches what the archer does between
+      walks, and practice defaults (3 per end) line up with scoring
+      ends; clubs running 6-arrow ends use free practice, whose
+      arrows-per-end is configurable. In-flight pre-#18 compound
+      sessions re-chunk on resume (single-spot face, so no
+      duplicate-spot drift; totals are chunk-independent).
 - **#19 — countback (enhancement, spec'd).** Long distances
       (incl. 50 m compound and barebow): greatest number of Xs,
       then 10s, then equal. Short distances (18/25 m): greatest
