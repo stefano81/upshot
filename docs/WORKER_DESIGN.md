@@ -1,7 +1,9 @@
 # Worker design — the collection service in detail
 
-Draft (v0, 2026-12-16): **planned, not built** — nothing here exists
-in the repo yet. This is the technical spec behind
+v0.2 (2026-12-17): **M1 built and deployed** (register, runs,
+quotas, CI); **M2's worker side is built** (image PUT, hash
+verification, budget fuse) — the app-side upload path is what
+remains of M2. This is the technical spec behind
 [DATA_SERVICE.md](DATA_SERVICE.md) milestones M1–M3; the run-record
 schema below is also the contract M0 (corpus capture, app-side)
 writes against, which is what lets the two tracks proceed in
@@ -91,8 +93,8 @@ revocation flag bounds how long.
   runs/day, total bytes — the budget-fuse readout. D1 reads only.
 - `GET /v1/health` — unauthenticated `{version}`.
 
-**Design deviation to record when adopted**: the 2026-12-15
-decision said "presigned R2 URLs"; this draft instead streams
+**Design deviation (adopted 2026-12-17)**: the 2026-12-15
+decision said "presigned R2 URLs"; this design instead streams
 images through the Worker via the R2 binding. Same security
 posture — the Worker computes the key, the client cannot choose
 it, no listing — but no SigV4 crypto in JS, direct size

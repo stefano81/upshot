@@ -194,11 +194,16 @@ path.
       moved/dismissed/missed; coverage flag; share-sheet export.
       Pure-local; can land before any cloud exists. (ROADMAP
       Phase 3(a).)
-- [ ] **M1 — Worker skeleton.** `POST /v1/register` +
+- [x] **M1 — Worker skeleton**, 2026-12-17. `POST /v1/register` +
       `POST /v1/runs` JSON-only; D1 registry + quotas; bearer auth.
       No images yet.
-- [ ] **M2 — consented upload.** Image artifacts via presigned
-      PUT; the opt-in setting and consent text in the app.
+- [ ] **M2 — consented upload.** Worker side landed 2026-12-17:
+      `PUT /v1/runs/{runId}/image`, hash-verified against the
+      record's `photo.artifactHash`, streamed through the R2
+      binding (the 2026-12-15 presigned-URL decision refined in
+      WORKER_DESIGN.md — same security posture, no SigV4, size and
+      hash enforced before storage). Remaining: the opt-in setting
+      and consent text in the app.
 - [ ] **M3 — data rights.** Signed `DELETE /v1/data`; R2 lifecycle
       rules; revocation list.
 - [ ] **M4 — first refinement.** Export → local train → eval

@@ -142,6 +142,10 @@ work.
       M2 still gated by i18n + consent wording; until then,
       share-sheet sidecar exports from consenting early users
       bridge the gap. M3 (data rights) rides with M2.
+      Landed so far (both 2026-12-17): M1 (register + runs)
+      and the worker-side M2 image PUT — hash-verified
+      artifacts behind the budget fuse. What remains of M2 is
+      app-side: opt-in, consent text, upload queue.
 - [ ] **M4 → LearnedLocalEngine → M5 → Phase 4** — triggered by
       the accuracy signal plus corpus size; [TRAINING.md](TRAINING.md)
       is the contingency design. Learned alignment fires only if
