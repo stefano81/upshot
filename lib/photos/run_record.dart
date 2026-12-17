@@ -140,6 +140,7 @@ class RunCalibration {
     required this.autoFailed,
     this.failureReason,
     required this.redone,
+    this.estimator,
   });
 
   final RunCalibrationMode mode;
@@ -164,6 +165,12 @@ class RunCalibration {
   /// The user redid the calibration after a first accepted one.
   final bool redone;
 
+  /// Which auto-calibration chain stage produced the transform
+  /// ('rimContour' | 'gradientVote'), when automatic succeeded —
+  /// the field stats that decide the chain order (#32 step 3).
+  /// Null for manual calibrations and pre-chain records.
+  final String? estimator;
+
   Map<String, Object?> toJson() => {
     'mode': mode.name,
     'taps': [
@@ -174,6 +181,7 @@ class RunCalibration {
     'autoFailed': autoFailed,
     if (failureReason != null) 'failureReason': failureReason,
     'redone': redone,
+    if (estimator != null) 'estimator': estimator,
   };
 
   factory RunCalibration.fromJson(Map<String, Object?> json) => RunCalibration(
@@ -190,6 +198,7 @@ class RunCalibration {
     autoFailed: _required<bool>(json, 'autoFailed'),
     failureReason: json['failureReason'] as String?,
     redone: _required<bool>(json, 'redone'),
+    estimator: json['estimator'] as String?,
   );
 }
 

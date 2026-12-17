@@ -15,7 +15,7 @@ import '../photos/rectify.dart';
 import '../photos/run_record.dart';
 import '../recognition/engine.dart';
 import '../recognition/open_cv_engine.dart';
-import '../recognition/ring_homography.dart';
+import '../recognition/auto_calibration.dart';
 import 'settings_controller.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
@@ -183,6 +183,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   bool _autoAttempted = false;
   bool _autoFailed = false;
   String? _autoFailureReason;
+
+  /// Which auto-calibration chain stage produced the transform
+  /// ('rimContour' | 'gradientVote') — null when manual.
+  String? _autoEstimator;
   bool _recalibrated = false;
 
   /// The calibration snapshot belonging to the current run (taken
@@ -219,21 +223,26 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     });
     try {
       final bytes = widget.photoBytes;
-      final homography = await widget.runWork(() {
+      final result = await widget.runWork(() {
         final photo = img.decodeImage(bytes);
-        return photo == null
-            ? null
-            : const RingHomographyEstimator().estimate(photo);
+        return photo == null ? null : const AutoCalibration().estimate(photo);
       });
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
-      if (homography == null) {
-        _noteAutoFailure('Automatic calibration failed');
+      final homography = result?.homography;
+      if (result == null || homography == null) {
+        final reason = result?.failureReason;
+        _noteAutoFailure(
+          widget.developerMode && reason != null
+              ? 'Automatic calibration failed ($reason)'
+              : 'Automatic calibration failed',
+        );
         return;
       }
       setState(() {
         _homography = homography;
         _calibrationFromAuto = true;
+        _autoEstimator = result.stage.name;
         _autoFailed = false;
         _autoFailureReason = null;
       });
@@ -324,6 +333,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       autoFailed: _autoFailed,
       failureReason: _autoFailureReason,
       redone: _recalibrated,
+      estimator: _calibrationFromAuto ? _autoEstimator : null,
     );
   }
 
@@ -510,6 +520,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           ]);
           _calibrationError = null;
           _calibrationFromAuto = false;
+          _autoEstimator = null;
         } on ArgumentError {
           _calibrationError =
               'Those points do not define a face — tap the four ring '
