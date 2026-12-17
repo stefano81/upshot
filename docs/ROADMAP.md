@@ -46,6 +46,14 @@ the refinement trigger DATA_SERVICE names); M0 is the long-lead
 item — active shooting means every week without sidecars is
 labels lost.
 
+*Issue coverage (2026-12-17):* every open item on this roadmap now
+has a GitHub issue (#15–#31), so the board is visible to
+contributors outside this file. Deliberately unfiled: the
+M4 → LearnedLocalEngine → M5 chain, `RemoteRecognitionEngine`, and
+the store listing — trigger-gated contingencies whose designs live
+in TRAINING.md, DATA_SERVICE.md and DESIGN.md, not in scheduled
+work.
+
 **Track A — correctness (indoor season):**
 
 - [x] **#14 duplicate-spot penalty** (landed 2026-12-17) — three
@@ -80,15 +88,15 @@ labels lost.
       Consequence of the applicationId change: the next install is
       a new app on the device; the old one (and its data) stays
       until uninstalled.
-- [ ] **i18n setup** — S: pick the mechanism, then migrate in one
-      sweep. Decided 2026-12-17: #14's UI ships hardcoded English
-      like the rest of the app — mid-feature scaffolding costs
-      more than one more string. Hard gate: Phase 3(b) M2's
+- [ ] **i18n setup (#22)** — S: pick the mechanism, then migrate
+      in one sweep. Decided 2026-12-17: #14's UI ships hardcoded
+      English like the rest of the app — mid-feature scaffolding
+      costs more than one more string. Hard gate: Phase 3(b) M2's
       consent text.
 
 **Track C — the flywheel (start once A lands):**
 
-- [ ] **Per-engine accuracy stats** (Phase 2) — S–M, ahead of
+- [ ] **Per-engine accuracy stats (#20)** (Phase 2) — S–M, ahead of
       M0: the refinement trigger, and the outcome semantics M0's
       run records reuse.
 - [x] **M0 corpus capture** (Phase 3(a), 2026-12-17) — done, with
@@ -97,7 +105,8 @@ labels lost.
       written locally without agreement. New-paper markers and the
       stats semantics remain open and improve coverage/trigger
       quality when they land.
-- [ ] **M1–M2 Worker** (Phase 3(b)) — pulled ahead (2026-12-17):
+- [ ] **M1–M2 Worker (#25)** (Phase 3(b)) — pulled ahead
+      (2026-12-17):
       starts as soon as M0's contract exists, not after it is
       exercised. Adoption is live — a second user since 2026-12-16,
       club-facing branding underway — and only the upload path
@@ -115,28 +124,31 @@ labels lost.
 
 **Track D — photo quality (paced by photo availability):**
 
-- [ ] **Auto-calibration port** (Phase 2) — validated direction;
-      its test set is the real-photo rounds. Deliberately parallel
-      to Track C, not behind it: the run records measure this
+- [ ] **Auto-calibration port (#21)** (Phase 2) — validated
+      direction; its test set is the real-photo rounds.
+      Deliberately parallel to Track C, not behind it: the run
+      records measure this
       port's field success rate, and that measurement — not
       intuition — decides whether learned alignment is ever built.
       Tap friction suppresses the corpus, so the port is days-sized
       and lands while the service is built, not after.
-- [ ] **Real-photo rounds** (Phase 2) — recurring, eyes-on;
-      validates the port, builds the 3-spot regression set.
-- [ ] **HEIC captures** (Phase 1) — jump ahead if the camera
+- [ ] **Real-photo rounds** (Phase 2; photo donations tracked in
+      #29) — recurring, eyes-on; validates the port, builds the
+      3-spot regression set.
+- [ ] **HEIC captures (#23)** (Phase 1) — jump ahead if the camera
       shoots HEIC, else rides.
 
 **Track E — convergence / seasonal:**
 
-- [ ] **3-spot recognition** (Phase 2) — convergence of #14's
+- [ ] **3-spot recognition (#24)** (Phase 2) — convergence of #14's
       spot machinery, the rulebook pass's 3-spot definitions (#16),
       per-spot calibration, and 3-spot photos.
-- [ ] **Field faces + multi-segment rounds** (Domain debts) —
-      outdoor season; multi-segment wants the rulebook pass.
-- [ ] **Cross-session face continuity, iOS for real, store
-      listing** — continuity plugs into the new-paper seam; all
-      want the rename settled.
+- [ ] **Field faces + multi-segment rounds (#26, #27)**
+      (Domain debts) — outdoor season; multi-segment wants the
+      rulebook pass.
+- [ ] **Cross-session face continuity (#28), iOS for real (#30),
+      store listing** — continuity plugs into the new-paper seam;
+      all want the rename settled.
 
 Relationship notes that drove the rank: #14 and the rulebook
 pass are correctness siblings (the pass may surface the next
@@ -407,10 +419,11 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       correction — v1 via user-guided four-point calibration (the
       same transform Phase 2's detector will solve automatically);
       automatic ring-based homography can refine this later.
-- [ ] **HEIC captures.** A camera saving HEIC produces photos the
-      pure-Dart decoder rejects; the failure is now reported (with a
-      HEIC hint) instead of swallowed, but converting at capture
-      time or decoding HEIC outright is still open.
+- [ ] **HEIC captures (#23).** A camera saving HEIC produces
+      photos the pure-Dart decoder rejects; the failure is now
+      reported (with a HEIC hint) instead of swallowed, but
+      converting at capture time or decoding HEIC outright is
+      still open.
 
 ## Phase 2 — assisted recognition
 
@@ -426,25 +439,27 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       touching holes to the area filter and fire on creases via the
       light sign. Now the default engine; thresholds tunable in the
       settings panel under developer mode.
-- [ ] **Second real-photo round.** The peak engine is validated on
-      exactly one photo (the framed 40 cm WebP); run it over the
+- [ ] **Second real-photo round** (photos via #29). The peak
+      engine is validated on exactly one photo (the framed 40 cm
+      WebP); run it over the
       remaining `debug_photos/` shots — a close-up with arrows
       still in (out of v1 scope, but a stress test) and a zoomed-out
       whole target — and keep collecting real photos: numbers from
       `tool/recognition_debug_test.dart`, verdicts from eyes on the
       overlay PNGs in `debug_out/`. Every round feeds the per-engine
       accuracy story and, later, the training set.
-- [ ] **3-spot recognition.** v1 recognition is single-spot on
+- [ ] **3-spot recognition (#24).** v1 recognition is single-spot on
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
       first, plus multi-face detection in the photo.
-- [ ] **Per-engine accuracy stats.** Arrows already record the
+- [ ] **Per-engine accuracy stats (#20).** Arrows already record the
       engine id and provenance; surface the recognition rate per
       provider (and per face size) in the stats screen — the point
       of keeping the engines selectable.
-- [ ] **Auto-calibration on real photos.** The rim-seeking estimator
-      fails whenever the rim blends into the background (dim indoor
-      photos — diagnosed 2026-12-16); the validated direction, zone
+- [ ] **Auto-calibration on real photos (#21).** The rim-seeking
+      estimator fails whenever the rim blends into the background
+      (dim indoor photos — diagnosed 2026-12-16); the validated
+      direction, zone
       color radial profiles around inner rings, is prototyped in
       `tool/photo_stats_test.dart` and needs porting. Afterwards, a
       second concentric ring can pin the true perspective (the
@@ -474,7 +489,7 @@ can land before any cloud exists.
       photo viewer. Opt-in beyond the original spec: recording needs
       developer mode AND the record switch — nothing written locally
       without agreement.
-- [ ] **(b) Collection service** (DATA_SERVICE.md M1–M3; detailed
+- [ ] **(b) Collection service (#25)** (DATA_SERVICE.md M1–M3; detailed
       spec drafted in [WORKER_DESIGN.md](WORKER_DESIGN.md)): the
       opt-in setting (off by default; consent text covering training
       and publication), device-keypair registration, signed run
@@ -505,8 +520,9 @@ can land before any cloud exists.
 
 Rides the Phase 3(b) Worker — one auth surface, one deployment.
 
-- [ ] `RemotePhotoStore` on R2 (S3-compatible API) behind the existing
-      `PhotoStore` interface, uploading via the Worker's presigned
+- [ ] `RemotePhotoStore` (#31) on R2 (S3-compatible API) behind
+      the existing `PhotoStore` interface, uploading via the
+      Worker's presigned
       URLs. The same Worker is the seam for the future sync backend.
 - [ ] `RemoteRecognitionEngine` via a `/recognize` proxy endpoint on
       the same Worker — fallback only if on-device accuracy
@@ -528,23 +544,24 @@ Rides the Phase 3(b) Worker — one auth surface, one deployment.
       classic references).
 - [x] Mid-session "new paper" action (2026-12-17) — session menu,
       confirmed, schema v6.
-- [ ] Field faces (6..1, no X ring) and field rounds — geometry
+- [ ] Field faces (6..1, no X ring) and field rounds (#26) — geometry
       confirmed against Book 4 by the 2026-12-17 pass; the 20 cm
       same-face rule has the same shape as #14's helper.
-- [ ] Multi-segment rounds (distance changes mid-round) — currently
-      rejected with `UnsupportedError`.
+- [ ] Multi-segment rounds (#27) (distance changes mid-round) —
+      currently rejected with `UnsupportedError`.
 
 ## Open decisions
 
-- Cross-session face continuity for hole tracking.
-- Sync backend design (schema is already sync-friendly).
+- Cross-session face continuity for hole tracking (#28).
+- Sync backend design (schema is already sync-friendly; #31 rides
+  the Worker).
 - ~~Equipment specs storage for #2~~ — decided 2026-12-16 (#7):
   one versioned-JSON column, bow-family-shaped documents; see
   DESIGN.md "Decided".
 
 ## Later
 
-- iOS for real: Xcode + CocoaPods setup when it stops being
+- iOS for real (#30): Xcode + CocoaPods setup when it stops being
   "open to it".
 - App icon, branding, store listing — only if public release ever
   happens.
