@@ -2,6 +2,8 @@
 /// documentation of the signature contract (src/auth.ts): the M2
 /// Dart upload code must produce exactly these bytes.
 
+import { SELF } from 'cloudflare:test';
+import { expect } from 'vitest';
 import { base64Encode, toHex } from '../src/auth';
 
 export interface TestDevice {
@@ -56,3 +58,29 @@ export async function deviceHeaders(
 
 export const APP_AUTH = { authorization: 'Bearer test-app-token' };
 export const badJson = (s: string) => new TextEncoder().encode(s);
+
+/** Registers `device` through the real endpoint (idempotent upsert). */
+export async function registerDevice(device: TestDevice): Promise<void> {
+  const response = await SELF.fetch('https://example.com/v1/register', {
+    method: 'POST',
+    headers: APP_AUTH,
+    body: JSON.stringify({
+      deviceId: device.deviceId,
+      publicKey: device.publicKeySpkiBase64,
+      platform: 'test',
+      appVersion: '0.4.0+42',
+    }),
+  });
+  expect(response.status).toBe(204);
+}
+
+/** A fresh device + a validly-signed record POST. */
+export async function postRun(record: unknown, device: TestDevice, timestamp?: string) {
+  const body = badJson(JSON.stringify(record));
+  const headers = await deviceHeaders(device, 'POST', '/v1/runs', body, timestamp);
+  return SELF.fetch('https://example.com/v1/runs', {
+    method: 'POST',
+    headers: { ...APP_AUTH, ...headers, 'content-type': 'application/json' },
+    body,
+  });
+}

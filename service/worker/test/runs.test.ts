@@ -8,32 +8,15 @@ import type { Env } from '../src/env';
 import { runKey } from '../src/runs';
 import { utcDay } from '../src/quotas';
 import { contractRecord, recordWith } from './fixtures';
-import { APP_AUTH, badJson, deviceHeaders, newTestDevice, type TestDevice } from './helpers';
-
-async function registerDevice(device: TestDevice): Promise<void> {
-  const response = await SELF.fetch('https://example.com/v1/register', {
-    method: 'POST',
-    headers: APP_AUTH,
-    body: JSON.stringify({
-      deviceId: device.deviceId,
-      publicKey: device.publicKeySpkiBase64,
-      platform: 'test',
-      appVersion: '0.4.0+42',
-    }),
-  });
-  expect(response.status).toBe(204);
-}
-
-/** A fresh device + a validly-signed record POST. */
-async function postRun(record: unknown, device: TestDevice, timestamp?: string) {
-  const body = badJson(JSON.stringify(record));
-  const headers = await deviceHeaders(device, 'POST', '/v1/runs', body, timestamp);
-  return SELF.fetch('https://example.com/v1/runs', {
-    method: 'POST',
-    headers: { ...APP_AUTH, ...headers, 'content-type': 'application/json' },
-    body,
-  });
-}
+import {
+  APP_AUTH,
+  badJson,
+  deviceHeaders,
+  newTestDevice,
+  postRun,
+  registerDevice,
+  type TestDevice,
+} from './helpers';
 
 test('accepts a signed record: 201, R2 object at the derived key', async () => {
   const device = await newTestDevice();
