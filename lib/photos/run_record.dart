@@ -25,7 +25,12 @@
 ///   analysis side must not read it as implicit acceptance.
 library;
 
-import '../domain/session.dart' show ArrowSource;
+import 'dart:math' as math;
+
+import '../domain/holes.dart'
+    show ArrowCandidate, CandidateMatch, holeTolerance;
+import '../domain/session.dart' show ArrowSource, ScoredArrow;
+import '../domain/target_face.dart' show TargetFace;
 
 /// How the calibration was obtained for a run.
 enum RunCalibrationMode { manual, automatic }
@@ -463,4 +468,181 @@ T _enum<T extends Enum>(List<T> values, String name) {
     if (value.name == name) return value;
   }
   throw FormatException('run record: unknown ${T.toString()} "$name"');
+}
+
+/// Assembles the run record for one recognition run at the moment
+/// it is finalized (end completed, run replaced, or view left —
+/// [endCompleted] distinguishes the first from the last two).
+///
+/// The outcome taxonomy is *derived* from the same state the
+/// confirmation UI derives its paints from — the candidate matches,
+/// the dismissed set, and the end's final arrows — so recording
+/// cannot drift from what the user actually saw:
+///
+/// - an arrow within one [holeTolerance] of a candidate consumed it
+///   in place: `promoted` when the candidate matched an
+///   already-counted hole, `accepted` otherwise;
+/// - an arrow within *two* tolerances (but not one) corrected it:
+///   `moved`, with `finalX`/`finalY` holding the arrow's position;
+/// - otherwise `dismissed` when the user long-pressed it away,
+///   `known` when it matched an already-counted hole, and
+///   `untouched` when the end completed around it (implicit
+///   acceptance) — or `pending` when the record was finalized
+///   early, which the analysis side must not read as acceptance;
+/// - each positioned arrow links back to its nearest candidate
+///   within two tolerances (`candidateIndex`); an arrow linked to
+///   nothing is the miss signal.
+///
+/// Only positioned arrows are recorded: value-picker arrows carry
+/// no geometry and no label value for either task.
+RunRecord buildRunRecord({
+  required String runId,
+  required DateTime recordedAt,
+  required String engineId,
+  required int engineParamsVersion,
+  required String photoContentHash,
+  required int photoWidth,
+  required int photoHeight,
+  required RunCalibration calibration,
+  required List<CandidateMatch> matches,
+  required Set<ArrowCandidate> dismissed,
+  required List<ScoredArrow> arrows,
+  required bool endCompleted,
+  required bool degradedToManual,
+  required TargetFace face,
+  required String discipline,
+  required int distanceM,
+  required int arrowsPerEnd,
+  required bool lineBreaker,
+  String? sessionId,
+  String? endId,
+  bool isPractice = false,
+  bool isNewFace = false,
+}) {
+  final tolerance = holeTolerance(face);
+
+  double distance(int ai, int ci) {
+    final arrow = arrows[ai];
+    final candidate = matches[ci].candidate;
+    return math.sqrt(
+      (arrow.x! - candidate.x) * (arrow.x! - candidate.x) +
+          (arrow.y! - candidate.y) * (arrow.y! - candidate.y),
+    );
+  }
+
+  // Each positioned arrow links to its nearest candidate on the
+  // same spot within two tolerances.
+  final arrowCandidate = List<int?>.filled(arrows.length, null);
+  for (var ai = 0; ai < arrows.length; ai++) {
+    if (!arrows[ai].hasPosition) continue;
+    var best = 2 * tolerance;
+    int? bestCi;
+    for (var ci = 0; ci < matches.length; ci++) {
+      if (matches[ci].candidate.spot != arrows[ai].spot) continue;
+      final d = distance(ai, ci);
+      if (d <= best) {
+        best = d;
+        bestCi = ci;
+      }
+    }
+    arrowCandidate[ai] = bestCi;
+  }
+
+  // The nearest positioned arrow on the candidate's spot, and its
+  // distance — the outcome's deciding input.
+  (int, double)? nearestArrow(int ci) {
+    var best = double.infinity;
+    int? bestAi;
+    for (var ai = 0; ai < arrows.length; ai++) {
+      if (!arrows[ai].hasPosition) continue;
+      if (arrows[ai].spot != matches[ci].candidate.spot) continue;
+      final d = distance(ai, ci);
+      if (d < best) {
+        best = d;
+        bestAi = ai;
+      }
+    }
+    return bestAi == null ? null : (bestAi, best);
+  }
+
+  final candidates = <RunCandidate>[];
+  var knownMatches = 0;
+  for (var ci = 0; ci < matches.length; ci++) {
+    final match = matches[ci];
+    if (match.knownHole != null) knownMatches++;
+
+    RunCandidateOutcome outcome;
+    double? finalX;
+    double? finalY;
+    if (dismissed.contains(match.candidate)) {
+      outcome = RunCandidateOutcome.dismissed;
+    } else {
+      final nearest = nearestArrow(ci);
+      if (nearest != null && nearest.$2 <= tolerance) {
+        outcome = match.knownHole != null
+            ? RunCandidateOutcome.promoted
+            : RunCandidateOutcome.accepted;
+      } else if (nearest != null && nearest.$2 <= 2 * tolerance) {
+        outcome = RunCandidateOutcome.moved;
+        finalX = arrows[nearest.$1].x;
+        finalY = arrows[nearest.$1].y;
+      } else if (match.knownHole != null) {
+        outcome = RunCandidateOutcome.known;
+      } else {
+        outcome = endCompleted
+            ? RunCandidateOutcome.untouched
+            : RunCandidateOutcome.pending;
+      }
+    }
+    candidates.add(
+      RunCandidate(
+        x: match.candidate.x,
+        y: match.candidate.y,
+        spot: match.candidate.spot,
+        confidence: match.candidate.confidence,
+        outcome: outcome,
+        finalX: finalX,
+        finalY: finalY,
+      ),
+    );
+  }
+
+  return RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    engine: RunEngine(id: engineId, paramsVersion: engineParamsVersion),
+    photo: RunPhoto(
+      contentHash: photoContentHash,
+      width: photoWidth,
+      height: photoHeight,
+    ),
+    calibration: calibration,
+    candidates: candidates,
+    arrows: [
+      for (var ai = 0; ai < arrows.length; ai++)
+        if (arrows[ai].hasPosition)
+          RunArrow(
+            x: arrows[ai].x!,
+            y: arrows[ai].y!,
+            spot: arrows[ai].spot,
+            value: arrows[ai].value,
+            isX: arrows[ai].isX,
+            source: arrows[ai].source,
+            candidateIndex: arrowCandidate[ai],
+          ),
+    ],
+    context: RunContext(
+      faceId: face.id,
+      discipline: discipline,
+      distanceM: distanceM,
+      arrowsPerEnd: arrowsPerEnd,
+      lineBreaker: lineBreaker,
+      sessionId: sessionId,
+      endId: endId,
+      isPractice: isPractice,
+      isNewFace: isNewFace,
+      knownHoleCoverage: matches.isEmpty ? 0 : knownMatches / matches.length,
+      degradedToManual: degradedToManual,
+    ),
+  );
 }

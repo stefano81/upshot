@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archery_scorer/domain/session.dart' show ArrowSource;
+import 'package:archery_scorer/domain/holes.dart'
+    show ArrowCandidate, ArrowHole, CandidateMatch;
+import 'package:archery_scorer/domain/rounds.dart' show face40Single;
+import 'package:archery_scorer/domain/session.dart'
+    show ArrowSource, ScoredArrow;
 import 'package:archery_scorer/photos/run_record.dart';
 
 void main() {
@@ -257,6 +261,129 @@ void main() {
     (minimal['candidates'] as List).first['outcome'] = 'vibes';
     expect(() => RunRecord.fromJson(minimal), throwsFormatException);
   });
+
+  group('buildRunRecord outcome derivation', () {
+    test('an arrow on a new candidate accepts it and links back', () {
+      final record = _build([_match(0.3, -0.2)], arrows: [_arrow(0.3, -0.2)]);
+      expect(record.candidates.single.outcome, RunCandidateOutcome.accepted);
+      expect(record.arrows.single.candidateIndex, 0);
+    });
+
+    test('an arrow on a known-hole match promotes it', () {
+      final record = _build(
+        [
+          _match(
+            0.3,
+            -0.2,
+            knownHole: const ArrowHole(spot: 0, x: 0.3, y: -0.2, value: 9),
+          ),
+        ],
+        arrows: [_arrow(0.3, -0.2)],
+      );
+      expect(record.candidates.single.outcome, RunCandidateOutcome.promoted);
+      expect(record.arrows.single.candidateIndex, 0);
+    });
+
+    test('a known-hole match left dimmed is known', () {
+      final record = _build([
+        _match(
+          0.3,
+          -0.2,
+          knownHole: const ArrowHole(spot: 0, x: 0.3, y: -0.2, value: 9),
+        ),
+      ]);
+      expect(record.candidates.single.outcome, RunCandidateOutcome.known);
+    });
+
+    test(
+      'an arrow correcting a candidate marks it moved with the final position',
+      () {
+        final record = _build(
+          [_match(0.3, -0.2)],
+          arrows: [_arrow(0.3 + 1.5 * _tolerance, -0.2)],
+        );
+        final candidate = record.candidates.single;
+        expect(candidate.outcome, RunCandidateOutcome.moved);
+        expect(candidate.finalX, closeTo(0.3 + 1.5 * _tolerance, 1e-9));
+        expect(candidate.finalY, closeTo(-0.2, 1e-9));
+        // The correcting arrow still links to the candidate it fixed.
+        expect(record.arrows.single.candidateIndex, 0);
+      },
+    );
+
+    test('a dismissed candidate stays dismissed', () {
+      final match = _match(0.3, -0.2);
+      final record = _build(
+        [match],
+        dismissed: {match.candidate},
+        arrows: [_arrow(0.3, -0.2)],
+      );
+      expect(record.candidates.single.outcome, RunCandidateOutcome.dismissed);
+    });
+
+    test(
+      'an unconsumed candidate is untouched at completion, pending early',
+      () {
+        final untouched = _build([_match(0.3, -0.2)], endCompleted: true);
+        expect(
+          untouched.candidates.single.outcome,
+          RunCandidateOutcome.untouched,
+        );
+
+        final pending = _build([_match(0.3, -0.2)], endCompleted: false);
+        expect(pending.candidates.single.outcome, RunCandidateOutcome.pending);
+      },
+    );
+
+    test('an arrow far from every candidate is a miss', () {
+      final record = _build(
+        [_match(0.3, -0.2)],
+        arrows: [_arrow(0.3 + 5 * _tolerance, -0.2)],
+      );
+      expect(record.candidates.single.outcome, RunCandidateOutcome.untouched);
+      expect(record.arrows.single.candidateIndex, isNull);
+    });
+
+    test('known-hole coverage is the matched fraction', () {
+      final record = _build([
+        _match(0.1, 0),
+        _match(
+          0.2,
+          0,
+          knownHole: const ArrowHole(spot: 0, x: 0.2, y: 0, value: 9),
+        ),
+      ]);
+      expect(record.context.knownHoleCoverage, closeTo(0.5, 1e-9));
+    });
+
+    test('arrows on another spot do not consume candidates', () {
+      final record = _build(
+        [_match(0.3, -0.2)],
+        arrows: [_arrow(0.3, -0.2, spot: 1)],
+      );
+      expect(record.candidates.single.outcome, RunCandidateOutcome.untouched);
+      expect(record.arrows.single.candidateIndex, isNull);
+    });
+
+    test('two arrows on one hole both link to the candidate', () {
+      final record = _build(
+        [_match(0.3, -0.2)],
+        arrows: [_arrow(0.3, -0.2), _arrow(0.3 + 0.5 * _tolerance, -0.2)],
+      );
+      expect(record.candidates.single.outcome, RunCandidateOutcome.accepted);
+      expect(record.arrows[0].candidateIndex, 0);
+      expect(record.arrows[1].candidateIndex, 0);
+    });
+
+    test('unpositioned arrows are not recorded as geometry', () {
+      final record = _build(
+        [_match(0.3, -0.2)],
+        arrows: [const ScoredArrow(value: 7, source: ArrowSource.manual)],
+      );
+      expect(record.arrows, isEmpty);
+      expect(record.candidates.single.outcome, RunCandidateOutcome.untouched);
+    });
+  });
 }
 
 Map<String, Object?> _minimalJson() => {
@@ -287,3 +414,61 @@ Map<String, Object?> _minimalJson() => {
     'degradedToManual': false,
   },
 };
+
+/// Shared scaffolding for the outcome-derivation tests: the face's
+/// hole tolerance is 0.0465 face units, so "near" and "corrected"
+/// distances are expressed in multiples of it.
+const _tolerance = 0.0465;
+
+const _calibration = RunCalibration(
+  mode: RunCalibrationMode.manual,
+  taps: [],
+  homography: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  autoAttempted: false,
+  autoFailed: false,
+  redone: false,
+);
+
+CandidateMatch _match(
+  double x,
+  double y, {
+  ArrowHole? knownHole,
+  double confidence = 0.8,
+}) => CandidateMatch(
+  candidate: ArrowCandidate(spot: 0, x: x, y: y, confidence: confidence),
+  knownHole: knownHole,
+);
+
+ScoredArrow _arrow(double x, double y, {int spot = 0}) => ScoredArrow(
+  value: 9,
+  spot: spot,
+  x: x,
+  y: y,
+  source: ArrowSource.recognized,
+);
+
+RunRecord _build(
+  List<CandidateMatch> matches, {
+  Set<ArrowCandidate> dismissed = const {},
+  List<ScoredArrow> arrows = const [],
+  bool endCompleted = true,
+}) => buildRunRecord(
+  runId: 'r',
+  recordedAt: DateTime.utc(2026, 12, 17),
+  engineId: 'peak',
+  engineParamsVersion: 1,
+  photoContentHash: 'h',
+  photoWidth: 100,
+  photoHeight: 100,
+  calibration: _calibration,
+  matches: matches,
+  dismissed: dismissed,
+  arrows: arrows,
+  endCompleted: endCompleted,
+  degradedToManual: false,
+  face: face40Single,
+  discipline: 'indoor',
+  distanceM: 18,
+  arrowsPerEnd: 3,
+  lineBreaker: true,
+);
