@@ -51,10 +51,18 @@ labels lost.
 - [x] **#14 duplicate-spot penalty** (landed 2026-12-17) — three
       commits, spec'd in round 4 below. Independent of everything;
       correctness first.
-- [ ] **Rulebook verification pass** — the Domain-debts WA round
-      check merged with countback/tiebreak: one source document,
-      one kind of work. Findings become issues; a confirmed
+- [x] **Rulebook verification pass** (2026-12-17) — the Domain-debts
+      WA round check merged with countback/tiebreak: one source
+      document, one kind of work. Findings become issues; a confirmed
       compound inner-10 bug is #14-severity.
+      Outcome: the flagged compound indoor inner-10 model is
+      **correct** (cleared). The pass found two #14-severity
+      face-model bugs instead — the retired 122 cm compound outdoor
+      face (#15) and 10-zone-per-spot triple faces where WA spots
+      are 5-ring 10–6 (#16) — plus phantom X rings on 60/40 cm
+      faces (#17), the compound end-structure decision (#18), and
+      the countback spec, now filed as #19. Summary and spec in the
+      "Rulebook verification pass" section below.
 - [x] **Mid-session new-paper UI** (2026-12-17) — session menu →
       confirmed "New paper from next end"; hole tracking resets at
       the boundary end, the run record's corpus-quality flag
@@ -122,7 +130,7 @@ labels lost.
 **Track E — convergence / seasonal:**
 
 - [ ] **3-spot recognition** (Phase 2) — convergence of #14's
-      spot machinery, the rulebook pass's 3-spot definitions,
+      spot machinery, the rulebook pass's 3-spot definitions (#16),
       per-spot calibration, and 3-spot photos.
 - [ ] **Field faces + multi-segment rounds** (Domain debts) —
       outdoor season; multi-segment wants the rulebook pass.
@@ -324,6 +332,73 @@ device remains the reviewer the code cannot be.
       positioned-per-spot machinery the Phase 2 3-spot recognition
       item will need anyway.
 
+## Rulebook verification pass (2026-12-17) — issues #15–#19
+
+One source document: the current World Archery rulebook, 2026-08-15
+edition (Books 2 Events and 3 Target Archery, from WA's official
+document library), cross-checked against the 2022-09-01 edition for
+dating and Book 4 (Field/3D) for the deferred field faces. Archery
+Ireland hosts no rules of its own — the site defers to the WA
+rulebook and runs competitions on ianseo — so the WA text is
+authoritative for domestic sessions too.
+
+**Cleared:** the compound indoor inner-10-only model is exactly
+right ("only the inner 10-ring will score 10, and the rest of the
+yellow scoring zone will score 9", Book 2 §7.2.2.3) — `scoreArrow`
+reproduces the radial split precisely (10 = 0–1 cm radius, 9 = 1–4
+cm on the 40 cm face). The #14-severity suspect the re-rank worried
+about does not exist.
+
+**Findings, all filed:**
+
+- **#15 — compound outdoor face (bug, #14-severity).** The compound
+      50 m qualification face is the WA 80 cm 6-ring (zones 10–5,
+      4 cm ring widths, X = 4 cm diameter, printed diameter 48 cm,
+      3–4 per butt) — already so in the 2022 edition; the seeded
+      122 cm 6-zone face is retired. Tap values are coincidentally
+      identical (same zone fractions), but every physical quantity
+      is 2.54× off — cm stats, calibration scale, line-breaker
+      fraction — and the picker misinforms.
+- **#16 — triple spots are 5-ring (bug, #14-severity).** Each spot
+      on the 40 cm triples is a 5-ring face (10–6, 2 cm rings, 20
+      cm printed spot; "any arrow missing the outermost blue 6-zone
+      will be scored as a miss", Book 3 §12.2.2.2). The app models
+      10 zones per spot: taps between 50–100% of the modeled spot
+      radius score 5..1 where WA scores M, and cm stats are 2×
+      oversized. The compound C-spot split (10 = 0–1 cm, 9 = 1–4
+      cm) is already exact — the fix is a lowest-scoring-value
+      floor, not a re-tiling.
+- **#17 — phantom X rings (bug).** X rings exist only on 122/80 cm
+      faces; 60/40 cm faces have none (the compound small ring is
+      the 10-ring itself, and short-distance countback is 10s then
+      9s with no X criterion). The app records X and xCount at 18 m
+      that don't exist in competition.
+- **#18 — compound 720 end structure (decision).** International
+      practice is 24 ends of 3 (each archer on their own face, 3–4
+      per butt); the app models 12×6. Decide while #15 touches the
+      same round definition.
+- **#19 — countback (enhancement, spec'd).** Long distances
+      (incl. 50 m compound and barebow): greatest number of Xs,
+      then 10s, then equal. Short distances (18/25 m): greatest
+      number of 10s, then 9s, then equal. Xs-first is the current
+      order — the reverse of the classic references. Shoot-offs are
+      event-only; the app's comparison stops at "equal".
+
+Verified correct, no action: round structures (recurve 70 m on the
+122 cm face, barebow 50 m on the 122 cm face, 72 arrows, 12×6; 18 m
+= 60 arrows, ends of 3, triple faces at international events with
+single-face as club choice), the line-breaker rule and the 9.3 mm
+shaft max, #14's duplicate-spot rule (field's 20 cm same-face rule
+has the same shape, so the helper generalizes), practice = 3 ends,
+and the painted ring colors including the 6-zone compound pattern.
+
+Minor notes, no issues: the 25 m round (60 arrows, 60 cm face,
+compound inner-10-only) is unseeded — optional addition; official
+round names are now "70m Round" / "Compound 50m Round" / "Barebow
+50m Round" / "18m Round", with "WA 720" as legacy branding; the
+triangular triple layout is equally legal and folds into the 3-spot
+recognition item; field faces confirmed 6..1 with no X (Book 4).
+
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
 - [x] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
@@ -440,13 +515,22 @@ Rides the Phase 3(b) Worker — one auth surface, one deployment.
 
 ## Domain debts (before competition use)
 
-- [ ] Verify WA round definitions against the current rulebook —
-      especially compound indoor inner-10-only and the outdoor 6-zone
-      face. All seeded rounds carry their assumptions in doc comments.
-- [ ] Countback/tiebreak rules for round comparisons.
+- [x] Verify WA round definitions against the current rulebook —
+      done 2026-12-17 (the rulebook pass above): compound indoor
+      inner-10-only cleared as correct; the outdoor compound face
+      turned out retired (#15), triple spots are 5-ring (#16), and
+      60/40 cm faces have no X ring (#17). All seeded rounds carry
+      their assumptions in doc comments.
+- [ ] Countback/tiebreak rules for round comparisons — spec'd by
+      the rulebook pass, filed as #19: long distances rank by Xs
+      then 10s, short distances by 10s then 9s, then equal (the
+      Xs-first order is current-rulebook, the reverse of the
+      classic references).
 - [x] Mid-session "new paper" action (2026-12-17) — session menu,
       confirmed, schema v6.
-- [ ] Field faces (6..1, no X ring) and field rounds.
+- [ ] Field faces (6..1, no X ring) and field rounds — geometry
+      confirmed against Book 4 by the 2026-12-17 pass; the 20 cm
+      same-face rule has the same shape as #14's helper.
 - [ ] Multi-segment rounds (distance changes mid-round) — currently
       rejected with `UnsupportedError`.
 
