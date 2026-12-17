@@ -10,67 +10,67 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
-  String get settingsTitle => 'Settings';
+  String get settingsTitle => 'Impostazioni';
 
   @override
-  String get recognitionEngineTitle => 'Recognition engine';
+  String get recognitionEngineTitle => 'Motore di riconoscimento';
 
   @override
   String get engineDescription =>
-      'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.';
+      'Peak: corrispondenza con disco-campione (predefinito, il migliore sulle foto reali). Dart e OpenCV: i motori a blob, mantenuti per confronto.';
 
   @override
   String get engineOpenCvUnavailable =>
-      'OpenCV is unavailable on this device — the Dart engine is used instead.';
+      'OpenCV non è disponibile su questo dispositivo — viene usato il motore Dart.';
 
   @override
-  String get calibrationTitle => 'Face calibration';
+  String get calibrationTitle => 'Calibrazione della faccia';
 
   @override
-  String get calibrationManual => 'Manual';
+  String get calibrationManual => 'Manuale';
 
   @override
-  String get calibrationAutomatic => 'Automatic';
+  String get calibrationAutomatic => 'Automatica';
 
   @override
   String get calibrationDescription =>
-      'Manual: tap the outer ring\'s four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.';
+      'Manuale: tocca i quattro estremi dell\'anello esterno. Automatica: rileva gli anelli dalla foto; torna ai tocchi manuali quando il rilevamento non è abbastanza affidabile.';
 
   @override
-  String get unitsTitle => 'Units';
+  String get unitsTitle => 'Unità';
 
   @override
-  String get unitsImperial => 'Imperial';
+  String get unitsImperial => 'Imperiali';
 
   @override
-  String get unitsMetric => 'Metric';
+  String get unitsMetric => 'Metriche';
 
   @override
   String get unitsDescription =>
-      'How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.';
+      'Come vengono mostrate le misure (attrezzatura: potenza, allungamento, …). I valori salvati non cambiano quando cambi sistema.';
 
   @override
-  String get languageTitle => 'Language';
+  String get languageTitle => 'Lingua';
 
   @override
-  String get languageLabel => 'Language';
+  String get languageLabel => 'Lingua';
 
   @override
-  String get languageSystemDefault => 'System default';
+  String get languageSystemDefault => 'Predefinita di sistema';
 
   @override
-  String get developerModeTitle => 'Developer mode';
+  String get developerModeTitle => 'Modalità sviluppatore';
 
   @override
   String get developerModeDescription =>
-      'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.';
+      'Gli errori mostrano la causa tecnica nell\'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili. Attiva di default nelle build di debug.';
 
   @override
-  String get recordRecognitionTitle => 'Record recognition data';
+  String get recordRecognitionTitle => 'Registra dati di riconoscimento';
 
   @override
   String get recordRecognitionDescription =>
-      'Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.';
+      'Salva ogni sessione di riconoscimento — le proposte e le tue correzioni — in un file JSON locale accanto alla foto, per migliorare il riconoscimento. Mai caricato online; esportazione dal visualizzatore foto. Disattivato di default.';
 
   @override
   String contrastThresholdLabel(int value) {
@@ -78,28 +78,28 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String valueString = valueNumberFormat.format(value);
 
-    return 'Hole contrast threshold: $valueString';
+    return 'Soglia di contrasto dei fori: $valueString';
   }
 
   @override
   String scoreThresholdLabel(String value) {
-    return 'Peak shape score threshold: $value';
+    return 'Soglia punteggio forma Peak: $value';
   }
 
   @override
-  String get settingsTooltip => 'Settings';
+  String get settingsTooltip => 'Impostazioni';
 
   @override
-  String get newSessionTitle => 'New session';
+  String get newSessionTitle => 'Nuova sessione';
 
   @override
-  String get newSessionSubtitle => 'Rounds and free practice';
+  String get newSessionSubtitle => 'Turni e allenamento libero';
 
   @override
-  String get equipmentTitle => 'Equipment';
+  String get equipmentTitle => 'Attrezzatura';
 
   @override
-  String get equipmentEmpty => 'Nothing set up yet';
+  String get equipmentEmpty => 'Ancora nulla configurato';
 
   @override
   String profileCount(int count) {
@@ -110,17 +110,17 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString profiles',
-      one: '$countString profile',
+      other: '$countString profili',
+      one: '$countString profilo',
     );
     return '$_temp0';
   }
 
   @override
-  String get statsTitle => 'Stats';
+  String get statsTitle => 'Statistiche';
 
   @override
-  String get statsEmpty => 'No scored sessions';
+  String get statsEmpty => 'Nessuna sessione valutata';
 
   @override
   String sessionCount(int count) {
@@ -131,35 +131,35 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString sessions',
-      one: '$countString session',
+      other: '$countString sessioni',
+      one: '$countString sessione',
     );
     return '$_temp0';
   }
 
   @override
-  String get historyTitle => 'History';
+  String get historyTitle => 'Cronologia';
 
   @override
-  String get noSessions => 'No sessions yet';
+  String get noSessions => 'Ancora nessuna sessione';
 
   @override
-  String get deleteSession => 'Delete session';
+  String get deleteSession => 'Elimina sessione';
 
   @override
-  String get groupingStats => 'Grouping stats';
+  String get groupingStats => 'Statistiche di raggruppamento';
 
   @override
-  String get delete => 'Delete';
+  String get delete => 'Elimina';
 
   @override
-  String get historyResume => 'resume';
+  String get historyResume => 'riprendi';
 
   @override
-  String get historyIncomplete => 'Incomplete';
+  String get historyIncomplete => 'Incompleta';
 
   @override
-  String get historyPracticeOnly => 'Practice only';
+  String get historyPracticeOnly => 'Solo pratica';
 
   @override
   String historyProgress(int scored, int declared) {
@@ -170,19 +170,19 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String declaredString = declaredNumberFormat.format(declared);
 
-    return '$scoredString/$declaredString arrows';
+    return '$scoredString/$declaredString frecce';
   }
 
   @override
-  String get deleteDialogTitle => 'Delete session?';
+  String get deleteDialogTitle => 'Eliminare la sessione?';
 
   @override
   String deleteDialogBody(String title) {
-    return '\"$title\" will be removed for good, photos included.';
+    return '\"$title\" verrà rimossa definitivamente, foto incluse.';
   }
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'Annulla';
 
   @override
   String pointsShort(int total) {
@@ -190,7 +190,7 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return '$totalString pts';
+    return '$totalString pt';
   }
 
   @override
@@ -204,7 +204,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String avgShort(String value) {
-    return 'avg $value';
+    return 'media $value';
   }
 
   @override
@@ -213,61 +213,61 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows';
+    return '$countString frecce';
   }
 
   @override
   String withEquipmentSetup(String name, String setup) {
-    return 'with $name · $setup';
+    return 'con $name · $setup';
   }
 
   @override
-  String get groupingWholeSession => 'Grouping — whole session';
+  String get groupingWholeSession => 'Raggruppamento — intera sessione';
 
   @override
   String get needPositions =>
-      'Fewer than two positioned arrows. Score by tapping the target (or on the end photo) to collect positions.';
+      'Meno di due frecce posizionate. Segna toccando il bersaglio (o sulla foto della volée) per raccogliere le posizioni.';
 
   @override
-  String get medianRadius => 'Median radius';
+  String get medianRadius => 'Raggio mediano';
 
   @override
-  String get meanRadius => 'Mean radius';
+  String get meanRadius => 'Raggio medio';
 
   @override
-  String get extremeSpread => 'Extreme spread';
+  String get extremeSpread => 'Apertura massima';
 
   @override
-  String get groupCenter => 'Group center';
+  String get groupCenter => 'Centro del gruppo';
 
   @override
   String offsetRight(String value) {
-    return '$value cm right';
+    return '$value cm a destra';
   }
 
   @override
   String offsetLeft(String value) {
-    return '$value cm left';
+    return '$value cm a sinistra';
   }
 
   @override
   String offsetLow(String value) {
-    return '$value cm low';
+    return '$value cm in basso';
   }
 
   @override
   String offsetHigh(String value) {
-    return '$value cm high';
+    return '$value cm in alto';
   }
 
   @override
-  String get onCenter => 'on center';
+  String get onCenter => 'sul centro';
 
   @override
-  String get replaySession => 'Replay session';
+  String get replaySession => 'Rivedi la sessione';
 
   @override
-  String get perEnd => 'Per end';
+  String get perEnd => 'Per volée';
 
   @override
   String endLabel(int index) {
@@ -275,12 +275,12 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'End $indexString';
+    return 'Volée $indexString';
   }
 
   @override
   String endMedianSpread(String median, String spread) {
-    return 'median $median cm · spread $spread cm';
+    return 'mediana $median cm · apertura $spread cm';
   }
 
   @override
@@ -292,53 +292,53 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Arrow $shownString of $totalString';
+    return 'Freccia $shownString di $totalString';
   }
 
   @override
   String replayMedian(String value) {
-    return 'median $value cm';
+    return 'mediana $value cm';
   }
 
   @override
   String get trendSemantics =>
-      'End-by-end median grouping. Tap to jump to an end.';
+      'Raggruppamento mediano per volée. Tocca per saltare a una volée.';
 
   @override
-  String get pause => 'Pause';
+  String get pause => 'Pausa';
 
   @override
-  String get play => 'Play';
+  String get play => 'Riproduci';
 
   @override
-  String get replayPosition => 'Replay position';
+  String get replayPosition => 'Posizione di riproduzione';
 
   @override
   String get targetFaceSemantics =>
-      'Target face. Tap where the arrow landed to score it.';
+      'Bersaglio. Tocca dove è arrivata la freccia per segnare il punteggio.';
 
   @override
-  String get statsNoSessions => 'No scored sessions yet';
+  String get statsNoSessions => 'Ancora nessuna sessione valutata';
 
   @override
-  String get statSessions => 'Sessions';
+  String get statSessions => 'Sessioni';
 
   @override
-  String get statArrows => 'Arrows';
+  String get statArrows => 'Frecce';
 
   @override
-  String get statAvgArrow => 'Avg / arrow';
+  String get statAvgArrow => 'Media / freccia';
 
   @override
-  String get avgByDistance => 'Average per arrow by distance';
+  String get avgByDistance => 'Media per freccia per distanza';
 
   @override
   String avgPerArrow(String value) {
-    return 'avg $value per arrow';
+    return 'media $value per freccia';
   }
 
   @override
-  String get recognitionAccuracy => 'Recognition accuracy';
+  String get recognitionAccuracy => 'Precisione del riconoscimento';
 
   @override
   String engineFaceLabel(String engine, String faceSize) {
@@ -351,7 +351,7 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
-    return '$percentString% kept';
+    return '$percentString% mantenute';
   }
 
   @override
@@ -363,120 +363,120 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String correctedString = correctedNumberFormat.format(corrected);
 
-    return '$recognizedString kept · $correctedString corrected';
+    return '$recognizedString mantenute · $correctedString corrette';
   }
 
   @override
-  String get noArrowsYet => 'no arrows yet';
+  String get noArrowsYet => 'ancora nessuna freccia';
 
   @override
-  String get addEquipment => 'Add equipment';
+  String get addEquipment => 'Aggiungi attrezzatura';
 
   @override
-  String get editEquipment => 'Edit equipment';
+  String get editEquipment => 'Modifica attrezzatura';
 
   @override
-  String get showArchived => 'Show archived';
+  String get showArchived => 'Mostra archiviate';
 
   @override
-  String get noEquipment => 'No equipment yet';
+  String get noEquipment => 'Ancora nessuna attrezzatura';
 
   @override
-  String get noSpecs => 'No specs yet';
+  String get noSpecs => 'Ancora nessuna specifica';
 
   @override
   String archivedName(String name) {
-    return '$name (archived)';
+    return '$name (archiviata)';
   }
 
   @override
   String copyName(String name) {
-    return '$name (copy)';
+    return '$name (copia)';
   }
 
   @override
-  String get edit => 'Edit';
+  String get edit => 'Modifica';
 
   @override
-  String get duplicate => 'Duplicate';
+  String get duplicate => 'Duplica';
 
   @override
-  String get unarchive => 'Unarchive';
+  String get unarchive => 'Ripristina';
 
   @override
-  String get archive => 'Archive';
+  String get archive => 'Archivia';
 
   @override
-  String get save => 'Save';
+  String get save => 'Salva';
 
   @override
-  String get fieldName => 'Name';
+  String get fieldName => 'Nome';
 
   @override
-  String get fieldType => 'Type';
+  String get fieldType => 'Tipo';
 
   @override
-  String get sectionBow => 'Bow';
+  String get sectionBow => 'Arco';
 
   @override
-  String get sectionAccessories => 'Accessories';
+  String get sectionAccessories => 'Accessori';
 
   @override
-  String get sectionSightMarks => 'Sight marks';
+  String get sectionSightMarks => 'Riferimenti di mira';
 
   @override
-  String get sectionArrows => 'Arrows';
+  String get sectionArrows => 'Frecce';
 
   @override
-  String get sectionNotes => 'Notes';
+  String get sectionNotes => 'Note';
 
   @override
   String get fieldRiser => 'Riser';
 
   @override
-  String get fieldLimbs => 'Limbs';
+  String get fieldLimbs => 'Fianchi';
 
   @override
-  String get fieldBow => 'Bow';
+  String get fieldBow => 'Arco';
 
   @override
-  String get fieldCamType => 'Cam type';
+  String get fieldCamType => 'Tipo di cam';
 
   @override
   String get fieldLetOff => 'Let-off';
 
   @override
-  String get fieldConstruction => 'Construction';
+  String get fieldConstruction => 'Costruzione';
 
   @override
-  String get fieldMaterial => 'Material';
+  String get fieldMaterial => 'Materiale';
 
   @override
-  String get fieldDrawWeight => 'Draw weight';
+  String get fieldDrawWeight => 'Potenza';
 
   @override
-  String get fieldDrawLength => 'Draw length';
+  String get fieldDrawLength => 'Allungamento';
 
   @override
-  String get fieldBraceHeight => 'Brace height';
+  String get fieldBraceHeight => 'Altezza corda (brace)';
 
   @override
   String get fieldTiller => 'Tiller';
 
   @override
-  String get fieldStringMaterial => 'String material';
+  String get fieldStringMaterial => 'Materiale della corda';
 
   @override
-  String get fieldStringStrands => 'String strands';
+  String get fieldStringStrands => 'Fili della corda';
 
   @override
-  String get fieldNockingPoint => 'Nocking point';
+  String get fieldNockingPoint => 'Punto di incocco';
 
   @override
-  String get fieldSight => 'Sight';
+  String get fieldSight => 'Mira';
 
   @override
-  String get fieldStabilizers => 'Stabilizers';
+  String get fieldStabilizers => 'Stabilizzatori';
 
   @override
   String get fieldClicker => 'Clicker';
@@ -485,67 +485,67 @@ class AppLocalizationsIt extends AppLocalizations {
   String get fieldPlunger => 'Plunger';
 
   @override
-  String get fieldArrowRest => 'Arrow rest';
+  String get fieldArrowRest => 'Rest';
 
   @override
-  String get fieldScope => 'Scope';
+  String get fieldScope => 'Mirino';
 
   @override
-  String get fieldPeepSight => 'Peep sight';
+  String get fieldPeepSight => 'Peep';
 
   @override
-  String get fieldReleaseAid => 'Release aid';
+  String get fieldReleaseAid => 'Rilascio';
 
   @override
-  String get fieldShaft => 'Shaft';
+  String get fieldShaft => 'Asta';
 
   @override
   String get fieldSpine => 'Spine';
 
   @override
-  String get fieldCutLength => 'Cut length';
+  String get fieldCutLength => 'Lunghezza tagliata';
 
   @override
-  String get fieldPointType => 'Point type';
+  String get fieldPointType => 'Tipo di punta';
 
   @override
-  String get fieldPointWeight => 'Point weight';
+  String get fieldPointWeight => 'Peso punta';
 
   @override
-  String get fieldFletching => 'Fletching';
+  String get fieldFletching => 'Impennaggio';
 
   @override
-  String get fieldNocks => 'Nocks';
+  String get fieldNocks => 'Nocche';
 
   @override
-  String get fieldNotes => 'Tuning / setup notes';
+  String get fieldNotes => 'Note di messa a punto';
 
   @override
-  String get fieldDistanceM => 'Distance (m)';
+  String get fieldDistanceM => 'Distanza (m)';
 
   @override
-  String get fieldElevation => 'Elevation';
+  String get fieldElevation => 'Elevazione';
 
   @override
-  String get fieldWindage => 'Windage';
+  String get fieldWindage => 'Deriva';
 
   @override
-  String get fieldNote => 'Note';
+  String get fieldNote => 'Nota';
 
   @override
-  String get removeSightMark => 'Remove sight mark';
+  String get removeSightMark => 'Rimuovi riferimento di mira';
 
   @override
-  String get addSightMark => 'Add sight mark';
+  String get addSightMark => 'Aggiungi riferimento di mira';
 
   @override
-  String get manageEquipment => 'Manage equipment';
+  String get manageEquipment => 'Gestisci attrezzatura';
 
   @override
-  String get noneOption => 'None';
+  String get noneOption => 'Nessuna';
 
   @override
-  String get roundsTitle => 'Rounds';
+  String get roundsTitle => 'Turni';
 
   @override
   String get outdoorGroup => 'Outdoor';
@@ -562,17 +562,17 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String distanceString = distanceNumberFormat.format(distance);
 
-    return '$arrowsString arrows · $distanceString m';
+    return '$arrowsString frecce · $distanceString m';
   }
 
   @override
-  String get freePractice => 'Free practice';
+  String get freePractice => 'Allenamento libero';
 
   @override
-  String get freePracticeHint => 'Ends of 3 or 6 arrows, any distance';
+  String get freePracticeHint => 'Volée da 3 o 6 frecce, qualsiasi distanza';
 
   @override
-  String get practiceEndsLabel => 'Practice ends before scoring';
+  String get practiceEndsLabel => 'Volée di pratica prima del punteggio';
 
   @override
   String arrowsPerPracticeEnd(int count) {
@@ -580,24 +580,24 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows / practice end';
+    return '$countString frecce / volée di pratica';
   }
 
   @override
-  String get lineBreakerTitle => 'Line-breaker scoring';
+  String get lineBreakerTitle => 'Punteggio a tocco di linea';
 
   @override
   String get lineBreakerDescription =>
-      'WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.';
+      'Regole WA: un\'asta che tocca una linea riceve il punteggio superiore. Disattivato, si punteggia strettamente per la punta della freccia.';
 
   @override
-  String get start => 'Start';
+  String get start => 'Avvia';
 
   @override
-  String get distanceLabel => 'Distance';
+  String get distanceLabel => 'Distanza';
 
   @override
-  String get faceLabel => 'Face';
+  String get faceLabel => 'Faccia';
 
   @override
   String arrowsPerEnd(int count) {
@@ -605,7 +605,7 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows / end';
+    return '$countString frecce / volée';
   }
 
   @override
@@ -614,7 +614,7 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'Practice end $indexString';
+    return 'Volée di pratica $indexString';
   }
 
   @override
@@ -626,36 +626,36 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Practice end $indexString/$totalString';
+    return 'Volée di pratica $indexString/$totalString';
   }
 
   @override
   String practiceTitle(String title) {
-    return '$title — practice';
+    return '$title — pratica';
   }
 
   @override
-  String get notScored => 'not scored';
+  String get notScored => 'non valutata';
 
   @override
   String get practiceNote =>
-      'Practice arrows are recorded but never counted toward the round score.';
+      'Le frecce di pratica vengono registrate ma non contano mai nel punteggio del turno.';
 
   @override
-  String get beginScoring => 'Begin scoring';
+  String get beginScoring => 'Inizia il punteggio';
 
   @override
-  String get facesChangedTitle => 'Faces changed after practice?';
+  String get facesChangedTitle => 'Facce cambiate dopo la pratica?';
 
   @override
   String get facesChangedBody =>
-      'Practice arrows leave holes. If the faces were changed, practice holes are forgotten; if not, they count as known holes for later photo scoring.';
+      'Le frecce di pratica lasciano fori. Se le facce sono state cambiate, i fori della pratica vengono dimenticati; altrimenti contano come fori noti per il punteggio su foto.';
 
   @override
-  String get sameFaces => 'Same faces';
+  String get sameFaces => 'Stesse facce';
 
   @override
-  String get changed => 'Changed';
+  String get changed => 'Cambiate';
 
   @override
   String endLabelTotal(int index, int total) {
@@ -666,121 +666,123 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'End $indexString/$totalString';
+    return 'Volée $indexString/$totalString';
   }
 
   @override
-  String get addPhotoTooltip => 'Add end photo';
+  String get addPhotoTooltip => 'Aggiungi foto della volée';
 
   @override
-  String get photoAttachedTooltip => 'End photo (tap to view or retake)';
+  String get photoAttachedTooltip =>
+      'Foto della volée (tocca per vedere o rifare)';
 
   @override
-  String get switchToPad => 'Switch to value pad';
+  String get switchToPad => 'Passa alla tastiera';
 
   @override
-  String get switchToTarget => 'Switch to target';
+  String get switchToTarget => 'Passa al bersaglio';
 
   @override
   String get captureFailedPlain =>
-      'Could not use that photo — nothing was saved.';
+      'Impossibile usare quella foto — non è stato salvato nulla.';
 
   @override
   String captureFailedHeic(String error) {
-    return 'Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ($error)';
+    return 'Impossibile usare quella foto: formato non supportato — la fotocamera salva in HEIC? Passa a JPEG. ($error)';
   }
 
   @override
   String captureFailedDetail(String error) {
-    return 'Could not use that photo: $error';
+    return 'Impossibile usare quella foto: $error';
   }
 
   @override
-  String get viewPhoto => 'View photo';
+  String get viewPhoto => 'Vedi foto';
 
   @override
-  String get scoreOnPhoto => 'Score on this photo';
+  String get scoreOnPhoto => 'Segna su questa foto';
 
   @override
-  String get retakePhoto => 'Retake with camera';
+  String get retakePhoto => 'Rifai con la fotocamera';
 
   @override
-  String get takePhoto => 'Take photo';
+  String get takePhoto => 'Scatta foto';
 
   @override
-  String get chooseFromGallery => 'Choose from gallery';
+  String get chooseFromGallery => 'Scegli dalla galleria';
 
   @override
-  String get noRunRecords => 'No recognition data recorded for this photo';
+  String get noRunRecords =>
+      'Nessun dato di riconoscimento registrato per questa foto';
 
   @override
-  String get recognitionRuns => 'Recognition runs';
+  String get recognitionRuns => 'Sessioni di riconoscimento';
 
   @override
-  String get shareRunRecords => 'Share recognition data';
+  String get shareRunRecords => 'Condividi dati di riconoscimento';
 
   @override
-  String get close => 'Close';
+  String get close => 'Chiudi';
 
   @override
-  String get newPaperFromNextEnd => 'New paper from next end';
+  String get newPaperFromNextEnd => 'Nuovo foglio dalla prossima volée';
 
   @override
-  String get newPaperDialogTitle => 'New paper from next end?';
+  String get newPaperDialogTitle => 'Nuovo foglio dalla prossima volée?';
 
   @override
   String get newPaperDialogBody =>
-      'Hole tracking resets: arrows on the fresh paper no longer match holes shot before it. Arrows already in the current end stay on the old paper.';
+      'Il tracciamento dei fori si azzera: le frecce sul foglio nuovo non corrispondono più ai fori precedenti. Le frecce già nella volée in corso restano sul foglio vecchio.';
 
   @override
-  String get markNewPaper => 'Mark new paper';
+  String get markNewPaper => 'Segna foglio nuovo';
 
   @override
-  String get endSession => 'End session';
+  String get endSession => 'Termina sessione';
 
   @override
-  String get undoLastArrow => 'Undo last arrow';
+  String get undoLastArrow => 'Annulla ultima freccia';
 
   @override
   String duplicateSpotMiss(String notation) {
-    return 'Duplicate-spot miss: was $notation, scores M';
+    return 'Fallo per doppio spot: era $notation, vale M';
   }
 
   @override
   String wasLabel(String notation) {
-    return 'was $notation';
+    return 'era $notation';
   }
 
   @override
-  String get statTotal => 'Total';
+  String get statTotal => 'Totale';
 
   @override
-  String get statAvg => 'Avg';
+  String get statAvg => 'Media';
 
   @override
-  String get noEndsYet => 'No ends yet';
+  String get noEndsYet => 'Ancora nessuna volée';
 
   @override
-  String get roundComplete => 'Round complete';
+  String get roundComplete => 'Turno completato';
 
   @override
   String avgGroupSpread(String value) {
-    return 'avg group spread $value cm';
+    return 'apertura media del gruppo $value cm';
   }
 
   @override
   String withEquipmentName(String name) {
-    return 'with $name';
+    return 'con $name';
   }
 
   @override
-  String get arrowValues => 'Arrow values';
+  String get arrowValues => 'Valori delle frecce';
 
   @override
-  String get restartRound => 'Restart round';
+  String get restartRound => 'Ricomincia il turno';
 
   @override
-  String get newPersonalBest => 'New personal best';
+  String get newPersonalBest => 'Nuovo record personale';
 
   @override
   String personalBestLabel(int total) {
@@ -788,50 +790,54 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Personal best $totalString';
+    return 'Record personale $totalString';
   }
 
   @override
-  String get tiesAheadOnCountback => 'Ties your best — ahead on countback';
+  String get tiesAheadOnCountback =>
+      'Pareggia il tuo record — avanti allo spareggio';
 
   @override
-  String get tiesBehindOnCountback => 'Ties your best — behind on countback';
+  String get tiesBehindOnCountback =>
+      'Pareggia il tuo record — indietro allo spareggio';
 
   @override
-  String get tiesEqualByCountback => 'Ties your best — equal by countback';
+  String get tiesEqualByCountback =>
+      'Pareggia il tuo record — pari allo spareggio';
 
   @override
-  String get autoCalibrationUnavailable => 'Automatic calibration unavailable';
+  String get autoCalibrationUnavailable =>
+      'Calibrazione automatica non disponibile';
 
   @override
-  String get autoCalibrationFailed => 'Automatic calibration failed';
+  String get autoCalibrationFailed => 'Calibrazione automatica non riuscita';
 
   @override
   String autoCalibrationFailedReason(String reason) {
-    return 'Automatic calibration failed ($reason)';
+    return 'Calibrazione automatica non riuscita ($reason)';
   }
 
   @override
   String calibrationFailedHint(String reason) {
-    return '$reason — tap the four ring extremes';
+    return '$reason — tocca i quattro estremi degli anelli';
   }
 
   @override
   String get calibrationInvalidPoints =>
-      'Those points do not define a face — tap the four ring extremes again';
+      'Quei punti non definiscono una faccia — tocca di nuovo i quattro estremi degli anelli';
 
   @override
-  String get recalibrate => 'recalibrate';
+  String get recalibrate => 'ricalibra';
 
   @override
-  String get recognizing => 'Recognizing…';
+  String get recognizing => 'Riconoscimento…';
 
   @override
-  String get recognitionFailed => 'Recognition failed — tap to score';
+  String get recognitionFailed => 'Riconoscimento non riuscito — segna a mano';
 
   @override
   String recognitionFailedDetail(String error) {
-    return 'Recognition failed — $error (tap to score)';
+    return 'Riconoscimento non riuscito — $error (segna a mano)';
   }
 
   @override
@@ -843,14 +849,14 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString arrows missing — tap where they went',
-      one: '$countString arrow missing — tap where they went',
+      other: '$countString frecce mancanti — tocca dove sono andate',
+      one: '$countString freccia mancante — tocca dove è andata',
     );
     return '$_temp0';
   }
 
   @override
-  String get calibrating => 'Calibrating…';
+  String get calibrating => 'Calibrazione…';
 
   @override
   String calibrationPrompt(String edge, int index, int total) {
@@ -861,18 +867,18 @@ class AppLocalizationsIt extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Tap the $edge edge of the outer ring ($indexString of $totalString)';
+    return 'Tocca il bordo $edge dell\'anello esterno ($indexString di $totalString)';
   }
 
   @override
-  String get edgeTop => 'top';
+  String get edgeTop => 'superiore';
 
   @override
-  String get edgeRight => 'right';
+  String get edgeRight => 'destro';
 
   @override
-  String get edgeBottom => 'bottom';
+  String get edgeBottom => 'inferiore';
 
   @override
-  String get edgeLeft => 'left';
+  String get edgeLeft => 'sinistro';
 }

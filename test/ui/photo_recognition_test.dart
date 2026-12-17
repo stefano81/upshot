@@ -11,7 +11,7 @@ import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 
 import '../recognition/synthetic_face.dart';
 
@@ -165,7 +165,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Center(
@@ -424,7 +424,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(
@@ -486,7 +486,7 @@ void main() {
     final capture = _CapturedArrow();
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(
@@ -564,7 +564,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(

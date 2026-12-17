@@ -3,13 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
 
+import 'scoring_flow_test.dart' show pumpApp;
+
 Widget _harness() => ProviderScope(
   child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: const SettingsScreen(),
   ),
@@ -119,6 +121,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getString('app.language'), isNull);
     expect(find.text('System default'), findsOneWidget);
+  });
+
+  testWidgets('a stored language override localizes the whole app', (
+    tester,
+  ) async {
+    // Italian stored — the app must come up Italian, not English.
+    SharedPreferences.setMockInitialValues({'app.language': 'it'});
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nuova sessione'), findsOneWidget);
+    expect(find.text('Cronologia'), findsOneWidget);
+    expect(find.text('Attrezzatura'), findsOneWidget);
+  });
+
+  testWidgets('an Irish override localizes too (five-way plurals)', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'app.language': 'ga'});
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seisiún nua'), findsOneWidget);
+    expect(find.text('Stair'), findsOneWidget);
+    expect(find.text('Níl aon seisiún fós'), findsOneWidget);
   });
 
   testWidgets('selecting a provider persists and reloads', (tester) async {

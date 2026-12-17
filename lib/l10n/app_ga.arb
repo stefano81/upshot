@@ -1,3 +1,589 @@
 {
-  "@@locale": "ga"
+  "@@locale": "ga",
+  "settingsTitle": "Socruithe",
+  "recognitionEngineTitle": "Inneall aithinte",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.",
+  "engineOpenCvUnavailable": "Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.",
+  "calibrationTitle": "Calabrú na haghaidhe",
+  "calibrationManual": "Lámhleabhar",
+  "calibrationAutomatic": "Uathoibríoch",
+  "calibrationDescription": "Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.",
+  "unitsTitle": "Aonaid",
+  "unitsImperial": "Impiriúla",
+  "unitsMetric": "Méadracha",
+  "unitsDescription": "Conas a thaispeántar na beanna (trealamh: fórsa, fad tarraingthe, …). Ní athraíonn na luachanna sábháilte riamh nuair a athraíonn tú.",
+  "languageTitle": "Teanga",
+  "languageLabel": "Teanga",
+  "languageSystemDefault": "Réamhshocrú an chórais",
+  "developerModeTitle": "Mód forbróra",
+  "developerModeDescription": "Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú. Ar siúl de réir réamhshocraithe i dtógáil dífhabhtaithe.",
+  "recordRecognitionTitle": "Taifead sonraí aithinte",
+  "recordRecognitionDescription": "Sábhálann sé gach rith aithinte — na moltaí agus do cheartúcháin — mar chomhpháirt JSON áitiúil in aice leis an ngrianghraf, chun an aithint a fheabhsú. Ní uaslódáiltear riamh; onnmhairiú ón amharcóir grianghraf. As de réir réamhshocraithe.",
+  "contrastThresholdLabel": "Tairseach codarsnachta na dtoll: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Tairseach scóir cruth Peak: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Socruithe",
+  "newSessionTitle": "Seisiún nua",
+  "newSessionSubtitle": "Babhtaí agus cleachtadh saor",
+  "equipmentTitle": "Trealamh",
+  "equipmentEmpty": "Níl aon rud socraithe fós",
+  "profileCount": "{count, plural, one{{count} phróifíl} two{{count} phróifíl} few{{count} bpróifíl} many{{count} bpróifíl} other{{count} próifíl}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Staitisticí",
+  "statsEmpty": "Níl aon seisiún scóráilte",
+  "sessionCount": "{count, plural, one{{count} sheisiún} two{{count} sheisiún} few{{count} seisiún} many{{count} seisiún} other{{count} seisiún}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Stair",
+  "noSessions": "Níl aon seisiún fós",
+  "deleteSession": "Scrios an seisiún",
+  "groupingStats": "Staitisticí grúpála",
+  "delete": "Scrios",
+  "historyResume": "lean ar aghaidh",
+  "historyIncomplete": "Neamhiomlán",
+  "historyPracticeOnly": "Cleachtadh amháin",
+  "historyProgress": "{scored}/{declared} saighead",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Scrios an seisiún?",
+  "deleteDialogBody": "Bainfear \"{title}\" go buan, grianghraif san áireamh.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cealaigh",
+  "pointsShort": "{total} pt",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "meán {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} saighead",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "le {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Grúpáil — an seisiún ar fad",
+  "needPositions": "Níos lú ná dhá shaighead suite. Scóraigh tríd an sprioc a thapáil (nó ar ghrianghraf an deiridh) chun suíomhanna a bhailiú.",
+  "medianRadius": "Ga meánach",
+  "meanRadius": "Ga meán",
+  "extremeSpread": "Leathnú uasta",
+  "groupCenter": "Lár an ghrúpa",
+  "offsetRight": "{value} cm ar dheis",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm ar chlé",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm íochtair",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm uachtair",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "ar an lár",
+  "replaySession": "Atsheinm an tseisiúin",
+  "perEnd": "In aghaidh an deiridh",
+  "endLabel": "Deireadh {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "meánach {median} cm · leathnú {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Saighead {shown} as {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "meánach {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Grúpáil mheánach in aghaidh an deiridh. Tapáil chun léim go deireadh.",
+  "pause": "Stad",
+  "play": "Seinn",
+  "replayPosition": "Suíomh athsheinm",
+  "targetFaceSemantics": "Sprioc. Tapáil áit a bhuail an tsaoighead chun í a scóráil.",
+  "statsNoSessions": "Níl aon seisiún scóráilte fós",
+  "statSessions": "Seisiúin",
+  "statArrows": "Saighde",
+  "statAvgArrow": "Meán / saighead",
+  "avgByDistance": "Meán in aghaidh na saighead de réir fad",
+  "avgPerArrow": "meán {value} in aghaidh na saighead",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Cruinneas na haithinte",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% coinnithe",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} coinnithe · {corrected} ceartaithe",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "níl aon saighead fós",
+  "addEquipment": "Cuir trealamh leis",
+  "editEquipment": "Cuir trealamh in eagar",
+  "showArchived": "Taispeáin cinn chartlannaithe",
+  "noEquipment": "Níl aon trealamh fós",
+  "noSpecs": "Níl aon shonrú fós",
+  "archivedName": "{name} (cartlannaithe)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (cóip)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Cuir in eagar",
+  "duplicate": "Dúblaigh",
+  "unarchive": "Bain as an chartlann",
+  "archive": "Cuir sa chartlann",
+  "save": "Sábháil",
+  "fieldName": "Ainm",
+  "fieldType": "Cineál",
+  "sectionBow": "Bogha",
+  "sectionAccessories": "Breiseáin",
+  "sectionSightMarks": "Marcanna radhairc",
+  "sectionArrows": "Saighde",
+  "sectionNotes": "Nótaí",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Géaga",
+  "fieldBow": "Bogha",
+  "fieldCamType": "Cineál cam",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Tógáil",
+  "fieldMaterial": "Ábhar",
+  "fieldDrawWeight": "Fórsa tarraingthe",
+  "fieldDrawLength": "Fad tarraingthe",
+  "fieldBraceHeight": "Airde an bhráis",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Ábhar an téad",
+  "fieldStringStrands": "Snáithíní an téad",
+  "fieldNockingPoint": "Pointe ineachta",
+  "fieldSight": "Radharc",
+  "fieldStabilizers": "Cobhsóirí",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Suíomh na saighead",
+  "fieldScope": "Scóip",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Cúnamh scaoile",
+  "fieldShaft": "Colún",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Fad gearrtha",
+  "fieldPointType": "Cineál binn",
+  "fieldPointWeight": "Meáchan binn",
+  "fieldFletching": "Eitilt",
+  "fieldNocks": "Neocaí",
+  "fieldNotes": "Nótaí tuneála / socraithe",
+  "fieldDistanceM": "Fad (m)",
+  "fieldElevation": "Airde",
+  "fieldWindage": "Díon",
+  "fieldNote": "Nóta",
+  "removeSightMark": "Bain marc radhairc",
+  "addSightMark": "Cuir marc radhairc leis",
+  "manageEquipment": "Bainistigh trealamh",
+  "noneOption": "Neamhní",
+  "roundsTitle": "Babhtaí",
+  "outdoorGroup": "Lasmuigh",
+  "indoorGroup": "Istigh",
+  "roundSubtitle": "{arrows} saighead · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Cleachtadh saor",
+  "freePracticeHint": "Deirí de 3 nó 6 shaighead, aon fhad",
+  "practiceEndsLabel": "Deirí cleachtaidh roimh an scóráil",
+  "arrowsPerPracticeEnd": "{count} saighead / deireadh cleachtaidh",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Scóráil líne-bhristhe",
+  "lineBreakerDescription": "Rialacha WA: faigheann slat a bhriseann líne an luach is airde. As, scóráiltear go docht de réir binn na saighead.",
+  "start": "Tosaigh",
+  "distanceLabel": "Fad",
+  "faceLabel": "Aghaidh",
+  "arrowsPerEnd": "{count} saighead / deireadh",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Deireadh cleachtaidh {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Deireadh cleachtaidh {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — cleachtadh",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "gan scóráil",
+  "practiceNote": "Taifeadtar saighde cleachtaidh ach ní chuirtear i gcomhaireamh scór an bhabhta riamh iad.",
+  "beginScoring": "Tosaigh an scóráil",
+  "facesChangedTitle": "Aghaidheanna athraithe tar éis an chleachtaidh?",
+  "facesChangedBody": "Fágann saighde cleachtaidh toill. Má athraíodh na haghaidheanna, déantar dearmad ar thoill an chleachtaidh; mura n-athraíodh, comhairtear iad mar thoill aitheanta don scóráil grianghraf.",
+  "sameFaces": "Na haghaidheanna céanna",
+  "changed": "Athraithe",
+  "endLabelTotal": "Deireadh {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Cuir grianghraf an deiridh leis",
+  "photoAttachedTooltip": "Grianghraf an deiridh (tapáil chun féachaint nó athghlacadh)",
+  "switchToPad": "Athraigh go dtí an painéal luachanna",
+  "switchToTarget": "Athraigh go dtí an sprioc",
+  "captureFailedPlain": "Níorbh fhéidir an grianghraf sin a úsáid — níor sábháladh rud ar bith.",
+  "captureFailedHeic": "Níorbh fhéidir an grianghraf sin a úsáid: formáid gan tacaíocht — an bhfuil an cheamara ag sábháil HEIC? Athraigh go JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Níorbh fhéidir an grianghraf sin a úsáid: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Féach ar an ngrianghraf",
+  "scoreOnPhoto": "Scóraigh ar an ngrianghraf seo",
+  "retakePhoto": "Athghlac leis an gceamara",
+  "takePhoto": "Tóg grianghraf",
+  "chooseFromGallery": "Roghnaigh ón ghailearaid",
+  "noRunRecords": "Níl aon sonraí aithinte taifeadta don ghrianghraf seo",
+  "recognitionRuns": "Ritheanna aithinte",
+  "shareRunRecords": "Comhroinn sonraí aithinte",
+  "close": "Dún",
+  "newPaperFromNextEnd": "Páipéar nua ón gcéad deireadh eile",
+  "newPaperDialogTitle": "Páipéar nua ón gcéad deireadh eile?",
+  "newPaperDialogBody": "Athshocraíonn rianú na dtoll: ní mheaitseálann saighde ar an bpáipéar nua le toill a scaoileadh roimhe. Fanann saighde atá sa deireadh reatha ar an seanchaipéar.",
+  "markNewPaper": "Marcáil páipéar nua",
+  "endSession": "Cuir deireadh leis an seisiún",
+  "undoLastArrow": "Cealaigh an tsaoighead dheireanach",
+  "duplicateSpotMiss": "Doite de bharr spóta dúbailte: bhí {notation}, scórann M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "bhí {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Iomlán",
+  "statAvg": "Meán",
+  "noEndsYet": "Níl aon deireadh fós",
+  "roundComplete": "Babhta críochnaithe",
+  "avgGroupSpread": "leathnú meánach an ghrúpa {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "le {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Luachanna na saighead",
+  "restartRound": "Atosaigh an babhta",
+  "newPersonalBest": "Scór pearsanta nua is fearr",
+  "personalBestLabel": "Scór pearsanta is fearr {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Comhionann le do scór is fearr — chun tosaigh ar an athrí",
+  "tiesBehindOnCountback": "Comhionann le do scór is fearr — thiar ar an athrí",
+  "tiesEqualByCountback": "Comhionann le do scór is fearr — cothrom ar an athrí",
+  "autoCalibrationUnavailable": "Calabrú uathoibríoch gan fáil",
+  "autoCalibrationFailed": "Theip ar an gcalabrú uathoibríoch",
+  "autoCalibrationFailedReason": "Theip ar an gcalabrú uathoibríoch ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — tapáil na ceithre fhoirceann fáinne",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Ní aghaidh a shainmhíníonn na pointí sin — tapáil na ceithre fhoirceann fáinne arís",
+  "recalibrate": "athchalabraigh",
+  "recognizing": "Ag aithint…",
+  "recognitionFailed": "Theip ar an aithint — tapáil chun scóráil",
+  "recognitionFailedDetail": "Theip ar an aithint — {error} (tapáil chun scóráil)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} shaighead ar iarraidh — tapáil cá raibh siad} two{{count} shaighead ar iarraidh — tapáil cá raibh siad} few{{count} saighead ar iarraidh — tapáil cá raibh siad} many{{count} saighead ar iarraidh — tapáil cá raibh siad} other{{count} saighead ar iarraidh — tapáil cá raibh siad}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Ag calabrú…",
+  "calibrationPrompt": "Tapáil imeall {edge} an fháinne sheachtrach ({index} as {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "uachtair",
+  "edgeRight": "deas",
+  "edgeBottom": "íochtair",
+  "edgeLeft": "clé"
 }

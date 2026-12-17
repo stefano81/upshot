@@ -9,7 +9,7 @@ import 'package:upshot/domain/session.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 
 import 'dart:async';
 
@@ -23,7 +23,7 @@ class _ArrowCapture {
 }
 
 Widget _harness(PhotoScoringView view) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: Center(child: SizedBox(width: 400, height: 400, child: view)),
@@ -205,7 +205,7 @@ void main() {
     late void Function(Size) resize;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(

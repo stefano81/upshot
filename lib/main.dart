@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'l10n/app_localizations.dart';
+import 'l10n/delegates.dart';
 import 'ui/home_screen.dart';
 import 'ui/scoring_screen.dart';
 import 'ui/session_controller.dart';
@@ -21,7 +21,7 @@ class ArcheryScorerApp extends ConsumerWidget {
     final languageCode = ref.watch(settingsProvider).value?.languageCode;
     return MaterialApp(
       title: 'Upshot',
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: languageCode == null ? null : Locale(languageCode),
       theme: ThemeData(

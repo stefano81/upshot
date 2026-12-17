@@ -9,7 +9,7 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/ui/session_stats_view.dart';
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 
 import 'fake_repository.dart';
 import 'scoring_flow_test.dart' show pumpApp, startRound;
@@ -44,7 +44,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: SessionStatsScreen(session: session),
         ),
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: SessionStatsScreen(session: session),
         ),

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/ui/target_face_view.dart';
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 
 /// Captures the last arrow reported by the view.
 class _ArrowCapture {
@@ -15,7 +15,7 @@ class _ArrowCapture {
 }
 
 Widget _harness(TargetFaceView view) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: Center(child: SizedBox(width: 400, height: 400, child: view)),

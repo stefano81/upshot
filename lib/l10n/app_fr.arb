@@ -1,3 +1,589 @@
 {
-  "@@locale": "fr"
+  "@@locale": "fr",
+  "settingsTitle": "Réglages",
+  "recognitionEngineTitle": "Moteur de reconnaissance",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak : correspondance par gabarit de disque (par défaut, le meilleur sur les photos réelles). Dart et OpenCV : les moteurs à blobs, gardés pour comparaison.",
+  "engineOpenCvUnavailable": "OpenCV n'est pas disponible sur cet appareil — le moteur Dart est utilisé à la place.",
+  "calibrationTitle": "Calibrage du blason",
+  "calibrationManual": "Manuel",
+  "calibrationAutomatic": "Automatique",
+  "calibrationDescription": "Manuel : touchez les quatre extrémités de l'anneau extérieur. Automatique : détecte les anneaux depuis la photo ; repasse aux touches manuelles quand la détection n'est pas assez fiable.",
+  "unitsTitle": "Unités",
+  "unitsImperial": "Impériales",
+  "unitsMetric": "Métriques",
+  "unitsDescription": "Comment les mesures sont affichées (matériel : puissance, allonge, …). Les valeurs enregistrées ne changent jamais quand vous basculez.",
+  "languageTitle": "Langue",
+  "languageLabel": "Langue",
+  "languageSystemDefault": "Langue du système",
+  "developerModeTitle": "Mode développeur",
+  "developerModeDescription": "Les échecs affichent leur raison technique dans l'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables. Activé par défaut dans les builds de debug.",
+  "recordRecognitionTitle": "Enregistrer les données de reconnaissance",
+  "recordRecognitionDescription": "Enregistre chaque passe de reconnaissance — les propositions et vos corrections — dans un fichier JSON local à côté de la photo, pour améliorer la reconnaissance. Jamais envoyé en ligne ; export depuis la visionneuse photos. Désactivé par défaut.",
+  "contrastThresholdLabel": "Seuil de contraste des trous : {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Seuil de score de forme Peak : {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Réglages",
+  "newSessionTitle": "Nouvelle session",
+  "newSessionSubtitle": "Tours et entraînement libre",
+  "equipmentTitle": "Matériel",
+  "equipmentEmpty": "Rien de configuré pour l'instant",
+  "profileCount": "{count, plural, one{{count} profil} other{{count} profils}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statistiques",
+  "statsEmpty": "Aucune session notée",
+  "sessionCount": "{count, plural, one{{count} session} other{{count} sessions}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Historique",
+  "noSessions": "Aucune session pour l'instant",
+  "deleteSession": "Supprimer la session",
+  "groupingStats": "Statistiques de groupement",
+  "delete": "Supprimer",
+  "historyResume": "reprendre",
+  "historyIncomplete": "Incomplète",
+  "historyPracticeOnly": "Pratique seule",
+  "historyProgress": "{scored}/{declared} flèches",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Supprimer la session ?",
+  "deleteDialogBody": "\"{title}\" sera supprimée définitivement, photos comprises.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Annuler",
+  "pointsShort": "{total} pts",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "moy. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} flèches",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "avec {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Groupement — session entière",
+  "needPositions": "Moins de deux flèches positionnées. Marquez en touchant la cible (ou sur la photo de la volée) pour collecter les positions.",
+  "medianRadius": "Rayon médian",
+  "meanRadius": "Rayon moyen",
+  "extremeSpread": "Écart maximal",
+  "groupCenter": "Centre du groupe",
+  "offsetRight": "{value} cm à droite",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm à gauche",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm en bas",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm en haut",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "au centre",
+  "replaySession": "Revoir la session",
+  "perEnd": "Par volée",
+  "endLabel": "Volée {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "médiane {median} cm · écart {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Flèche {shown} sur {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "médiane {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Groupement médian par volée. Touchez pour sauter à une volée.",
+  "pause": "Pause",
+  "play": "Lecture",
+  "replayPosition": "Position de lecture",
+  "targetFaceSemantics": "Cible. Touchez là où la flèche a touché pour la noter.",
+  "statsNoSessions": "Aucune session notée pour l'instant",
+  "statSessions": "Sessions",
+  "statArrows": "Flèches",
+  "statAvgArrow": "Moy. / flèche",
+  "avgByDistance": "Moyenne par flèche selon la distance",
+  "avgPerArrow": "moy. {value} par flèche",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Précision de la reconnaissance",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% gardées",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} gardées · {corrected} corrigées",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "aucune flèche pour l'instant",
+  "addEquipment": "Ajouter du matériel",
+  "editEquipment": "Modifier le matériel",
+  "showArchived": "Montrer les archivés",
+  "noEquipment": "Aucun matériel pour l'instant",
+  "noSpecs": "Aucune fiche technique pour l'instant",
+  "archivedName": "{name} (archivé)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (copie)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Modifier",
+  "duplicate": "Dupliquer",
+  "unarchive": "Désarchiver",
+  "archive": "Archiver",
+  "save": "Enregistrer",
+  "fieldName": "Nom",
+  "fieldType": "Type",
+  "sectionBow": "Arc",
+  "sectionAccessories": "Accessoires",
+  "sectionSightMarks": "Repères de visée",
+  "sectionArrows": "Flèches",
+  "sectionNotes": "Notes",
+  "fieldRiser": "Poignée",
+  "fieldLimbs": "Branches",
+  "fieldBow": "Arc",
+  "fieldCamType": "Type de poulies",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Construction",
+  "fieldMaterial": "Matériau",
+  "fieldDrawWeight": "Puissance",
+  "fieldDrawLength": "Allonge",
+  "fieldBraceHeight": "Band",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Matériau de la corde",
+  "fieldStringStrands": "Brins de la corde",
+  "fieldNockingPoint": "Point d'encochage",
+  "fieldSight": "Viseur",
+  "fieldStabilizers": "Stabilisateurs",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Bouton Berger",
+  "fieldArrowRest": "Repose-flèche",
+  "fieldScope": "Lunette",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Décocheur",
+  "fieldShaft": "Tube",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Longueur coupée",
+  "fieldPointType": "Type de pointe",
+  "fieldPointWeight": "Poids de pointe",
+  "fieldFletching": "Empennage",
+  "fieldNocks": "Encoches",
+  "fieldNotes": "Notes de réglage",
+  "fieldDistanceM": "Distance (m)",
+  "fieldElevation": "Élévation",
+  "fieldWindage": "Dérive",
+  "fieldNote": "Note",
+  "removeSightMark": "Supprimer le repère de visée",
+  "addSightMark": "Ajouter un repère de visée",
+  "manageEquipment": "Gérer le matériel",
+  "noneOption": "Aucun",
+  "roundsTitle": "Tours",
+  "outdoorGroup": "Extérieur",
+  "indoorGroup": "Intérieur",
+  "roundSubtitle": "{arrows} flèches · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Entraînement libre",
+  "freePracticeHint": "Volées de 3 ou 6 flèches, toute distance",
+  "practiceEndsLabel": "Volées d'échauffement avant le score",
+  "arrowsPerPracticeEnd": "{count} flèches / volée d'échauffement",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Comptage ligne touchée",
+  "lineBreakerDescription": "Règles WA : un tube touchant une ligne reçoit la valeur supérieure. Désactivé, on compte strictement sur la pointe de la flèche.",
+  "start": "Démarrer",
+  "distanceLabel": "Distance",
+  "faceLabel": "Blason",
+  "arrowsPerEnd": "{count} flèches / volée",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Volée d'échauffement {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Volée d'échauffement {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — échauffement",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "non comptée",
+  "practiceNote": "Les flèches d'échauffement sont enregistrées mais ne comptent jamais dans le score du tour.",
+  "beginScoring": "Commencer le score",
+  "facesChangedTitle": "Blasons changés après l'échauffement ?",
+  "facesChangedBody": "Les flèches d'échauffement laissent des trous. Si les blasons ont été changés, les trous d'échauffement sont oubliés ; sinon ils comptent comme trous connus pour le score sur photo.",
+  "sameFaces": "Mêmes blasons",
+  "changed": "Changés",
+  "endLabelTotal": "Volée {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Ajouter la photo de la volée",
+  "photoAttachedTooltip": "Photo de la volée (touchez pour voir ou reprendre)",
+  "switchToPad": "Passer au pavé de saisie",
+  "switchToTarget": "Passer à la cible",
+  "captureFailedPlain": "Impossible d'utiliser cette photo — rien n'a été enregistré.",
+  "captureFailedHeic": "Impossible d'utiliser cette photo : format non pris en charge — l'appareil photo enregistre en HEIC ? Passez en JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Impossible d'utiliser cette photo : {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Voir la photo",
+  "scoreOnPhoto": "Marquer sur cette photo",
+  "retakePhoto": "Reprendre avec l'appareil photo",
+  "takePhoto": "Prendre une photo",
+  "chooseFromGallery": "Choisir dans la galerie",
+  "noRunRecords": "Aucune donnée de reconnaissance enregistrée pour cette photo",
+  "recognitionRuns": "Passes de reconnaissance",
+  "shareRunRecords": "Partager les données de reconnaissance",
+  "close": "Fermer",
+  "newPaperFromNextEnd": "Nouveau blason à la prochaine volée",
+  "newPaperDialogTitle": "Nouveau blason à la prochaine volée ?",
+  "newPaperDialogBody": "Le suivi des trous repart de zéro : les flèches sur le blason neuf ne correspondent plus aux trous d'avant. Les flèches déjà dans la volée en cours restent sur l'ancien blason.",
+  "markNewPaper": "Marquer le blason neuf",
+  "endSession": "Terminer la session",
+  "undoLastArrow": "Annuler la dernière flèche",
+  "duplicateSpotMiss": "Manqué pour spot doublé : était {notation}, vaut M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "était {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Total",
+  "statAvg": "Moy.",
+  "noEndsYet": "Aucune volée pour l'instant",
+  "roundComplete": "Tour terminé",
+  "avgGroupSpread": "écart moyen du groupe {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "avec {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Valeurs des flèches",
+  "restartRound": "Recommencer le tour",
+  "newPersonalBest": "Nouveau record personnel",
+  "personalBestLabel": "Record personnel {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Égale votre record — devant au départage",
+  "tiesBehindOnCountback": "Égale votre record — derrière au départage",
+  "tiesEqualByCountback": "Égale votre record — égalité au départage",
+  "autoCalibrationUnavailable": "Calibrage automatique indisponible",
+  "autoCalibrationFailed": "Calibrage automatique échoué",
+  "autoCalibrationFailedReason": "Calibrage automatique échoué ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — touchez les quatre extrémités des anneaux",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Ces points ne définissent pas un blason — touchez à nouveau les quatre extrémités des anneaux",
+  "recalibrate": "recalibrer",
+  "recognizing": "Reconnaissance…",
+  "recognitionFailed": "Reconnaissance échouée — marquez à la main",
+  "recognitionFailedDetail": "Reconnaissance échouée — {error} (marquez à la main)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} flèche manquante — touchez où elle est allée} other{{count} flèches manquantes — touchez où elles sont allées}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Calibrage…",
+  "calibrationPrompt": "Touchez le bord {edge} de l'anneau extérieur ({index} sur {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "supérieur",
+  "edgeRight": "droit",
+  "edgeBottom": "inférieur",
+  "edgeLeft": "gauche"
 }

@@ -10,67 +10,67 @@ class AppLocalizationsGa extends AppLocalizations {
   AppLocalizationsGa([String locale = 'ga']) : super(locale);
 
   @override
-  String get settingsTitle => 'Settings';
+  String get settingsTitle => 'Socruithe';
 
   @override
-  String get recognitionEngineTitle => 'Recognition engine';
+  String get recognitionEngineTitle => 'Inneall aithinte';
 
   @override
   String get engineDescription =>
-      'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.';
+      'Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.';
 
   @override
   String get engineOpenCvUnavailable =>
-      'OpenCV is unavailable on this device — the Dart engine is used instead.';
+      'Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.';
 
   @override
-  String get calibrationTitle => 'Face calibration';
+  String get calibrationTitle => 'Calabrú na haghaidhe';
 
   @override
-  String get calibrationManual => 'Manual';
+  String get calibrationManual => 'Lámhleabhar';
 
   @override
-  String get calibrationAutomatic => 'Automatic';
+  String get calibrationAutomatic => 'Uathoibríoch';
 
   @override
   String get calibrationDescription =>
-      'Manual: tap the outer ring\'s four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.';
+      'Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.';
 
   @override
-  String get unitsTitle => 'Units';
+  String get unitsTitle => 'Aonaid';
 
   @override
-  String get unitsImperial => 'Imperial';
+  String get unitsImperial => 'Impiriúla';
 
   @override
-  String get unitsMetric => 'Metric';
+  String get unitsMetric => 'Méadracha';
 
   @override
   String get unitsDescription =>
-      'How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.';
+      'Conas a thaispeántar na beanna (trealamh: fórsa, fad tarraingthe, …). Ní athraíonn na luachanna sábháilte riamh nuair a athraíonn tú.';
 
   @override
-  String get languageTitle => 'Language';
+  String get languageTitle => 'Teanga';
 
   @override
-  String get languageLabel => 'Language';
+  String get languageLabel => 'Teanga';
 
   @override
-  String get languageSystemDefault => 'System default';
+  String get languageSystemDefault => 'Réamhshocrú an chórais';
 
   @override
-  String get developerModeTitle => 'Developer mode';
+  String get developerModeTitle => 'Mód forbróra';
 
   @override
   String get developerModeDescription =>
-      'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.';
+      'Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú. Ar siúl de réir réamhshocraithe i dtógáil dífhabhtaithe.';
 
   @override
-  String get recordRecognitionTitle => 'Record recognition data';
+  String get recordRecognitionTitle => 'Taifead sonraí aithinte';
 
   @override
   String get recordRecognitionDescription =>
-      'Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.';
+      'Sábhálann sé gach rith aithinte — na moltaí agus do cheartúcháin — mar chomhpháirt JSON áitiúil in aice leis an ngrianghraf, chun an aithint a fheabhsú. Ní uaslódáiltear riamh; onnmhairiú ón amharcóir grianghraf. As de réir réamhshocraithe.';
 
   @override
   String contrastThresholdLabel(int value) {
@@ -78,28 +78,28 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String valueString = valueNumberFormat.format(value);
 
-    return 'Hole contrast threshold: $valueString';
+    return 'Tairseach codarsnachta na dtoll: $valueString';
   }
 
   @override
   String scoreThresholdLabel(String value) {
-    return 'Peak shape score threshold: $value';
+    return 'Tairseach scóir cruth Peak: $value';
   }
 
   @override
-  String get settingsTooltip => 'Settings';
+  String get settingsTooltip => 'Socruithe';
 
   @override
-  String get newSessionTitle => 'New session';
+  String get newSessionTitle => 'Seisiún nua';
 
   @override
-  String get newSessionSubtitle => 'Rounds and free practice';
+  String get newSessionSubtitle => 'Babhtaí agus cleachtadh saor';
 
   @override
-  String get equipmentTitle => 'Equipment';
+  String get equipmentTitle => 'Trealamh';
 
   @override
-  String get equipmentEmpty => 'Nothing set up yet';
+  String get equipmentEmpty => 'Níl aon rud socraithe fós';
 
   @override
   String profileCount(int count) {
@@ -110,17 +110,20 @@ class AppLocalizationsGa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString profiles',
-      one: '$countString profile',
+      other: '$countString próifíl',
+      many: '$countString bpróifíl',
+      few: '$countString bpróifíl',
+      two: '$countString phróifíl',
+      one: '$countString phróifíl',
     );
     return '$_temp0';
   }
 
   @override
-  String get statsTitle => 'Stats';
+  String get statsTitle => 'Staitisticí';
 
   @override
-  String get statsEmpty => 'No scored sessions';
+  String get statsEmpty => 'Níl aon seisiún scóráilte';
 
   @override
   String sessionCount(int count) {
@@ -131,35 +134,38 @@ class AppLocalizationsGa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString sessions',
-      one: '$countString session',
+      other: '$countString seisiún',
+      many: '$countString seisiún',
+      few: '$countString seisiún',
+      two: '$countString sheisiún',
+      one: '$countString sheisiún',
     );
     return '$_temp0';
   }
 
   @override
-  String get historyTitle => 'History';
+  String get historyTitle => 'Stair';
 
   @override
-  String get noSessions => 'No sessions yet';
+  String get noSessions => 'Níl aon seisiún fós';
 
   @override
-  String get deleteSession => 'Delete session';
+  String get deleteSession => 'Scrios an seisiún';
 
   @override
-  String get groupingStats => 'Grouping stats';
+  String get groupingStats => 'Staitisticí grúpála';
 
   @override
-  String get delete => 'Delete';
+  String get delete => 'Scrios';
 
   @override
-  String get historyResume => 'resume';
+  String get historyResume => 'lean ar aghaidh';
 
   @override
-  String get historyIncomplete => 'Incomplete';
+  String get historyIncomplete => 'Neamhiomlán';
 
   @override
-  String get historyPracticeOnly => 'Practice only';
+  String get historyPracticeOnly => 'Cleachtadh amháin';
 
   @override
   String historyProgress(int scored, int declared) {
@@ -170,19 +176,19 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String declaredString = declaredNumberFormat.format(declared);
 
-    return '$scoredString/$declaredString arrows';
+    return '$scoredString/$declaredString saighead';
   }
 
   @override
-  String get deleteDialogTitle => 'Delete session?';
+  String get deleteDialogTitle => 'Scrios an seisiún?';
 
   @override
   String deleteDialogBody(String title) {
-    return '\"$title\" will be removed for good, photos included.';
+    return 'Bainfear \"$title\" go buan, grianghraif san áireamh.';
   }
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'Cealaigh';
 
   @override
   String pointsShort(int total) {
@@ -190,7 +196,7 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return '$totalString pts';
+    return '$totalString pt';
   }
 
   @override
@@ -204,7 +210,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String avgShort(String value) {
-    return 'avg $value';
+    return 'meán $value';
   }
 
   @override
@@ -213,61 +219,61 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows';
+    return '$countString saighead';
   }
 
   @override
   String withEquipmentSetup(String name, String setup) {
-    return 'with $name · $setup';
+    return 'le $name · $setup';
   }
 
   @override
-  String get groupingWholeSession => 'Grouping — whole session';
+  String get groupingWholeSession => 'Grúpáil — an seisiún ar fad';
 
   @override
   String get needPositions =>
-      'Fewer than two positioned arrows. Score by tapping the target (or on the end photo) to collect positions.';
+      'Níos lú ná dhá shaighead suite. Scóraigh tríd an sprioc a thapáil (nó ar ghrianghraf an deiridh) chun suíomhanna a bhailiú.';
 
   @override
-  String get medianRadius => 'Median radius';
+  String get medianRadius => 'Ga meánach';
 
   @override
-  String get meanRadius => 'Mean radius';
+  String get meanRadius => 'Ga meán';
 
   @override
-  String get extremeSpread => 'Extreme spread';
+  String get extremeSpread => 'Leathnú uasta';
 
   @override
-  String get groupCenter => 'Group center';
+  String get groupCenter => 'Lár an ghrúpa';
 
   @override
   String offsetRight(String value) {
-    return '$value cm right';
+    return '$value cm ar dheis';
   }
 
   @override
   String offsetLeft(String value) {
-    return '$value cm left';
+    return '$value cm ar chlé';
   }
 
   @override
   String offsetLow(String value) {
-    return '$value cm low';
+    return '$value cm íochtair';
   }
 
   @override
   String offsetHigh(String value) {
-    return '$value cm high';
+    return '$value cm uachtair';
   }
 
   @override
-  String get onCenter => 'on center';
+  String get onCenter => 'ar an lár';
 
   @override
-  String get replaySession => 'Replay session';
+  String get replaySession => 'Atsheinm an tseisiúin';
 
   @override
-  String get perEnd => 'Per end';
+  String get perEnd => 'In aghaidh an deiridh';
 
   @override
   String endLabel(int index) {
@@ -275,12 +281,12 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'End $indexString';
+    return 'Deireadh $indexString';
   }
 
   @override
   String endMedianSpread(String median, String spread) {
-    return 'median $median cm · spread $spread cm';
+    return 'meánach $median cm · leathnú $spread cm';
   }
 
   @override
@@ -292,53 +298,53 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Arrow $shownString of $totalString';
+    return 'Saighead $shownString as $totalString';
   }
 
   @override
   String replayMedian(String value) {
-    return 'median $value cm';
+    return 'meánach $value cm';
   }
 
   @override
   String get trendSemantics =>
-      'End-by-end median grouping. Tap to jump to an end.';
+      'Grúpáil mheánach in aghaidh an deiridh. Tapáil chun léim go deireadh.';
 
   @override
-  String get pause => 'Pause';
+  String get pause => 'Stad';
 
   @override
-  String get play => 'Play';
+  String get play => 'Seinn';
 
   @override
-  String get replayPosition => 'Replay position';
+  String get replayPosition => 'Suíomh athsheinm';
 
   @override
   String get targetFaceSemantics =>
-      'Target face. Tap where the arrow landed to score it.';
+      'Sprioc. Tapáil áit a bhuail an tsaoighead chun í a scóráil.';
 
   @override
-  String get statsNoSessions => 'No scored sessions yet';
+  String get statsNoSessions => 'Níl aon seisiún scóráilte fós';
 
   @override
-  String get statSessions => 'Sessions';
+  String get statSessions => 'Seisiúin';
 
   @override
-  String get statArrows => 'Arrows';
+  String get statArrows => 'Saighde';
 
   @override
-  String get statAvgArrow => 'Avg / arrow';
+  String get statAvgArrow => 'Meán / saighead';
 
   @override
-  String get avgByDistance => 'Average per arrow by distance';
+  String get avgByDistance => 'Meán in aghaidh na saighead de réir fad';
 
   @override
   String avgPerArrow(String value) {
-    return 'avg $value per arrow';
+    return 'meán $value in aghaidh na saighead';
   }
 
   @override
-  String get recognitionAccuracy => 'Recognition accuracy';
+  String get recognitionAccuracy => 'Cruinneas na haithinte';
 
   @override
   String engineFaceLabel(String engine, String faceSize) {
@@ -351,7 +357,7 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
-    return '$percentString% kept';
+    return '$percentString% coinnithe';
   }
 
   @override
@@ -363,120 +369,120 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String correctedString = correctedNumberFormat.format(corrected);
 
-    return '$recognizedString kept · $correctedString corrected';
+    return '$recognizedString coinnithe · $correctedString ceartaithe';
   }
 
   @override
-  String get noArrowsYet => 'no arrows yet';
+  String get noArrowsYet => 'níl aon saighead fós';
 
   @override
-  String get addEquipment => 'Add equipment';
+  String get addEquipment => 'Cuir trealamh leis';
 
   @override
-  String get editEquipment => 'Edit equipment';
+  String get editEquipment => 'Cuir trealamh in eagar';
 
   @override
-  String get showArchived => 'Show archived';
+  String get showArchived => 'Taispeáin cinn chartlannaithe';
 
   @override
-  String get noEquipment => 'No equipment yet';
+  String get noEquipment => 'Níl aon trealamh fós';
 
   @override
-  String get noSpecs => 'No specs yet';
+  String get noSpecs => 'Níl aon shonrú fós';
 
   @override
   String archivedName(String name) {
-    return '$name (archived)';
+    return '$name (cartlannaithe)';
   }
 
   @override
   String copyName(String name) {
-    return '$name (copy)';
+    return '$name (cóip)';
   }
 
   @override
-  String get edit => 'Edit';
+  String get edit => 'Cuir in eagar';
 
   @override
-  String get duplicate => 'Duplicate';
+  String get duplicate => 'Dúblaigh';
 
   @override
-  String get unarchive => 'Unarchive';
+  String get unarchive => 'Bain as an chartlann';
 
   @override
-  String get archive => 'Archive';
+  String get archive => 'Cuir sa chartlann';
 
   @override
-  String get save => 'Save';
+  String get save => 'Sábháil';
 
   @override
-  String get fieldName => 'Name';
+  String get fieldName => 'Ainm';
 
   @override
-  String get fieldType => 'Type';
+  String get fieldType => 'Cineál';
 
   @override
-  String get sectionBow => 'Bow';
+  String get sectionBow => 'Bogha';
 
   @override
-  String get sectionAccessories => 'Accessories';
+  String get sectionAccessories => 'Breiseáin';
 
   @override
-  String get sectionSightMarks => 'Sight marks';
+  String get sectionSightMarks => 'Marcanna radhairc';
 
   @override
-  String get sectionArrows => 'Arrows';
+  String get sectionArrows => 'Saighde';
 
   @override
-  String get sectionNotes => 'Notes';
+  String get sectionNotes => 'Nótaí';
 
   @override
   String get fieldRiser => 'Riser';
 
   @override
-  String get fieldLimbs => 'Limbs';
+  String get fieldLimbs => 'Géaga';
 
   @override
-  String get fieldBow => 'Bow';
+  String get fieldBow => 'Bogha';
 
   @override
-  String get fieldCamType => 'Cam type';
+  String get fieldCamType => 'Cineál cam';
 
   @override
   String get fieldLetOff => 'Let-off';
 
   @override
-  String get fieldConstruction => 'Construction';
+  String get fieldConstruction => 'Tógáil';
 
   @override
-  String get fieldMaterial => 'Material';
+  String get fieldMaterial => 'Ábhar';
 
   @override
-  String get fieldDrawWeight => 'Draw weight';
+  String get fieldDrawWeight => 'Fórsa tarraingthe';
 
   @override
-  String get fieldDrawLength => 'Draw length';
+  String get fieldDrawLength => 'Fad tarraingthe';
 
   @override
-  String get fieldBraceHeight => 'Brace height';
+  String get fieldBraceHeight => 'Airde an bhráis';
 
   @override
   String get fieldTiller => 'Tiller';
 
   @override
-  String get fieldStringMaterial => 'String material';
+  String get fieldStringMaterial => 'Ábhar an téad';
 
   @override
-  String get fieldStringStrands => 'String strands';
+  String get fieldStringStrands => 'Snáithíní an téad';
 
   @override
-  String get fieldNockingPoint => 'Nocking point';
+  String get fieldNockingPoint => 'Pointe ineachta';
 
   @override
-  String get fieldSight => 'Sight';
+  String get fieldSight => 'Radharc';
 
   @override
-  String get fieldStabilizers => 'Stabilizers';
+  String get fieldStabilizers => 'Cobhsóirí';
 
   @override
   String get fieldClicker => 'Clicker';
@@ -485,73 +491,73 @@ class AppLocalizationsGa extends AppLocalizations {
   String get fieldPlunger => 'Plunger';
 
   @override
-  String get fieldArrowRest => 'Arrow rest';
+  String get fieldArrowRest => 'Suíomh na saighead';
 
   @override
-  String get fieldScope => 'Scope';
+  String get fieldScope => 'Scóip';
 
   @override
-  String get fieldPeepSight => 'Peep sight';
+  String get fieldPeepSight => 'Peep';
 
   @override
-  String get fieldReleaseAid => 'Release aid';
+  String get fieldReleaseAid => 'Cúnamh scaoile';
 
   @override
-  String get fieldShaft => 'Shaft';
+  String get fieldShaft => 'Colún';
 
   @override
   String get fieldSpine => 'Spine';
 
   @override
-  String get fieldCutLength => 'Cut length';
+  String get fieldCutLength => 'Fad gearrtha';
 
   @override
-  String get fieldPointType => 'Point type';
+  String get fieldPointType => 'Cineál binn';
 
   @override
-  String get fieldPointWeight => 'Point weight';
+  String get fieldPointWeight => 'Meáchan binn';
 
   @override
-  String get fieldFletching => 'Fletching';
+  String get fieldFletching => 'Eitilt';
 
   @override
-  String get fieldNocks => 'Nocks';
+  String get fieldNocks => 'Neocaí';
 
   @override
-  String get fieldNotes => 'Tuning / setup notes';
+  String get fieldNotes => 'Nótaí tuneála / socraithe';
 
   @override
-  String get fieldDistanceM => 'Distance (m)';
+  String get fieldDistanceM => 'Fad (m)';
 
   @override
-  String get fieldElevation => 'Elevation';
+  String get fieldElevation => 'Airde';
 
   @override
-  String get fieldWindage => 'Windage';
+  String get fieldWindage => 'Díon';
 
   @override
-  String get fieldNote => 'Note';
+  String get fieldNote => 'Nóta';
 
   @override
-  String get removeSightMark => 'Remove sight mark';
+  String get removeSightMark => 'Bain marc radhairc';
 
   @override
-  String get addSightMark => 'Add sight mark';
+  String get addSightMark => 'Cuir marc radhairc leis';
 
   @override
-  String get manageEquipment => 'Manage equipment';
+  String get manageEquipment => 'Bainistigh trealamh';
 
   @override
-  String get noneOption => 'None';
+  String get noneOption => 'Neamhní';
 
   @override
-  String get roundsTitle => 'Rounds';
+  String get roundsTitle => 'Babhtaí';
 
   @override
-  String get outdoorGroup => 'Outdoor';
+  String get outdoorGroup => 'Lasmuigh';
 
   @override
-  String get indoorGroup => 'Indoor';
+  String get indoorGroup => 'Istigh';
 
   @override
   String roundSubtitle(int arrows, int distance) {
@@ -562,17 +568,17 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String distanceString = distanceNumberFormat.format(distance);
 
-    return '$arrowsString arrows · $distanceString m';
+    return '$arrowsString saighead · $distanceString m';
   }
 
   @override
-  String get freePractice => 'Free practice';
+  String get freePractice => 'Cleachtadh saor';
 
   @override
-  String get freePracticeHint => 'Ends of 3 or 6 arrows, any distance';
+  String get freePracticeHint => 'Deirí de 3 nó 6 shaighead, aon fhad';
 
   @override
-  String get practiceEndsLabel => 'Practice ends before scoring';
+  String get practiceEndsLabel => 'Deirí cleachtaidh roimh an scóráil';
 
   @override
   String arrowsPerPracticeEnd(int count) {
@@ -580,24 +586,24 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows / practice end';
+    return '$countString saighead / deireadh cleachtaidh';
   }
 
   @override
-  String get lineBreakerTitle => 'Line-breaker scoring';
+  String get lineBreakerTitle => 'Scóráil líne-bhristhe';
 
   @override
   String get lineBreakerDescription =>
-      'WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.';
+      'Rialacha WA: faigheann slat a bhriseann líne an luach is airde. As, scóráiltear go docht de réir binn na saighead.';
 
   @override
-  String get start => 'Start';
+  String get start => 'Tosaigh';
 
   @override
-  String get distanceLabel => 'Distance';
+  String get distanceLabel => 'Fad';
 
   @override
-  String get faceLabel => 'Face';
+  String get faceLabel => 'Aghaidh';
 
   @override
   String arrowsPerEnd(int count) {
@@ -605,7 +611,7 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arrows / end';
+    return '$countString saighead / deireadh';
   }
 
   @override
@@ -614,7 +620,7 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'Practice end $indexString';
+    return 'Deireadh cleachtaidh $indexString';
   }
 
   @override
@@ -626,36 +632,37 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Practice end $indexString/$totalString';
+    return 'Deireadh cleachtaidh $indexString/$totalString';
   }
 
   @override
   String practiceTitle(String title) {
-    return '$title — practice';
+    return '$title — cleachtadh';
   }
 
   @override
-  String get notScored => 'not scored';
+  String get notScored => 'gan scóráil';
 
   @override
   String get practiceNote =>
-      'Practice arrows are recorded but never counted toward the round score.';
+      'Taifeadtar saighde cleachtaidh ach ní chuirtear i gcomhaireamh scór an bhabhta riamh iad.';
 
   @override
-  String get beginScoring => 'Begin scoring';
+  String get beginScoring => 'Tosaigh an scóráil';
 
   @override
-  String get facesChangedTitle => 'Faces changed after practice?';
+  String get facesChangedTitle =>
+      'Aghaidheanna athraithe tar éis an chleachtaidh?';
 
   @override
   String get facesChangedBody =>
-      'Practice arrows leave holes. If the faces were changed, practice holes are forgotten; if not, they count as known holes for later photo scoring.';
+      'Fágann saighde cleachtaidh toill. Má athraíodh na haghaidheanna, déantar dearmad ar thoill an chleachtaidh; mura n-athraíodh, comhairtear iad mar thoill aitheanta don scóráil grianghraf.';
 
   @override
-  String get sameFaces => 'Same faces';
+  String get sameFaces => 'Na haghaidheanna céanna';
 
   @override
-  String get changed => 'Changed';
+  String get changed => 'Athraithe';
 
   @override
   String endLabelTotal(int index, int total) {
@@ -666,121 +673,123 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'End $indexString/$totalString';
+    return 'Deireadh $indexString/$totalString';
   }
 
   @override
-  String get addPhotoTooltip => 'Add end photo';
+  String get addPhotoTooltip => 'Cuir grianghraf an deiridh leis';
 
   @override
-  String get photoAttachedTooltip => 'End photo (tap to view or retake)';
+  String get photoAttachedTooltip =>
+      'Grianghraf an deiridh (tapáil chun féachaint nó athghlacadh)';
 
   @override
-  String get switchToPad => 'Switch to value pad';
+  String get switchToPad => 'Athraigh go dtí an painéal luachanna';
 
   @override
-  String get switchToTarget => 'Switch to target';
+  String get switchToTarget => 'Athraigh go dtí an sprioc';
 
   @override
   String get captureFailedPlain =>
-      'Could not use that photo — nothing was saved.';
+      'Níorbh fhéidir an grianghraf sin a úsáid — níor sábháladh rud ar bith.';
 
   @override
   String captureFailedHeic(String error) {
-    return 'Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ($error)';
+    return 'Níorbh fhéidir an grianghraf sin a úsáid: formáid gan tacaíocht — an bhfuil an cheamara ag sábháil HEIC? Athraigh go JPEG. ($error)';
   }
 
   @override
   String captureFailedDetail(String error) {
-    return 'Could not use that photo: $error';
+    return 'Níorbh fhéidir an grianghraf sin a úsáid: $error';
   }
 
   @override
-  String get viewPhoto => 'View photo';
+  String get viewPhoto => 'Féach ar an ngrianghraf';
 
   @override
-  String get scoreOnPhoto => 'Score on this photo';
+  String get scoreOnPhoto => 'Scóraigh ar an ngrianghraf seo';
 
   @override
-  String get retakePhoto => 'Retake with camera';
+  String get retakePhoto => 'Athghlac leis an gceamara';
 
   @override
-  String get takePhoto => 'Take photo';
+  String get takePhoto => 'Tóg grianghraf';
 
   @override
-  String get chooseFromGallery => 'Choose from gallery';
+  String get chooseFromGallery => 'Roghnaigh ón ghailearaid';
 
   @override
-  String get noRunRecords => 'No recognition data recorded for this photo';
+  String get noRunRecords =>
+      'Níl aon sonraí aithinte taifeadta don ghrianghraf seo';
 
   @override
-  String get recognitionRuns => 'Recognition runs';
+  String get recognitionRuns => 'Ritheanna aithinte';
 
   @override
-  String get shareRunRecords => 'Share recognition data';
+  String get shareRunRecords => 'Comhroinn sonraí aithinte';
 
   @override
-  String get close => 'Close';
+  String get close => 'Dún';
 
   @override
-  String get newPaperFromNextEnd => 'New paper from next end';
+  String get newPaperFromNextEnd => 'Páipéar nua ón gcéad deireadh eile';
 
   @override
-  String get newPaperDialogTitle => 'New paper from next end?';
+  String get newPaperDialogTitle => 'Páipéar nua ón gcéad deireadh eile?';
 
   @override
   String get newPaperDialogBody =>
-      'Hole tracking resets: arrows on the fresh paper no longer match holes shot before it. Arrows already in the current end stay on the old paper.';
+      'Athshocraíonn rianú na dtoll: ní mheaitseálann saighde ar an bpáipéar nua le toill a scaoileadh roimhe. Fanann saighde atá sa deireadh reatha ar an seanchaipéar.';
 
   @override
-  String get markNewPaper => 'Mark new paper';
+  String get markNewPaper => 'Marcáil páipéar nua';
 
   @override
-  String get endSession => 'End session';
+  String get endSession => 'Cuir deireadh leis an seisiún';
 
   @override
-  String get undoLastArrow => 'Undo last arrow';
+  String get undoLastArrow => 'Cealaigh an tsaoighead dheireanach';
 
   @override
   String duplicateSpotMiss(String notation) {
-    return 'Duplicate-spot miss: was $notation, scores M';
+    return 'Doite de bharr spóta dúbailte: bhí $notation, scórann M';
   }
 
   @override
   String wasLabel(String notation) {
-    return 'was $notation';
+    return 'bhí $notation';
   }
 
   @override
-  String get statTotal => 'Total';
+  String get statTotal => 'Iomlán';
 
   @override
-  String get statAvg => 'Avg';
+  String get statAvg => 'Meán';
 
   @override
-  String get noEndsYet => 'No ends yet';
+  String get noEndsYet => 'Níl aon deireadh fós';
 
   @override
-  String get roundComplete => 'Round complete';
+  String get roundComplete => 'Babhta críochnaithe';
 
   @override
   String avgGroupSpread(String value) {
-    return 'avg group spread $value cm';
+    return 'leathnú meánach an ghrúpa $value cm';
   }
 
   @override
   String withEquipmentName(String name) {
-    return 'with $name';
+    return 'le $name';
   }
 
   @override
-  String get arrowValues => 'Arrow values';
+  String get arrowValues => 'Luachanna na saighead';
 
   @override
-  String get restartRound => 'Restart round';
+  String get restartRound => 'Atosaigh an babhta';
 
   @override
-  String get newPersonalBest => 'New personal best';
+  String get newPersonalBest => 'Scór pearsanta nua is fearr';
 
   @override
   String personalBestLabel(int total) {
@@ -788,50 +797,53 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Personal best $totalString';
+    return 'Scór pearsanta is fearr $totalString';
   }
 
   @override
-  String get tiesAheadOnCountback => 'Ties your best — ahead on countback';
+  String get tiesAheadOnCountback =>
+      'Comhionann le do scór is fearr — chun tosaigh ar an athrí';
 
   @override
-  String get tiesBehindOnCountback => 'Ties your best — behind on countback';
+  String get tiesBehindOnCountback =>
+      'Comhionann le do scór is fearr — thiar ar an athrí';
 
   @override
-  String get tiesEqualByCountback => 'Ties your best — equal by countback';
+  String get tiesEqualByCountback =>
+      'Comhionann le do scór is fearr — cothrom ar an athrí';
 
   @override
-  String get autoCalibrationUnavailable => 'Automatic calibration unavailable';
+  String get autoCalibrationUnavailable => 'Calabrú uathoibríoch gan fáil';
 
   @override
-  String get autoCalibrationFailed => 'Automatic calibration failed';
+  String get autoCalibrationFailed => 'Theip ar an gcalabrú uathoibríoch';
 
   @override
   String autoCalibrationFailedReason(String reason) {
-    return 'Automatic calibration failed ($reason)';
+    return 'Theip ar an gcalabrú uathoibríoch ($reason)';
   }
 
   @override
   String calibrationFailedHint(String reason) {
-    return '$reason — tap the four ring extremes';
+    return '$reason — tapáil na ceithre fhoirceann fáinne';
   }
 
   @override
   String get calibrationInvalidPoints =>
-      'Those points do not define a face — tap the four ring extremes again';
+      'Ní aghaidh a shainmhíníonn na pointí sin — tapáil na ceithre fhoirceann fáinne arís';
 
   @override
-  String get recalibrate => 'recalibrate';
+  String get recalibrate => 'athchalabraigh';
 
   @override
-  String get recognizing => 'Recognizing…';
+  String get recognizing => 'Ag aithint…';
 
   @override
-  String get recognitionFailed => 'Recognition failed — tap to score';
+  String get recognitionFailed => 'Theip ar an aithint — tapáil chun scóráil';
 
   @override
   String recognitionFailedDetail(String error) {
-    return 'Recognition failed — $error (tap to score)';
+    return 'Theip ar an aithint — $error (tapáil chun scóráil)';
   }
 
   @override
@@ -843,14 +855,17 @@ class AppLocalizationsGa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString arrows missing — tap where they went',
-      one: '$countString arrow missing — tap where they went',
+      other: '$countString saighead ar iarraidh — tapáil cá raibh siad',
+      many: '$countString saighead ar iarraidh — tapáil cá raibh siad',
+      few: '$countString saighead ar iarraidh — tapáil cá raibh siad',
+      two: '$countString shaighead ar iarraidh — tapáil cá raibh siad',
+      one: '$countString shaighead ar iarraidh — tapáil cá raibh siad',
     );
     return '$_temp0';
   }
 
   @override
-  String get calibrating => 'Calibrating…';
+  String get calibrating => 'Ag calabrú…';
 
   @override
   String calibrationPrompt(String edge, int index, int total) {
@@ -861,18 +876,18 @@ class AppLocalizationsGa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Tap the $edge edge of the outer ring ($indexString of $totalString)';
+    return 'Tapáil imeall $edge an fháinne sheachtrach ($indexString as $totalString)';
   }
 
   @override
-  String get edgeTop => 'top';
+  String get edgeTop => 'uachtair';
 
   @override
-  String get edgeRight => 'right';
+  String get edgeRight => 'deas';
 
   @override
-  String get edgeBottom => 'bottom';
+  String get edgeBottom => 'íochtair';
 
   @override
-  String get edgeLeft => 'left';
+  String get edgeLeft => 'clé';
 }

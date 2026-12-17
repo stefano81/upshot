@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/ui/equipment_screen.dart';
 import 'package:upshot/ui/session_controller.dart';
-import 'package:upshot/l10n/app_localizations.dart';
+import 'package:upshot/l10n/delegates.dart';
 
 import 'fake_repository.dart';
 
@@ -20,7 +20,7 @@ void main() {
       ProviderScope(
         overrides: [repositoryProvider.overrideWithValue(repo)],
         child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: EquipmentScreen(),
         ),
