@@ -46,7 +46,14 @@ jobs:
         run: flutter test
 
       # Gradle dependencies and wrapper for the APK build.
+      # Wrapper validation is off because a Flutter project ships no
+      # gradle-wrapper.jar (the Flutter tool materializes it at build
+      # time): by this point the only jars in the tree are the OpenCV
+      # sources that flutter test downloaded into .dart_tool, and
+      # those are in nobody's checksum list.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
 
       # The APK build makes Gradle download the ~2 GB NDK on every
       # run; cache it. The key rides on the pinned Flutter version
