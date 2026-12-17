@@ -1,1 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5C3 6.8 2.8 5.6 3.6 4.8C5.5 3.9 8.3 4 10.5 5C15.31 5 19 8.69 19 13.5C19 15.9 18.8 17.5 17.8 18.5C16.9 19.4 17.4 20.6 16.5 20"/><path d="M4 7.5L16.5 20"/><path d="M14.5 6L16.6 4"/><circle cx="17.6" cy="2.9" r="1.5"/><path d="M16.5 7.5L9 15"/></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="10"
+   height="10"
+   viewBox="0 0 2.6458333 2.6458333"
+   version="1.1"
+   id="svg1"
+   inkscape:export-filename="equipment_recurve.svg"
+   inkscape:export-xdpi="96"
+   inkscape:export-ydpi="96"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#505050"
+     bordercolor="#eeeeee"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#505050"
+     inkscape:document-units="mm" />
+  <defs
+     id="defs1">
+    <inkscape:path-effect
+       effect="mirror_symmetry"
+       start_point="1.0365374,1.3229167"
+       end_point="1.609296,1.3229167"
+       center_point="1.3229167,1.3229167"
+       id="path-effect6"
+       is_visible="true"
+       lpeversion="1.2"
+       lpesatellites=""
+       mode="free"
+       discard_orig_path="false"
+       fuse_paths="false"
+       oposite_fuse="false"
+       split_items="false"
+       split_open="false"
+       link_styles="false" />
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g6"
+       transform="matrix(0.89021442,-0.89225855,0.89021442,0.89225855,-0.85630255,0.96297958)"
+       style="stroke-width:0.793401">
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.104961;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 1.5689559,1.5393235 H 2.3197681"
+         id="path2" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0629761;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="m 1.5548777,1.2832292 0.2382296,-0.00321"
+         id="path3" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0419841;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 0.89308571,0.14376498 V 2.5020684"
+         id="path4" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.146944;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="m 1.4658449,1.6791085 c 0.04672,-0.2319025 0.1395714,-0.4699575 0,-0.71238362"
+         id="path5"
+         sodipodi:nodetypes="cc" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.104961;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 1.4658449,0.96672488 C 1.5104537,0.57751293 0.89308571,0.65804581 0.89308571,0.14376498 M 1.4658449,1.6791085 c 0.044609,0.389212 -0.57275919,0.3086791 -0.57275919,0.8229599"
+         id="path6"
+         sodipodi:nodetypes="cc"
+         inkscape:original-d="M 1.4658449,0.96672488 C 1.5104537,0.57751293 0.89308571,0.65804581 0.89308571,0.14376498"
+         inkscape:path-effect="#path-effect6" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0839682;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 1.4868733,1.594933 0.67608459,1.8196323"
+         id="path7"
+         sodipodi:nodetypes="cc" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0793751;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 1.8049745,1.0435961 1.2947204,1.3029332"
+         id="path8"
+         transform="matrix(0.56166244,0.56166244,-0.5603757,0.5603757,1.0205833,-0.05867737)" />
+    </g>
+  </g>
+</svg>

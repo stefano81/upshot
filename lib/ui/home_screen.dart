@@ -86,7 +86,7 @@ class HomeScreen extends ConsumerWidget {
                 Expanded(
                   child: _ActionCard(
                     tapKey: const ValueKey('home-stats'),
-                    icon: Symbols.insights_rounded,
+                    icon: Symbols.bar_chart_4_bars_rounded,
                     title: l10n.statsTitle,
                     subtitle: summaries.isEmpty
                         ? l10n.statsEmpty
