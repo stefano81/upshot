@@ -75,8 +75,14 @@ const _resArg = String.fromEnvironment('RES', defaultValue: '');
 const _cannyArg = String.fromEnvironment('CANNY', defaultValue: '80,160');
 const _peaksArg = String.fromEnvironment('PEAKS', defaultValue: '1');
 const _scoreArg = String.fromEnvironment('SCORE', defaultValue: '0.45');
-const _voteQuantileArg = String.fromEnvironment('VOTE_QUANTILE', defaultValue: '0.95');
-const _voteSupportArg = String.fromEnvironment('VOTE_SUPPORT', defaultValue: '0.3');
+const _voteQuantileArg = String.fromEnvironment(
+  'VOTE_QUANTILE',
+  defaultValue: '0.95',
+);
+const _voteSupportArg = String.fromEnvironment(
+  'VOTE_SUPPORT',
+  defaultValue: '4',
+);
 const _voteArcArg = String.fromEnvironment('VOTE_ARC', defaultValue: '0.2');
 
 void main() {
@@ -400,10 +406,10 @@ Homography _homographyFromCircle(double cx, double cy, double r) =>
 
 /// The voting estimator with the harness's VOTE_* knobs.
 GradientVotingEstimator _votingEstimator() => GradientVotingEstimator(
-      voterQuantile: double.parse(_voteQuantileArg),
-      minRimSupport: double.parse(_voteSupportArg),
-      minArcFraction: double.parse(_voteArcArg),
-    );
+  voterQuantile: double.parse(_voteQuantileArg),
+  rimBackgroundFactor: double.parse(_voteSupportArg),
+  minArcFraction: double.parse(_voteArcArg),
+);
 
 /// The voting estimator's stage numbers — the eyes-on verdict's
 /// quantitative counterpart (per the recognition debugging
@@ -425,12 +431,15 @@ void _printVoteTrace(GradientVotingResult result) {
   if (rim != null) {
     print(
       'vote: rim radius ${rim.toStringAsFixed(1)} working px '
-      '(${(100 * result.rimSupport!).round()}% of the strongest peak)',
+      '(${result.rimSupport!.toStringAsFixed(1)}× background), '
+      '${result.colorAnchor == null ? 'COLOR-BLIND FALLBACK (no ink classified)' : 'color anchor ${result.colorAnchor!.toStringAsFixed(0)} px (ink run end)'} '
+      '— peaks (radius px, × background): ${result.radiusPeaks.map((p) => '(${p.$1.toStringAsFixed(0)}, ${p.$2.toStringAsFixed(1)})').join(' ')}',
     );
   }
   if (result.inlierCount != null) {
     print(
-      'vote: fit ${result.inlierCount} inliers, arc '
+      'vote: fit ${result.inlierCount} inliers '
+      '(${result.rayCount ?? '-'} rays found), arc '
       '${(100 * result.arcFraction!).round()}% of bins / '
       '${result.arcSpanDeg!.round()}° span, mean |residual| '
       '${result.fitMeanAbsResidual!.toStringAsFixed(4)} rim radii',

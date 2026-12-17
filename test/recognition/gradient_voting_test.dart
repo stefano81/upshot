@@ -54,14 +54,7 @@ img.Image _warpAffine(
         out.setPixelRgba(x, y, 112, 102, 92, 255);
       } else {
         final p = src.getPixel(u.round(), v.round());
-        out.setPixelRgba(
-          x,
-          y,
-          p.r.round(),
-          p.g.round(),
-          p.b.round(),
-          255,
-        );
+        out.setPixelRgba(x, y, p.r.round(), p.g.round(), p.b.round(), 255);
       }
     }
   }
@@ -134,10 +127,7 @@ void main() {
     final (x, y) = result.homography!.apply(center, center);
     expect(x, closeTo(0, 0.05));
     expect(y, closeTo(0, 0.05));
-    final (edgeX, edgeY) = result.homography!.apply(
-      center + rimRadius,
-      center,
-    );
+    final (edgeX, edgeY) = result.homography!.apply(center + rimRadius, center);
     expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
   });
 
@@ -209,10 +199,7 @@ void main() {
     expect(y, closeTo(0, 0.05));
     // The true rim maps to face radius 1 — an estimator that slid
     // onto the 0.9 boundary would map it to ~0.9.
-    final (edgeX, edgeY) = result.homography!.apply(
-      center + rimRadius,
-      center,
-    );
+    final (edgeX, edgeY) = result.homography!.apply(center + rimRadius, center);
     expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
     // The arc gate did its job on a 270° arc: coverage reported,
     // but comfortably above the floor.
@@ -226,13 +213,84 @@ void main() {
       _withBossMargin(paintFace(face40Single, resolution: resolution), margin),
       0.3,
     );
+    // No ink classifies at ×0.3 brightness, so this exercises the
+    // color-blind fallback (outermost peak) — safe here because a
+    // synthetic photo has no decoys.
     final result = estimator.estimateDetailed(photo);
     expect(result.rejection, isNull, reason: result.rejection);
+    expect(result.colorAnchor, isNull);
 
     final center = margin + (resolution - 1) / 2;
     final (x, y) = result.homography!.apply(center, center);
     expect(x, closeTo(0, 0.05));
     expect(y, closeTo(0, 0.05));
+  });
+
+  test('a decoy circle beyond the rim does not steal the rim', () {
+    // The framed-40cm lesson: a strong circular structure beyond
+    // the face (picture frame, boss edge) is a histogram peak
+    // OUTSIDE the rim — the color anchor's window must exclude it.
+    const resolution = 400;
+    const margin = 40;
+    final face = paintFace(face40Single, resolution: resolution);
+    final photo = _withBossMargin(face, margin);
+    final c = margin + (resolution - 1) / 2;
+    final r = (resolution - 1) / 2;
+    img.drawCircle(
+      photo,
+      x: c.round(),
+      y: c.round(),
+      radius: (r + 55).round(),
+      color: img.ColorRgb8(30, 30, 30),
+    );
+    img.drawCircle(
+      photo,
+      x: c.round(),
+      y: c.round(),
+      radius: (r + 56).round(),
+      color: img.ColorRgb8(30, 30, 30),
+    );
+
+    final result = estimator.estimateDetailed(photo);
+    expect(result.rejection, isNull, reason: result.rejection);
+    final (edgeX, edgeY) = result.homography!.apply(c + r, c);
+    expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
+  });
+
+  test('colored background beyond the rim is a separate ink run', () {
+    // The red-wall lesson: colored rings AFTER the black/white
+    // zones are a separate run — the anchor must come from the
+    // first (face) run only, here ending at the blue/black
+    // boundary at 0.6 of the rim, with a red decoy ring drawn just
+    // outside the blue zone.
+    const resolution = 400;
+    const margin = 40;
+    final face = paintFace(face40Single, resolution: resolution);
+    final photo = _withBossMargin(face, margin);
+    final c = margin + (resolution - 1) / 2;
+    final r = (resolution - 1) / 2;
+    for (final radius in [
+      (0.68 * r).round(),
+      (0.68 * r).round() + 1,
+      (0.85 * r).round(),
+      (0.85 * r).round() + 1,
+    ]) {
+      img.drawCircle(
+        photo,
+        x: c.round(),
+        y: c.round(),
+        radius: radius,
+        color: img.ColorRgb8(227, 28, 35),
+      );
+    }
+
+    final result = estimator.estimateDetailed(photo);
+    expect(result.rejection, isNull, reason: result.rejection);
+    // The anchor is the blue/black boundary (0.6 of the rim), not
+    // the decoy ring at 0.68.
+    expect(result.colorAnchor!, lessThan(0.64 * r + 10));
+    final (edgeX, edgeY) = result.homography!.apply(c + r, c);
+    expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
   });
 
   test('a photo without a rim yields null, with the reason', () {
@@ -248,6 +306,66 @@ void main() {
     final result = estimator.estimateDetailed(blank);
     expect(result.homography, isNull);
     expect(result.rejection, isNotNull);
+  });
+
+  test('a gradual rim still calibrates', () {
+    // The paper fades into the boss over a smooth 50-px ramp that
+    // starts INSIDE the white zone — no kink anywhere. On synthetic
+    // photos the rank-based voter selection has few edges to pick
+    // from, so even the ramp's gentlest slope votes and a weak
+    // in-window peak exists; on real photos such a rim usually
+    // falls to the ray fallback instead. Either way the ramp's
+    // midpoint is the effective rim, slightly inside the printed
+    // one.
+    const resolution = 400;
+    const margin = 40;
+    final face = paintFace(face40Single, resolution: resolution);
+    final c = (resolution - 1) / 2;
+    final r = (resolution - 1) / 2;
+    final photo = img.Image(
+      width: resolution + 2 * margin,
+      height: resolution + 2 * margin,
+      numChannels: 3,
+    );
+    for (var y = 0; y < photo.height; y++) {
+      for (var x = 0; x < photo.width; x++) {
+        final dx = x - margin - c;
+        final dy = y - margin - c;
+        final dist = math.sqrt(dx * dx + dy * dy);
+        if (dist <= r - 30) {
+          final p = face.getPixel(x - margin, y - margin);
+          photo.setPixelRgba(x, y, p.r.round(), p.g.round(), p.b.round(), 255);
+        } else if (dist < r + 20) {
+          // Smoothstep: no slope discontinuity at either end.
+          final t = ((dist - (r - 30)) / 50).clamp(0.0, 1.0);
+          final smooth = t * t * (3 - 2 * t);
+          final lerp = (1 - smooth) * 248 + smooth * 112;
+          photo.setPixelRgba(
+            x,
+            y,
+            lerp.round(),
+            lerp.round(),
+            lerp.round(),
+            255,
+          );
+        } else {
+          photo.setPixelRgba(x, y, 112, 112, 112, 255);
+        }
+      }
+    }
+
+    final result = estimator.estimateDetailed(photo);
+    expect(result.rejection, isNull, reason: result.rejection);
+    final center = margin + c;
+    final (x, y) = result.homography!.apply(center, center);
+    expect(x, closeTo(0, 0.07));
+    expect(y, closeTo(0, 0.07));
+    final (edgeX, edgeY) = result.homography!.apply(center + r, center);
+    final edgeRadius = math.sqrt(edgeX * edgeX + edgeY * edgeY);
+    // The ramp's midpoint is the effective rim: the printed rim
+    // lands within a few percent of 1.0, on either side.
+    expect(edgeRadius, greaterThan(0.95));
+    expect(edgeRadius, lessThan(1.07));
   });
 
   test('the estimate composes with rectification', () {
