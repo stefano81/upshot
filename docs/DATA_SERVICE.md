@@ -184,6 +184,11 @@ Phase 2) drifts up, or a quarter passes — whichever comes first.
 
 ## Milestones
 
+Re-prioritized 2026-12-17 (ROADMAP Track C): M1 begins as soon as
+M0's contract exists, rather than after it is exercised — adoption
+is live, and remote usage only becomes corpus through the upload
+path.
+
 - [ ] **M0 — capture (no service).** PhotoStore sidecars with the
       run-record schema; the outcome taxonomy distinguishes
       moved/dismissed/missed; coverage flag; share-sheet export.

@@ -8,16 +8,21 @@ ROADMAP.md Phase 3 (app-side items, 3(d)) and DESIGN.md "Decided"
 ±2× uncertainty — the shipping decision is always the held-out eval
 against the incumbent, never a corpus size.
 
-## Why B first
+## Status: contingency design, data-triggered (2026-12-17)
 
-Alignment is the field blocker: the classical rim-seeking estimator
-(`RingHomographyEstimator`) fails outright when the rim blends into
-the background — every dim indoor photo falls back to four manual
-taps. Hole detection already has a working classical engine
-(`PeakEngine`) that generates labels and sets the bar. So the
-learned alignment model removes today's friction, while the learned
-detector has to *beat* something that already works — a harder gate,
-fed by a corpus that needs time to accumulate.
+Revised after the model-vs-classical discussion: the classical
+auto-calibration port (ROADMAP Phase 2 / Track D — zone colors +
+robust circle fitting + radial refinement) ships first, and the run
+records measure its field success rate. A learned model for either
+task is built only if that measurement stalls. The corpus collects
+regardless — M0 sidecars plus the collection service (pulled ahead
+in Track C for exactly this reason) — so no path wastes work and no
+decision waits on data.
+
+If the contingency triggers, B-before-A still holds: alignment is
+the likelier failure (the current rim estimator fails outright on
+dim photos), while hole detection must beat `PeakEngine` — a harder
+gate fed by the same corpus.
 
 ## Recommendation summary
 

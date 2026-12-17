@@ -79,15 +79,31 @@ labels lost.
       run records reuse.
 - [ ] **M0 corpus capture** (Phase 3(a)) — long-lead; wants
       new-paper markers and the stats semantics first.
-- [ ] **M1–M3 Worker** (Phase 3(b)) — after M0's contract is
-      exercised; M2 additionally gated by i18n + consent wording.
+- [ ] **M1–M2 Worker** (Phase 3(b)) — pulled ahead (2026-12-17):
+      starts as soon as M0's contract exists, not after it is
+      exercised. Adoption is live — a second user since 2026-12-16,
+      club-facing branding underway — and only the upload path
+      turns remote usage into corpus: sidecars without it trap data
+      on other people's devices. The visible feedback loop (images
+      + proposals + corrections) is itself an adoption incentive.
+      M2 still gated by i18n + consent wording; until then,
+      share-sheet sidecar exports from consenting early users
+      bridge the gap. M3 (data rights) rides with M2.
 - [ ] **M4 → LearnedLocalEngine → M5 → Phase 4** — triggered by
-      the accuracy signal plus corpus size.
+      the accuracy signal plus corpus size; [TRAINING.md](TRAINING.md)
+      is the contingency design. Learned alignment fires only if
+      the classical port's measured success rate stalls
+      (2026-12-17 model-vs-classical discussion).
 
 **Track D — photo quality (paced by photo availability):**
 
 - [ ] **Auto-calibration port** (Phase 2) — validated direction;
-      its test set is the real-photo rounds.
+      its test set is the real-photo rounds. Deliberately parallel
+      to Track C, not behind it: the run records measure this
+      port's field success rate, and that measurement — not
+      intuition — decides whether learned alignment is ever built.
+      Tap friction suppresses the corpus, so the port is days-sized
+      and lands while the service is built, not after.
 - [ ] **Real-photo rounds** (Phase 2) — recurring, eyes-on;
       validates the port, builds the 3-spot regression set.
 - [ ] **HEIC captures** (Phase 1) — jump ahead if the camera
@@ -375,7 +391,10 @@ can land before any cloud exists.
       opt-in setting (off by default; consent text covering training
       and publication), device-keypair registration, signed run
       uploads through the Worker into R2, per-device quotas,
-      delete-my-data.
+      delete-my-data. Re-prioritized 2026-12-17: begins as soon as
+      (a)'s contract exists rather than after it is exercised —
+      adoption is live (second user, club branding underway) and
+      remote usage only becomes corpus through the upload path.
 - [ ] **(c) Training loop** (dev-time, periodic; DATA_SERVICE.md M4):
       export → local train on the dev laptop (YOLO11n; Kaggle only
       as an escape hatch) → eval against held-out corrections
@@ -386,7 +405,10 @@ can land before any cloud exists.
       engines stay the default and the fallback. Task B prefers the
       classical second-ring homography (Phase 2 open item) — the
       accumulated taps are its eval set; a learned keypoint detector
-      only if contour extraction keeps failing on glare/blur.
+      only if contour extraction keeps failing on glare/blur. The
+      full training design for both tasks is the contingency in
+      [TRAINING.md](TRAINING.md), triggered by measured failure
+      rates, not by default.
 - [ ] **(e) Publication**: HF dataset of rectified crops
       (de-identified by construction), CC BY 4.0 leaning; weights on
       Releases.
