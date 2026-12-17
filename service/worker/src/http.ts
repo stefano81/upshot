@@ -26,6 +26,8 @@ export const unauthorized = () =>
   errorResponse(401, 'unauthorized', 'missing or invalid credentials');
 export const forbidden = () => errorResponse(403, 'forbidden', 'device is revoked or deleted');
 export const notFound = () => errorResponse(404, 'not_found', 'no such endpoint');
+export const runNotFound = () =>
+  errorResponse(404, 'run_not_found', 'no run record for this device and runId');
 export const methodNotAllowed = () =>
   errorResponse(405, 'method_not_allowed', 'wrong method for this endpoint');
 export const tooLarge = (max: number) =>
@@ -35,6 +37,8 @@ export const unprocessable = (message: string, issues?: unknown) =>
   errorResponse(422, 'unprocessable', message, issues === undefined ? {} : { issues });
 export const serviceDisabled = () =>
   errorResponse(503, 'service_disabled', 'the collection service is disabled');
+export const budgetExceeded = () =>
+  errorResponse(503, 'budget_exceeded', 'storage budget fuse reached; image uploads paused');
 export const quotaExceeded = (retryAfterSeconds: number) =>
   errorResponse(
     429,

@@ -10,7 +10,7 @@
 /// the fuse by kilobytes, which the 8 GiB budget does not feel.
 
 import type { Env } from './env';
-import { BYTES_PER_DAY, RUNS_PER_DAY } from './env';
+import { BYTES_PER_DAY, DEFAULT_MAX_TOTAL_BYTES, RUNS_PER_DAY } from './env';
 
 /** 'YYYY-MM-DD' for the UTC day of `date`. */
 export function utcDay(date: Date = new Date()): string {
@@ -24,6 +24,12 @@ export function secondsUntilUtcMidnight(now: Date = new Date()): number {
 }
 
 export type QuotaResult = { ok: true } | { ok: false; retryAfterSeconds: number };
+
+/** Image-PUT quota outcome — the fuse is a distinct 503 failure. */
+export type ImageQuotaResult =
+  | { ok: true }
+  | { ok: false; kind: 'fuse' }
+  | { ok: false; kind: 'daily'; retryAfterSeconds: number };
 
 /**
  * Consumes one run upload (`bytes` = the stored JSON's size) against
@@ -68,4 +74,57 @@ export async function totalBytes(env: Env): Promise<number> {
     value: number;
   }>();
   return row?.value ?? 0;
+}
+
+/** MAX_TOTAL_BYTES as a number; malformed values fall back to the default. */
+export function maxTotalBytes(setting: string | undefined): number {
+  const parsed = Number(setting);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_TOTAL_BYTES;
+}
+
+/**
+ * Consumes image bytes: the budget fuse first, then the device's
+ * daily byte allowance. Both are guarded upserts — check and write
+ * are one atomic statement, same pattern as consumeRunQuota.
+ *
+ * Fuse first, fail-closed: if the daily quota then rejects, the fuse
+ * overcounts by one image — it can only trip earlier, never late,
+ * which is the safe direction for the "free tier stays free"
+ * guarantee. The reverse order would charge a device's daily quota
+ * for an upload the fuse rejected — punishing the device for an
+ * operator condition. The fuse row is seeded to 0 (migration 0002),
+ * so the guarded ON CONFLICT path always applies.
+ */
+export async function consumeImageQuota(
+  env: Env,
+  deviceId: string,
+  bytes: number,
+  now: Date = new Date(),
+): Promise<ImageQuotaResult> {
+  const cap = maxTotalBytes(env.MAX_TOTAL_BYTES);
+
+  const fuse = await env.DB.prepare(
+    `INSERT INTO meta (key, value) VALUES ('total_bytes', ?)
+     ON CONFLICT (key) DO UPDATE SET value = value + excluded.value
+     WHERE value + excluded.value <= ?`,
+  )
+    .bind(bytes, cap)
+    .run();
+  if (fuse.meta.rows_written === 0) return { ok: false, kind: 'fuse' };
+
+  const day = utcDay(now);
+  const quota = await env.DB.prepare(
+    `INSERT INTO quota_counters (device_id, day, runs, bytes)
+     VALUES (?, ?, 0, ?)
+     ON CONFLICT (device_id, day) DO UPDATE SET
+       bytes = quota_counters.bytes + excluded.bytes
+     WHERE quota_counters.bytes + excluded.bytes <= ?`,
+  )
+    .bind(deviceId, day, bytes, BYTES_PER_DAY)
+    .run();
+  if (quota.meta.rows_written === 0) {
+    return { ok: false, kind: 'daily', retryAfterSeconds: secondsUntilUtcMidnight(now) };
+  }
+
+  return { ok: true };
 }

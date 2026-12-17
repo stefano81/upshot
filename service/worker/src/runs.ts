@@ -1,8 +1,14 @@
-/// POST /v1/runs — bearer + device signature (docs/WORKER_DESIGN.md).
+/// POST /v1/runs, PUT /v1/runs/{runId}/image — bearer + device
+/// signature (docs/WORKER_DESIGN.md).
 ///
-/// Flow: read body (≤ 64 KiB) → device lookup → timestamp skew →
+/// Run flow: read body (≤ 64 KiB) → device lookup → timestamp skew →
 /// Ed25519 verify → zod validation → head-first idempotency →
 /// quota (atomic guarded increment) → R2 put → 201 {runId}.
+///
+/// Image flow (M2): read body (≤ 512 KiB) → same auth → head-first
+/// idempotency → fetch the record, verify sha256(body) against its
+/// photo.artifactHash → quota (fuse first, then daily bytes) →
+/// R2 put → 201 {runId}.
 ///
 /// Idempotency: the R2 key is `runs/<deviceId>/<runId>.json`, so a
 /// retried upload overwrites the same object. The put carries the
@@ -10,7 +16,7 @@
 /// with the same hash, the retry is a free 201 — quota untouched.
 ///
 /// The budget fuse counts stored bytes; its 503 enforcement point
-/// is the M2 image PUT, not this endpoint (records are KBs).
+/// is the image PUT, not the record POST (records are KBs).
 
 import {
   parseDeviceAuthHeaders,
@@ -20,18 +26,20 @@ import {
 } from './auth';
 import { getDevice } from './devices';
 import type { Env } from './env';
-import { MAX_RUN_BYTES } from './env';
+import { MAX_IMAGE_BYTES, MAX_RUN_BYTES } from './env';
 import {
   badRequest,
+  budgetExceeded,
   forbidden,
   quotaExceeded,
+  runNotFound,
   tooLarge,
   unauthorized,
   unprocessable,
   jsonResponse,
 } from './http';
-import { consumeRunQuota } from './quotas';
-import { runRecordSchema } from './record';
+import { consumeImageQuota, consumeRunQuota } from './quotas';
+import { runRecordSchema, type RunRecord } from './record';
 
 export function runKey(deviceId: string, runId: string): string {
   return `runs/${deviceId}/${runId}.json`;
@@ -96,4 +104,81 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
 
   await env.BUCKET.put(key, body, { customMetadata: { sha256: bodyHash } });
   return jsonResponse({ runId: record.runId }, 201);
+}
+
+export function imageKey(deviceId: string, runId: string): string {
+  return `imgs/${deviceId}/${runId}.jpg`;
+}
+
+/**
+ * PUT /v1/runs/{runId}/image — raw artifact bytes, verified against
+ * the record's photo.artifactHash before storage: the stored image
+ * is provably the one the record describes (end-to-end integrity).
+ * The record must already exist — the app writes it first, so
+ * orphaned images cannot (design: "R2 layout & lifecycle").
+ */
+export async function handleImagePut(request: Request, env: Env, runId: string): Promise<Response> {
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.byteLength > MAX_IMAGE_BYTES) return tooLarge(MAX_IMAGE_BYTES);
+
+  const headers = parseDeviceAuthHeaders(request);
+  if (headers === null) return unauthorized();
+
+  const device = await getDevice(env.DB, headers.deviceId);
+  if (device === null) return unauthorized();
+  if (device.revoked === 1 || device.deleted_at !== null) return forbidden();
+
+  if (!timestampWithinSkew(headers.timestamp)) return unauthorized();
+
+  const url = new URL(request.url);
+  const validSignature = await verifyDeviceSignature({
+    method: request.method,
+    path: url.pathname,
+    body,
+    timestamp: headers.timestamp,
+    signatureBase64: headers.signature,
+    publicKeySpkiBase64: device.public_key,
+  });
+  if (!validSignature) return unauthorized();
+
+  const bodyHash = await sha256Hex(body);
+  const key = imageKey(headers.deviceId, runId);
+
+  // Head-first idempotency, mirroring handleRuns: bytes already
+  // stored under this key passed artifact-hash verification on the
+  // way in, so a verbatim retry is a free 201 — quota untouched.
+  const existing = await env.BUCKET.head(key);
+  if (existing?.customMetadata?.sha256 === bodyHash) {
+    return jsonResponse({ runId }, 201);
+  }
+
+  // The record, keyed under the *authenticated* device — a foreign
+  // runId simply 404s. Only the server derives the full path.
+  const stored = await env.BUCKET.get(runKey(headers.deviceId, runId));
+  if (stored === null) return runNotFound();
+
+  let record: RunRecord;
+  try {
+    record = runRecordSchema.parse(JSON.parse(await stored.text()));
+  } catch {
+    // Stored records are schema-validated on ingress; unreachable,
+    // defensive.
+    return runNotFound();
+  }
+
+  const artifactHash = record.photo.artifactHash;
+  if (artifactHash === undefined) {
+    return unprocessable('record carries no photo.artifactHash to verify the image against');
+  }
+  if (bodyHash !== artifactHash) {
+    return unprocessable('image sha256 does not match the record photo.artifactHash');
+  }
+
+  const quota = await consumeImageQuota(env, headers.deviceId, body.byteLength);
+  if (!quota.ok) {
+    return quota.kind === 'fuse' ? budgetExceeded() : quotaExceeded(quota.retryAfterSeconds);
+  }
+
+  await env.BUCKET.put(key, body, { customMetadata: { sha256: bodyHash } });
+  return jsonResponse({ runId }, 201);
 }

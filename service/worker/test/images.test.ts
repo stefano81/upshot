@@ -1,0 +1,274 @@
+/// PUT /v1/runs/{runId}/image — the M2 path: hash-verified artifacts
+/// under device-signature auth, the budget fuse, head-first
+/// idempotency (docs/WORKER_DESIGN.md, "Endpoints").
+
+import { env, SELF } from 'cloudflare:test';
+import { expect, test } from 'vitest';
+import worker from '../src/index';
+import { sha256Hex } from '../src/auth';
+import type { Env } from '../src/env';
+import { BYTES_PER_DAY, MAX_IMAGE_BYTES } from '../src/env';
+import { utcDay } from '../src/quotas';
+import { imageKey } from '../src/runs';
+import { contractRecord, recordWith } from './fixtures';
+import {
+  APP_AUTH,
+  badJson,
+  deviceHeaders,
+  newTestDevice,
+  postRun,
+  registerDevice,
+  type TestDevice,
+} from './helpers';
+
+/** Fake artifact bytes plus the record carrying their hash. */
+async function artifactFixture(device: TestDevice, overrides: Record<string, unknown> = {}) {
+  const bytes = new Uint8Array(2048);
+  crypto.getRandomValues(bytes);
+  const artifactHash = await sha256Hex(bytes);
+  const record = recordWith({
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash },
+    ...overrides,
+  });
+  return { bytes, record };
+}
+
+async function putImage(device: TestDevice, runId: string, bytes: Uint8Array, timestamp?: string) {
+  const path = `/v1/runs/${runId}/image`;
+  const headers = await deviceHeaders(device, 'PUT', path, bytes, timestamp);
+  return SELF.fetch(`https://example.com${path}`, {
+    method: 'PUT',
+    headers: { ...APP_AUTH, ...headers, 'content-type': 'image/jpeg' },
+    body: bytes,
+  });
+}
+
+/** The device's quota_counters row for today (null when absent). */
+async function quotaRow(deviceId: string) {
+  return env.DB.prepare('SELECT runs, bytes FROM quota_counters WHERE device_id = ? AND day = ?')
+    .bind(deviceId, utcDay())
+    .first<{ runs: number; bytes: number }>();
+}
+
+test('accepts a hash-matching image: 201, R2 object at the derived key', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  expect((await postRun(record, device)).status).toBe(201);
+
+  const response = await putImage(device, record.runId, bytes);
+  expect(response.status).toBe(201);
+  expect(await response.json()).toEqual({ runId: record.runId });
+
+  const object = await env.BUCKET.get(imageKey(device.deviceId, record.runId));
+  expect(object).not.toBeNull();
+  expect(new Uint8Array(await object!.arrayBuffer())).toEqual(bytes);
+});
+
+test('a verbatim retry is free: image bytes counted once', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+  const recordBytes = badJson(JSON.stringify(record)).byteLength;
+
+  expect((await putImage(device, record.runId, bytes)).status).toBe(201);
+  expect((await putImage(device, record.runId, bytes)).status).toBe(201);
+
+  const row = await quotaRow(device.deviceId);
+  expect(row?.bytes).toBe(recordBytes + bytes.byteLength);
+});
+
+test('rejects tampered bytes: 422, nothing stored, quota untouched', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+  const recordBytes = badJson(JSON.stringify(record)).byteLength;
+
+  const tampered = bytes.slice();
+  tampered[0] ^= 0xff;
+  const response = await putImage(device, record.runId, tampered);
+  expect(response.status).toBe(422);
+
+  expect(await env.BUCKET.head(imageKey(device.deviceId, record.runId))).toBeNull();
+  const row = await quotaRow(device.deviceId);
+  expect(row?.bytes).toBe(recordBytes);
+});
+
+test('rejects an image for a missing run record: 404', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  // No postRun: the record must exist before its image.
+
+  expect((await putImage(device, record.runId, bytes)).status).toBe(404);
+});
+
+test('rejects an image when the record carries no artifactHash: 422', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes } = await artifactFixture(device);
+  const record = recordWith({
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash: undefined },
+  });
+  expect((await postRun(record, device)).status).toBe(201);
+
+  expect((await putImage(device, record.runId, bytes)).status).toBe(422);
+});
+
+test('rejects oversized bodies with 413', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const bytes = new Uint8Array(MAX_IMAGE_BYTES + 1);
+
+  expect((await putImage(device, contractRecord.runId, bytes)).status).toBe(413);
+});
+
+test('the budget fuse: 503, daily quota untouched, records still flow', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  expect((await postRun(record, device)).status).toBe(201);
+  const recordBytes = badJson(JSON.stringify(record)).byteLength;
+
+  // A fuse below any image: every image PUT 503s. Direct
+  // worker.fetch with a custom Env, mirroring the DISABLED test.
+  const fusedEnv: Env = {
+    DB: env.DB,
+    BUCKET: env.BUCKET,
+    APP_TOKEN: 'test-app-token',
+    OPERATOR_TOKEN: 'test-operator-token',
+    MAX_TOTAL_BYTES: '1',
+  };
+  const path = `/v1/runs/${record.runId}/image`;
+  const headers = await deviceHeaders(device, 'PUT', path, bytes);
+  const request = new Request(`https://example.com${path}`, {
+    method: 'PUT',
+    headers: { ...APP_AUTH, ...headers },
+    body: bytes,
+  });
+  expect((await worker.fetch(request, fusedEnv, {} as ExecutionContext)).status).toBe(503);
+
+  // Fuse-first: the device's daily bytes were not consumed.
+  const row = await quotaRow(device.deviceId);
+  expect(row?.bytes).toBe(recordBytes);
+
+  // Records are KBs and never fuse-gated: a second record still
+  // lands under the same fused env.
+  const second = recordWith({
+    deviceId: device.deviceId,
+    runId: '11111111-2222-4333-8444-555555555555',
+  });
+  const secondBody = badJson(JSON.stringify(second));
+  const secondHeaders = await deviceHeaders(device, 'POST', '/v1/runs', secondBody);
+  const secondRequest = new Request('https://example.com/v1/runs', {
+    method: 'POST',
+    headers: { ...APP_AUTH, ...secondHeaders, 'content-type': 'application/json' },
+    body: secondBody,
+  });
+  expect((await worker.fetch(secondRequest, fusedEnv, {} as ExecutionContext)).status).toBe(201);
+});
+
+test('daily byte quota exhausted: 429 with Retry-After', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+
+  await env.DB.prepare(
+    `INSERT INTO quota_counters (device_id, day, runs, bytes) VALUES (?, ?, 0, ?)
+     ON CONFLICT (device_id, day) DO UPDATE SET bytes = excluded.bytes`,
+  )
+    .bind(device.deviceId, utcDay(), BYTES_PER_DAY)
+    .run();
+
+  const response = await putImage(device, record.runId, bytes);
+  expect(response.status).toBe(429);
+  const retryAfter = Number(response.headers.get('retry-after'));
+  expect(retryAfter).toBeGreaterThan(0);
+  expect(retryAfter).toBeLessThanOrEqual(24 * 60 * 60);
+});
+
+test('rejects a forged signature and a stale timestamp: 401', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+  const path = `/v1/runs/${record.runId}/image`;
+
+  // Claims device A's identity, signed by device B's key.
+  const other = await newTestDevice();
+  await registerDevice(other);
+  const forged = await deviceHeaders(other, 'PUT', path, bytes);
+  forged['x-device-id'] = device.deviceId;
+  const response = await SELF.fetch(`https://example.com${path}`, {
+    method: 'PUT',
+    headers: { ...APP_AUTH, ...forged },
+    body: bytes,
+  });
+  expect(response.status).toBe(401);
+
+  // Stale timestamp (outside the 5-minute window).
+  const stale = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+  expect((await putImage(device, record.runId, bytes, stale)).status).toBe(401);
+});
+
+test('a revoked device is forbidden: 403', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+  await env.DB.prepare('UPDATE devices SET revoked = 1 WHERE device_id = ?')
+    .bind(device.deviceId)
+    .run();
+
+  expect((await putImage(device, record.runId, bytes)).status).toBe(403);
+});
+
+test("a foreign device's PUT for another device's run: 404", async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+
+  const other = await newTestDevice();
+  await registerDevice(other);
+  // Validly signed by `other`; the record lives under device's
+  // prefix, so the lookup under other's id misses.
+  expect((await putImage(other, record.runId, bytes)).status).toBe(404);
+});
+
+test('requires the app bearer token: 401', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+
+  const path = `/v1/runs/${record.runId}/image`;
+  const headers = await deviceHeaders(device, 'PUT', path, bytes);
+  const response = await SELF.fetch(`https://example.com${path}`, {
+    method: 'PUT',
+    headers: { ...headers, authorization: 'Bearer wrong' },
+    body: bytes,
+  });
+  expect(response.status).toBe(401);
+});
+
+test('wrong method on the image path: 405; malformed runId: 404', async () => {
+  const path = `/v1/runs/${contractRecord.runId}/image`;
+  const response = await SELF.fetch(`https://example.com${path}`, {
+    method: 'POST',
+    headers: APP_AUTH,
+    body: '{}',
+  });
+  expect(response.status).toBe(405);
+
+  const malformed = await SELF.fetch('https://example.com/v1/runs/not-a-uuid/image', {
+    method: 'PUT',
+    headers: APP_AUTH,
+  });
+  expect(malformed.status).toBe(404);
+});

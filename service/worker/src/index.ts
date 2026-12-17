@@ -1,18 +1,23 @@
 /// Router (docs/WORKER_DESIGN.md, "Endpoints").
 ///
-/// M1 scope: health, register, runs. The remaining endpoints
-/// (image PUT, delete-my-data, stats) land with M2/M3.
+/// M1: health, register, runs. M2: image PUT. M3: delete-my-data,
+/// stats.
 
 import { requireBearer } from './auth';
 import type { Env } from './env';
 import { SERVICE_VERSION } from './env';
 import { handleRegister } from './register';
-import { handleRuns } from './runs';
+import { handleImagePut, handleRuns } from './runs';
 import { jsonResponse, methodNotAllowed, notFound, serviceDisabled, unauthorized } from './http';
 
 function isDisabled(env: Env): boolean {
   return env.DISABLED === 'true' || env.DISABLED === '1';
 }
+
+/** PUT /v1/runs/{runId}/image — strict UUID: malformed ids die at the
+ * router, and only the server ever derives object keys. */
+const RUN_IMAGE_PATH =
+  /^\/v1\/runs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/image$/;
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -30,6 +35,13 @@ export default {
         if (request.method !== 'POST') return methodNotAllowed();
         if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
         return handleRegister(request, env);
+      }
+
+      const imageMatch = RUN_IMAGE_PATH.exec(path);
+      if (imageMatch) {
+        if (request.method !== 'PUT') return methodNotAllowed();
+        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        return handleImagePut(request, env, imageMatch[1]);
       }
 
       if (path === '/v1/runs') {
