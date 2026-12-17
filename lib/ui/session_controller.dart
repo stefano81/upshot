@@ -72,6 +72,17 @@ final sessionSummariesProvider = StreamProvider<List<SessionSummary>>(
   (ref) => ref.watch(repositoryProvider).watchSessionSummaries(),
 );
 
+/// All stored sessions, in full, for cross-session comparison —
+/// stats trends, and the round summary's personal-best countback
+/// (#19). Auto-dispose: the list reloads on every visit, so
+/// deletions and new sessions are reflected instead of surviving
+/// from the first load until an app restart.
+final allSessionsProvider = FutureProvider.autoDispose<List<ScoringSession>>((
+  ref,
+) async {
+  return ref.watch(repositoryProvider).loadAllSessions();
+});
+
 /// The active session; null while on the start screen.
 final sessionProvider = NotifierProvider<SessionController, ScoringSession?>(
   SessionController.new,

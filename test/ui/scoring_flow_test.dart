@@ -204,6 +204,101 @@ void main() {
     expect(find.text('Rounds'), findsOneWidget);
   });
 
+  group('the round summary ranks against the best stored round (#19)', () {
+    /// A completed 18 m round stored under the given id.
+    Future<FakeSessionRepository> seedRepo(String id, List<int> values) async {
+      final repo = FakeSessionRepository();
+      await repo.syncSession(
+        ScoringSession.restore(
+          id: id,
+          startedAt: DateTime(2026, 1, 1),
+          round: wa18mRecurve,
+          scoringStarted: true,
+          arrows: [for (final value in values) ScoredArrow(value: value)],
+        ),
+      );
+      return repo;
+    }
+
+    Future<void> shootEnds(WidgetTester tester, List<int> values) async {
+      for (final value in values) {
+        await tester.tap(find.byKey(ValueKey('pad-$value')));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Round complete'), findsOneWidget);
+    }
+
+    testWidgets('a better total is a new personal best', (tester) async {
+      final repo = await seedRepo('prior', [
+        for (var i = 0; i < 59; i++) 10,
+        9, // 599
+      ]);
+      await pumpApp(tester, repository: repo);
+      await startRound(tester);
+      await shootEnds(tester, [for (var i = 0; i < 60; i++) 10]);
+
+      expect(find.byKey(const ValueKey('personal-best')), findsOneWidget);
+      expect(find.text('New personal best'), findsOneWidget);
+    });
+
+    testWidgets('an identical round ties — equal by countback', (tester) async {
+      final repo = await seedRepo('prior', [for (var i = 0; i < 60; i++) 10]);
+      await pumpApp(tester, repository: repo);
+      await startRound(tester);
+      await shootEnds(tester, [for (var i = 0; i < 60; i++) 10]);
+
+      expect(find.text('Ties your best — equal by countback'), findsOneWidget);
+    });
+
+    testWidgets('a tied total with fewer 10s is behind on countback', (
+      tester,
+    ) async {
+      // Both 559 over 60 arrows; the stored round has 20 tens,
+      // this one 19 — the short-distance 10 count decides.
+      final repo = await seedRepo('prior', [
+        for (var i = 0; i < 20; i++) 10,
+        for (var i = 0; i < 39; i++) 9,
+        8,
+      ]);
+      await pumpApp(tester, repository: repo);
+      await startRound(tester);
+      await shootEnds(tester, [
+        for (var i = 0; i < 19; i++) 10,
+        for (var i = 0; i < 41; i++) 9,
+      ]);
+
+      expect(find.text('Ties your best — behind on countback'), findsOneWidget);
+    });
+
+    testWidgets('a tied total with more 10s is ahead on countback', (
+      tester,
+    ) async {
+      final repo = await seedRepo('prior', [
+        for (var i = 0; i < 19; i++) 10,
+        for (var i = 0; i < 41; i++) 9,
+      ]);
+      await pumpApp(tester, repository: repo);
+      await startRound(tester);
+      await shootEnds(tester, [
+        for (var i = 0; i < 20; i++) 10,
+        for (var i = 0; i < 39; i++) 9,
+        8,
+      ]);
+
+      expect(find.text('Ties your best — ahead on countback'), findsOneWidget);
+    });
+
+    testWidgets('a worse total shows the best to beat', (tester) async {
+      final repo = await seedRepo('prior', [for (var i = 0; i < 60; i++) 10]);
+      await pumpApp(tester, repository: repo);
+      await startRound(tester);
+      await shootEnds(tester, [for (var i = 0; i < 59; i++) 10, 9]);
+
+      expect(find.text('Personal best 600'), findsOneWidget);
+    });
+  });
+
   testWidgets('adding equipment persists and auto-selects', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('home-new-session')));

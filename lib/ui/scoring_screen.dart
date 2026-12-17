@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/countback.dart';
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
@@ -1277,6 +1278,7 @@ class _SummaryView extends ConsumerWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
+                  _PersonalBest(session: session),
                   if (session.equipment != null) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -1346,5 +1348,65 @@ class _SummaryView extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// The completed round against the archer's best stored round of
+/// the same definition (#19): totals rank first, the WA countback
+/// decides ties, and a countback tie is a *visible* outcome —
+/// never an arbitrary order. Free practice compares nothing (no
+/// round identity); quiet until a prior completed round exists.
+class _PersonalBest extends ConsumerWidget {
+  const _PersonalBest({required this.session});
+
+  final ScoringSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final round = session.round;
+    if (round == null) return const SizedBox.shrink();
+    return ref
+        .watch(allSessionsProvider)
+        .maybeWhen(
+          data: (all) {
+            final rule = CountbackRule.forFace(session.face);
+            CountbackRecord? best;
+            for (final other in all) {
+              if (other.id == session.id) continue;
+              if (other.round?.id != round.id || !other.isComplete) continue;
+              final record = CountbackRecord.fromSession(other);
+              if (best == null ||
+                  compareCountback(record, best, rule: rule) > 0) {
+                best = record;
+              }
+            }
+            if (best == null) return const SizedBox.shrink();
+
+            final current = CountbackRecord.fromSession(session);
+            final rank = compareCountback(current, best, rule: rule);
+            final String line;
+            if (current.total != best.total) {
+              line = current.total > best.total
+                  ? 'New personal best'
+                  : 'Personal best ${best.total}';
+            } else if (rank < 0) {
+              line = 'Ties your best — ahead on countback';
+            } else if (rank > 0) {
+              line = 'Ties your best — behind on countback';
+            } else {
+              line = 'Ties your best — equal by countback';
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                line,
+                key: const ValueKey('personal-best'),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.apply(color: Theme.of(context).colorScheme.outline),
+              ),
+            );
+          },
+          orElse: () => const SizedBox.shrink(),
+        );
   }
 }

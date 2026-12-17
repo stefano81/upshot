@@ -643,11 +643,16 @@ Rides the Phase 3(b) Worker — one auth surface, one deployment.
       turned out retired (#15), triple spots are 5-ring (#16), and
       60/40 cm faces have no X ring (#17). All seeded rounds carry
       their assumptions in doc comments.
-- [ ] Countback/tiebreak rules for round comparisons — spec'd by
-      the rulebook pass, filed as #19: long distances rank by Xs
-      then 10s, short distances by 10s then 9s, then equal (the
-      Xs-first order is current-rulebook, the reverse of the
-      classic references).
+- [x] Countback/tiebreak rules for round comparisons (2026-12-17,
+      #19) — `lib/domain/countback.dart`: Book 3 §12.5.1, long
+      distances (X-ring faces, incl. 50 m compound/barebow) rank
+      ties by Xs then 10s, short distances (18/25 m) by 10s then
+      9s, then declared equal — no shoot-offs. Surfaced in the
+      round summary: the completed round is compared against the
+      best stored round of the same definition, with a visible tie
+      outcome ("ahead/behind/equal on countback") instead of an
+      arbitrary order. History stays chronological on purpose —
+      it is a journal, not a ranking.
 - [x] Mid-session "new paper" action (2026-12-17) — session menu,
       confirmed, schema v6.
 - [ ] Field faces (6..1, no X ring) and field rounds (#26) — geometry
