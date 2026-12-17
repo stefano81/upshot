@@ -66,9 +66,11 @@ labels lost.
       Upshot; the identifier sweep is one mechanical commit while
       adopters ≈ 1, ideally before Phase 3(a) adds lib/ files.
       Decide, then do or drop.
-- [ ] **i18n setup** — S: pick the mechanism, then new UI lands
-      localized from #14's UI commit on. Hard gate: Phase 3(b)
-      M2's consent text.
+- [ ] **i18n setup** — S: pick the mechanism, then migrate in one
+      sweep. Decided 2026-12-17: #14's UI ships hardcoded English
+      like the rest of the app — mid-feature scaffolding costs
+      more than one more string. Hard gate: Phase 3(b) M2's
+      consent text.
 
 **Track C — the flywheel (start once A lands):**
 
