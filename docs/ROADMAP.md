@@ -151,7 +151,8 @@ work.
 
 - [ ] **3-spot recognition (#24)** (Phase 2) — convergence of #14's
       spot machinery, the rulebook pass's 3-spot definitions (#16),
-      per-spot calibration, and 3-spot photos.
+      sheet-level calibration (decided 2026-12-17, see the Phase 2
+      entry), and 3-spot photos.
 - [ ] **Field faces + multi-segment rounds (#26, #27)**
       (Domain debts) — outdoor season; multi-segment wants the
       rulebook pass.
@@ -469,8 +470,34 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       `debug_photos/` — the rounds should start collecting them.
 - [ ] **3-spot recognition (#24).** v1 recognition is single-spot on
       standard WA faces (40–122 cm) only; the vertical and triangular
-      3-spot layouts need per-spot calibration and rectification
-      first, plus multi-face detection in the photo.
+      3-spot layouts need multi-face detection, the printed sheet
+      geometry in the domain, and calibration. Calibration approach
+      decided 2026-12-17: **sheet-level** — one joint fit of the
+      printed spot layout to every detected rim — over three
+      independent per-spot calibrations. Four rim extremes exactly
+      determine a homography (8 equations, 8 DoF): per-spot
+      calibration has zero redundancy, so localization noise passes
+      straight through and a bad rim cannot be outvoted. The sheet
+      fit merges all rim evidence: noise averages, a bad rim shows up
+      as layout disagreement and is dropped (two rims still exactly
+      determine), the constraints span the whole sheet (the lever arm
+      conditions the homography far better than one 20 cm spot), and
+      three rims agreeing with the layout is itself the multi-face
+      detector, the spot indexer and the false-positive filter on
+      exactly the dim photos where rim detection struggles. Manual
+      calibration becomes four rim extremes spanning the sheet (top
+      of the top spot, bottom of the bottom spot, left and right of a
+      middle one) instead of twelve taps — fewer and better
+      conditioned. Caveats handled by shape, not by abandoning the
+      merge: paper bow and single-visible-spot photos (extrapolation
+      beyond the constraints) → per-spot refinement in a constrained
+      neighborhood after the sheet fit, the same coarse→refined
+      cascade TRAINING.md draws for learned task B — classical at
+      both stages, and where the true-perspective second-ring
+      upgrade lands; template correctness (spot offsets, vertical vs
+      triangular, tolerances) is rulebook data pinned with #16; and
+      per-spot provenance (rim seen vs derived) joins the run
+      record's calibration fields, flagged in the confirmation UI.
 - [x] **Per-engine accuracy stats (#20)** (2026-12-17). Arrows
       already record the engine id and provenance; the stats
       screen surfaces the kept rate per provider and face size —
