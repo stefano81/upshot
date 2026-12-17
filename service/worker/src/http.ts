@@ -1,0 +1,50 @@
+/// Small response helpers. JSON in, JSON out (docs/WORKER_DESIGN.md).
+
+export function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', ...headers },
+  });
+}
+
+/** The uniform error body: `{error: {code, message, ...}}`. */
+export function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+  extra: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+): Response {
+  return jsonResponse({ error: { code, message, ...extra } }, status, headers);
+}
+
+export const unauthorized = () => errorResponse(401, 'unauthorized', 'missing or invalid credentials');
+export const forbidden = () => errorResponse(403, 'forbidden', 'device is revoked or deleted');
+export const notFound = () => errorResponse(404, 'not_found', 'no such endpoint');
+export const methodNotAllowed = () => errorResponse(405, 'method_not_allowed', 'wrong method for this endpoint');
+export const tooLarge = (max: number) =>
+  errorResponse(413, 'payload_too_large', `body exceeds ${max} bytes`);
+export const badRequest = (message: string) => errorResponse(400, 'bad_request', message);
+export const unprocessable = (message: string, issues?: unknown) =>
+  errorResponse(422, 'unprocessable', message, issues === undefined ? {} : { issues });
+export const serviceDisabled = () =>
+  errorResponse(503, 'service_disabled', 'the collection service is disabled');
+export const quotaExceeded = (retryAfterSeconds: number) =>
+  errorResponse(
+    429,
+    'quota_exceeded',
+    'daily device quota exhausted; retries at next UTC midnight',
+    {},
+    { 'retry-after': String(retryAfterSeconds) },
+  );
+
+/** Reads and parses a JSON body, bounded by `max` bytes. */
+export async function readJsonBody(request: Request, max: number): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength > max) return { ok: false, status: 413 };
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}

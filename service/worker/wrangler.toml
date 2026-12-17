@@ -1,0 +1,26 @@
+# Collection Worker (docs/WORKER_DESIGN.md).
+#
+# Local dev (`npm run dev`) and tests run against local D1/R2 — no
+# Cloudflare account needed. Before the first real deploy:
+#   wrangler d1 create archery-scorer-collect   -> paste database_id
+#   wrangler r2 bucket create archery-scorer-collect
+#   wrangler secret put APP_TOKEN
+#   wrangler secret put OPERATOR_TOKEN
+# Secrets are not in this file; local values live in .dev.vars.
+
+name = "archery-scorer-collect"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "archery-scorer-collect"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "archery-scorer-collect"
+
+[observability]
+enabled = true

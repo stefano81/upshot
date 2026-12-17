@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) for local `wrangler dev`.
+# Production values are wrangler secrets, never files.
+APP_TOKEN=change-me-local-app-token
+OPERATOR_TOKEN=change-me-local-operator-token

@@ -51,3 +51,8 @@ app.*.map.json
 # never committed
 /debug_photos/
 /debug_out/
+
+# Collection service (service/) — Node tooling
+service/worker/node_modules/
+service/worker/.wrangler/
+service/worker/.dev.vars
