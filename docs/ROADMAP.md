@@ -146,6 +146,23 @@ work.
       and the worker-side M2 image PUT — hash-verified
       artifacts behind the budget fuse. What remains of M2 is
       app-side: opt-in, consent text, upload queue.
+      **Pre-deployment security gate** (decided 2026-12-17; the
+      service takes no real traffic until these land — procedure
+      design discussion follows the M2 security review):
+      - Operator approval per new device; global daily
+        registration cap of 100.
+      - Registration requires its own minimal authentication,
+        deliberately separate from the Ed25519 identity used for
+        storage keys — join permission and data identity must
+        not be the same credential (candidate: operator-issued
+        enrollment credentials).
+      - Device credentials are created by the server upon
+        approval of registration. Deletion is sticky:
+        re-registering after delete-my-data yields a fresh
+        identity, never a revival.
+      - EXIF/GPS stripping on the server before storage
+        (check-and-delete of JPEG marker segments), in addition
+        to the app-side strip at encode time.
 - [ ] **M4 → LearnedLocalEngine → M5 → Phase 4** — triggered by
       the accuracy signal plus corpus size; [TRAINING.md](TRAINING.md)
       is the contingency design. Learned alignment fires only if

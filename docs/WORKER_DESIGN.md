@@ -70,6 +70,19 @@ anyone holding the app token can register a device, which is
 acceptable because quotas bound what a device can do and the
 revocation flag bounds how long.
 
+**Superseded 2026-12-17** (pre-deployment security review): bearer-
+only registration admits unlimited synthetic devices, each with its
+own daily quota, so a token holder can trip the budget fuse — an
+availability DoS of junk-within-caps. Decided before real
+deployment (ROADMAP "Pre-deployment security gate"): operator
+approval per new device plus a global daily registration cap (100);
+registration carries its own minimal authentication, separate from
+the Ed25519 storage identity (join permission ≠ data identity);
+device credentials are issued server-side upon approval, making
+deletion sticky (re-registration after delete-my-data is a fresh
+identity, not a revival). Procedure design pending — scheduled
+after the M2 security review; no real traffic until it lands.
+
 ## Endpoints
 
 - `POST /v1/register` — bearer auth. Body:
@@ -271,9 +284,11 @@ window.
 - Extractable app token → bounded by device quotas, revocation,
   kill switch, and the fuse; worst case is a full R2 bucket of
   junk within caps, not a bill.
-- No image parsing on the Worker — hash and size only. Artifacts
-  are untrusted data; the M4 export and training scripts must
-  treat them as such (parse in sandboxes, never execute).
+- No image parsing on the Worker — hash, size, and (decided
+  2026-12-17) JPEG marker-segment sanitization only, never a
+  decode. Artifacts are untrusted data; the M4 export and
+  training scripts must treat them as such (parse in sandboxes,
+  never execute).
 - D1 leak → public keys and counters; no content, no PII.
 - Replay → 5-minute timestamp window + idempotent keys.
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
@@ -312,3 +327,15 @@ window.
   codegen from JSON Schema.
 - Recording the presigned-URL → binding-stream refinement in
   DESIGN.md "Decided" once M2 proves it.
+- **Enrollment procedure** (gates deployment, decided 2026-12-17
+  that it exists, design pending): the minimal registration
+  authentication (operator-issued enrollment codes leaning), the
+  operator-approval flow, and how server-issued credentials
+  interplay with the Ed25519 per-request signing model.
+- **Server-side EXIF/GPS strip vs the artifactHash binding**: the
+  record's `photo.artifactHash` is verified against the *received*
+  bytes, so check-and-delete of APPn/COM marker segments must be a
+  no-op for app-produced artifacts (the app strips at encode time)
+  and alters stored bytes only for nonstandard clients. The
+  received-bytes hash already lives in R2 customMetadata; decide
+  the stored-object integrity story when implementing.
