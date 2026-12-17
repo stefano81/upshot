@@ -5,9 +5,10 @@ Working list, ordered roughly by priority. Design context lives in
 
 ## Now — housekeeping
 
-- [ ] **Get CI green.** The format gate is fixed (2026-12-16) and
-      analyze + tests now pass on Linux. The remaining blocker is
-      the Android debug build exceeding the 30-minute job timeout:
+- [x] **Get CI green** (2026-12-17). The format gate is fixed
+      (2026-12-16) and analyze + tests now pass on Linux. The
+      remaining blocker was the Android debug build exceeding the
+      30-minute job timeout:
       the runner re-downloads the ~2 GB NDK every run and compiles
       OpenCV for three ABIs. Speedups, in impact order: build one
       ABI (`--target-platform android-arm64`), cache the NDK and
@@ -19,11 +20,12 @@ Working list, ordered roughly by priority. Design context lives in
       `docs/upstream-opencv-dart-clt-sdk-issue*.md`, workaround in
       `tool/bootstrap_opencv_native.sh`). After the first green
       run: enable branch protection requiring the CI check on PRs.
-- [ ] **First real Android session.** A physical device ran the app
-      on 2026-12-16 — photo capture and the scoring flow work (the
-      silent-capture bug found that day is fixed). Remaining: drive
-      a full session end-to-end on device — shoot an end, calibrate,
-      let the peak engine propose, confirm — with developer mode on
+- [x] **First real Android session** (2026-12-17). A physical
+      device ran the app on 2026-12-16 — photo capture and the
+      scoring flow work (the silent-capture bug found that day is
+      fixed). Remaining was: drive a full session end-to-end on
+      device — shoot an end, calibrate, let the peak engine propose,
+      confirm — with developer mode on
       so failures explain themselves in the chips and console; the
       emulator pass (`flutter_dev` AVD, adb taps + screenshots) can
       ride along as CI-visible evidence.
