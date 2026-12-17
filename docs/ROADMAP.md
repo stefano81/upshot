@@ -131,10 +131,16 @@ work.
       port's field success rate, and that measurement — not
       intuition — decides whether learned alignment is ever built.
       Tap friction suppresses the corpus, so the port is days-sized
-      and lands while the service is built, not after.
+      and lands while the service is built, not after. #32 —
+      Hough-style gradient voting over partial rims — extends the
+      same estimator chain.
 - [ ] **Real-photo rounds** (Phase 2; photo donations tracked in
       #29) — recurring, eyes-on; validates the port, builds the
       3-spot regression set.
+- [ ] **End-over-end differencing (#33)** (Phase 2) — the classical
+      attack on hole-shaped damage: static damage cancels in a
+      face-space diff of consecutive same-face photos, new holes
+      don't. Paced by the photo pair it needs from the rounds.
 - [ ] **HEIC captures (#23)** (Phase 1) — jump ahead if the camera
       shoots HEIC, else rides.
 
@@ -448,6 +454,16 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       `tool/recognition_debug_test.dart`, verdicts from eyes on the
       overlay PNGs in `debug_out/`. Every round feeds the per-engine
       accuracy story and, later, the training set.
+- [ ] **End-over-end differencing (#33).** PeakEngine's plateau is
+      hole-shaped damage — creases and tears survive the disk
+      template and the zone-sign gate. But the same face is
+      photographed end after end and damage is static: rectify the
+      consecutive pair into face space (both homographies are in
+      the run record), register, normalize, difference — new holes
+      appear, damage cancels. The classical attempt at the plateau
+      TRAINING.md justifies the learned engine with; gated by the
+      new-paper marker. Needs a consecutive same-face photo pair in
+      `debug_photos/` — the rounds should start collecting them.
 - [ ] **3-spot recognition (#24).** v1 recognition is single-spot on
       standard WA faces (40–122 cm) only; the vertical and triangular
       3-spot layouts need per-spot calibration and rectification
@@ -461,8 +477,11 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       (dim indoor photos — diagnosed 2026-12-16); the validated
       direction, zone
       color radial profiles around inner rings, is prototyped in
-      `tool/photo_stats_test.dart` and needs porting. Afterwards, a
-      second concentric ring can pin the true perspective (the
+      `tool/photo_stats_test.dart` and needs porting. #32 adds a
+      third stage to the chain — Hough-style gradient voting, arc
+      fragments of a partial rim voting for the same center —
+      covering faces whose zone colors are off-palette. Afterwards,
+      a second concentric ring can pin the true perspective (the
       estimator is affine-only v1).
 
 ## Phase 3 — recognition data flywheel & learned engines
