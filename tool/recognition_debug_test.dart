@@ -20,9 +20,12 @@
 /// Config, all via --dart-define:
 /// - PHOTO  (required) path to the photo, relative to the repo root;
 /// - FACE   40 | 60 | 80 | 122 (default 40) — the face being shot;
-/// - CALIB  auto (default) | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
+/// - CALIB  auto (default) | vote | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
 ///          (rim/manual coordinates are PROCESSED-photo pixels; the manual
-///          order is top, right, bottom, left of the outer ring);
+///          order is top, right, bottom, left of the outer ring; `auto` runs
+///          the chain — contour estimator first, gradient voting when the
+///          contour fails; `vote` forces the gradient-voting estimator
+///          alone, trace printed either way);
 /// - ENGINE dart | opencv | both (default both);
 /// - RAW    1 = skip processPhoto (analyze the file as-is);
 /// - THRESH override the engines' contrastThreshold;
@@ -56,6 +59,7 @@ import 'package:upshot/photos/photo_processing.dart';
 import 'package:upshot/photos/rectify.dart';
 import 'package:upshot/recognition/dart_cv_engine.dart';
 import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/gradient_voting.dart';
 import 'package:upshot/recognition/open_cv_engine.dart';
 import 'package:upshot/recognition/peak_engine.dart';
 import 'package:upshot/recognition/ring_homography.dart';
@@ -71,6 +75,9 @@ const _resArg = String.fromEnvironment('RES', defaultValue: '');
 const _cannyArg = String.fromEnvironment('CANNY', defaultValue: '80,160');
 const _peaksArg = String.fromEnvironment('PEAKS', defaultValue: '1');
 const _scoreArg = String.fromEnvironment('SCORE', defaultValue: '0.45');
+const _voteQuantileArg = String.fromEnvironment('VOTE_QUANTILE', defaultValue: '0.95');
+const _voteSupportArg = String.fromEnvironment('VOTE_SUPPORT', defaultValue: '0.3');
+const _voteArcArg = String.fromEnvironment('VOTE_ARC', defaultValue: '0.2');
 
 void main() {
   test('recognition pipeline debug run', () async {
@@ -271,26 +278,47 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
   final spec = _calibArg.split(':');
   switch (spec.first) {
     case 'auto':
-      // The replay mirrors ring_homography.dart's estimate() step by
-      // step, printing why each stage rejects — and yields the
-      // ellipse for the calibration overlay even when the real
-      // estimator said no.
+      // The chain, mirroring the app: contour estimator first,
+      // gradient voting when the contour fails. The replay mirrors
+      // ring_homography.dart's estimate() step by step, printing why
+      // each stage rejects — and yields the ellipse for the
+      // calibration overlay even when both real estimators said no.
       final replay = _ringEstimatorReplay(photo);
       final real = const RingHomographyEstimator().estimate(photo);
-      if (real == null && replay == null) {
-        throw StateError(
-          'automatic calibration found nothing usable — rerun with '
-          'CALIB=rim:cx,cy,r or CALIB=manual:px,py;px,py;px,py;px,py',
-        );
-      }
-      if (real == null) {
+      if (real != null) {
+        print('real estimator: homography accepted (chain stage 1: contour)');
+      } else {
         print(
           'real estimator: REJECTED (see replay reasons above) — '
+          'falling through to gradient voting (chain stage 2)',
+        );
+        final voted = _votingEstimator().estimateDetailed(photo);
+        _printVoteTrace(voted);
+        if (voted.homography != null) {
+          files.add(
+            _save(
+              outDir,
+              '11_calib.png',
+              _encodeCalibOverlay(
+                photo,
+                voted.homography!,
+                voteEllipse: voted.ellipse,
+              ),
+            ),
+          );
+          return voted.homography!;
+        }
+        if (replay == null) {
+          throw StateError(
+            'automatic calibration found nothing usable (contour and '
+            'voting both rejected) — rerun with CALIB=rim:cx,cy,r or '
+            'CALIB=manual:px,py;px,py;px,py;px,py',
+          );
+        }
+        print(
           'PROCEEDING with the replay ellipse for debugging; the app '
           'would have fallen back to manual taps here',
         );
-      } else {
-        print('real estimator: homography accepted');
       }
       final homography = real ?? replay!.homography;
       files.add(
@@ -301,6 +329,27 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
         ),
       );
       return homography;
+    case 'vote':
+      final voted = _votingEstimator().estimateDetailed(photo);
+      _printVoteTrace(voted);
+      if (voted.homography == null) {
+        throw StateError(
+          'gradient voting rejected the photo — rerun with CALIB=auto, '
+          'CALIB=rim:cx,cy,r or CALIB=manual:px,py;px,py;px,py;px,py',
+        );
+      }
+      files.add(
+        _save(
+          outDir,
+          '11_calib.png',
+          _encodeCalibOverlay(
+            photo,
+            voted.homography!,
+            voteEllipse: voted.ellipse,
+          ),
+        ),
+      );
+      return voted.homography!;
     case 'none':
       print('identity transform: the photo is treated as rectified');
       return Homography.identity();
@@ -348,6 +397,51 @@ Homography _homographyFromCircle(double cx, double cy, double r) =>
       HomographyPointPair(photoX: cx, photoY: cy + r, faceX: 0, faceY: 1),
       HomographyPointPair(photoX: cx - r, photoY: cy, faceX: -1, faceY: 0),
     ]);
+
+/// The voting estimator with the harness's VOTE_* knobs.
+GradientVotingEstimator _votingEstimator() => GradientVotingEstimator(
+      voterQuantile: double.parse(_voteQuantileArg),
+      minRimSupport: double.parse(_voteSupportArg),
+      minArcFraction: double.parse(_voteArcArg),
+    );
+
+/// The voting estimator's stage numbers — the eyes-on verdict's
+/// quantitative counterpart (per the recognition debugging
+/// protocol: harness numbers out, overlay verdicts back).
+void _printVoteTrace(GradientVotingResult result) {
+  print(
+    'vote: working ${result.workingWidth}x${result.workingHeight}, '
+    '${result.voterCount} voters',
+  );
+  final center = result.center;
+  if (center != null) {
+    print(
+      'vote: center (${center.$1.toStringAsFixed(1)}, '
+      '${center.$2.toStringAsFixed(1)}) working px, peak ratio '
+      '${result.centerPeakRatio.toStringAsFixed(1)}',
+    );
+  }
+  final rim = result.rimRadius;
+  if (rim != null) {
+    print(
+      'vote: rim radius ${rim.toStringAsFixed(1)} working px '
+      '(${(100 * result.rimSupport!).round()}% of the strongest peak)',
+    );
+  }
+  if (result.inlierCount != null) {
+    print(
+      'vote: fit ${result.inlierCount} inliers, arc '
+      '${(100 * result.arcFraction!).round()}% of bins / '
+      '${result.arcSpanDeg!.round()}° span, mean |residual| '
+      '${result.fitMeanAbsResidual!.toStringAsFixed(4)} rim radii',
+    );
+  }
+  print(
+    result.homography != null
+        ? 'vote: homography accepted'
+        : 'vote: REJECTED — ${result.rejection}',
+  );
+}
 
 /// Verbatim replay of `RingHomographyEstimator.estimate` with the
 /// decisions printed. KEEP IN SYNC with ring_homography.dart.
@@ -1431,6 +1525,7 @@ Uint8List _encodeCalibOverlay(
   img.Image photo,
   Homography homography, {
   cv.RotatedRect? ellipse,
+  FittedEllipse? voteEllipse,
 }) {
   final overlay = img.Image(
     width: photo.width,
@@ -1455,7 +1550,7 @@ Uint8List _encodeCalibOverlay(
     _drawWarpedCircle(overlay, toPhoto, zone / zoneCount, color);
   }
   if (ellipse != null) {
-    // The fitted rim ellipse in white.
+    // The contour fit's rim ellipse in white.
     final center = ellipse.center;
     var majorAngle = ellipse.angle * math.pi / 180;
     var majorLength = ellipse.size.width;
@@ -1465,20 +1560,54 @@ Uint8List _encodeCalibOverlay(
       majorLength = ellipse.size.height;
       minorLength = ellipse.size.width;
     }
-    for (var i = 0; i <= 96; i++) {
-      final t = 2 * math.pi * i / 96;
-      final x =
-          center.x +
-          majorLength / 2 * math.cos(t) * math.cos(majorAngle) -
-          minorLength / 2 * math.sin(t) * math.sin(majorAngle);
-      final y =
-          center.y +
-          majorLength / 2 * math.cos(t) * math.sin(majorAngle) +
-          minorLength / 2 * math.sin(t) * math.cos(majorAngle);
-      _setPixelClamped(overlay, x, y, img.ColorRgb8(255, 255, 255));
-    }
+    _drawEllipseInto(
+      overlay,
+      centerX: center.x,
+      centerY: center.y,
+      majorLength: majorLength,
+      minorLength: minorLength,
+      majorAngle: majorAngle,
+      color: img.ColorRgb8(255, 255, 255),
+    );
+  }
+  if (voteEllipse != null) {
+    // The voting fit's rim ellipse in cyan — draw both to compare
+    // the stages on one overlay.
+    _drawEllipseInto(
+      overlay,
+      centerX: voteEllipse.centerX,
+      centerY: voteEllipse.centerY,
+      majorLength: voteEllipse.majorAxis,
+      minorLength: voteEllipse.minorAxis,
+      majorAngle: voteEllipse.angleDeg * math.pi / 180,
+      color: img.ColorRgb8(0, 255, 255),
+    );
   }
   return img.encodePng(overlay);
+}
+
+/// A parametric ellipse stroke.
+void _drawEllipseInto(
+  img.Image overlay, {
+  required double centerX,
+  required double centerY,
+  required double majorLength,
+  required double minorLength,
+  required double majorAngle,
+  required img.ColorRgb8 color,
+}) {
+  for (var i = 0; i <= 96; i++) {
+    final t = 2 * math.pi * i / 96;
+    final x =
+        centerX +
+        majorLength / 2 * math.cos(t) * math.cos(majorAngle) -
+        minorLength / 2 * math.sin(t) * math.sin(majorAngle);
+    final y =
+        centerY +
+        majorLength / 2 * math.cos(t) * math.sin(majorAngle) +
+        minorLength / 2 * math.sin(t) * math.cos(majorAngle);
+    _setPixelClamped(overlay, x, y, color);
+  }
 }
 
 void _drawWarpedCircle(
