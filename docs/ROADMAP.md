@@ -31,7 +31,13 @@ Working list, ordered roughly by priority. Design context lives in
       per clone with `git config core.hooksPath .githooks`) mirrors
       the CI check on staged content only, so unformatted commits
       stop at the machine that made them and parallel sessions'
-      unstaged edits are never blocked.
+      unstaged edits are never blocked. The gate grew a TypeScript
+      branch when service/ landed (2026-12-17): staged service
+      files run the Worker's own worker-ci steps — biome
+      format:check (formatter-only, the Worker stream's decision,
+      landed a0acfdb) and tsc --noEmit. Both are working-tree
+      scoped, so they run only when service/ has no unstaged edits
+      and defer to worker-ci otherwise.
 - [x] **First real Android session** (2026-12-17). A physical
       device ran the app on 2026-12-16 — photo capture and the
       scoring flow work (the silent-capture bug found that day is

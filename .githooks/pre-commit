@@ -1,31 +1,63 @@
 #!/usr/bin/env bash
 #
-# Pre-commit gate: every staged .dart file must be dart-format clean,
-# mirroring the CI "Check formatting" step. Only the staged content
-# is checked, so unrelated working-tree changes — another session's
-# in-flight edits among them — never block a commit. Bypass for WIP
-# commits with `git commit --no-verify`; CI still checks everything.
+# Pre-commit gate, mirroring the CI checks that can be scoped to the
+# commit itself:
+#   - Dart: every staged .dart file must be dart-format clean (the
+#     CI "Check formatting" step). Checked as staged blobs, so
+#     unrelated working-tree changes — another session's in-flight
+#     edits among them — never block a commit.
+#   - TypeScript: when service/ files are staged, the Worker's own
+#     gates run — biome format (npm run format:check) and tsc
+#     --noEmit (npm run check), the same steps worker-ci runs, in
+#     the same order. Both need the working tree, so they run only
+#     when service/ has no unstaged edits, and defer to CI (with a
+#     notice) otherwise.
+# Bypass for WIP commits with `git commit --no-verify`; CI still
+# checks everything pushed.
 #
 # One-time install per clone: git config core.hooksPath .githooks
 
 set -euo pipefail
 
-staged="$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')"
-if [ -z "$staged" ]; then
-  exit 0
+status=0
+
+# --- Dart format (staged blobs only) ----------------------------------
+
+staged_dart="$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')"
+if [ -n "$staged_dart" ]; then
+  dir="$(mktemp -d)"
+  trap 'rm -rf "$dir"' EXIT
+  while IFS= read -r file; do
+    git show ":$file" >"$dir/staged.dart"
+    if ! dart format --output=none --set-exit-if-changed "$dir/staged.dart" >/dev/null 2>&1; then
+      echo "pre-commit: $file is not dart-format clean (staged version)" >&2
+      echo "  fix with: dart format $file && git add $file" >&2
+      status=1
+    fi
+  done <<<"$staged_dart"
 fi
 
-dir="$(mktemp -d)"
-trap 'rm -rf "$dir"' EXIT
+# --- TypeScript typecheck (service/, working tree) ---------------------
 
-status=0
-while IFS= read -r file; do
-  git show ":$file" >"$dir/staged.dart"
-  if ! dart format --output=none --set-exit-if-changed "$dir/staged.dart" >/dev/null 2>&1; then
-    echo "pre-commit: $file is not dart-format clean (staged version)" >&2
-    echo "  fix with: dart format $file && git add $file" >&2
-    status=1
+staged_service="$(git diff --cached --name-only --diff-filter=ACMR -- 'service/**')"
+if [ -n "$staged_service" ]; then
+  if [ ! -x service/worker/node_modules/.bin/tsc ]; then
+    echo "pre-commit: service/ staged but service/worker has no node_modules;" >&2
+    echo "  skipping its gates — run 'npm ci' there to enable them (CI runs them regardless)" >&2
+  elif git status --porcelain -- service/ | grep -qE '^(\?\?|.[MDAU])'; then
+    echo "pre-commit: unstaged service/ edits present — the service gates see" >&2
+    echo "  the working tree, not the commit; skipping them here, worker-ci checks the push" >&2
+  else
+    if ! (cd service/worker && npm run format:check); then
+      echo "pre-commit: biome format check fails in service/worker" >&2
+      echo "  fix with: (cd service/worker && npm run format)" >&2
+      status=1
+    fi
+    if ! (cd service/worker && npm run check); then
+      echo "pre-commit: tsc --noEmit fails in service/worker" >&2
+      status=1
+    fi
   fi
-done <<<"$staged"
+fi
 
 exit "$status"

@@ -62,10 +62,14 @@ flutter test        # run the test suite (no device needed)
 flutter run         # run on a connected device or emulator
 ```
 
-A pre-commit hook mirrors CI's format gate: a commit is rejected if
-any staged `.dart` file is not `dart format`-clean. Enable it once
-per clone (the hook checks staged content only, so unrelated
-working-tree changes never block a commit):
+A pre-commit hook mirrors the CI gates that can be scoped to the
+commit: staged `.dart` files must be `dart format`-clean (checked
+as staged blobs, so unrelated working-tree changes never block a
+commit), and staging `service/` files runs the Worker's biome
+format check and `tsc --noEmit` — the same steps worker-ci runs —
+only when `service/` has no unstaged edits, since both see the
+working tree rather than the commit; they defer to CI otherwise.
+Enable the hook once per clone:
 
 ```sh
 git config core.hooksPath .githooks
