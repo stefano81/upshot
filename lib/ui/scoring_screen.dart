@@ -215,6 +215,7 @@ class _ScoringView extends ConsumerWidget {
                     ? session.completedEnds.last.arrows
                     : const <ScoredArrow>[],
                 slots: session.arrowsPerEnd,
+                spotCount: session.face.spotCount,
                 onUndo: () => ref.read(sessionProvider.notifier).undo(),
                 canUndo: session.arrows.isNotEmpty,
               ),
@@ -552,6 +553,7 @@ class _EndPanel extends StatefulWidget {
     required this.arrows,
     required this.completedArrows,
     required this.slots,
+    this.spotCount = 1,
     this.onUndo,
     this.canUndo = false,
   });
@@ -575,6 +577,12 @@ class _EndPanel extends StatefulWidget {
   final List<ScoredArrow> completedArrows;
 
   final int slots;
+
+  /// Spot count of the face being shot. Above 1, the duplicate-spot
+  /// rule shapes what the panel shows — the domain derives the
+  /// scores, this is presentation. Practice ends keep the default:
+  /// nothing is scored there, so no arrow is ever penalized.
+  final int spotCount;
 
   @override
   State<_EndPanel> createState() => _EndPanelState();
@@ -607,7 +615,13 @@ class _EndPanelState extends State<_EndPanel> {
     final theme = Theme.of(context);
     final hold = _holding && widget.arrows.isEmpty;
     final arrows = hold ? widget.completedArrows : widget.arrows;
-    final endTotal = arrows.fold<int>(0, (sum, arrow) => sum + arrow.value);
+    // What the archer sees: the duplicate-spot rule applied. The
+    // raw list stays the source of truth (undo, persistence).
+    final effective = applyDuplicateSpotRule(
+      arrows,
+      spotCount: widget.spotCount,
+    );
+    final endTotal = effective.fold<int>(0, (sum, arrow) => sum + arrow.value);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,7 +640,11 @@ class _EndPanelState extends State<_EndPanel> {
                     right: i == widget.slots - 1 ? 0 : 6,
                   ),
                   child: _ArrowSlot(
-                    arrow: i < arrows.length ? arrows[i] : null,
+                    arrow: i < effective.length ? effective[i] : null,
+                    penalized:
+                        i < arrows.length &&
+                        effective[i].value != arrows[i].value,
+                    wasNotation: i < arrows.length ? arrows[i].notation : null,
                   ),
                 ),
               ),
@@ -666,9 +684,21 @@ class _EndPanelState extends State<_EndPanel> {
 }
 
 class _ArrowSlot extends StatelessWidget {
-  const _ArrowSlot({required this.arrow});
+  const _ArrowSlot({
+    required this.arrow,
+    this.penalized = false,
+    this.wasNotation,
+  });
 
   final ScoredArrow? arrow;
+
+  /// The duplicate-spot rule dropped this arrow's score — a rule
+  /// miss, not a shot miss. The slot shows M with the original
+  /// struck through so the drop explains itself.
+  final bool penalized;
+
+  /// Scorecard notation before the penalty ('X', '9', …).
+  final String? wasNotation;
 
   @override
   Widget build(BuildContext context) {
@@ -679,11 +709,33 @@ class _ArrowSlot extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: filled ? theme.colorScheme.secondaryContainer : null,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: Border.all(
+          color: penalized
+              ? theme.colorScheme.error
+              : theme.colorScheme.outlineVariant,
+        ),
         borderRadius: BorderRadius.circular(12),
       ),
       child: filled
-          ? Text(arrow!.notation, style: theme.textTheme.titleLarge)
+          ? Semantics(
+              label: penalized
+                  ? 'Duplicate-spot miss: was $wasNotation, scores M'
+                  : null,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(arrow!.notation, style: theme.textTheme.titleLarge),
+                  if (penalized)
+                    Text(
+                      'was $wasNotation',
+                      style: theme.textTheme.bodySmall?.apply(
+                        color: theme.colorScheme.error,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                ],
+              ),
+            )
           : null,
     );
   }
@@ -746,6 +798,7 @@ class _EndsStrip extends StatelessWidget {
       itemCount: ends.length,
       itemBuilder: (context, index) {
         final end = ends[index];
+        final effectiveArrows = end.effectiveArrows;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
@@ -762,7 +815,12 @@ class _EndsStrip extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    for (final arrow in end.arrows) _arrowChip(context, arrow),
+                    for (var i = 0; i < end.arrows.length; i++)
+                      _arrowChip(
+                        context,
+                        end.arrows[i],
+                        effective: effectiveArrows[i],
+                      ),
                   ],
                 ),
               ),
@@ -778,26 +836,60 @@ class _EndsStrip extends StatelessWidget {
   /// the keypad and the painted face (the deferred half of #5).
   /// Misses stay neutral; the white and black rings get the
   /// hairline so they stay visible on light and dark surfaces.
-  Widget _arrowChip(BuildContext context, ScoredArrow arrow) {
+  /// A chip penalized by the duplicate-spot rule keeps the miss
+  /// styling but outlines in error color with the original struck
+  /// through, so a rule miss never reads as a shot miss.
+  Widget _arrowChip(
+    BuildContext context,
+    ScoredArrow arrow, {
+    required ScoredArrow effective,
+  }) {
     final theme = Theme.of(context);
-    final miss = arrow.value == 0;
+    final miss = effective.value == 0;
+    final penalized = effective.value != arrow.value;
+    final Border? border;
+    if (penalized) {
+      border = Border.all(color: theme.colorScheme.error);
+    } else if (miss || effective.value <= 4) {
+      border = Border.all(color: theme.colorScheme.outlineVariant);
+    } else {
+      border = null;
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: miss ? null : waRingColor(arrow.value),
-        border: miss || arrow.value <= 4
-            ? Border.all(color: theme.colorScheme.outlineVariant)
-            : null,
+        color: miss ? null : waRingColor(effective.value),
+        border: border,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        arrow.notation,
-        style: miss
-            ? null
-            : theme.textTheme.bodySmall?.apply(
-                color: waOnRingColor(arrow.value),
+      child: penalized
+          ? Semantics(
+              label:
+                  'Duplicate-spot miss: was ${arrow.notation}, '
+                  'scores M',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(effective.notation),
+                  const SizedBox(width: 4),
+                  Text(
+                    arrow.notation,
+                    style: theme.textTheme.bodySmall?.apply(
+                      color: theme.colorScheme.error,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                ],
               ),
-      ),
+            )
+          : Text(
+              effective.notation,
+              style: miss
+                  ? null
+                  : theme.textTheme.bodySmall?.apply(
+                      color: waOnRingColor(effective.value),
+                    ),
+            ),
     );
   }
 }

@@ -278,6 +278,64 @@ void main() {
     expect(find.text('End 1'), findsOneWidget);
   });
 
+  testWidgets('two arrows on one spot of a triple face score one M', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester);
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+
+    // The WA 18 m round shoots a triple face. Two taps into the
+    // middle spot's gold put two positioned arrows on one spot —
+    // the duplicate-spot rule keeps only the lowest and marks the
+    // others M. Exact ring values are layout-dependent; the count
+    // of penalized slots is not.
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    await tester.tapAt(rect.center);
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(6, 0));
+    await tester.pump();
+
+    expect(find.text('M'), findsOneWidget);
+    expect(find.textContaining('was '), findsOneWidget);
+
+    // Undo removes the second arrow and the survivor regains its
+    // score: the rule is derived at read time, nothing was
+    // overwritten to restore.
+    await tester.tap(find.byKey(const ValueKey('undo-last')));
+    await tester.pump();
+    expect(find.text('M'), findsNothing);
+    expect(find.textContaining('was '), findsNothing);
+
+    // Re-shoot and complete the end, all three on the same spot:
+    // two penalties, held on screen behind the countdown bar. A
+    // plain pump — settling would run the hold's 800 ms to its
+    // end and dismiss it.
+    await tester.tapAt(rect.center + const Offset(6, 0));
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(-6, 6));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
+    expect(find.textContaining('was '), findsNWidgets(2));
+    await tester.pumpAndSettle();
+
+    // The strip (pad mode) carries the penalized chips — the
+    // struck-through originals are the visible cue.
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.style?.decoration?.contains(TextDecoration.lineThrough) ??
+                false),
+      ),
+      findsNWidgets(2),
+    );
+  });
+
   testWidgets('ended sessions appear in history and resume', (tester) async {
     await pumpApp(tester);
     await startRound(tester);
