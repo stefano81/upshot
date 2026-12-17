@@ -337,7 +337,7 @@ void main() {
 
       expect(rows, hasLength(2));
       final peak = rows.singleWhere((row) => row.engine == 'peak');
-      expect(peak.diameterCm, 40);
+      expect(peak.diameterCm, 20); // 5-ring spot diameter (#16)
       expect(peak.recognized, 2);
       expect(peak.corrected, 1);
       expect(peak.arrowCount, 3);
@@ -398,12 +398,12 @@ void main() {
       // Peak the equal counts tie-break to face size ascending.
       expect(
         [for (final row in rows) (row.engine, row.diameterCm)],
-        [('peak', 40.0), ('peak', 122.0), ('dartCv', 40.0)],
+        [('peak', 20.0), ('peak', 122.0), ('dartCv', 20.0)],
       );
     });
 
     test('an engine with no arrows has a kept rate of zero, not NaN', () {
-      const empty = EngineAccuracy(engine: 'openCv', diameterCm: 40);
+      const empty = EngineAccuracy(engine: 'openCv', diameterCm: 20);
       expect(empty.keptRate, 0);
       expect(empty.keptRate.isNaN, isFalse);
     });

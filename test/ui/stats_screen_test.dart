@@ -23,7 +23,7 @@ const _recurve = EquipmentProfile(
 /// scoring 9, one arrow per spot (the round's face is a triple —
 /// piling them onto one spot would trigger the duplicate-spot
 /// miss rule), each end spread over x ∈ {0, 0.1, 0.2} → extreme
-/// spread 0.2 normalized = 4.0 cm on the 40 cm face.
+/// spread 0.2 normalized = 2.0 cm on the 10 cm spot radius (#16).
 ScoringSession _completeRound() {
   var session = ScoringSession.forRound(
     wa18mRecurve,
@@ -155,9 +155,9 @@ void main() {
     expect(find.text('9'), findsWidgets);
     expect(find.text('60'), findsOneWidget);
 
-    // Every end has the same spread: 0.2 × 20 cm radius = 4.0 cm.
-    expect(find.text('avg group spread 4.0 cm'), findsOneWidget);
-    expect(find.text('4.0 cm'), findsWidgets); // per-end rows
+    // Every end has the same spread: 0.2 × 10 cm spot radius.
+    expect(find.text('avg group spread 2.0 cm'), findsOneWidget);
+    expect(find.text('2.0 cm'), findsWidgets); // per-end rows
   });
 
   testWidgets('stats screen handles no data', (tester) async {
@@ -197,7 +197,7 @@ void main() {
 
     // The engine row: rate, counts, face size.
     expect(find.text('Recognition accuracy'), findsOneWidget);
-    expect(find.text('Peak · 40 cm'), findsOneWidget);
+    expect(find.text('Peak · 20 cm'), findsOneWidget);
     expect(find.text('75% kept'), findsOneWidget);
     expect(find.text('3 kept · 1 corrected'), findsOneWidget);
 
@@ -242,7 +242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recognition accuracy'), findsOneWidget);
-    expect(find.text('Peak · 40 cm'), findsOneWidget);
+    expect(find.text('Peak · 20 cm'), findsOneWidget);
     expect(find.text('No scored sessions yet'), findsNothing);
     expect(find.text('Sessions'), findsNothing);
   });

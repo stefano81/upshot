@@ -128,6 +128,7 @@ class _PracticeView extends ConsumerWidget {
             else ...[
               const Spacer(),
               _ValuePad(
+                face: session.face,
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
@@ -257,6 +258,7 @@ class _ScoringView extends ConsumerWidget {
                 ),
               ),
               _ValuePad(
+                face: session.face,
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
@@ -1038,37 +1040,41 @@ class _EndsStrip extends StatelessWidget {
 }
 
 class _ValuePad extends StatelessWidget {
-  const _ValuePad({required this.onKey});
+  const _ValuePad({required this.face, required this.onKey});
+
+  /// The face being shot — the pad offers exactly the values it can
+  /// score, from [TargetFace.maxValue] down to
+  /// [TargetFace.minHitValue] (a 5-ring 3-spot offers no 5..1:
+  /// outside its 6-ring is a miss, not a score).
+  final TargetFace face;
 
   final void Function(int value, bool isX) onKey;
 
-  static const List<({String label, int value, bool isX})> _keys = [
+  List<({String label, int value, bool isX})> get _keys => [
     (label: 'X', value: 10, isX: true),
-    (label: '10', value: 10, isX: false),
-    (label: '9', value: 9, isX: false),
-    (label: '8', value: 8, isX: false),
-    (label: '7', value: 7, isX: false),
-    (label: '6', value: 6, isX: false),
-    (label: '5', value: 5, isX: false),
-    (label: '4', value: 4, isX: false),
-    (label: '3', value: 3, isX: false),
-    (label: '2', value: 2, isX: false),
-    (label: '1', value: 1, isX: false),
+    for (var v = face.maxValue; v >= face.minHitValue; v--)
+      (label: '$v', value: v, isX: false),
     (label: 'M', value: 0, isX: false),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final keys = _keys;
+    final rows = (keys.length + 2) ~/ 3;
     return SizedBox(
-      height: 272,
+      height: 68.0 * rows,
       child: Column(
         children: [
-          for (var row = 0; row < 4; row++)
+          for (var row = 0; row < rows; row++)
             Expanded(
               child: Row(
                 children: [
                   for (var col = 0; col < 3; col++)
-                    Expanded(child: _padKey(context, _keys[row * 3 + col])),
+                    Expanded(
+                      child: row * 3 + col < keys.length
+                          ? _padKey(context, keys[row * 3 + col])
+                          : const SizedBox.expand(),
+                    ),
                 ],
               ),
             ),

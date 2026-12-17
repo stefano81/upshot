@@ -27,8 +27,8 @@ void main() {
       startedAt: DateTime(2026, 1, 1),
     );
     // End 1: tight cluster right of center; end 2: wide spread.
-    // The 40 cm face has a 20 cm radius, so 0.05 normalized is
-    // 1 cm.
+    // Each spot has a 10 cm radius (#16), so 0.05 normalized is
+    // 0.5 cm.
     for (final arrow in const [
       ScoredArrow(value: 10, x: 0.08, y: 0.0),
       ScoredArrow(value: 10, x: 0.12, y: 0.0),
@@ -47,17 +47,17 @@ void main() {
     );
 
     expect(find.text('Grouping — whole session'), findsOneWidget);
-    // Centroid ≈ (0.05, 0.003) normalized → 1.0 cm right,
+    // Centroid ≈ (0.05, 0.003) normalized → 0.5 cm right,
     // vertically on center (below the 1 mm threshold).
-    expect(find.text('1.0 cm right'), findsOneWidget);
-    // Median 1.2, mean 2.6 (dragged by the wide end's flyers),
-    // extreme spread 11.3 cm.
-    expect(find.text('1.2 cm'), findsOneWidget);
-    expect(find.text('2.6 cm'), findsOneWidget);
-    expect(find.text('11.3 cm'), findsOneWidget);
+    expect(find.text('0.5 cm right'), findsOneWidget);
+    // Median 0.6, mean 1.3 (dragged by the wide end's flyers),
+    // extreme spread 5.7 cm.
+    expect(find.text('0.6 cm'), findsOneWidget);
+    expect(find.text('1.3 cm'), findsOneWidget);
+    expect(find.text('5.7 cm'), findsOneWidget);
     expect(find.text('End 1'), findsOneWidget);
     expect(find.text('End 2'), findsOneWidget);
-    expect(find.textContaining('median 0.4 cm'), findsOneWidget);
+    expect(find.textContaining('median 0.2 cm'), findsOneWidget);
   });
 
   testWidgets('the stats view shows the setup it was shot with', (

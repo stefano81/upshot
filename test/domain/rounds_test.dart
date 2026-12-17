@@ -27,13 +27,24 @@ void main() {
       expect(faceById('wa-80-6ring'), same(compoundFace80));
     });
 
-    test('3-spot faces', () {
-      expect(face40Triple.spotCount, 3);
-      expect(face40TripleCompound.spotCount, 3);
+    test('3-spot faces are 5-ring spots (Book 3 §12.2.2.2)', () {
+      // Each spot scores 10..6: 2 cm ring widths, printed spot
+      // diameter 20 cm, miss outside the 6-ring (#16).
+      for (final face in [
+        face40Triple,
+        face40TripleCompound,
+        face40TripleTriangle,
+      ]) {
+        expect(face.spotCount, 3, reason: face.id);
+        expect(face.diameterCm, 20, reason: face.id);
+        expect(face.zoneCount, 5, reason: face.id);
+        expect(face.zoneWidthCm, closeTo(2, 1e-9), reason: face.id);
+        expect(face.radiusCm, closeTo(10, 1e-9), reason: face.id);
+        expect(face.minHitValue, 6, reason: face.id);
+      }
       expect(face40TripleCompound.innerTenOnly, isTrue);
       expect(face40Triple.innerTenOnly, isFalse);
       expect(face40Triple.spotArrangement, SpotArrangement.vertical);
-      expect(face40TripleTriangle.spotCount, 3);
       expect(face40TripleTriangle.spotArrangement, SpotArrangement.triangular);
       expect(faceById('wa-40-3spot-triangular'), same(face40TripleTriangle));
       expect(standardFaces.contains(face40TripleTriangle), isTrue);

@@ -91,34 +91,40 @@ const TargetFace face40Single = TargetFace(
   zoneCount: 10,
 );
 
-/// Indoor vertical 3-spot (three 40 cm faces on one sheet).
+/// Indoor vertical 3-spot: three 5-ring spots on one 40 cm-class
+/// sheet (Book 3 §12.2.2.2, Book 2 §7.2.2.1). Each spot scores
+/// 10..6 with 2 cm ring widths — "any arrow missing the outermost
+/// blue 6-zone will be scored as a miss" — so [diameterCm] is the
+/// *printed spot* diameter (20 cm) and normalized 1.0 is the spot
+/// radius of 10 cm (#16).
 const TargetFace face40Triple = TargetFace(
   id: 'wa-40-3spot',
   name: 'WA 40 cm vertical 3-spot',
-  diameterCm: 40,
-  zoneCount: 10,
+  diameterCm: 20,
+  zoneCount: 5,
   spotCount: 3,
 );
 
-/// Indoor 3-spot with compound scoring: only the inner 10 scores 10.
+/// Indoor 3-spot with compound scoring: the inner 10 (2 cm ring)
+/// scores 10, the rest of the gold scores 9, rings 8..6 beyond.
 const TargetFace face40TripleCompound = TargetFace(
   id: 'wa-40-3spot-compound',
   name: 'WA 40 cm vertical 3-spot (compound)',
-  diameterCm: 40,
-  zoneCount: 10,
+  diameterCm: 20,
+  zoneCount: 5,
   spotCount: 3,
   innerTenOnly: true,
 );
 
-/// Indoor triangular 3-spot: the same spot model as [face40Triple]
-/// (issue #16 tracks the open 5-ring correction), the spots at the
-/// vertices of an equilateral triangle — one at the apex above two
-/// at the base — equally legal per the 2026-12-17 rulebook pass.
+/// Indoor triangular 3-spot: the same spot model as [face40Triple],
+/// the spots at the vertices of an equilateral triangle — one at
+/// the apex above two at the base — equally legal per the
+/// 2026-12-17 rulebook pass.
 const TargetFace face40TripleTriangle = TargetFace(
   id: 'wa-40-3spot-triangular',
   name: 'WA 40 cm triangular 3-spot',
-  diameterCm: 40,
-  zoneCount: 10,
+  diameterCm: 20,
+  zoneCount: 5,
   spotCount: 3,
   spotArrangement: SpotArrangement.triangular,
 );

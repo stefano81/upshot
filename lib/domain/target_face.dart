@@ -23,6 +23,8 @@ enum SpotArrangement {
 ///
 /// - 10-zone faces score 10..1 (122/80/60/40 cm metric faces),
 /// - the compound outdoor face has 6 zones scoring 10..5,
+/// - 3-spot faces have 5 zones per spot scoring 10..6 (Book 3
+///   §12.2.2.2 — an arrow outside the 6-ring is a miss),
 /// - WA field faces (6..1, no X ring) will use [maxValue] 6.
 ///
 /// ## Coordinates
@@ -55,7 +57,9 @@ class TargetFace {
   /// Human-readable name.
   final String name;
 
-  /// Face diameter in centimeters (122, 80, 60, 40, ...).
+  /// Face diameter in centimeters (122, 80, 60, 40, ...). On
+  /// multi-spot faces this is the *printed spot* diameter (20 on
+  /// the 40 cm triples) — all derived geometry is per spot.
   final double diameterCm;
 
   /// Number of equal-width scoring zones.
@@ -78,7 +82,8 @@ class TargetFace {
   /// How the [spotCount] spots are arranged on the sheet. Arrow
   /// positions are spot-local either way, so this is presentation
   /// geometry (the painted face and its tap regions); the printed
-  /// centimeter offsets arrive with the #16 rulebook fix.
+  /// centimeter offsets between spot centers are #24's sheet-level
+  /// calibration data, not modeled yet.
   final SpotArrangement spotArrangement;
 
   /// Whether *line breakers* score the higher value: per WA rules, an
@@ -103,7 +108,8 @@ class TargetFace {
   double get radiusCm => diameterCm / 2;
 
   /// Lowest score a hit can receive (innermost zone minus zoneCount
-  /// plus one): 1 on a 10-zone face, 5 on the compound 6-zone face.
+  /// plus one): 1 on a 10-zone face, 6 on a 5-ring 3-spot, 5 on the
+  /// compound 6-ring face.
   int get minHitValue => maxValue - zoneCount + 1;
 
   /// Copy with overridden fields — used for input-time tweaks such as

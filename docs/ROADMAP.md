@@ -412,7 +412,17 @@ about does not exist.
       radius score 5..1 where WA scores M, and cm stats are 2×
       oversized. The compound C-spot split (10 = 0–1 cm, 9 = 1–4
       cm) is already exact — the fix is a lowest-scoring-value
-      floor, not a re-tiling.
+      floor, not a re-tiling. **Fixed 2026-12-17:** the triple
+      faces model each spot as the printed 20 cm 5-ring face
+      (`diameterCm` 20, `zoneCount` 5 — a re-tiling, not a floor,
+      because the normalized unit itself was wrong); cm stats,
+      painted spots and the value pad (no 5..1 keys) follow. The
+      issue's acceptance line "a tap at 60% of the spot radius
+      scores M" conflated the old and new normalization — the
+      rulebook-correct behavior (pinned by tests): 60% of the 10 cm
+      spot radius is the 8-ring, and only taps beyond the rim are
+      misses. Stored positions keep their old 2× normalization —
+      same no-migration call as #15.
 - **#17 — phantom X rings (bug).** X rings exist only on 122/80 cm
       faces; 60/40 cm faces have none (the compound small ring is
       the 10-ring itself, and short-distance countback is 10s then

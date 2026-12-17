@@ -521,58 +521,41 @@ void main() {
         ?.backgroundColor
         ?.resolve({});
 
-    // Keys wear their ring colors: X/10/9 gold, 8/7 red, 6/5 blue,
-    // 4/3 black, 2/1 white (X shares 10's gold — same ring).
+    // Keys wear their ring colors: X/10/9 gold, 8/7 red, 6 blue
+    // (X shares 10's gold — same ring). The 18 m face is a 5-ring
+    // 3-spot (#16): the pad offers 10..6 and M only — there is no
+    // 5..1 to tap, outside the 6-ring is a miss.
     for (final label in const ['X', '10', '9']) {
       expect(padColor(label), waRingColor(10));
     }
     for (final label in const ['8', '7']) {
       expect(padColor(label), waRingColor(8));
     }
-    for (final label in const ['6', '5']) {
-      expect(padColor(label), waRingColor(6));
-    }
-    for (final label in const ['4', '3']) {
-      expect(padColor(label), waRingColor(4));
-    }
-    for (final label in const ['2', '1']) {
-      expect(padColor(label), waRingColor(2));
-    }
+    expect(padColor('6'), waRingColor(6));
+    expect(find.byKey(const ValueKey('pad-5')), findsNothing);
+    expect(find.byKey(const ValueKey('pad-1')), findsNothing);
     // M is deliberately not red — red is the 8/7 ring here.
     expect(padColor('M'), isNot(waRingColor(8)));
 
-    // Every key scores its value: one tap each, four full ends.
-    for (final label in const [
-      'X',
-      '10',
-      '9',
-      '8',
-      '7',
-      '6',
-      '5',
-      '4',
-      '3',
-      '2',
-      '1',
-      'M',
-    ]) {
+    // Every key scores its value: one tap each, two full ends and
+    // a started third.
+    for (final label in const ['X', '10', '9', '8', '7', '6', 'M']) {
       await tester.tap(find.byKey(ValueKey('pad-$label')));
       await tester.pump();
     }
     await tester.pumpAndSettle();
 
     final arrows = repo.sessions.values.single.arrows;
-    expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 0]);
     expect(arrows.first.isX, isTrue);
 
     // The end-strip chips wear their ring colors (the deferred
-    // half of #5). The newest end — the strip's first visible row —
-    // holds 2, 1 and M.
+    // half of #5): the middle row holds 8, 7 and 6.
     expect(
-      (tester.widget<Container>(find.widgetWithText(Container, '2')).decoration
+      (tester.widget<Container>(find.widgetWithText(Container, '7')).decoration
               as BoxDecoration)
           .color,
-      waRingColor(2),
+      waRingColor(7),
     );
   });
 

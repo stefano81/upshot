@@ -61,19 +61,55 @@ void main() {
     });
   });
 
-  group('compound 3-spot 40 cm (inner-10-only)', () {
+  group('3-spot 40 cm (5-ring spots, inner-10-only compound)', () {
+    // Each spot: rings 10..6 at 2 cm widths, printed spot radius
+    // 10 cm (Book 3 §12.2.2.2) — an arrow outside the 6-ring is a
+    // miss. Strict copies pin the printed boundaries without the
+    // shaft allowance; normalized 1.0 = 10 cm.
+    final strictRecurve = face40Triple.copyWith(lineBreaker: false);
+    final strictCompound = face40TripleCompound.copyWith(lineBreaker: false);
+    ArrowScore recurveAtCm(double cm) => scoreArrow(strictRecurve, cm / 10, 0);
+    ArrowScore compoundAtCm(double cm) =>
+        scoreArrow(strictCompound, cm / 10, 0);
+
     test('center is an X and scores 10', () {
       final score = scoreArrow(face40TripleCompound, 0, 0);
       expect(score.value, 10);
       expect(score.isX, isTrue);
     });
 
-    test('outer half of the 10 ring scores 9 for compound, 10 for recurve', () {
-      // 7.5% of 200 mm radius = 15 mm physical, 10.35 mm effective:
-      // outside the 10 mm X radius, inside the 20 mm 10-ring.
-      expect(scoreArrow(face40TripleCompound, 0.075, 0).value, 9);
-      expect(scoreArrow(face40Triple, 0.075, 0).value, 10);
-      expect(scoreArrow(face40TripleCompound, 0.075, 0).isX, isFalse);
+    test('recurve rings 10..6 at 2 cm widths, miss outside the 6-ring', () {
+      expect(recurveAtCm(1.9).value, 10);
+      expect(recurveAtCm(2.1).value, 9);
+      expect(recurveAtCm(3.9).value, 9);
+      expect(recurveAtCm(4.1).value, 8);
+      expect(recurveAtCm(5.9).value, 8);
+      expect(recurveAtCm(6.1).value, 7);
+      expect(recurveAtCm(7.9).value, 7);
+      expect(recurveAtCm(8.1).value, 6);
+      expect(recurveAtCm(9.9).value, 6);
+      expect(recurveAtCm(10.1).value, 0);
+    });
+
+    test('compound split is unchanged: 10 to 1 cm, 9 to 4 cm, then 8/7/6', () {
+      // The pre-#16 10-zone model already reproduced this split
+      // exactly (Book 2 §7.2.2.3); these pins guard it through the
+      // 5-ring re-tiling.
+      expect(compoundAtCm(0.9).value, 10);
+      expect(compoundAtCm(1.1).value, 9);
+      expect(compoundAtCm(3.9).value, 9);
+      expect(compoundAtCm(4.1).value, 8);
+      expect(compoundAtCm(6.1).value, 7);
+      expect(compoundAtCm(8.1).value, 6);
+      expect(compoundAtCm(10.1).value, 0);
+    });
+
+    test('the 5..1 region of the pre-#16 20 cm model is now a miss', () {
+      // A tap 12 cm from the spot center scored 5 when the spot
+      // was modeled with a 20 cm radius; the printed spot ends at
+      // 10 cm, and WA scores anything beyond the 6-ring as M.
+      expect(scoreArrow(face40Triple, 1.2, 0).value, 0);
+      expect(scoreArrow(face40Triple, 0.95, 0).value, 6);
     });
 
     test('outside the spot is a miss', () {
