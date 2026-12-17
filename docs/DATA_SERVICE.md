@@ -189,7 +189,7 @@ M0's contract exists, rather than after it is exercised — adoption
 is live, and remote usage only becomes corpus through the upload
 path.
 
-- [ ] **M0 — capture (no service).** PhotoStore sidecars with the
+- [x] **M0 — capture (no service), 2026-12-17.** PhotoStore sidecars with the
       run-record schema; the outcome taxonomy distinguishes
       moved/dismissed/missed; coverage flag; share-sheet export.
       Pure-local; can land before any cloud exists. (ROADMAP

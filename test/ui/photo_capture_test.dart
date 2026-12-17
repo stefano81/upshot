@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archery_scorer/main.dart';
@@ -256,6 +257,74 @@ void main() {
     expect(record.calibration.taps, hasLength(4));
   });
 
+  testWidgets('the photo viewer exports recorded runs', (tester) async {
+    final share = _CapturingSharePlatform();
+    SharePlatform.instance = share;
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    SharedPreferences.setMockInitialValues({
+      'debug.developerMode': true,
+      'recognition.recordRuns': true,
+    });
+    final jpeg = Uint8List.fromList(
+      img.encodeJpg(img.Image(width: 640, height: 480)),
+    );
+    ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repository),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await startRound(tester);
+
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    final view = find.byKey(const ValueKey('photo-scoring-view'));
+    final rect = tester.getRect(view);
+    for (final offset in const [
+      Offset(0, -80),
+      Offset(80, 0),
+      Offset(0, 80),
+      Offset(-80, 0),
+    ]) {
+      await tester.tapAt(rect.center + offset);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    // Recalibrate: the run in place finalizes (replaced), landing a
+    // record in the sidecar while the end — and its photo — stay
+    // current, so the viewer can still reach them. (End completion
+    // would advance the session away from this photo; that path is
+    // covered by the opted-in recording test.)
+    await tester.tap(find.byKey(const ValueKey('recalibrate')));
+    await tester.pumpAndSettle();
+    expect(photoStore.runRecordsByHash.values.single, hasLength(1));
+
+    // The viewer's share action hands the sidecar to the system
+    // share sheet as JSON.
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('view-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('share-run-records')));
+    await tester.pumpAndSettle();
+
+    expect(share.shared, hasLength(1));
+    final text = share.shared.single.text!;
+    expect(text, contains('"schemaVersion": 1'));
+    expect(text, contains('"arrowsPerEnd": 3'));
+    expect(text, contains('"taps"'));
+  });
+
   testWidgets('a cancelled pick changes nothing', (tester) async {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
@@ -292,4 +361,15 @@ class _MockPickerReturningNothing extends ImagePickerPlatform {
     int? imageQuality,
     CameraDevice preferredCameraDevice = CameraDevice.rear,
   }) async => null;
+}
+
+/// Captures what the app hands to the system share sheet.
+class _CapturingSharePlatform extends SharePlatform {
+  final shared = <ShareParams>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params);
+    return ShareResult('mock', ShareResultStatus.success);
+  }
 }

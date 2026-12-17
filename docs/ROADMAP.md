@@ -77,8 +77,12 @@ labels lost.
 - [ ] **Per-engine accuracy stats** (Phase 2) — S–M, ahead of
       M0: the refinement trigger, and the outcome semantics M0's
       run records reuse.
-- [ ] **M0 corpus capture** (Phase 3(a)) — long-lead; wants
-      new-paper markers and the stats semantics first.
+- [x] **M0 corpus capture** (Phase 3(a), 2026-12-17) — done, with
+      one addition over the original spec: recording is opt-in
+      (developer mode + a record switch, default off) — nothing is
+      written locally without agreement. New-paper markers and the
+      stats semantics remain open and improve coverage/trigger
+      quality when they land.
 - [ ] **M1–M2 Worker** (Phase 3(b)) — pulled ahead (2026-12-17):
       starts as soon as M0's contract exists, not after it is
       exercised. Adoption is live — a second user since 2026-12-16,
@@ -375,8 +379,8 @@ provider inventory, and its milestone sub-roadmap live in
 DESIGN.md ("Decided", 2026-12-16). Capture (a) is pure-local and
 can land before any cloud exists.
 
-- [ ] **(a) Corpus capture (local only).** Persist what the
-      photo-scoring widget throws away today: engine id + params
+- [x] **(a) Corpus capture (local only), 2026-12-17.** Persist what
+      the photo-scoring widget throws away: engine id + params
       version, calibration (mode, four taps, homography, auto-failure
       and re-do flags), every `ArrowCandidate` with its outcome —
       accepted / moved (proposal→final delta) / dismissed / missed —
@@ -385,7 +389,10 @@ can land before any cloud exists.
       positive). Written as a PhotoStore sidecar (JSON keyed by the
       photo's content hash, appended per run) — no schema bump, so it
       dodges the #7/#12 v4/v5 queue — and swept by the same
-      orphan-cleanup path #4 added. Share-sheet export.
+      orphan-cleanup path #4 added. Share-sheet export from the
+      photo viewer. Opt-in beyond the original spec: recording needs
+      developer mode AND the record switch — nothing written locally
+      without agreement.
 - [ ] **(b) Collection service** (DATA_SERVICE.md M1–M3; detailed
       spec drafted in [WORKER_DESIGN.md](WORKER_DESIGN.md)): the
       opt-in setting (off by default; consent text covering training

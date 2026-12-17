@@ -1,9 +1,11 @@
+import 'dart:convert' show JsonEncoder;
 import 'dart:math' as math;
 
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/holes.dart';
@@ -495,7 +497,8 @@ void _showPhotoSheet(
 Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
   final photo = ref.read(currentEndPhotoProvider).value;
   if (photo == null) return;
-  final bytes = await ref.read(photoStoreProvider).get(photo.contentHash);
+  final photoStore = ref.read(photoStoreProvider);
+  final bytes = await photoStore.get(photo.contentHash);
   if (bytes == null || !context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -504,9 +507,47 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.memory(bytes),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                key: const ValueKey('share-run-records'),
+                // The M0 export path: the sidecar's run records as
+                // JSON through the system share sheet — how a
+                // consenting early user bridges to the operator
+                // before the collection service exists.
+                onPressed: () async {
+                  final records = await photoStore.runRecords(
+                    photo.contentHash,
+                  );
+                  if (records.isEmpty) {
+                    if (dialogContext.mounted) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'No recognition data recorded for this photo',
+                          ),
+                        ),
+                      );
+                    }
+                    return;
+                  }
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      title: 'Recognition runs',
+                      text: const JsonEncoder.withIndent('  ').convert([
+                        for (final record in records) record.toJson(),
+                      ]),
+                    ),
+                  );
+                },
+                child: const Text('Share recognition data'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Close'),
+              ),
+            ],
           ),
         ],
       ),
