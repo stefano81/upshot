@@ -8,6 +8,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 import 'package:archery_scorer/main.dart';
 import 'package:archery_scorer/photos/photo_store.dart';
+import 'package:archery_scorer/photos/run_record.dart';
 import 'package:archery_scorer/ui/session_controller.dart';
 
 import 'fake_repository.dart';
@@ -32,6 +33,7 @@ class _MockImagePicker extends ImagePickerPlatform {
 /// In-memory PhotoStore: no file I/O under the fake-async clock.
 class _FakePhotoStore implements PhotoStore {
   final stored = <String, Uint8List>{};
+  final runRecordsByHash = <String, List<RunRecord>>{};
 
   @override
   Future<String> put(Uint8List bytes) async {
@@ -44,11 +46,22 @@ class _FakePhotoStore implements PhotoStore {
   Future<Uint8List?> get(String contentHash) async => stored[contentHash];
 
   @override
-  Future<void> delete(String contentHash) async => stored.remove(contentHash);
+  Future<void> delete(String contentHash) async {
+    stored.remove(contentHash);
+    runRecordsByHash.remove(contentHash);
+  }
 
   @override
   Future<bool> exists(String contentHash) async =>
       stored.containsKey(contentHash);
+
+  @override
+  Future<void> appendRunRecord(String contentHash, RunRecord record) async =>
+      runRecordsByHash.putIfAbsent(contentHash, () => []).add(record);
+
+  @override
+  Future<List<RunRecord>> runRecords(String contentHash) async =>
+      List.of(runRecordsByHash[contentHash] ?? const []);
 }
 
 /// The capture button's camera icon — Material Symbols expresses

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archery_scorer/photos/photo_store.dart';
+import 'package:archery_scorer/photos/run_record.dart';
 
 void main() {
   late Directory tempDir;
@@ -53,5 +54,65 @@ void main() {
     expect(await store.get(hash), isNull);
     // Deleting again is not an error.
     await store.delete(hash);
+  });
+
+  RunRecord record(String runId) => RunRecord(
+    runId: runId,
+    recordedAt: DateTime.utc(2026, 12, 17),
+    engine: const RunEngine(id: 'peak', paramsVersion: 1),
+    photo: RunPhoto(contentHash: 'h', width: 10, height: 10),
+    calibration: const RunCalibration(
+      mode: RunCalibrationMode.manual,
+      taps: [],
+      homography: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      autoAttempted: false,
+      autoFailed: false,
+      redone: false,
+    ),
+    candidates: const [],
+    arrows: const [],
+    context: const RunContext(
+      faceId: 'f',
+      discipline: 'indoor',
+      distanceM: 18,
+      arrowsPerEnd: 3,
+      lineBreaker: true,
+      knownHoleCoverage: 0,
+      degradedToManual: false,
+    ),
+  );
+
+  test('run records append to the sidecar and read back in order', () async {
+    final hash = await store.put(bytesOf('with sidecar'));
+    await store.appendRunRecord(hash, record('run-1'));
+    await store.appendRunRecord(hash, record('run-2'));
+
+    final records = await store.runRecords(hash);
+    expect(records.map((r) => r.runId), ['run-1', 'run-2']);
+    // The records survive the real JSON file round trip.
+    expect(records.last.engine.id, 'peak');
+    expect(records.first.calibration.homography, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
+  test('unknown hashes have no run records', () async {
+    expect(await store.runRecords('0' * 64), isEmpty);
+  });
+
+  test('delete removes the sidecar with the photo', () async {
+    final hash = await store.put(bytesOf('gone soon'));
+    await store.appendRunRecord(hash, record('run-1'));
+    await store.delete(hash);
+    expect(await store.runRecords(hash), isEmpty);
+    expect(
+      await File('${tempDir.path}/photos/$hash.runs.json').exists(),
+      isFalse,
+    );
+  });
+
+  test('a corrupt sidecar fails loudly on read', () async {
+    final hash = await store.put(bytesOf('corrupt neighbor'));
+    await File('${tempDir.path}/photos/$hash.runs.json')
+        .writeAsString('not json at all');
+    expect(() => store.runRecords(hash), throwsFormatException);
   });
 }

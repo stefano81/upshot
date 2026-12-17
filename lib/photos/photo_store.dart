@@ -4,13 +4,22 @@
 /// deduplicate for free and a future sync backend can verify
 /// integrity by re-hashing. The interface is the seam: local files
 /// today, a remote backup implementation later, callers unchanged.
+///
+/// Each photo also carries a run-record sidecar (M0 corpus capture,
+/// ROADMAP Phase 3(a)): a `<hash>.runs.json` file holding one
+/// [RunRecord] per recognition run executed on that photo. The
+/// sidecar dies with the photo — [delete] removes both, so the
+/// orphan-cleanup path needs no change.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+
+import 'run_record.dart';
 
 abstract class PhotoStore {
   /// Stores processed image bytes; returns the content hash (the
@@ -20,9 +29,21 @@ abstract class PhotoStore {
   /// The stored bytes, or null when the hash is unknown.
   Future<Uint8List?> get(String contentHash);
 
+  /// Removes the photo *and* its run-record sidecar.
   Future<void> delete(String contentHash);
 
   Future<bool> exists(String contentHash);
+
+  /// Appends [record] to the photo's run-record sidecar, creating it
+  /// on first use.
+  Future<void> appendRunRecord(String contentHash, RunRecord record);
+
+  /// The run records collected for [contentHash], oldest first.
+  /// Empty when none; throws [FormatException] if the sidecar is
+  /// corrupt (it is our own atomic write — corruption means
+  /// something external touched it, and failing loudly beats
+  /// silently dropping labels).
+  Future<List<RunRecord>> runRecords(String contentHash);
 }
 
 class LocalPhotoStore implements PhotoStore {
@@ -41,6 +62,9 @@ class LocalPhotoStore implements PhotoStore {
 
   Future<File> _fileFor(String contentHash) async =>
       File(p.join((await _photosDirectory).path, '$contentHash.jpg'));
+
+  Future<File> _sidecarFor(String contentHash) async =>
+      File(p.join((await _photosDirectory).path, '$contentHash.runs.json'));
 
   @override
   Future<String> put(Uint8List bytes) async {
@@ -65,10 +89,47 @@ class LocalPhotoStore implements PhotoStore {
     if (await file.exists()) {
       await file.delete();
     }
+    // The sidecar dies with the photo — labels without their image
+    // are dead weight, and orphaned labels would outlive every
+    // reference to them.
+    final sidecar = await _sidecarFor(contentHash);
+    if (await sidecar.exists()) {
+      await sidecar.delete();
+    }
   }
 
   @override
   Future<bool> exists(String contentHash) async {
     return (await _fileFor(contentHash)).exists();
+  }
+
+  @override
+  Future<void> appendRunRecord(String contentHash, RunRecord record) async {
+    final sidecar = await _sidecarFor(contentHash);
+    final records = await _readSidecar(sidecar);
+    records.add(record);
+    // Rewrite atomically (temp file + rename): a crash mid-write
+    // must not corrupt the labels collected so far.
+    final temp = File('${sidecar.path}.tmp');
+    await temp.writeAsString(jsonEncode(records), flush: true);
+    await temp.rename(sidecar.path);
+  }
+
+  @override
+  Future<List<RunRecord>> runRecords(String contentHash) async =>
+      await _readSidecar(await _sidecarFor(contentHash));
+
+  /// Parses [sidecar] as the JSON array of run records; an absent
+  /// file is an empty list.
+  static Future<List<RunRecord>> _readSidecar(File sidecar) async {
+    if (!await sidecar.exists()) return [];
+    final decoded = jsonDecode(await sidecar.readAsString());
+    if (decoded is! List) {
+      throw const FormatException('run-record sidecar is not a list');
+    }
+    return [
+      for (final record in decoded)
+        RunRecord.fromJson(Map<String, Object?>.from(record as Map)),
+    ];
   }
 }

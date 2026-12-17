@@ -19,6 +19,7 @@ import 'package:archery_scorer/ui/session_controller.dart';
 import 'package:archery_scorer/ui/target_face_view.dart';
 import 'package:archery_scorer/ui/wa_colors.dart';
 import 'package:archery_scorer/photos/photo_store.dart';
+import 'package:archery_scorer/photos/run_record.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the
@@ -785,6 +786,7 @@ void main() {
 class _RecordingPhotoStore implements PhotoStore {
   final stored = <String, Uint8List>{};
   final deleted = <String>[];
+  final runRecordsByHash = <String, List<RunRecord>>{};
 
   @override
   Future<String> put(Uint8List bytes) async {
@@ -800,9 +802,18 @@ class _RecordingPhotoStore implements PhotoStore {
   Future<void> delete(String contentHash) async {
     deleted.add(contentHash);
     stored.remove(contentHash);
+    runRecordsByHash.remove(contentHash);
   }
 
   @override
   Future<bool> exists(String contentHash) async =>
       stored.containsKey(contentHash);
+
+  @override
+  Future<void> appendRunRecord(String contentHash, RunRecord record) async =>
+      runRecordsByHash.putIfAbsent(contentHash, () => []).add(record);
+
+  @override
+  Future<List<RunRecord>> runRecords(String contentHash) async =>
+      List.of(runRecordsByHash[contentHash] ?? const []);
 }
