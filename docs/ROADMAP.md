@@ -173,6 +173,46 @@ done incrementally), and the two adjacent icon buttons by the
 equipment dropdown (acceptable). Visual verification on a real
 device remains the reviewer the code cannot be.
 
+## Feedback round 4 — issue #14 (triaged 2026-12-17)
+
+- [ ] **#14 Duplicate-spot miss penalty on multi-spot faces** — M,
+      a correctness bug, and top of the dev queue. On a 3-spot
+      face, two positioned arrows in the same spot within one end
+      must leave only the lowest-scoring arrow counting; the
+      higher one(s) score M (X ranks above 10, so an X paired with
+      a 10 on one spot is the X that turns M). Today `addArrow`
+      appends blind and every read path sums raw `arrow.value`:
+      `ShootingEnd.total`, `_EndPanel`'s running total, and — the
+      one path that bypasses `ShootingEnd` entirely — the history
+      summary aggregation in the repository, which joins arrow
+      rows directly. Two design decisions before coding:
+      - **Derive, don't store.** Compute the penalty at read time
+        from the end's positioned arrows (group by `spot`, only
+        arrows with `hasPosition`), keeping raw values in the
+        model and DB. Undo is then trivially correct (a pure
+        function of the current arrows), positions stay intact
+        for hole tracking and the Phase 3 flywheel, and there is
+        no schema bump. Cost: the repository summary query groups
+        its joined rows per end — it already selects everything
+        needed (`spot`, nullable `x`/`y` are persisted) and the
+        aggregate is order-insensitive, so no ordinal is needed.
+      - **Scoring-phase ends only** (round *and* free practice —
+        both feed `stats`); practice ends stay penalty-free and
+        unmarked, because nothing is scored there and an M would
+        lie. Value-pad arrows (`!hasPosition`) never trigger the
+        penalty even though they default to `spot = 0`.
+      No sub-issues: one vertical slice through three layers that
+      all hang off a single domain helper. Land as three commits —
+      (1) domain helper + `ShootingEnd`/`SessionStats` spot-count
+      plumbing + unit tests, (2) `_EndPanel`/`_EndsStrip` effective
+      notation, running total and visual cue + widget tests,
+      (3) repository summary aggregation + tests. Ranked above
+      Phase 3(a) and the Phase 2 open items: a silently wrong
+      competition score outranks any missing feature, it depends
+      on nothing else on the board, and it pre-builds the
+      positioned-per-spot machinery the Phase 2 3-spot recognition
+      item will need anyway.
+
 ## Phase 1 — photo capture (see DESIGN.md "Input strategy")
 
 - [x] `PhotoStore` (content-addressed files, SHA-256) + image pipeline
