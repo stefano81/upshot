@@ -34,6 +34,82 @@ Working list, ordered roughly by priority. Design context lives in
       emulator pass (`flutter_dev` AVD, adb taps + screenshots) can
       ride along as CI-visible evidence.
 
+## Execution order — full-board re-rank (2026-12-17)
+
+After #14's triage, the first green CI run and the first device
+session: relationships across the whole board identified, every
+open item re-ranked. The sections below keep the per-item detail;
+this is the master order. Decisions recorded here: the rulebook
+check and countback merge into one pass; per-engine stats land
+before M0 (they define the outcome semantics M0 reuses and are
+the refinement trigger DATA_SERVICE names); M0 is the long-lead
+item — active shooting means every week without sidecars is
+labels lost.
+
+**Track A — correctness (indoor season):**
+
+- [ ] **#14 duplicate-spot penalty** — M, three commits, spec'd
+      in round 4 below. Independent of everything; correctness
+      first.
+- [ ] **Rulebook verification pass** — the Domain-debts WA round
+      check merged with countback/tiebreak: one source document,
+      one kind of work. Findings become issues; a confirmed
+      compound inner-10 bug is #14-severity.
+- [ ] **Mid-session new-paper UI** — S (Domain debts). Doubles as
+      corpus quality: `knownHoleCoverage` in the Phase 3 run
+      record derives from `isNewFace` markers that today cannot
+      be set mid-session.
+
+**Track B — decisions, cheap now:**
+
+- [ ] **Identifier rename go/no-go** — the display name is
+      Upshot; the identifier sweep is one mechanical commit while
+      adopters ≈ 1, ideally before Phase 3(a) adds lib/ files.
+      Decide, then do or drop.
+- [ ] **i18n setup** — S: pick the mechanism, then new UI lands
+      localized from #14's UI commit on. Hard gate: Phase 3(b)
+      M2's consent text.
+
+**Track C — the flywheel (start once A lands):**
+
+- [ ] **Per-engine accuracy stats** (Phase 2) — S–M, ahead of
+      M0: the refinement trigger, and the outcome semantics M0's
+      run records reuse.
+- [ ] **M0 corpus capture** (Phase 3(a)) — long-lead; wants
+      new-paper markers and the stats semantics first.
+- [ ] **M1–M3 Worker** (Phase 3(b)) — after M0's contract is
+      exercised; M2 additionally gated by i18n + consent wording.
+- [ ] **M4 → LearnedLocalEngine → M5 → Phase 4** — triggered by
+      the accuracy signal plus corpus size.
+
+**Track D — photo quality (paced by photo availability):**
+
+- [ ] **Auto-calibration port** (Phase 2) — validated direction;
+      its test set is the real-photo rounds.
+- [ ] **Real-photo rounds** (Phase 2) — recurring, eyes-on;
+      validates the port, builds the 3-spot regression set.
+- [ ] **HEIC captures** (Phase 1) — jump ahead if the camera
+      shoots HEIC, else rides.
+
+**Track E — convergence / seasonal:**
+
+- [ ] **3-spot recognition** (Phase 2) — convergence of #14's
+      spot machinery, the rulebook pass's 3-spot definitions,
+      per-spot calibration, and 3-spot photos.
+- [ ] **Field faces + multi-segment rounds** (Domain debts) —
+      outdoor season; multi-segment wants the rulebook pass.
+- [ ] **Cross-session face continuity, iOS for real, store
+      listing** — continuity plugs into the new-paper seam; all
+      want the rename settled.
+
+Relationship notes that drove the rank: #14 and the rulebook
+pass are correctness siblings (the pass may surface the next
+#14); new-paper markers feed corpus coverage; auto-calibration
+and the photo rounds validate each other; #14's
+derive-don't-store decision is compatible with the Phase 3 run
+record by design — it stores raw values (line-breaker already
+forces that), and raw values are what training labels want.
+
 ## Next — features
 
 - [x] **Session history & resume.** The DB writes sessions nothing reads.
