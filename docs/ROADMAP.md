@@ -397,7 +397,13 @@ about does not exist.
       122 cm 6-zone face is retired. Tap values are coincidentally
       identical (same zone fractions), but every physical quantity
       is 2.54× off — cm stats, calibration scale, line-breaker
-      fraction — and the picker misinforms.
+      fraction — and the picker misinforms. **Fixed 2026-12-17:**
+      `compoundFace80` (id `wa-80-6ring`, 48 cm printed diameter,
+      zone widths 4 cm, X 4 cm); the retired `wa-122-6zone` id
+      restores onto it as a `faceById` alias, so persisted sessions
+      keep loading. Stored arrow positions predate the fix and keep
+      their old normalization — no data migration (two-user app,
+      scores were never wrong).
 - **#16 — triple spots are 5-ring (bug, #14-severity).** Each spot
       on the 40 cm triples is a 5-ring face (10–6, 2 cm rings, 20
       cm printed spot; "any arrow missing the outermost blue 6-zone

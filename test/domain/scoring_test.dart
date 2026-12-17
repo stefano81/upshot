@@ -81,25 +81,46 @@ void main() {
     });
   });
 
-  group('compound outdoor 6-zone face (122 cm)', () {
-    // Zone width 122/12 = 10.1667 cm; values 10..5, then miss.
+  group('compound outdoor 80 cm 6-ring face', () {
+    // Zone diameters 8/16/24/32/40/48 cm (10..5), X 4 cm diameter.
+    // Normalized zone fractions are unchanged from the retired
+    // 122 cm model, so these value expectations double as pins of
+    // that equivalence (#15).
     test('full 10 ring counts 10 (no inner-10-only outdoors)', () {
-      final score = scoreArrow(compoundFace122, 0.15, 0);
+      final score = scoreArrow(compoundFace80, 0.15, 0);
       expect(score.value, 10);
       expect(score.isX, isFalse);
     });
 
+    test('ring boundaries in centimeters', () {
+      // Strict scoring (no shaft allowance) pins the printed
+      // diameters: X to 2 cm, 10 to 4, 9 to 8, 8 to 12, 7 to 16,
+      // 6 to 20, 5 to 24, miss beyond.
+      final strict = compoundFace80.copyWith(lineBreaker: false);
+      ArrowScore atCm(double cm) => scoreArrow(strict, cm / 24, 0);
+      expect(atCm(1.9).isX, isTrue);
+      expect(atCm(2.1).value, 10);
+      expect(atCm(3.9).value, 10);
+      expect(atCm(4.1).value, 9);
+      expect(atCm(7.9).value, 9);
+      expect(atCm(8.1).value, 8);
+      expect(atCm(15.9).value, 7);
+      expect(atCm(16.1).value, 6);
+      expect(atCm(23.9).value, 5);
+      expect(atCm(24.1).value, 0);
+    });
+
     test('middle zones', () {
-      expect(scoreArrow(compoundFace122, 0.5, 0).value, 8);
+      expect(scoreArrow(compoundFace80, 0.5, 0).value, 8);
     });
 
     test('outermost zone scores 5', () {
-      expect(scoreArrow(compoundFace122, 0.9, 0).value, 5);
-      expect(scoreArrow(compoundFace122, 0.95, 0).value, 5);
+      expect(scoreArrow(compoundFace80, 0.9, 0).value, 5);
+      expect(scoreArrow(compoundFace80, 0.95, 0).value, 5);
     });
 
     test('past the face edge is a miss', () {
-      expect(scoreArrow(compoundFace122, 1.02, 0).value, 0);
+      expect(scoreArrow(compoundFace80, 1.02, 0).value, 0);
     });
   });
 

@@ -12,9 +12,19 @@ void main() {
       expect(metricFace122.minHitValue, 1);
     });
 
-    test('compound 6-zone ring sizes', () {
-      expect(compoundFace122.zoneWidthCm, closeTo(122 / 12, 1e-9));
-      expect(compoundFace122.minHitValue, 5);
+    test('compound 80 cm 6-ring sizes (Book 2 §7.2.2.3)', () {
+      // Zone diameters 8..48 cm → 4 cm widths, radius 24 cm, X ring
+      // 4 cm in diameter (2 cm radius).
+      expect(compoundFace80.zoneWidthCm, closeTo(4, 1e-9));
+      expect(compoundFace80.xRingRadiusCm, closeTo(2, 1e-9));
+      expect(compoundFace80.radiusCm, closeTo(24, 1e-9));
+      expect(compoundFace80.minHitValue, 5);
+      expect(compoundFace80.spotCount, 1);
+    });
+
+    test('retired 122 cm 6-zone id restores onto the 6-ring face', () {
+      expect(faceById(retiredCompoundFace122Id), same(compoundFace80));
+      expect(faceById('wa-80-6ring'), same(compoundFace80));
     });
 
     test('3-spot faces', () {

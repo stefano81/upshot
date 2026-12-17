@@ -123,14 +123,25 @@ const TargetFace face40TripleTriangle = TargetFace(
   spotArrangement: SpotArrangement.triangular,
 );
 
-/// Outdoor compound face: 6 zones scoring 10..5, X ring, equal ring
-/// widths (zone width 122/12 cm).
-const TargetFace compoundFace122 = TargetFace(
-  id: 'wa-122-6zone',
-  name: 'WA 122 cm compound (6-zone)',
-  diameterCm: 122,
+/// Outdoor compound face: the WA 80 cm 6-ring (Book 2 §7.2.2.1 —
+/// the 80 cm face with zones 1–4 removed), rings 10..5 of equal
+/// 4 cm width, X ring 4 cm in diameter, printed diameter 48 cm
+/// (§7.2.2.3 tolerance table). Replaces the retired 122 cm 6-zone
+/// face (#15): normalized zone fractions are identical, so scores
+/// are unchanged — only the physical scale (cm stats, calibration,
+/// line-breaker fraction) is corrected.
+const TargetFace compoundFace80 = TargetFace(
+  id: 'wa-80-6ring',
+  name: 'WA 80 cm 6-ring (compound)',
+  diameterCm: 48,
   zoneCount: 6,
 );
+
+/// Id of the retired 122 cm 6-zone compound face (pre-#15 seeded
+/// definition). Kept as a [faceById] alias: sessions and run
+/// records persisted before 2026-12-17 carry it, and their
+/// normalized geometry is identical to the 80 cm 6-ring face.
+const String retiredCompoundFace122Id = 'wa-122-6zone';
 
 // TODO(domain): field faces (6..1, no X ring, spot variants) once the
 // field discipline is implemented; 3D faces are out of scope for now.
@@ -148,14 +159,15 @@ const RoundDefinition wa720Recurve = RoundDefinition(
   ],
 );
 
-/// WA 720 outdoor round, compound: 72 arrows at 50 m on the 6-zone face.
+/// WA 720 outdoor round, compound: 72 arrows at 50 m on the 80 cm
+/// 6-ring face.
 const RoundDefinition wa720Compound = RoundDefinition(
   id: 'wa-720-compound',
   name: 'WA 720 — Compound 50 m',
   segments: [
     RoundSegment(
       distanceM: 50,
-      face: compoundFace122,
+      face: compoundFace80,
       ends: 12,
       arrowsPerEnd: 6,
     ),
@@ -214,7 +226,7 @@ const List<TargetFace> standardFaces = [
   face40Triple,
   face40TripleCompound,
   face40TripleTriangle,
-  compoundFace122,
+  compoundFace80,
 ];
 
 /// Round lookup by stable id (persistence restore path).
@@ -229,6 +241,8 @@ RoundDefinition? roundById(String? id) {
 /// Face lookup by stable id (persistence restore path).
 TargetFace? faceById(String? id) {
   if (id == null) return null;
+  // Pre-#15 persisted ids restore onto the replacement face.
+  if (id == retiredCompoundFace122Id) return compoundFace80;
   for (final face in standardFaces) {
     if (face.id == id) return face;
   }
