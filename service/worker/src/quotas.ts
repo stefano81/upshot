@@ -87,13 +87,17 @@ export function maxTotalBytes(setting: string | undefined): number {
  * daily byte allowance. Both are guarded upserts — check and write
  * are one atomic statement, same pattern as consumeRunQuota.
  *
- * Fuse first, fail-closed: if the daily quota then rejects, the fuse
- * overcounts by one image — it can only trip earlier, never late,
- * which is the safe direction for the "free tier stays free"
- * guarantee. The reverse order would charge a device's daily quota
- * for an upload the fuse rejected — punishing the device for an
- * operator condition. The fuse row is seeded to 0 (migration 0002),
- * so the guarded ON CONFLICT path always applies.
+ * Fuse first, fail-closed: a daily rejection rolls the fuse back
+ * with a guarded decrement, so a rejected attempt nets zero —
+ * replaying a valid PUT against an exhausted daily quota cannot
+ * pump the fuse to a permanent trip (M2 security review). A crash
+ * between the increment and the rollback leaves at most one
+ * in-flight image's overcount: bounded, and it can only trip the
+ * fuse earlier, never late — the safe direction for the "free tier
+ * stays free" guarantee. The reverse order would charge a device's
+ * daily quota for an upload the fuse rejected — punishing the
+ * device for an operator condition. The fuse row is seeded to 0
+ * (migration 0002), so the guarded ON CONFLICT path always applies.
  */
 export async function consumeImageQuota(
   env: Env,
@@ -123,6 +127,16 @@ export async function consumeImageQuota(
     .bind(deviceId, day, bytes, BYTES_PER_DAY)
     .run();
   if (quota.meta.rows_written === 0) {
+    // A daily-rejected upload stores nothing, so its retries never
+    // hit the idempotency shortcut — without this rollback each
+    // one would re-add `bytes` to the fuse permanently. Guarded so
+    // it can never go negative; amounts commute, so concurrent
+    // requests cannot make a rollback eat another's increment.
+    await env.DB.prepare(
+      `UPDATE meta SET value = value - ? WHERE key = 'total_bytes' AND value >= ?`,
+    )
+      .bind(bytes, bytes)
+      .run();
     return { ok: false, kind: 'daily', retryAfterSeconds: secondsUntilUtcMidnight(now) };
   }
 

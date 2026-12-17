@@ -8,7 +8,7 @@ import worker from '../src/index';
 import { sha256Hex } from '../src/auth';
 import type { Env } from '../src/env';
 import { BYTES_PER_DAY, MAX_IMAGE_BYTES } from '../src/env';
-import { utcDay } from '../src/quotas';
+import { totalBytes, utcDay } from '../src/quotas';
 import { imageKey } from '../src/runs';
 import { contractRecord, recordWith } from './fixtures';
 import {
@@ -190,6 +190,29 @@ test('daily byte quota exhausted: 429 with Retry-After', async () => {
   const retryAfter = Number(response.headers.get('retry-after'));
   expect(retryAfter).toBeGreaterThan(0);
   expect(retryAfter).toBeLessThanOrEqual(24 * 60 * 60);
+});
+
+test('a daily-quota rejection does not grow the fuse (no pump)', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  await postRun(record, device);
+
+  // Sit the device at the daily byte limit, then hammer: a rejected
+  // upload stores nothing, so without the rollback every retry
+  // would re-add `bytes` to the global fuse (M2 security review).
+  await env.DB.prepare(
+    `INSERT INTO quota_counters (device_id, day, runs, bytes) VALUES (?, ?, 0, ?)
+     ON CONFLICT (device_id, day) DO UPDATE SET bytes = excluded.bytes`,
+  )
+    .bind(device.deviceId, utcDay(), BYTES_PER_DAY)
+    .run();
+
+  const fuseBefore = await totalBytes(env);
+  for (let i = 0; i < 5; i++) {
+    expect((await putImage(device, record.runId, bytes)).status).toBe(429);
+  }
+  expect(await totalBytes(env)).toBe(fuseBefore);
 });
 
 test('rejects a forged signature and a stale timestamp: 401', async () => {
