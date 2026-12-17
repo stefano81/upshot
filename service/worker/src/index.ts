@@ -1,11 +1,13 @@
 /// Router (docs/WORKER_DESIGN.md, "Endpoints").
 ///
-/// So far: health. Register and runs follow in the next commits;
-/// image PUT, delete-my-data and stats land with M2/M3.
+/// So far: health, register. Runs follows in the next commit; image
+/// PUT, delete-my-data and stats land with M2/M3.
 
+import { requireBearer } from './auth';
 import type { Env } from './env';
 import { SERVICE_VERSION } from './env';
-import { jsonResponse, notFound, serviceDisabled } from './http';
+import { handleRegister } from './register';
+import { jsonResponse, methodNotAllowed, notFound, serviceDisabled, unauthorized } from './http';
 
 function isDisabled(env: Env): boolean {
   return env.DISABLED === 'true' || env.DISABLED === '1';
@@ -22,6 +24,12 @@ export default {
 
       // Kill switch (everything but health).
       if (isDisabled(env)) return serviceDisabled();
+
+      if (path === '/v1/register') {
+        if (request.method !== 'POST') return methodNotAllowed();
+        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        return handleRegister(request, env);
+      }
 
       return notFound();
     } catch (error) {
