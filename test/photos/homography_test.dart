@@ -122,5 +122,26 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('matrix round-trips through fromMatrix', () {
+      // The run record serializes the transform as [matrix]; the
+      // rebuild must map identically.
+      final homography = Homography.fromPointPairs([
+        for (final (x, y, u, v) in [
+          (100.0, 20.0, 0.0, -1.0),
+          (300.0, 150.0, 1.0, 0.0),
+          (100.0, 280.0, 0.0, 1.0),
+          (-40.0, 150.0, -1.0, 0.0),
+        ])
+          HomographyPointPair(photoX: x, photoY: y, faceX: u, faceY: v),
+      ]);
+      final rebuilt = Homography.fromMatrix(homography.matrix);
+      expect(rebuilt.apply(100, 20), homography.apply(100, 20));
+      expect(rebuilt.apply(250, 130), homography.apply(250, 130));
+      expect(
+        () => Homography.fromMatrix([1, 0, 0, 0, 1, 0, 0, 0]),
+        throwsArgumentError,
+      );
+    });
   });
 }

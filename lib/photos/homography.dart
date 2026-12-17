@@ -60,6 +60,19 @@ class Homography {
   /// The identity transform.
   Homography.identity() : this._([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
+  /// The matrix as row-major [h11, h12, h13, h21, …, h33] — the run
+  /// record's serialization form.
+  List<double> get matrix => List<double>.of(_m);
+
+  /// Rebuilds a transform from the row-major matrix [matrix] emits —
+  /// the run record's parse form.
+  factory Homography.fromMatrix(List<double> matrix) {
+    if (matrix.length != 9) {
+      throw ArgumentError('a homography matrix has 9 entries');
+    }
+    return Homography._(List<double>.of(matrix));
+  }
+
   /// Maps a photo-space point to face space.
   (double, double) apply(double x, double y) {
     final w = _m[6] * x + _m[7] * y + _m[8];

@@ -1,0 +1,466 @@
+/// The run record: one recognition run's full telemetry
+/// (docs/WORKER_DESIGN.md, "The run record" — the data contract).
+///
+/// M0 (corpus capture, ROADMAP Phase 3(a)) writes this exact object
+/// as a PhotoStore sidecar, keyed by the photo's content hash and
+/// appended per run — and only when the user opted in (the
+/// "record recognition data" setting; recording is never silent,
+/// even locally). The collection service (M1–M2) uploads the same
+/// object verbatim later: there is no separate upload format.
+///
+/// Hand-written JSON (de)serialization, kept honest by fixture
+/// round-trip tests against the contract (WORKER_DESIGN's open
+/// question, resolved "probably hand-written" — these classes are
+/// the "probably").
+///
+/// M0 scope notes:
+/// - [RunRecord.deviceId] and [appVersion] are null until the
+///   upload path fills them (M2);
+/// - the photo's artifact fields are null until a 1024-px artifact
+///   exists (M2) — pixel coordinates (taps, homography) refer to
+///   the *stored* photo meanwhile;
+/// - one addition to the contract's outcome taxonomy: `pending` —
+///   a candidate whose outcome was never settled because the run
+///   was replaced or the view left before the end completed. The
+///   analysis side must not read it as implicit acceptance.
+library;
+
+import '../domain/session.dart' show ArrowSource;
+
+/// How the calibration was obtained for a run.
+enum RunCalibrationMode { manual, automatic }
+
+/// What the user (or the end's completion) decided about a
+/// candidate. The contract's taxonomy plus M0's `pending`.
+enum RunCandidateOutcome {
+  /// Matched an already-counted hole, left dimmed.
+  known,
+
+  /// Known-hole match promoted to a new arrow.
+  promoted,
+
+  /// Explicitly confirmed as-is.
+  accepted,
+
+  /// Implicitly accepted at end completion.
+  untouched,
+
+  /// Confirmed after repositioning ([finalX]/[finalY] hold the
+  /// correction).
+  moved,
+
+  /// Rejected by the user.
+  dismissed,
+
+  /// Outcome never settled — run replaced or view left early.
+  /// M0-local; not in the service contract's table.
+  pending,
+}
+
+/// The engine that ran, and which parameter generation it used.
+class RunEngine {
+  const RunEngine({required this.id, required this.paramsVersion});
+
+  /// `RecognitionEngineId.name`.
+  final String id;
+
+  /// Bumped when an engine's algorithm parameters change meaning.
+  final int paramsVersion;
+
+  Map<String, Object?> toJson() => {'id': id, 'paramsVersion': paramsVersion};
+
+  factory RunEngine.fromJson(Map<String, Object?> json) => RunEngine(
+    id: _required<String>(json, 'id'),
+    paramsVersion: _required<num>(json, 'paramsVersion').toInt(),
+  );
+}
+
+/// The photo a run executed on. Artifact fields are M2's upload
+/// re-encode; until then pixel coordinates refer to the stored
+/// photo ([width] × [height]).
+class RunPhoto {
+  const RunPhoto({
+    required this.contentHash,
+    required this.width,
+    required this.height,
+    this.artifactHash,
+    this.artifactWidth,
+    this.artifactHeight,
+    this.artifactBytes,
+  });
+
+  /// SHA-256 of the stored photo bytes (the PhotoStore key, and the
+  /// sidecar's own key).
+  final String contentHash;
+
+  /// Stored photo dimensions, pixels.
+  final int width;
+  final int height;
+
+  /// The uploaded artifact (M2): hash, dimensions and byte size of
+  /// the 1024-px re-encode the pipeline regenerates crops from.
+  final String? artifactHash;
+  final int? artifactWidth;
+  final int? artifactHeight;
+  final int? artifactBytes;
+
+  Map<String, Object?> toJson() => {
+    'contentHash': contentHash,
+    'width': width,
+    'height': height,
+    if (artifactHash != null) 'artifactHash': artifactHash,
+    if (artifactWidth != null) 'artifactWidth': artifactWidth,
+    if (artifactHeight != null) 'artifactHeight': artifactHeight,
+    if (artifactBytes != null) 'artifactBytes': artifactBytes,
+  };
+
+  factory RunPhoto.fromJson(Map<String, Object?> json) => RunPhoto(
+    contentHash: _required<String>(json, 'contentHash'),
+    width: _required<num>(json, 'width').toInt(),
+    height: _required<num>(json, 'height').toInt(),
+    artifactHash: json['artifactHash'] as String?,
+    artifactWidth: (json['artifactWidth'] as num?)?.toInt(),
+    artifactHeight: (json['artifactHeight'] as num?)?.toInt(),
+    artifactBytes: (json['artifactBytes'] as num?)?.toInt(),
+  );
+}
+
+/// The calibration a run used, in stored-photo pixels.
+class RunCalibration {
+  const RunCalibration({
+    required this.mode,
+    required this.taps,
+    required this.homography,
+    required this.autoAttempted,
+    required this.autoFailed,
+    this.failureReason,
+    required this.redone,
+  });
+
+  final RunCalibrationMode mode;
+
+  /// The four ring-extreme taps (top, right, bottom, left) as
+  /// (x, y) pairs — the manual flow's raw input, and the ground
+  /// truth labels for a learned aligner.
+  final List<(double, double)> taps;
+
+  /// Row-major 3×3, photo pixels → face space
+  /// (`Homography.matrix`).
+  final List<double> homography;
+
+  /// Whether automatic estimation was tried, and whether it failed
+  /// (falling back to taps).
+  final bool autoAttempted;
+  final bool autoFailed;
+
+  /// The developer-mode failure reason, when auto failed.
+  final String? failureReason;
+
+  /// The user redid the calibration after a first accepted one.
+  final bool redone;
+
+  Map<String, Object?> toJson() => {
+    'mode': mode.name,
+    'taps': [
+      for (final (x, y) in taps) [x, y],
+    ],
+    'homography': homography,
+    'autoAttempted': autoAttempted,
+    'autoFailed': autoFailed,
+    if (failureReason != null) 'failureReason': failureReason,
+    'redone': redone,
+  };
+
+  factory RunCalibration.fromJson(Map<String, Object?> json) => RunCalibration(
+    mode: _enum(RunCalibrationMode.values, _required<String>(json, 'mode')),
+    taps: [
+      for (final tap in _required<List>(json, 'taps'))
+        (((tap as List)[0] as num).toDouble(), (tap[1] as num).toDouble()),
+    ],
+    homography: [
+      for (final value in _required<List>(json, 'homography'))
+        (value as num).toDouble(),
+    ],
+    autoAttempted: _required<bool>(json, 'autoAttempted'),
+    autoFailed: _required<bool>(json, 'autoFailed'),
+    failureReason: json['failureReason'] as String?,
+    redone: _required<bool>(json, 'redone'),
+  );
+}
+
+/// One proposed hole and what became of it.
+class RunCandidate {
+  const RunCandidate({
+    required this.x,
+    required this.y,
+    required this.spot,
+    required this.confidence,
+    required this.outcome,
+    this.finalX,
+    this.finalY,
+  });
+
+  /// Face-normalized, spot-local.
+  final double x;
+  final double y;
+  final int spot;
+
+  /// Engine self-assessment, 0..1.
+  final double confidence;
+
+  final RunCandidateOutcome outcome;
+
+  /// For [RunCandidateOutcome.moved]: where the user placed the
+  /// arrow instead.
+  final double? finalX;
+  final double? finalY;
+
+  Map<String, Object?> toJson() => {
+    'x': x,
+    'y': y,
+    'spot': spot,
+    'confidence': confidence,
+    'outcome': outcome.name,
+    if (finalX != null) 'finalX': finalX,
+    if (finalY != null) 'finalY': finalY,
+  };
+
+  factory RunCandidate.fromJson(Map<String, Object?> json) => RunCandidate(
+    x: _required<num>(json, 'x').toDouble(),
+    y: _required<num>(json, 'y').toDouble(),
+    spot: _required<num>(json, 'spot').toInt(),
+    confidence: _required<num>(json, 'confidence').toDouble(),
+    outcome: _enum(
+      RunCandidateOutcome.values,
+      _required<String>(json, 'outcome'),
+    ),
+    finalX: (json['finalX'] as num?)?.toDouble(),
+    finalY: (json['finalY'] as num?)?.toDouble(),
+  );
+}
+
+/// One arrow of the end the run belongs to, linked back to the
+/// candidate it consumed (null when the engine never proposed it —
+/// the miss signal).
+class RunArrow {
+  const RunArrow({
+    required this.x,
+    required this.y,
+    required this.spot,
+    required this.value,
+    required this.isX,
+    required this.source,
+    this.candidateIndex,
+  });
+
+  /// Face-normalized, spot-local.
+  final double x;
+  final double y;
+  final int spot;
+
+  /// The recorded score (line-breaker makes value session state,
+  /// not a pure function of position — so it is stored raw).
+  final int value;
+  final bool isX;
+
+  final ArrowSource source;
+
+  /// Index into the record's candidates, when the arrow consumed
+  /// one.
+  final int? candidateIndex;
+
+  Map<String, Object?> toJson() => {
+    'x': x,
+    'y': y,
+    'spot': spot,
+    'value': value,
+    'isX': isX,
+    'source': source.name,
+    if (candidateIndex != null) 'candidateIndex': candidateIndex,
+  };
+
+  factory RunArrow.fromJson(Map<String, Object?> json) => RunArrow(
+    x: _required<num>(json, 'x').toDouble(),
+    y: _required<num>(json, 'y').toDouble(),
+    spot: _required<num>(json, 'spot').toInt(),
+    value: _required<num>(json, 'value').toInt(),
+    isX: _required<bool>(json, 'isX'),
+    source: _enum(ArrowSource.values, _required<String>(json, 'source')),
+    candidateIndex: (json['candidateIndex'] as num?)?.toInt(),
+  );
+}
+
+/// The session context around a run.
+class RunContext {
+  const RunContext({
+    required this.faceId,
+    required this.discipline,
+    required this.distanceM,
+    required this.arrowsPerEnd,
+    required this.lineBreaker,
+    this.sessionId,
+    this.endId,
+    this.isPractice = false,
+    this.isNewFace = false,
+    required this.knownHoleCoverage,
+    required this.degradedToManual,
+  });
+
+  /// `TargetFace.id`.
+  final String faceId;
+
+  /// Session discipline name (indoor / outdoor / field / free).
+  final String discipline;
+
+  final int distanceM;
+  final int arrowsPerEnd;
+
+  /// The line-breaker rule in force for the session — without it,
+  /// value cannot be re-derived from position.
+  final bool lineBreaker;
+
+  final String? sessionId;
+  final String? endId;
+
+  final bool isPractice;
+
+  /// Fresh paper was mounted before this end — resets hole
+  /// tracking, and with it the meaning of `knownHoleCoverage`.
+  final bool isNewFace;
+
+  /// Fraction of candidates matching the known-hole set: high →
+  /// solo face, fully labeled; low → club-shared face, dismissed ≠
+  /// false positive (detection and attribution are different
+  /// labels).
+  final double knownHoleCoverage;
+
+  /// The flow degraded to plain tap-to-score (recognition never
+  /// succeeded).
+  final bool degradedToManual;
+
+  Map<String, Object?> toJson() => {
+    'faceId': faceId,
+    'discipline': discipline,
+    'distanceM': distanceM,
+    'arrowsPerEnd': arrowsPerEnd,
+    'lineBreaker': lineBreaker,
+    if (sessionId != null) 'sessionId': sessionId,
+    if (endId != null) 'endId': endId,
+    'isPractice': isPractice,
+    'isNewFace': isNewFace,
+    'knownHoleCoverage': knownHoleCoverage,
+    'degradedToManual': degradedToManual,
+  };
+
+  factory RunContext.fromJson(Map<String, Object?> json) => RunContext(
+    faceId: _required<String>(json, 'faceId'),
+    discipline: _required<String>(json, 'discipline'),
+    distanceM: _required<num>(json, 'distanceM').toInt(),
+    arrowsPerEnd: _required<num>(json, 'arrowsPerEnd').toInt(),
+    lineBreaker: _required<bool>(json, 'lineBreaker'),
+    sessionId: json['sessionId'] as String?,
+    endId: json['endId'] as String?,
+    isPractice: json['isPractice'] as bool? ?? false,
+    isNewFace: json['isNewFace'] as bool? ?? false,
+    knownHoleCoverage: _required<num>(json, 'knownHoleCoverage').toDouble(),
+    degradedToManual: _required<bool>(json, 'degradedToManual'),
+  );
+}
+
+/// One recognition run on one photo. The M0 sidecar stores a list
+/// of these; the M2 upload sends them verbatim.
+class RunRecord {
+  const RunRecord({
+    required this.runId,
+    required this.recordedAt,
+    required this.engine,
+    required this.photo,
+    required this.calibration,
+    required this.candidates,
+    required this.arrows,
+    required this.context,
+    this.deviceId,
+    this.appVersion,
+  });
+
+  static const schemaVersion = 1;
+
+  /// UUID per run (matches the service's idempotent upload key).
+  final String runId;
+
+  final DateTime recordedAt;
+
+  /// Device fingerprint and app version — filled by the upload
+  /// path (M2); null in local sidecars.
+  final String? deviceId;
+  final String? appVersion;
+
+  final RunEngine engine;
+  final RunPhoto photo;
+  final RunCalibration calibration;
+  final List<RunCandidate> candidates;
+  final List<RunArrow> arrows;
+  final RunContext context;
+
+  Map<String, Object?> toJson() => {
+    'schemaVersion': schemaVersion,
+    'runId': runId,
+    'recordedAt': recordedAt.toIso8601String(),
+    if (deviceId != null) 'deviceId': deviceId,
+    if (appVersion != null) 'appVersion': appVersion,
+    'engine': engine.toJson(),
+    'photo': photo.toJson(),
+    'calibration': calibration.toJson(),
+    'candidates': [for (final candidate in candidates) candidate.toJson()],
+    'arrows': [for (final arrow in arrows) arrow.toJson()],
+    'context': context.toJson(),
+  };
+
+  factory RunRecord.fromJson(Map<String, Object?> json) {
+    final version = _required<num>(json, 'schemaVersion').toInt();
+    if (version != schemaVersion) {
+      throw FormatException('unsupported run-record schema $version');
+    }
+    return RunRecord(
+      runId: _required<String>(json, 'runId'),
+      recordedAt: DateTime.parse(_required<String>(json, 'recordedAt')),
+      deviceId: json['deviceId'] as String?,
+      appVersion: json['appVersion'] as String?,
+      engine: RunEngine.fromJson(_requiredMap(json, 'engine')),
+      photo: RunPhoto.fromJson(_requiredMap(json, 'photo')),
+      calibration: RunCalibration.fromJson(_requiredMap(json, 'calibration')),
+      candidates: [
+        for (final candidate in _required<List>(json, 'candidates'))
+          RunCandidate.fromJson(candidate),
+      ],
+      arrows: [
+        for (final arrow in _required<List>(json, 'arrows'))
+          RunArrow.fromJson(arrow),
+      ],
+      context: RunContext.fromJson(_requiredMap(json, 'context')),
+    );
+  }
+}
+
+T _required<T>(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value == null) {
+    throw FormatException('run record: missing "$key"');
+  }
+  return value as T;
+}
+
+Map<String, Object?> _requiredMap(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value is! Map) {
+    throw FormatException('run record: missing "$key"');
+  }
+  return Map<String, Object?>.from(value);
+}
+
+T _enum<T extends Enum>(List<T> values, String name) {
+  for (final value in values) {
+    if (value.name == name) return value;
+  }
+  throw FormatException('run record: unknown ${T.toString()} "$name"');
+}
