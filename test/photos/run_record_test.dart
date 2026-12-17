@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:upshot/domain/holes.dart'
     show ArrowCandidate, ArrowHole, CandidateMatch;
 import 'package:upshot/domain/rounds.dart' show face40Single;
-import 'package:upshot/domain/session.dart'
-    show ArrowSource, ScoredArrow;
+import 'package:upshot/domain/session.dart' show ArrowSource, ScoredArrow;
 import 'package:upshot/photos/run_record.dart';
 
 void main() {
