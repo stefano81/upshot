@@ -52,6 +52,19 @@ void main() {
       200,
     );
     expect(find.byKey(const ValueKey('contrast-threshold')), findsOneWidget);
+    // Recording is opt-in and off by default.
+    expect(
+      find.byKey(const ValueKey('record-recognition-toggle')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('record-recognition-toggle')),
+          )
+          .value,
+      isFalse,
+    );
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-threshold')),
       200,
@@ -80,6 +93,8 @@ void main() {
       const Offset(100, 0),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('record-recognition-toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
 
@@ -88,6 +103,7 @@ void main() {
     expect(prefs.getString('recognition.calibration'), 'automatic');
     expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
+    expect(prefs.getBool('recognition.recordRuns'), isTrue);
     expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
 
     // A fresh screen (and settings controller) shows the stored
@@ -116,8 +132,13 @@ void main() {
           .value,
       isFalse,
     );
-    // Developer mode off: the tuning sliders are hidden.
+    // Developer mode off: the tuning sliders and the record toggle
+    // are hidden.
     expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('record-recognition-toggle')),
+      findsNothing,
+    );
   });
 
   test(

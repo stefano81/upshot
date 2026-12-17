@@ -63,6 +63,7 @@ class AppSettings {
     this.calibration = CalibrationMode.manual,
     this.unitSystem = UnitSystem.imperial,
     this.developerMode = defaultDeveloperMode,
+    this.recordRecognitionRuns = false,
     this.contrastThreshold = 24,
     this.scoreThreshold = 0.45,
   });
@@ -84,6 +85,12 @@ class AppSettings {
   /// keep an opt-in path to this.
   final bool developerMode;
 
+  /// Whether recognition runs are recorded locally (M0 corpus
+  /// capture, ROADMAP Phase 3(a)): each run's proposals and the
+  /// user's corrections land in a JSON sidecar next to the photo —
+  /// opt-in, never uploaded, share-sheet export only.
+  final bool recordRecognitionRuns;
+
   /// Minimum inner-vs-outer luminance difference (0–255) for a hole
   /// candidate — every engine's contrast floor.
   final double contrastThreshold;
@@ -100,6 +107,7 @@ class AppSettings {
     CalibrationMode? calibration,
     UnitSystem? unitSystem,
     bool? developerMode,
+    bool? recordRecognitionRuns,
     double? contrastThreshold,
     double? scoreThreshold,
   }) => AppSettings(
@@ -107,6 +115,7 @@ class AppSettings {
     calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
     developerMode: developerMode ?? this.developerMode,
+    recordRecognitionRuns: recordRecognitionRuns ?? this.recordRecognitionRuns,
     contrastThreshold: contrastThreshold ?? this.contrastThreshold,
     scoreThreshold: scoreThreshold ?? this.scoreThreshold,
   );
@@ -123,6 +132,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _calibrationKey = 'recognition.calibration';
   static const _unitsKey = 'units.system';
   static const _developerKey = 'debug.developerMode';
+  static const _recordRunsKey = 'recognition.recordRuns';
   static const _contrastKey = 'recognition.contrastThreshold';
   static const _scoreKey = 'recognition.scoreThreshold';
 
@@ -147,6 +157,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           UnitSystem.imperial,
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
+      recordRecognitionRuns: prefs.getBool(_recordRunsKey) ?? false,
       contrastThreshold:
           prefs.getDouble(_contrastKey) ??
           const AppSettings().contrastThreshold,
@@ -173,6 +184,11 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setDeveloperMode(bool value) => _mutate(
     (settings) => settings.copyWith(developerMode: value),
     (prefs) => prefs.setBool(_developerKey, value),
+  );
+
+  Future<void> setRecordRecognitionRuns(bool value) => _mutate(
+    (settings) => settings.copyWith(recordRecognitionRuns: value),
+    (prefs) => prefs.setBool(_recordRunsKey, value),
   );
 
   Future<void> setContrastThreshold(double value) => _mutate(

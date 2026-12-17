@@ -122,6 +122,20 @@ class SettingsScreen extends ConsumerWidget {
                   ref.read(settingsProvider.notifier).setDeveloperMode(value),
             ),
             if (settings.developerMode) ...[
+              SwitchListTile(
+                key: const ValueKey('record-recognition-toggle'),
+                title: const Text('Record recognition data'),
+                subtitle: const Text(
+                  'Stores each recognition run — the proposals and your '
+                  'corrections — as a local JSON sidecar next to the photo, '
+                  'to improve recognition. Never uploaded; export via the '
+                  'photo viewer. Off by default.',
+                ),
+                value: settings.recordRecognitionRuns,
+                onChanged: (value) => ref
+                    .read(settingsProvider.notifier)
+                    .setRecordRecognitionRuns(value),
+              ),
               Text(
                 'Hole contrast threshold: '
                 '${settings.contrastThreshold.round()}',
