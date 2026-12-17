@@ -1,12 +1,13 @@
 /// Router (docs/WORKER_DESIGN.md, "Endpoints").
 ///
-/// So far: health, register. Runs follows in the next commit; image
-/// PUT, delete-my-data and stats land with M2/M3.
+/// M1 scope: health, register, runs. The remaining endpoints
+/// (image PUT, delete-my-data, stats) land with M2/M3.
 
 import { requireBearer } from './auth';
 import type { Env } from './env';
 import { SERVICE_VERSION } from './env';
 import { handleRegister } from './register';
+import { handleRuns } from './runs';
 import { jsonResponse, methodNotAllowed, notFound, serviceDisabled, unauthorized } from './http';
 
 function isDisabled(env: Env): boolean {
@@ -29,6 +30,12 @@ export default {
         if (request.method !== 'POST') return methodNotAllowed();
         if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
         return handleRegister(request, env);
+      }
+
+      if (path === '/v1/runs') {
+        if (request.method !== 'POST') return methodNotAllowed();
+        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        return handleRuns(request, env);
       }
 
       return notFound();
