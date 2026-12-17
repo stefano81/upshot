@@ -1,0 +1,29 @@
+# Collection Worker CI (docs/WORKER_DESIGN.md, "Testing, CI").
+# Test job only — deploy via wrangler-action on version tags comes
+# with the first real deploy, once secrets exist on the account.
+
+name: worker
+
+on:
+  push:
+    branches: [main]
+    paths: ['service/**', '.github/workflows/worker-ci.yml']
+  pull_request:
+    paths: ['service/**', '.github/workflows/worker-ci.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: service/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: service/worker/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
