@@ -55,10 +55,11 @@ labels lost.
       check merged with countback/tiebreak: one source document,
       one kind of work. Findings become issues; a confirmed
       compound inner-10 bug is #14-severity.
-- [ ] **Mid-session new-paper UI** — S (Domain debts). Doubles as
-      corpus quality: `knownHoleCoverage` in the Phase 3 run
-      record derives from `isNewFace` markers that today cannot
-      be set mid-session.
+- [x] **Mid-session new-paper UI** (2026-12-17) — session menu →
+      confirmed "New paper from next end"; hole tracking resets at
+      the boundary end, the run record's corpus-quality flag
+      follows, and the practice phase stays on its own
+      transition-carried flag.
 
 **Track B — decisions, cheap now:**
 
@@ -443,8 +444,8 @@ Rides the Phase 3(b) Worker — one auth surface, one deployment.
       especially compound indoor inner-10-only and the outdoor 6-zone
       face. All seeded rounds carry their assumptions in doc comments.
 - [ ] Countback/tiebreak rules for round comparisons.
-- [ ] Mid-session "new paper" action — the `isNewFace` marker exists in
-      the model but no UI sets it mid-round.
+- [x] Mid-session "new paper" action (2026-12-17) — session menu,
+      confirmed, schema v6.
 - [ ] Field faces (6..1, no X ring) and field rounds.
 - [ ] Multi-segment rounds (distance changes mid-round) — currently
       rejected with `UnsupportedError`.

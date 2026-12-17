@@ -116,6 +116,50 @@ void main() {
     expect(find.text('End 1/20'), findsOneWidget);
   });
 
+  testWidgets('new paper marks from the next end, confirmed', (tester) async {
+    final repository = await pumpApp(tester);
+    await startRound(tester);
+
+    // One full end shot.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-9')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
+
+    // The session menu offers the action; the dialog confirms it.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New paper from next end'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-new-paper')));
+    await tester.pumpAndSettle();
+
+    // Marker from end 2 (the current, empty end), persisted.
+    expect(repository.sessions.values.single.newFaceFromEnd, 1);
+
+    // Cancel keeps nothing.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New paper from next end'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-new-paper')));
+    await tester.pumpAndSettle();
+    expect(repository.sessions.values.single.newFaceFromEnd, 1);
+  });
+
+  testWidgets('the new-paper action stays out of the practice phase', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester, withPractice: true);
+
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('New paper from next end'), findsNothing);
+  });
+
   testWidgets('score an end with auto-advance and undo', (tester) async {
     await pumpApp(tester);
     await startRound(tester);

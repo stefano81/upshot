@@ -175,6 +175,15 @@ class SessionController extends Notifier<ScoringSession?> {
   /// the start screen.
   void endSession() => state = null;
 
+  /// Records fresh paper from the next arrowless end: hole tracking
+  /// resets there, and the run records' corpus-quality flag follows.
+  void markNewFace() {
+    final session = state;
+    if (session == null) return;
+    state = session.markNewFace();
+    _persist();
+  }
+
   /// The capture pipeline (docs/DESIGN.md): pick → downscale + EXIF
   /// strip → content-addressed store → row for the current end. A
   /// cancelled pick is a no-op; a confirmed capture opens photo

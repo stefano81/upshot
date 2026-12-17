@@ -372,11 +372,7 @@ void _completeRunRecord(
     sessionId: session.id,
     endId: session.currentEndId,
     isPractice: session.inPractice,
-    isNewFace:
-        !session.inPractice &&
-        session.completedEndCount == 0 &&
-        session.hasPractice &&
-        session.faceChangedAfterPractice,
+    isNewFace: session.currentEndIsNewFace,
   );
   controller.appendRunRecord(record);
 }
@@ -627,13 +623,60 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
             builder: (context) => SessionStatsScreen(session: session),
           ),
         );
+      } else if (value == 'new-paper') {
+        _confirmNewPaper(context, ref);
       }
     },
-    itemBuilder: (context) => const [
-      PopupMenuItem(value: 'stats', child: Text('Grouping stats')),
-      PopupMenuItem(value: 'end', child: Text('End session')),
-    ],
+    itemBuilder: (context) {
+      // A deliberate, confirmed action — and only where it is
+      // meaningful: scoring (rounds mid-round and free practice),
+      // not the practice phase (its transition carries the flag) and
+      // not a complete round.
+      final session = ref.read(sessionProvider);
+      final canMarkNewPaper =
+          session != null && !session.inPractice && !session.isComplete;
+      return [
+        const PopupMenuItem(value: 'stats', child: Text('Grouping stats')),
+        if (canMarkNewPaper)
+          const PopupMenuItem(
+            value: 'new-paper',
+            child: Text('New paper from next end'),
+          ),
+        const PopupMenuItem(value: 'end', child: Text('End session')),
+      ];
+    },
   );
+}
+
+/// Fresh paper confirmation: the marker resets hole tracking, so a
+/// mis-tap must not land silently.
+Future<void> _confirmNewPaper(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('New paper from next end?'),
+      content: const Text(
+        'Hole tracking resets: arrows on the fresh paper no longer '
+        'match holes shot before it. Arrows already in the current '
+        'end stay on the old paper.',
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('cancel-new-paper'),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('confirm-new-paper'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Mark new paper'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed ?? false) {
+    ref.read(sessionProvider.notifier).markNewFace();
+  }
 }
 
 // ---------------------------------------------------------------------------
