@@ -35,7 +35,12 @@ test('manual calibration with four taps validates', () => {
   const record = recordWith({
     calibration: {
       mode: 'manual',
-      taps: [[512.0, 40.5], [980.0, 512.0], [512.0, 984.5], [44.0, 512.0]],
+      taps: [
+        [512.0, 40.5],
+        [980.0, 512.0],
+        [512.0, 984.5],
+        [44.0, 512.0],
+      ],
       homography: [1, 0, 0, 0, 1, 0, 0, 0, 1],
       autoAttempted: true,
       autoFailed: true,
@@ -61,7 +66,11 @@ test('rejects unknown schema versions, bad hashes, non-UUID run ids', () => {
       recordWith({ candidates: [{ x: 0, y: 0, spot: 0, confidence: 1.5, outcome: 'known' }] }),
     ).success,
   ).toBe(false);
-  expect(runRecordSchema.safeParse(recordWith({ calibration: { ...contractRecord.calibration, homography: [1, 0, 0] } })).success).toBe(false);
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({ calibration: { ...contractRecord.calibration, homography: [1, 0, 0] } }),
+    ).success,
+  ).toBe(false);
 });
 
 test('the checked-in JSON Schema matches src/record.ts (run `npm run schema` after edits)', () => {

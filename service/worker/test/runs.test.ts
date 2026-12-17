@@ -60,7 +60,9 @@ test('a verbatim retry is free: 201 without a second quota unit', async () => {
   expect((await postRun(record, device)).status).toBe(201);
   expect((await postRun(record, device)).status).toBe(201);
 
-  const counter = await env.DB.prepare('SELECT runs FROM quota_counters WHERE device_id = ? AND day = ?')
+  const counter = await env.DB.prepare(
+    'SELECT runs FROM quota_counters WHERE device_id = ? AND day = ?',
+  )
     .bind(device.deviceId, utcDay())
     .first<any>();
   expect(counter.runs).toBe(1);
@@ -133,7 +135,9 @@ test('rejects malformed JSON with 400 and oversized bodies with 413', async () =
 test('a revoked device is forbidden', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
-  await env.DB.prepare('UPDATE devices SET revoked = 1 WHERE device_id = ?').bind(device.deviceId).run();
+  await env.DB.prepare('UPDATE devices SET revoked = 1 WHERE device_id = ?')
+    .bind(device.deviceId)
+    .run();
 
   expect((await postRun(recordWith({ deviceId: device.deviceId }), device)).status).toBe(403);
 });
@@ -142,7 +146,9 @@ test('exhausted daily quota: 429 with Retry-After', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
   // Sit the device at the run limit for today.
-  await env.DB.prepare('INSERT INTO quota_counters (device_id, day, runs, bytes) VALUES (?, ?, 100, 0)')
+  await env.DB.prepare(
+    'INSERT INTO quota_counters (device_id, day, runs, bytes) VALUES (?, ?, 100, 0)',
+  )
     .bind(device.deviceId, utcDay())
     .run();
 
@@ -187,6 +193,10 @@ test('the DISABLED kill switch 503s everything but health', async () => {
   const response = await worker.fetch(request, disabledEnv, {} as ExecutionContext);
   expect(response.status).toBe(503);
 
-  const health = await worker.fetch(new Request('https://example.com/v1/health'), disabledEnv, {} as ExecutionContext);
+  const health = await worker.fetch(
+    new Request('https://example.com/v1/health'),
+    disabledEnv,
+    {} as ExecutionContext,
+  );
   expect(health.status).toBe(200);
 });

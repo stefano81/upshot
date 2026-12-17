@@ -22,7 +22,9 @@ test('registers a device, idempotently', async () => {
   });
   expect(first.status).toBe(204);
 
-  const row = await env.DB.prepare('SELECT * FROM devices WHERE device_id = ?').bind(device.deviceId).first<any>();
+  const row = await env.DB.prepare('SELECT * FROM devices WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<any>();
   expect(row.public_key).toBe(device.publicKeySpkiBase64);
   expect(row.platform).toBe('android');
   expect(row.revoked).toBe(0);
@@ -34,7 +36,9 @@ test('registers a device, idempotently', async () => {
     body,
   });
   expect(second.status).toBe(204);
-  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM devices WHERE device_id = ?').bind(device.deviceId).first<any>();
+  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM devices WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<any>();
   expect(count.n).toBe(1);
 });
 

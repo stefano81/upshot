@@ -29,7 +29,12 @@ export type QuotaResult = { ok: true } | { ok: false; retryAfterSeconds: number 
  * Consumes one run upload (`bytes` = the stored JSON's size) against
  * the device's daily quota, and adds the bytes to the fuse.
  */
-export async function consumeRunQuota(env: Env, deviceId: string, bytes: number, now: Date = new Date()): Promise<QuotaResult> {
+export async function consumeRunQuota(
+  env: Env,
+  deviceId: string,
+  bytes: number,
+  now: Date = new Date(),
+): Promise<QuotaResult> {
   const day = utcDay(now);
   const quota = await env.DB.prepare(
     `INSERT INTO quota_counters (device_id, day, runs, bytes)
@@ -59,6 +64,8 @@ export async function consumeRunQuota(env: Env, deviceId: string, bytes: number,
 
 /** Reads the fuse (total stored bytes recorded to date). */
 export async function totalBytes(env: Env): Promise<number> {
-  const row = await env.DB.prepare(`SELECT value FROM meta WHERE key = 'total_bytes'`).first<{ value: number }>();
+  const row = await env.DB.prepare(`SELECT value FROM meta WHERE key = 'total_bytes'`).first<{
+    value: number;
+  }>();
   return row?.value ?? 0;
 }

@@ -63,11 +63,14 @@ export function timestampWithinSkew(timestamp: string, now = Date.now()): boolea
 }
 
 /** The signing payload, per the contract above. */
-export async function signingPayload(method: string, path: string, body: Uint8Array, timestamp: string): Promise<Uint8Array> {
+export async function signingPayload(
+  method: string,
+  path: string,
+  body: Uint8Array,
+  timestamp: string,
+): Promise<Uint8Array> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  return TEXT.encode(
-    `${method.toUpperCase()}\n${path}\n${toHex(digest)}\n${timestamp}`,
-  );
+  return TEXT.encode(`${method.toUpperCase()}\n${path}\n${toHex(digest)}\n${timestamp}`);
 }
 
 /** Ed25519 verification against a registered base64-SPKI public key. */
@@ -83,7 +86,13 @@ export async function verifyDeviceSignature(params: {
   let signature: Uint8Array;
   let payload: Uint8Array;
   try {
-    key = await crypto.subtle.importKey('spki', base64Decode(params.publicKeySpkiBase64), { name: 'Ed25519' }, false, ['verify']);
+    key = await crypto.subtle.importKey(
+      'spki',
+      base64Decode(params.publicKeySpkiBase64),
+      { name: 'Ed25519' },
+      false,
+      ['verify'],
+    );
     signature = base64Decode(params.signatureBase64);
     payload = await signingPayload(params.method, params.path, params.body, params.timestamp);
   } catch {

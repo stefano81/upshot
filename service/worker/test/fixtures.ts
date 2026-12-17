@@ -54,7 +54,10 @@ export const contractRecord = {
 } as const;
 
 /** Deep clone with overrides applied at any depth. */
-export function recordWith(overrides: Record<string, unknown>, base: unknown = contractRecord): Record<string, any> {
+export function recordWith(
+  overrides: Record<string, unknown>,
+  base: unknown = contractRecord,
+): Record<string, any> {
   const clone = structuredClone(base) as Record<string, any>;
   for (const [key, value] of Object.entries(overrides)) {
     clone[key] = value;

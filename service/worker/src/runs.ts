@@ -12,11 +12,24 @@
 /// The budget fuse counts stored bytes; its 503 enforcement point
 /// is the M2 image PUT, not this endpoint (records are KBs).
 
-import { parseDeviceAuthHeaders, sha256Hex, timestampWithinSkew, verifyDeviceSignature } from './auth';
+import {
+  parseDeviceAuthHeaders,
+  sha256Hex,
+  timestampWithinSkew,
+  verifyDeviceSignature,
+} from './auth';
 import { getDevice } from './devices';
 import type { Env } from './env';
 import { MAX_RUN_BYTES } from './env';
-import { badRequest, forbidden, quotaExceeded, tooLarge, unauthorized, unprocessable, jsonResponse } from './http';
+import {
+  badRequest,
+  forbidden,
+  quotaExceeded,
+  tooLarge,
+  unauthorized,
+  unprocessable,
+  jsonResponse,
+} from './http';
 import { consumeRunQuota } from './quotas';
 import { runRecordSchema } from './record';
 

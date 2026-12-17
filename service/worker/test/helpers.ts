@@ -11,8 +11,13 @@ export interface TestDevice {
 }
 
 export async function newTestDevice(): Promise<TestDevice> {
-  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify'])) as CryptoKeyPair;
-  const spki = new Uint8Array((await crypto.subtle.exportKey('spki', pair.publicKey)) as ArrayBuffer);
+  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
+    'sign',
+    'verify',
+  ])) as CryptoKeyPair;
+  const spki = new Uint8Array(
+    (await crypto.subtle.exportKey('spki', pair.publicKey)) as ArrayBuffer,
+  );
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', spki));
   return {
     deviceId: toHex(digest).slice(0, 32),
@@ -22,7 +27,12 @@ export async function newTestDevice(): Promise<TestDevice> {
 }
 
 /** The signed payload: `METHOD\npath\nhex(sha256(body))\ntimestamp`. */
-async function signingPayload(method: string, path: string, body: Uint8Array, timestamp: string): Promise<Uint8Array> {
+async function signingPayload(
+  method: string,
+  path: string,
+  body: Uint8Array,
+  timestamp: string,
+): Promise<Uint8Array> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
   return new TextEncoder().encode(`${method}\n${path}\n${toHex(digest)}\n${timestamp}`);
 }

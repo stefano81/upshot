@@ -1,6 +1,10 @@
 /// Small response helpers. JSON in, JSON out (docs/WORKER_DESIGN.md).
 
-export function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+export function jsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json', ...headers },
@@ -18,10 +22,12 @@ export function errorResponse(
   return jsonResponse({ error: { code, message, ...extra } }, status, headers);
 }
 
-export const unauthorized = () => errorResponse(401, 'unauthorized', 'missing or invalid credentials');
+export const unauthorized = () =>
+  errorResponse(401, 'unauthorized', 'missing or invalid credentials');
 export const forbidden = () => errorResponse(403, 'forbidden', 'device is revoked or deleted');
 export const notFound = () => errorResponse(404, 'not_found', 'no such endpoint');
-export const methodNotAllowed = () => errorResponse(405, 'method_not_allowed', 'wrong method for this endpoint');
+export const methodNotAllowed = () =>
+  errorResponse(405, 'method_not_allowed', 'wrong method for this endpoint');
 export const tooLarge = (max: number) =>
   errorResponse(413, 'payload_too_large', `body exceeds ${max} bytes`);
 export const badRequest = (message: string) => errorResponse(400, 'bad_request', message);
@@ -39,7 +45,10 @@ export const quotaExceeded = (retryAfterSeconds: number) =>
   );
 
 /** Reads and parses a JSON body, bounded by `max` bytes. */
-export async function readJsonBody(request: Request, max: number): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
+export async function readJsonBody(
+  request: Request,
+  max: number,
+): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.byteLength > max) return { ok: false, status: 413 };
   try {

@@ -20,9 +20,7 @@
 
 import { z } from 'zod';
 
-export const sha256Hex = z
-  .string()
-  .regex(/^[0-9a-f]{64}$/, 'lowercase hex SHA-256 (64 chars)');
+export const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/, 'lowercase hex SHA-256 (64 chars)');
 export const deviceIdSchema = z
   .string()
   .regex(/^[0-9a-f]{32}$/, 'device id: hex(sha256(pubkey))[0:32]');

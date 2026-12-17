@@ -12,7 +12,9 @@ import { MAX_REGISTER_BYTES } from './env';
 import { errorResponse, jsonResponse, readJsonBody, unprocessable } from './http';
 
 /** A bare Ed25519 SPKI is always 44 bytes with this 12-byte prefix. */
-const ED25519_SPKI_PREFIX = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+const ED25519_SPKI_PREFIX = [
+  0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+];
 
 const registerBodySchema = z.object({
   deviceId: deviceIdSchema,
@@ -24,7 +26,10 @@ const registerBodySchema = z.object({
 
 export async function handleRegister(request: Request, env: Env): Promise<Response> {
   const body = await readJsonBody(request, MAX_REGISTER_BYTES);
-  if (!body.ok) return body.status === 413 ? errorResponse(413, 'payload_too_large', 'body exceeds 8 KiB') : unprocessable('body is not valid JSON');
+  if (!body.ok)
+    return body.status === 413
+      ? errorResponse(413, 'payload_too_large', 'body exceeds 8 KiB')
+      : unprocessable('body is not valid JSON');
 
   const parsed = registerBodySchema.safeParse(body.value);
   if (!parsed.success) {
@@ -55,7 +60,14 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
        last_seen   = excluded.last_seen,
        deleted_at  = NULL`,
   )
-    .bind(parsed.data.deviceId, parsed.data.publicKey, parsed.data.platform ?? null, parsed.data.appVersion ?? null, now, now)
+    .bind(
+      parsed.data.deviceId,
+      parsed.data.publicKey,
+      parsed.data.platform ?? null,
+      parsed.data.appVersion ?? null,
+      now,
+      now,
+    )
     .run();
 
   return new Response(null, { status: 204 });
