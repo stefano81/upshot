@@ -152,7 +152,9 @@ work.
 - [ ] **3-spot recognition (#24)** (Phase 2) — convergence of #14's
       spot machinery, the rulebook pass's 3-spot definitions (#16),
       sheet-level calibration (decided 2026-12-17, see the Phase 2
-      entry), and 3-spot photos.
+      entry), and 3-spot photos. The scoring-side triangular
+      arrangement (face entry + painted layout) landed 2026-12-17,
+      ahead of the recognition work.
 - [ ] **Field faces + multi-segment rounds (#26, #27)**
       (Domain debts) — outdoor season; multi-segment wants the
       rulebook pass.

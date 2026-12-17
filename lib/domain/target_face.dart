@@ -4,6 +4,17 @@
 /// testable on the host VM (see docs/DESIGN.md, "Architecture").
 library;
 
+/// How multiple spots are arranged on one printed sheet.
+enum SpotArrangement {
+  /// Spots stacked in a vertical column (WA vertical 3-spot).
+  vertical,
+
+  /// Spots at the vertices of an equilateral triangle: one at the
+  /// apex above two at the base, the apex above the base midpoint
+  /// (WA triangular 3-spot).
+  triangular,
+}
+
 /// A concentric-ring target face (WA metric style).
 ///
 /// All geometry is derived from two numbers — [diameterCm] and
@@ -32,6 +43,7 @@ class TargetFace {
     this.hasXRing = true,
     this.innerTenOnly = false,
     this.spotCount = 1,
+    this.spotArrangement = SpotArrangement.vertical,
     this.lineBreaker = true,
     this.shaftRadiusMm = 4.65,
   }) : assert(zoneCount >= 1, 'a face needs at least one scoring zone'),
@@ -59,9 +71,15 @@ class TargetFace {
   /// [maxValue]; the rest of the innermost zone scores one less.
   final bool innerTenOnly;
 
-  /// Number of faces printed on one sheet (1, or 3 for vertical
-  /// 3-spot indoor faces).
+  /// Number of faces printed on one sheet (1, or 3 for 3-spot indoor
+  /// faces — see [spotArrangement]).
   final int spotCount;
+
+  /// How the [spotCount] spots are arranged on the sheet. Arrow
+  /// positions are spot-local either way, so this is presentation
+  /// geometry (the painted face and its tap regions); the printed
+  /// centimeter offsets arrive with the #16 rulebook fix.
+  final SpotArrangement spotArrangement;
 
   /// Whether *line breakers* score the higher value: per WA rules, an
   /// arrow shaft touching a scoring-zone line is awarded the higher
@@ -99,6 +117,7 @@ class TargetFace {
     bool? hasXRing,
     bool? innerTenOnly,
     int? spotCount,
+    SpotArrangement? spotArrangement,
     bool? lineBreaker,
     double? shaftRadiusMm,
   }) => TargetFace(
@@ -110,6 +129,7 @@ class TargetFace {
     hasXRing: hasXRing ?? this.hasXRing,
     innerTenOnly: innerTenOnly ?? this.innerTenOnly,
     spotCount: spotCount ?? this.spotCount,
+    spotArrangement: spotArrangement ?? this.spotArrangement,
     lineBreaker: lineBreaker ?? this.lineBreaker,
     shaftRadiusMm: shaftRadiusMm ?? this.shaftRadiusMm,
   );

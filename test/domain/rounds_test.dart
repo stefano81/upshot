@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/target_face.dart';
 
 void main() {
   group('face geometry', () {
@@ -21,6 +22,11 @@ void main() {
       expect(face40TripleCompound.spotCount, 3);
       expect(face40TripleCompound.innerTenOnly, isTrue);
       expect(face40Triple.innerTenOnly, isFalse);
+      expect(face40Triple.spotArrangement, SpotArrangement.vertical);
+      expect(face40TripleTriangle.spotCount, 3);
+      expect(face40TripleTriangle.spotArrangement, SpotArrangement.triangular);
+      expect(faceById('wa-40-3spot-triangular'), same(face40TripleTriangle));
+      expect(standardFaces.contains(face40TripleTriangle), isTrue);
     });
 
     test('line breaker is on by default (WA rules)', () {

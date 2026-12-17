@@ -110,6 +110,19 @@ const TargetFace face40TripleCompound = TargetFace(
   innerTenOnly: true,
 );
 
+/// Indoor triangular 3-spot: the same spot model as [face40Triple]
+/// (issue #16 tracks the open 5-ring correction), the spots at the
+/// vertices of an equilateral triangle — one at the apex above two
+/// at the base — equally legal per the 2026-12-17 rulebook pass.
+const TargetFace face40TripleTriangle = TargetFace(
+  id: 'wa-40-3spot-triangular',
+  name: 'WA 40 cm triangular 3-spot',
+  diameterCm: 40,
+  zoneCount: 10,
+  spotCount: 3,
+  spotArrangement: SpotArrangement.triangular,
+);
+
 /// Outdoor compound face: 6 zones scoring 10..5, X ring, equal ring
 /// widths (zone width 122/12 cm).
 const TargetFace compoundFace122 = TargetFace(
@@ -200,6 +213,7 @@ const List<TargetFace> standardFaces = [
   face40Single,
   face40Triple,
   face40TripleCompound,
+  face40TripleTriangle,
   compoundFace122,
 ];
 

@@ -85,7 +85,7 @@ class TargetFaceView extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = _SpotLayout.of(constraints.biggest, face.spotCount);
+        final layout = _SpotLayout.of(constraints.biggest, face);
         return Semantics(
           label: 'Target face. Tap where the arrow landed to score it.',
           child: GestureDetector(
@@ -134,14 +134,43 @@ class _SpotLayout {
   final List<Offset> centers;
   final double radius;
 
-  /// Single spot: centered. Multi-spot: vertical stack (as printed on
-  /// real sheets), each circle fitting `height / (2 * spotCount)`.
-  static _SpotLayout of(Size size, int spotCount) {
+  /// Single spot: centered. Vertical multi-spot: a stack as printed
+  /// on real sheets, each circle fitting `height / (2 * spotCount)`.
+  /// Triangular: an equilateral triangle with one spot at the apex
+  /// above two at the base, edge gaps matching the stack's.
+  static _SpotLayout of(Size size, TargetFace face) {
+    if (face.spotArrangement == SpotArrangement.triangular) {
+      return _triangular(size);
+    }
+    final spotCount = face.spotCount;
     final radius =
         math.min(size.width / 2, size.height / (2 * spotCount)) * 0.95;
     return _SpotLayout([
       for (var i = 0; i < spotCount; i++)
         Offset(size.width / 2, size.height * (2 * i + 1) / (2 * spotCount)),
+    ], radius);
+  }
+
+  /// Equilateral arrangement: spot centers on a triangle of side `s`
+  /// with `2 * radius = 0.95 * s` — the stack's edge gap — and the
+  /// bounding box centered in [size]. Spot order is reading order:
+  /// apex, base left, base right.
+  static _SpotLayout _triangular(Size size) {
+    const gap = 0.95;
+    final side = math.min(
+      size.width / (1 + gap),
+      size.height / (math.sqrt(3) / 2 + gap),
+    );
+    final radius = gap * side / 2;
+    final triangleHeight = math.sqrt(3) / 2 * side;
+    final top = (size.height - (triangleHeight + 2 * radius)) / 2;
+    final centerX = size.width / 2;
+    final apexY = top + radius;
+    final baseY = apexY + triangleHeight;
+    return _SpotLayout([
+      Offset(centerX, apexY),
+      Offset(centerX - side / 2, baseY),
+      Offset(centerX + side / 2, baseY),
     ], radius);
   }
 }

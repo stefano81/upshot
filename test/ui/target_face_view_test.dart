@@ -119,6 +119,52 @@ void main() {
     expect(capture.y, closeTo(0, 0.01));
   });
 
+  testWidgets('triangular 3-spot taps pick the nearest spot', (tester) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: face40TripleTriangle,
+          currentArrows: const [],
+          knownHoles: const [],
+          onArrow: (value, isX, spot, x, y, source) {
+            capture
+              ..value = value
+              ..isX = isX
+              ..spot = spot
+              ..x = x
+              ..y = y;
+          },
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    // Equilateral layout in the 400x400 harness: side 400 / 1.95,
+    // one spot at the apex above two at the base. Spot order is
+    // reading order: apex, base left, base right.
+    // Apex spot center.
+    await tester.tapAt(rect.center + const Offset(0, -89));
+    await tester.pump();
+    expect(capture.spot, 0);
+    expect(capture.value, 10);
+    expect(capture.isX, isTrue);
+
+    // Base-left spot center.
+    await tester.tapAt(rect.center + const Offset(-103, 89));
+    await tester.pump();
+    expect(capture.spot, 1);
+    expect(capture.x, closeTo(0, 0.05));
+    expect(capture.y, closeTo(0, 0.05));
+
+    // Base-right spot center.
+    await tester.tapAt(rect.center + const Offset(103, 89));
+    await tester.pump();
+    expect(capture.spot, 2);
+    expect(capture.x, closeTo(0, 0.05));
+    expect(capture.y, closeTo(0, 0.05));
+  });
+
   testWidgets('taps off the face are positioned misses', (tester) async {
     final capture = _ArrowCapture();
     await tester.pumpWidget(

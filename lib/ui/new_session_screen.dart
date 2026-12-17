@@ -36,6 +36,7 @@ const List<TargetFace> _faces = [
   metricFace60,
   face40Single,
   face40Triple,
+  face40TripleTriangle,
 ];
 
 class NewSessionScreen extends ConsumerStatefulWidget {
