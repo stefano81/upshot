@@ -15,7 +15,7 @@ compatibility_date = "2025-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "archery-scorer-collect"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "95d69f55-954a-495a-940b-ceb0bd0dd496"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
