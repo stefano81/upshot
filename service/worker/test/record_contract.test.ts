@@ -1,0 +1,70 @@
+/// The contract: src/record.ts (canonical) must stay in lockstep
+/// with the checked-in service/schema/run-record.v1.json, and must
+/// accept what the Dart side produces (M0 shape) and the doc's
+/// example (M2 shape).
+
+import { expect, inject, test } from 'vitest';
+import { z } from 'zod';
+import { runRecordSchema } from '../src/record';
+import { contractRecord, recordWith } from './fixtures';
+
+test('the doc example record validates against the zod schema', () => {
+  const parsed = runRecordSchema.safeParse(contractRecord);
+  expect(parsed.success).toBe(true);
+});
+
+test('an M0-shaped sidecar record validates (no deviceId, no artifact, pending outcome)', () => {
+  const m0 = recordWith({
+    deviceId: undefined,
+    appVersion: undefined,
+  });
+  delete m0.deviceId;
+  delete m0.appVersion;
+  delete m0.photo.artifactHash;
+  delete m0.photo.artifactWidth;
+  delete m0.photo.artifactHeight;
+  delete m0.photo.artifactBytes;
+  m0.candidates[3].outcome = 'pending';
+  m0.recordedAt = '2026-12-16T18:03:11.123456Z'; // Dart toIso8601String()
+
+  const parsed = runRecordSchema.safeParse(m0);
+  expect(parsed.success).toBe(true);
+});
+
+test('manual calibration with four taps validates', () => {
+  const record = recordWith({
+    calibration: {
+      mode: 'manual',
+      taps: [[512.0, 40.5], [980.0, 512.0], [512.0, 984.5], [44.0, 512.0]],
+      homography: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      autoAttempted: true,
+      autoFailed: true,
+      failureReason: 'edges not found',
+      redone: true,
+    },
+  });
+  expect(runRecordSchema.safeParse(record).success).toBe(true);
+});
+
+test('rejects unknown schema versions, bad hashes, non-UUID run ids', () => {
+  expect(runRecordSchema.safeParse(recordWith({ schemaVersion: 2 })).success).toBe(false);
+  expect(runRecordSchema.safeParse(recordWith({ runId: '../../etc/passwd' })).success).toBe(false);
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        photo: { ...contractRecord.photo, contentHash: 'sha256 of the stored photo (sidecar key)' },
+      }),
+    ).success,
+  ).toBe(false);
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({ candidates: [{ x: 0, y: 0, spot: 0, confidence: 1.5, outcome: 'known' }] }),
+    ).success,
+  ).toBe(false);
+  expect(runRecordSchema.safeParse(recordWith({ calibration: { ...contractRecord.calibration, homography: [1, 0, 0] } })).success).toBe(false);
+});
+
+test('the checked-in JSON Schema matches src/record.ts (run `npm run schema` after edits)', () => {
+  const generated = z.toJSONSchema(runRecordSchema, { target: 'draft-2020-12' });
+  expect(generated).toEqual(inject('CHECKED_IN_SCHEMA'));
+});

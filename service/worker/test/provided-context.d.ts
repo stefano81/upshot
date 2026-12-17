@@ -6,5 +6,7 @@ import type { D1Migration } from '@cloudflare/vitest-pool-workers/config';
 declare module 'vitest' {
   export interface ProvidedContext {
     TEST_MIGRATIONS: D1Migration[];
+    /** The checked-in contract, parsed — tests cannot read files. */
+    CHECKED_IN_SCHEMA: unknown;
   }
 }

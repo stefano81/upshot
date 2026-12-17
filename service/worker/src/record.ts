@@ -1,0 +1,130 @@
+/// The run record — the data contract (docs/WORKER_DESIGN.md,
+/// "The run record"). This zod schema is canonical;
+/// `npm run schema` emits ../../schema/run-record.v1.json, which the
+/// Dart side (lib/photos/run_record.dart) and the M4 training
+/// pipeline consume. Fixture round-trip tests on all three sides
+/// keep them honest.
+///
+/// Notes, mirroring the Dart model exactly:
+/// - `deviceId`/`appVersion` and the `photo.artifact*` fields are
+///   optional: null in M0 local sidecars, filled by the M2 upload
+///   path. A record lacking them is still valid — but a record
+///   carrying a `deviceId` must agree with the authenticating one
+///   (checked in runs.ts, not here).
+/// - `pending` is an M0-local candidate outcome (run replaced or
+///   view left before the end completed); the analysis side must
+///   not read it as acceptance.
+/// - `recordedAt` must be UTC (`Z`); Dart's
+///   `DateTime.toIso8601String()` emits microseconds when UTC —
+///   fractional seconds of any length are accepted.
+
+import { z } from 'zod';
+
+export const sha256Hex = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/, 'lowercase hex SHA-256 (64 chars)');
+export const deviceIdSchema = z
+  .string()
+  .regex(/^[0-9a-f]{32}$/, 'device id: hex(sha256(pubkey))[0:32]');
+const uuid = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, 'UUID');
+const isoUtc = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, 'ISO 8601 UTC (Z)');
+
+/** Candidate outcomes — the label taxonomy (M0 adds `pending`). */
+export const candidateOutcomeSchema = z.enum([
+  'known',
+  'promoted',
+  'accepted',
+  'untouched',
+  'moved',
+  'dismissed',
+  'pending',
+]);
+
+/** Arrow sources — mirrors Dart's `ArrowSource`. */
+export const arrowSourceSchema = z.enum(['manual', 'recognized', 'corrected']);
+
+export const runRecordSchema = z.object({
+  schemaVersion: z.literal(1),
+  runId: uuid,
+  recordedAt: isoUtc,
+  deviceId: deviceIdSchema.optional(),
+  appVersion: z.string().min(1).optional(),
+
+  engine: z.object({
+    id: z.string().min(1),
+    paramsVersion: z.number().int().nonnegative(),
+  }),
+
+  photo: z.object({
+    /** SHA-256 of the stored photo bytes (the sidecar's key). */
+    contentHash: sha256Hex,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    /** The uploaded 1024-px artifact (M2) — optional until then. */
+    artifactHash: sha256Hex.optional(),
+    artifactWidth: z.number().int().positive().optional(),
+    artifactHeight: z.number().int().positive().optional(),
+    artifactBytes: z.number().int().nonnegative().optional(),
+  }),
+
+  calibration: z.object({
+    mode: z.enum(['manual', 'automatic']),
+    /** The four ring-extreme taps as (x, y) pairs, photo pixels. */
+    taps: z.array(z.tuple([z.number(), z.number()])).max(4),
+    /** Row-major 3×3, photo pixels → face space. */
+    homography: z.array(z.number()).length(9),
+    autoAttempted: z.boolean(),
+    autoFailed: z.boolean(),
+    failureReason: z.string().nullable().optional(),
+    redone: z.boolean(),
+  }),
+
+  candidates: z.array(
+    z.object({
+      x: z.number(),
+      y: z.number(),
+      spot: z.number().int().nonnegative(),
+      /** Engine self-assessment, 0..1. */
+      confidence: z.number().min(0).max(1),
+      outcome: candidateOutcomeSchema,
+      /** For `moved`: where the user placed the arrow instead. */
+      finalX: z.number().optional(),
+      finalY: z.number().optional(),
+    }),
+  ),
+
+  arrows: z.array(
+    z.object({
+      x: z.number(),
+      y: z.number(),
+      spot: z.number().int().nonnegative(),
+      /** The recorded score — line-breaker makes it session state. */
+      value: z.number().int().min(0).max(10),
+      isX: z.boolean(),
+      source: arrowSourceSchema,
+      /** Index into candidates; null/absent = the miss signal. */
+      candidateIndex: z.number().int().nonnegative().nullable().optional(),
+    }),
+  ),
+
+  context: z.object({
+    faceId: z.string().min(1),
+    discipline: z.string().min(1),
+    distanceM: z.number().int().positive(),
+    arrowsPerEnd: z.number().int().positive(),
+    lineBreaker: z.boolean(),
+    sessionId: z.string().optional(),
+    endId: z.string().optional(),
+    isPractice: z.boolean().optional(),
+    isNewFace: z.boolean().optional(),
+    /** Fraction of candidates matching known holes, 0..1. */
+    knownHoleCoverage: z.number().min(0).max(1),
+    degradedToManual: z.boolean(),
+  }),
+});
+
+export type RunRecord = z.infer<typeof runRecordSchema>;
