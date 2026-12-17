@@ -514,26 +514,38 @@ class DriftSessionRepository implements SessionRepository {
           sessions.faceId,
           sessions.freeArrowsPerEnd,
           sessions.scoringStarted,
+          ends.id,
           arrows.value,
           arrows.isX,
+          arrows.spot,
+          arrows.x,
+          arrows.y,
         ]);
 
     return query.watch().map((rows) {
-      // First pass: aggregate scoring arrows per session.
-      final aggregates = <String, _SummaryAggregates>{};
+      // First pass: collect the scoring arrows per session,
+      // grouped per end — the duplicate-spot rule applies per end,
+      // and only the session header resolves the face's spot
+      // count.
       final header = <String, _SessionHeader>{};
+      final arrowsByEnd = <String, Map<String, List<ScoredArrow>>>{};
       for (final row in rows) {
         final id = row.read(sessions.id)!;
-        final aggregate = aggregates.putIfAbsent(id, _SummaryAggregates.new);
         header.putIfAbsent(id, () {
           final roundId = row.read(sessions.roundId);
+          final round = roundById(roundId);
           final distanceM = row.read(sessions.distanceM);
-          final face = faceById(row.read(sessions.faceId));
+          // Round sessions carry no faceId (only free practice
+          // writes one) — their face comes from the round. Either
+          // way the spot count drives the duplicate-spot rule.
+          final face =
+              round?.segments.single.face ??
+              faceById(row.read(sessions.faceId));
           final freeArrowsPerEnd = row.read(sessions.freeArrowsPerEnd);
           return _SessionHeader(
             date: row.read(sessions.date)!,
             title:
-                roundById(roundId)?.name ??
+                round?.name ??
                 (distanceM != null && face != null && freeArrowsPerEnd != null
                     ? FreePracticeSpec(
                         distanceM: distanceM,
@@ -541,18 +553,49 @@ class DriftSessionRepository implements SessionRepository {
                         arrowsPerEnd: freeArrowsPerEnd,
                       ).title
                     : 'Session'),
-            roundArrowCount: roundById(roundId)?.arrowCount,
+            roundArrowCount: round?.arrowCount,
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
+            spotCount: face?.spotCount ?? 1,
           );
         });
         final value = row.read(arrows.value);
-        if (value != null) {
-          aggregate.arrowCount += 1;
-          aggregate.total += value;
-          if (row.read(arrows.isX) ?? false) aggregate.xCount += 1;
+        if (value == null) continue;
+        arrowsByEnd
+            .putIfAbsent(id, () => {})
+            .putIfAbsent(row.read(ends.id)!, () => [])
+            .add(
+              ScoredArrow(
+                value: value,
+                isX: row.read(arrows.isX) ?? false,
+                spot: row.read(arrows.spot) ?? 0,
+                x: row.read(arrows.x),
+                y: row.read(arrows.y),
+              ),
+            );
+      }
+      // Second pass: fold each session's ends into effective
+      // totals — on multi-spot faces, positioned arrows sharing a
+      // spot keep only the lowest score — then combine, newest
+      // first.
+      final aggregates = <String, _SummaryAggregates>{};
+      for (final entry in header.entries) {
+        final aggregate = aggregates.putIfAbsent(
+          entry.key,
+          _SummaryAggregates.new,
+        );
+        final ends = arrowsByEnd[entry.key];
+        if (ends == null) continue;
+        for (final endArrows in ends.values) {
+          aggregate.arrowCount += endArrows.length;
+          for (final arrow in applyDuplicateSpotRule(
+            endArrows,
+            spotCount: entry.value.spotCount,
+          )) {
+            aggregate.total += arrow.value;
+            if (arrow.isX) aggregate.xCount += 1;
+          }
         }
       }
-      // Second pass: combine into summaries, newest first.
       final result = [
         for (final entry in header.entries)
           SessionSummary(
@@ -583,10 +626,15 @@ class _SessionHeader {
     required this.title,
     required this.roundArrowCount,
     required this.scoringStarted,
+    required this.spotCount,
   });
 
   final DateTime date;
   final String title;
   final int? roundArrowCount;
   final bool scoringStarted;
+
+  /// Spot count of the session's face; drives the duplicate-spot
+  /// rule when folding the summary totals (1 = never penalized).
+  final int spotCount;
 }

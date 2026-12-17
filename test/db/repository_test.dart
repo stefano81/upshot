@@ -157,6 +157,31 @@ void main() {
     expect(await repo.loadSession('nope'), isNull);
   });
 
+  test('session summaries apply the duplicate-spot rule per end', () async {
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'sum-2');
+    // End 1 on the triple face: an X and a 9 share spot 0 — only
+    // the 9 counts, the X scores M — and an 8 sits on spot 1.
+    session = session.addArrow(
+      const ScoredArrow(value: 10, isX: true, spot: 0, x: 0, y: 0),
+    );
+    session = session.addArrow(
+      const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+    );
+    session = session.addArrow(
+      const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+    );
+    // End 2: value-pad arrows carry no position — never penalized.
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 10));
+    await repo.syncSession(session);
+
+    final summary = (await repo.watchSessionSummaries().first).single;
+    expect(summary.total, 47); // 9 + 8 + 30; the X was penalized
+    expect(summary.xCount, 0);
+    expect(summary.arrowCount, 6);
+  });
+
   test('session summaries aggregate scoring arrows only', () async {
     var session = ScoringSession.forRound(
       wa18mRecurve,
