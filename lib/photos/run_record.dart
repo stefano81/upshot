@@ -470,6 +470,50 @@ T _enum<T extends Enum>(List<T> values, String name) {
   throw FormatException('run record: unknown ${T.toString()} "$name"');
 }
 
+/// A recognition run's own facts at finalization — everything the
+/// photo-scoring view knows. The scoring screen completes these into
+/// a [RunRecord] via [buildRunRecord], adding the session context
+/// and photo identity the view does not hold.
+class RunSnapshot {
+  const RunSnapshot({
+    required this.engineId,
+    required this.photoWidth,
+    required this.photoHeight,
+    required this.calibration,
+    required this.matches,
+    required this.dismissed,
+    required this.arrows,
+    required this.endCompleted,
+    required this.degradedToManual,
+  });
+
+  /// `RecognitionEngineId.name`.
+  final String engineId;
+
+  /// Stored photo dimensions, pixels (the record's pixel space).
+  final int photoWidth;
+  final int photoHeight;
+
+  /// The calibration this run executed under, snapshotted at start.
+  final RunCalibration calibration;
+
+  /// The run's candidates matched against the known holes, and the
+  /// dismissals.
+  final List<CandidateMatch> matches;
+  final Set<ArrowCandidate> dismissed;
+
+  /// The end's arrows at finalization — what the user actually did.
+  final List<ScoredArrow> arrows;
+
+  /// Whether the end completed around this run (leftover proposals
+  /// are implicit acceptances); false when the run was replaced or
+  /// abandoned (leftovers are pending).
+  final bool endCompleted;
+
+  /// Recognition failed and the flow degraded to plain tap-to-score.
+  final bool degradedToManual;
+}
+
 /// Assembles the run record for one recognition run at the moment
 /// it is finalized (end completed, run replaced, or view left —
 /// [endCompleted] distinguishes the first from the last two).

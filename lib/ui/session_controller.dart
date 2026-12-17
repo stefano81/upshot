@@ -10,6 +10,7 @@ import '../db/database.dart';
 import '../db/repository.dart';
 import '../photos/photo_processing.dart';
 import '../photos/photo_store.dart';
+import '../photos/run_record.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
@@ -216,6 +217,21 @@ class SessionController extends Notifier<ScoringSession?> {
       debugPrint('photo capture failed: $error\n$stack');
     }
     return PhotoCaptureFailed(error, stack);
+  }
+
+  /// Appends a finalized run record to its photo's sidecar (M0
+  /// corpus capture). Recording must never disturb scoring:
+  /// failures are logged in developer mode and swallowed.
+  Future<void> appendRunRecord(RunRecord record) async {
+    try {
+      await ref
+          .read(photoStoreProvider)
+          .appendRunRecord(record.photo.contentHash, record);
+    } on Object catch (error, stack) {
+      if (ref.read(settingsProvider).value?.developerMode ?? false) {
+        debugPrint('run-record append failed: $error\n$stack');
+      }
+    }
   }
 
   /// Loads a stored session into the active slot: incomplete rounds

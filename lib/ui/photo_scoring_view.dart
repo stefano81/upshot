@@ -12,6 +12,7 @@ import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import '../photos/rectify.dart';
+import '../photos/run_record.dart';
 import '../recognition/engine.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/ring_homography.dart';
@@ -71,8 +72,10 @@ class PhotoScoringView extends StatefulWidget {
     required this.engine,
     required this.calibrationMode,
     this.developerMode = false,
+    this.recordRuns = false,
     this.runWork = _runInIsolate,
     required this.onArrow,
+    this.onRunSnapshot,
   });
 
   final Uint8List photoBytes;
@@ -112,6 +115,16 @@ class PhotoScoringView extends StatefulWidget {
   /// it inline; the closure it receives (and what it captures) must
   /// stay sendable across isolates.
   final RecognitionRunner runWork;
+
+  /// Whether finalized recognition runs are reported through
+  /// [onRunSnapshot] (M0 corpus capture — opt-in, never silent).
+  final bool recordRuns;
+
+  /// Receives a run's own facts when it is finalized: the end
+  /// completed around it, it was replaced by a re-run/recalibration,
+  /// or the view is going away. The scoring screen completes the
+  /// snapshot into a [RunRecord] with the session context.
+  final void Function(RunSnapshot snapshot)? onRunSnapshot;
 
   /// Same contract as [TargetFaceView.onArrow], plus the
   /// provenance: confirming a proposal is `recognized`, promoting a
@@ -164,6 +177,20 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   Object? _recognitionError;
   bool _autoCalibrating = false;
 
+  // Calibration provenance, for the run record: how the transform
+  // in force was obtained, and what happened along the way.
+  bool _calibrationFromAuto = false;
+  bool _autoAttempted = false;
+  bool _autoFailed = false;
+  String? _autoFailureReason;
+  bool _recalibrated = false;
+
+  /// The calibration snapshot belonging to the current run (taken
+  /// when the run starts), and whether that run has already been
+  /// reported through [PhotoScoringView.onRunSnapshot].
+  RunCalibration? _runCalibration;
+  bool _runFinalized = true;
+
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
@@ -186,7 +213,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _noteAutoFailure('Automatic calibration unavailable');
       return;
     }
-    setState(() => _autoCalibrating = true);
+    setState(() {
+      _autoCalibrating = true;
+      _autoAttempted = true;
+    });
     try {
       final bytes = widget.photoBytes;
       final homography = await widget.runWork(() {
@@ -201,7 +231,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _noteAutoFailure('Automatic calibration failed');
         return;
       }
-      setState(() => _homography = homography);
+      setState(() {
+        _homography = homography;
+        _calibrationFromAuto = true;
+        _autoFailed = false;
+        _autoFailureReason = null;
+      });
       unawaited(_startRecognition());
     } on Object catch (error, stack) {
       if (widget.developerMode) {
@@ -220,6 +255,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   void _noteAutoFailure(String reason) {
     setState(() {
       _calibrationError = '$reason — tap the four ring extremes';
+      _autoFailed = true;
+      _autoFailureReason = reason;
     });
   }
 
@@ -250,6 +287,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _homography == null) {
       unawaited(_autoCalibrate());
     }
+    // The end completed around the current run: its leftover
+    // proposals are implicit acceptances now.
+    if (oldWidget.remainingArrows > 0 && widget.remainingArrows == 0) {
+      _finalizeRun(endCompleted: true);
+    }
     // Switching automatic → manual keeps any existing calibration:
     // it is valid geometry however it was obtained.
   }
@@ -257,9 +299,73 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   static img.DecodeInfo? _decodeInfo(Uint8List bytes) =>
       img.findDecoderForData(bytes)?.startDecode(bytes);
 
+  @override
+  void dispose() {
+    // A run still unfinalized when the view goes away (photo
+    // replaced, end advanced) is reported as pending, not accepted.
+    _finalizeRun(endCompleted: false);
+    super.dispose();
+  }
+
+  // -- Run recording (M0 corpus capture) ---------------------------------
+
+  /// The calibration as the current run sees it: the transform, how
+  /// it was obtained, and what happened along the way.
+  RunCalibration? get _calibrationSnapshot {
+    final homography = _homography;
+    if (homography == null) return null;
+    return RunCalibration(
+      mode: _calibrationFromAuto
+          ? RunCalibrationMode.automatic
+          : RunCalibrationMode.manual,
+      taps: [for (final tap in _calibrationPoints) (tap.dx, tap.dy)],
+      homography: homography.matrix,
+      autoAttempted: _autoAttempted,
+      autoFailed: _autoFailed,
+      failureReason: _autoFailureReason,
+      redone: _recalibrated,
+    );
+  }
+
+  /// Reports the current run through [PhotoScoringView.onRunSnapshot],
+  /// once: when the end completed around it ([endCompleted] true,
+  /// [completingArrow] carrying the arrow that filled it), or when
+  /// it is being replaced or abandoned (false — the record's
+  /// pending outcome). Runs that never executed (no calibration, or
+  /// recognition never attempted) have nothing to report.
+  void _finalizeRun({
+    required bool endCompleted,
+    ScoredArrow? completingArrow,
+  }) {
+    final calibration = _runCalibration;
+    if (!widget.recordRuns ||
+        _runFinalized ||
+        calibration == null ||
+        (!_recognitionSucceeded && !_recognitionFailed)) {
+      return;
+    }
+    _runFinalized = true;
+    widget.onRunSnapshot?.call(
+      RunSnapshot(
+        engineId: widget.engine.id.name,
+        photoWidth: _photoInfo?.width ?? 0,
+        photoHeight: _photoInfo?.height ?? 0,
+        calibration: calibration,
+        matches: List.of(_matches),
+        dismissed: Set.of(_dismissed),
+        arrows: [...widget.currentArrows, ?completingArrow],
+        endCompleted: endCompleted,
+        degradedToManual: _recognitionFailed && !_recognitionSucceeded,
+      ),
+    );
+  }
+
   bool get _calibrating => _homography == null;
 
   void _resetRecognition() {
+    // Whatever run was in flight dies here (a new photo, a
+    // recalibration): report it before its state is gone.
+    _finalizeRun(endCompleted: false);
     _matches = const [];
     _dismissed.clear();
     _recognizing = false;
@@ -267,6 +373,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _recognitionFailed = false;
     _recognitionError = null;
     _autoCalibrating = false;
+    _runCalibration = null;
+    _runFinalized = true;
   }
 
   // -- Recognition ---------------------------------------------------------
@@ -277,6 +385,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   Future<void> _startRecognition() async {
     final homography = _homography;
     if (homography == null || _recognizing) return;
+    // The run being replaced — its outcomes are final as of now.
+    _finalizeRun(endCompleted: false);
     setState(() {
       _recognizing = true;
       _recognitionSucceeded = false;
@@ -284,6 +394,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _recognitionError = null;
       _matches = const [];
       _dismissed.clear();
+      // The calibration this run executes under, snapshotted before
+      // anything can change it.
+      _runCalibration = _calibrationSnapshot;
+      _runFinalized = false;
     });
     try {
       final bytes = widget.photoBytes;
@@ -395,6 +509,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
               ),
           ]);
           _calibrationError = null;
+          _calibrationFromAuto = false;
         } on ArgumentError {
           _calibrationError =
               'Those points do not define a face — tap the four ring '
@@ -446,7 +561,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     final pixel = display.toPixel(position);
     final (u, v) = _homography!.apply(pixel.dx, pixel.dy);
     final score = scoreArrow(widget.face, u, v);
-    widget.onArrow(
+    _emitArrow(
       score.value,
       score.isX,
       0,
@@ -456,6 +571,37 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // misses — that is what `corrected` measures.
       _recognitionSucceeded ? ArrowSource.corrected : ArrowSource.manual,
     );
+  }
+
+  /// Emits an arrow to the parent — and, when that arrow completes
+  /// the end, finalizes the run record right here: the domain
+  /// auto-advances the instant the last arrow lands (the current
+  /// end empties, `remainingArrows` resets, this view unmounts), so
+  /// there is no later moment where the completion is still
+  /// observable. The completing arrow rides along explicitly — the
+  /// parent's arrow list will not include it until the next build.
+  void _emitArrow(
+    int value,
+    bool isX,
+    int spot,
+    double x,
+    double y,
+    ArrowSource source,
+  ) {
+    widget.onArrow(value, isX, spot, x, y, source);
+    if (widget.remainingArrows <= 1) {
+      _finalizeRun(
+        endCompleted: true,
+        completingArrow: ScoredArrow(
+          value: value,
+          isX: isX,
+          spot: spot,
+          x: x,
+          y: y,
+          source: source,
+        ),
+      );
+    }
   }
 
   void _handleLongPress(Offset position) {
@@ -478,7 +624,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
 
   void _confirm(ArrowCandidate candidate, ArrowSource source) {
     final score = scoreArrow(widget.face, candidate.x, candidate.y);
-    widget.onArrow(
+    _emitArrow(
       score.value,
       score.isX,
       candidate.spot,
@@ -566,6 +712,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                       // pressing it after an automatic calibration
                       // means the user disagrees with that result.
                       onPressed: () => setState(() {
+                        // A redo of an accepted calibration — one of
+                        // the signals the run record cares about.
+                        _recalibrated = _homography != null;
                         _calibrationPoints.clear();
                         _homography = null;
                         _calibrationError = null;

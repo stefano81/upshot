@@ -8,6 +8,7 @@ import 'package:archery_scorer/domain/holes.dart';
 import 'package:archery_scorer/domain/rounds.dart';
 import 'package:archery_scorer/domain/session.dart';
 import 'package:archery_scorer/recognition/engine.dart';
+import 'package:archery_scorer/photos/run_record.dart';
 import 'package:archery_scorer/ui/photo_scoring_view.dart';
 import 'package:archery_scorer/ui/settings_controller.dart';
 
@@ -112,6 +113,8 @@ class _FlowHarness extends StatefulWidget {
     this.knownHolesForRecognition = const [],
     this.photoBytes,
     this.developerMode = false,
+    this.recordRuns = false,
+    this.onRunSnapshot,
   });
 
   final ArrowRecognitionEngine engine;
@@ -125,6 +128,11 @@ class _FlowHarness extends StatefulWidget {
 
   /// Whether failures explain themselves (developer mode).
   final bool developerMode;
+
+  /// The M0 recording gate and sink, as the scoring screen wires
+  /// them.
+  final bool recordRuns;
+  final void Function(RunSnapshot snapshot)? onRunSnapshot;
 
   @override
   State<_FlowHarness> createState() => _FlowHarnessState();
@@ -171,6 +179,8 @@ class _FlowHarnessState extends State<_FlowHarness> {
               engine: engine,
               calibrationMode: calibrationMode,
               developerMode: widget.developerMode,
+              recordRuns: widget.recordRuns,
+              onRunSnapshot: widget.onRunSnapshot,
               runWork: _runInline,
               onArrow: widget.onArrow,
             ),
@@ -195,12 +205,16 @@ _FlowHarness _harness(
   List<ArrowHole> knownHolesForRecognition = const [],
   Uint8List? photoBytes,
   bool developerMode = false,
+  bool recordRuns = false,
+  void Function(RunSnapshot snapshot)? onRunSnapshot,
 }) => _FlowHarness(
   engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
   remainingArrows: remainingArrows,
   knownHolesForRecognition: knownHolesForRecognition,
   photoBytes: photoBytes,
   developerMode: developerMode,
+  recordRuns: recordRuns,
+  onRunSnapshot: onRunSnapshot,
   onArrow: (value, isX, spot, x, y, source) {
     capture
       ..value = value
@@ -573,6 +587,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Calibrating…'), findsNothing);
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+  });
+
+  testWidgets('a completed end finalizes its run record', (tester) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        remainingArrows: 1,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    await _calibrate(tester);
+
+    // Confirm the proposal: one arrow placed.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+
+    // The parent records the arrow and the end completes around the
+    // run.
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 0,
+    );
+    await tester.pump();
+
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.endCompleted, isTrue);
+    expect(snapshots.single.matches, hasLength(2));
+    expect(snapshots.single.arrows, hasLength(1));
+    expect(snapshots.single.degradedToManual, isFalse);
+    // The manual calibration's four taps ride along.
+    expect(snapshots.single.calibration.taps, hasLength(4));
+    expect(snapshots.single.calibration.mode, RunCalibrationMode.manual);
+  });
+
+  testWidgets('a re-run finalizes the previous run as pending', (tester) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    final oneCandidate = _FakeEngine([_newCandidate]);
+    final twoCandidates = _FakeEngine([
+      _newCandidate,
+      const ArrowCandidate(spot: 0, x: -0.3, y: 0.2),
+    ]);
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        engine: oneCandidate,
+        remainingArrows: 2,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    await _calibrate(tester);
+
+    // The settings arrive and swap the engine: the first run's
+    // outcomes are final as of now — pending, not accepted.
+    tester
+        .state<_FlowHarnessState>(find.byType(_FlowHarness))
+        .update(engine: twoCandidates);
+    await tester.pumpAndSettle();
+
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.endCompleted, isFalse);
+    // The replaced run's proposals, not the new engine's.
+    expect(snapshots.single.matches, hasLength(1));
+  });
+
+  testWidgets('recording stays silent unless opted in', (tester) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, remainingArrows: 1, onRunSnapshot: snapshots.add),
+    );
+    await _calibrate(tester);
+
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(remaining: 0);
+    await tester.pump();
+
+    expect(snapshots, isEmpty);
   });
 
   testWidgets('an engine change re-runs recognition', (tester) async {

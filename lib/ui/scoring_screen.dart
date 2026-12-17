@@ -4,12 +4,14 @@ import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../domain/target_face.dart';
+import '../photos/run_record.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
 import 'settings_controller.dart';
@@ -296,6 +298,12 @@ Widget _targetSection(
   if (photo == null || !ref.watch(photoScoringProvider)) {
     return faceView();
   }
+  final settings = ref.watch(settingsProvider).value;
+  // Captured at build time, not read at fire time: finalization can
+  // fire while the view is being disposed, when WidgetRef is off
+  // limits. The session context and photo identity are stable for
+  // this build's end; the arrows arrive live in the snapshot.
+  final sessionController = ref.read(sessionProvider.notifier);
   final bytesAsync = ref.watch(endPhotoBytesProvider(photo.contentHash));
   return bytesAsync.maybeWhen(
     data: (bytes) => bytes == null
@@ -309,15 +317,66 @@ Widget _targetSection(
             knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
             remainingArrows: _remainingArrows(session),
             engine: ref.watch(recognitionEngineProvider),
-            calibrationMode:
-                ref.watch(settingsProvider).value?.calibration ??
-                CalibrationMode.manual,
-            developerMode:
-                ref.watch(settingsProvider).value?.developerMode ?? false,
+            calibrationMode: settings?.calibration ?? CalibrationMode.manual,
+            developerMode: settings?.developerMode ?? false,
+            recordRuns:
+                (settings?.developerMode ?? false) &&
+                (settings?.recordRecognitionRuns ?? false),
+            onRunSnapshot: (snapshot) => _completeRunRecord(
+              session,
+              photo.contentHash,
+              snapshot,
+              sessionController,
+            ),
             onArrow: onArrow,
           ),
     orElse: faceView,
   );
+}
+
+/// Completes a recognition-run snapshot into a run record and hands
+/// it to the session controller for the photo's sidecar. Everything
+/// except the snapshot is captured at build time — see the call
+/// site.
+void _completeRunRecord(
+  ScoringSession session,
+  String contentHash,
+  RunSnapshot snapshot,
+  SessionController controller,
+) {
+  final record = buildRunRecord(
+    runId: const Uuid().v4(),
+    recordedAt: DateTime.now(),
+    engineId: snapshot.engineId,
+    // Bumped when an engine's parameters change meaning.
+    engineParamsVersion: 1,
+    photoContentHash: contentHash,
+    photoWidth: snapshot.photoWidth,
+    photoHeight: snapshot.photoHeight,
+    calibration: snapshot.calibration,
+    matches: snapshot.matches,
+    dismissed: snapshot.dismissed,
+    arrows: snapshot.arrows,
+    endCompleted: snapshot.endCompleted,
+    degradedToManual: snapshot.degradedToManual,
+    face: session.face,
+    // Discipline is not modeled on the session yet (DESIGN.md plans
+    // it); free practice is derivable, rounds record "unknown"
+    // until the field lands.
+    discipline: session.round == null ? 'free' : 'unknown',
+    distanceM: session.distanceM.round(),
+    arrowsPerEnd: session.arrowsPerEnd,
+    lineBreaker: session.lineBreaker,
+    sessionId: session.id,
+    endId: session.currentEndId,
+    isPractice: session.inPractice,
+    isNewFace:
+        !session.inPractice &&
+        session.completedEndCount == 0 &&
+        session.hasPractice &&
+        session.faceChangedAfterPractice,
+  );
+  controller.appendRunRecord(record);
 }
 
 /// App bar actions for both shooting views: photo capture, the

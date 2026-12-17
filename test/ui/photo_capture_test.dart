@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archery_scorer/main.dart';
 import 'package:archery_scorer/photos/photo_store.dart';
@@ -178,6 +179,81 @@ void main() {
     expect(find.byKey(const ValueKey('photo-scoring-view')), findsNothing);
     // ...and the failure said so, instead of looking like a no-op.
     expect(find.textContaining('Could not use that photo'), findsOneWidget);
+  });
+
+  testWidgets('an opted-in end lands in the run-record sidecar', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    // Recording is opt-in: developer mode AND the record switch.
+    SharedPreferences.setMockInitialValues({
+      'debug.developerMode': true,
+      'recognition.recordRuns': true,
+    });
+    final jpeg = Uint8List.fromList(
+      img.encodeJpg(img.Image(width: 640, height: 480)),
+    );
+    ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repository),
+          photoStoreProvider.overrideWithValue(photoStore),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await startRound(tester);
+
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    // The capture auto-opened photo scoring.
+    final view = find.byKey(const ValueKey('photo-scoring-view'));
+    expect(view, findsOneWidget);
+    final rect = tester.getRect(view);
+
+    // Manual calibration around the view center; the blank photo
+    // yields no candidates, so recognition succeeds empty — the
+    // total-miss telemetry case.
+    for (final offset in const [
+      Offset(0, -80),
+      Offset(80, 0),
+      Offset(0, 80),
+      Offset(-80, 0),
+    ]) {
+      await tester.tapAt(rect.center + offset);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    // Fill the end (WA Indoor 18 m — 3 arrows): each tap positions
+    // an arrow by hand (all misses, no proposals to snap to).
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(rect.center + Offset(10.0 * i, 5.0 * i));
+      await tester.pumpAndSettle();
+    }
+
+    // The end completed around the run: one record in the sidecar.
+    final records = photoStore.runRecordsByHash.values.single;
+    expect(records, hasLength(1));
+    final record = records.single;
+    expect(record.runId, isNotEmpty);
+    expect(record.candidates, isEmpty);
+    expect(record.arrows, hasLength(3));
+    expect(record.arrows.every((a) => a.candidateIndex == null), isTrue);
+    // Not asserted: degradedToManual — the app's real Isolate.run
+    // recognition does not behave under the test VM's fake clock, so
+    // the engine's fate here is an environment artifact (the record
+    // honestly captured the failure). The recognition-success path
+    // is covered by the inline-engine tests in photo_recognition_test.
+    expect(record.context.arrowsPerEnd, 3);
+    expect(record.calibration.mode.name, 'manual');
+    expect(record.calibration.taps, hasLength(4));
   });
 
   testWidgets('a cancelled pick changes nothing', (tester) async {
