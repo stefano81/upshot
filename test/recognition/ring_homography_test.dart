@@ -49,6 +49,29 @@ img.Image _withBossMargin(img.Image face, int margin) {
   return padded;
 }
 
+/// Erases an angular wedge of the outer zones into boss tan — the
+/// partial-rim failure mode (issue #32). Full white-zone depth, so
+/// the rim edge is truly gone in the sector.
+img.Image _eraseRimWedge(img.Image face, double fromDeg, double toDeg) {
+  final c = (face.width - 1) / 2;
+  final r = (face.width - 1) / 2;
+  final out = face.clone();
+  for (var y = 0; y < out.height; y++) {
+    for (var x = 0; x < out.width; x++) {
+      final dx = x - c;
+      final dy = y - c;
+      final dist = math.sqrt(dx * dx + dy * dy);
+      if (dist < 0.8 * r || dist > r + 6) continue;
+      final angle = math.atan2(dy, dx) * 180 / math.pi;
+      final rel = ((angle - fromDeg) % 360 + 360) % 360;
+      if (rel <= toDeg - fromDeg) {
+        out.setPixelRgba(x, y, 112, 102, 92, 255);
+      }
+    }
+  }
+  return out;
+}
+
 void main() {
   // The estimator needs the OpenCV native library.
   final skip = cv.openCvVersion().startsWith('4.')
@@ -126,6 +149,31 @@ void main() {
         closeTo(math.sqrt(fx * fx + fy * fy), 0.03),
       );
     }
+  }, skip: skip);
+
+  test('a partial rim mis-scales silently — the #32 motivation', () {
+    // A 90° wedge of the outer zones erased: the largest closed
+    // contour is now the 0.8-radius zone boundary, which passes
+    // every plausibility gate — the estimator returns a confidently
+    // wrong ~1.25-scale calibration instead of null. This is the
+    // failure mode the gradient-voting estimator
+    // (gradient_voting.dart, issue #32) exists to catch; its
+    // recovery of the true rim on this same photo is asserted in
+    // gradient_voting_test.dart.
+    const resolution = 400;
+    const margin = 40;
+    final face = _eraseRimWedge(
+      paintFace(face40Single, resolution: resolution),
+      -45,
+      45,
+    );
+    final photo = _withBossMargin(face, margin);
+    final homography = const RingHomographyEstimator().estimate(photo);
+    expect(homography, isNotNull);
+    final center = margin + (resolution - 1) / 2;
+    final rimRadius = (resolution - 1) / 2;
+    final (edgeX, edgeY) = homography!.apply(center + rimRadius, center);
+    expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1.25, 0.06));
   }, skip: skip);
 
   test('a photo without a rim yields null', () {
