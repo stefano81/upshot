@@ -24,6 +24,14 @@ Working list, ordered roughly by priority. Design context lives in
       release carries the fix:
       `tool/bootstrap_opencv_native.sh`. After the first green
       run: enable branch protection requiring the CI check on PRs.
+      Update (later that day): every push of the afternoon went red
+      on the format gate — four files committed without
+      `dart format` across two work streams. Beyond formatting at
+      HEAD, a local pre-commit gate (`.githooks/pre-commit`, enabled
+      per clone with `git config core.hooksPath .githooks`) mirrors
+      the CI check on staged content only, so unformatted commits
+      stop at the machine that made them and parallel sessions'
+      unstaged edits are never blocked.
 - [x] **First real Android session** (2026-12-17). A physical
       device ran the app on 2026-12-16 — photo capture and the
       scoring flow work (the silent-capture bug found that day is
@@ -134,9 +142,10 @@ work.
       port's field success rate, and that measurement — not
       intuition — decides whether learned alignment is ever built.
       Tap friction suppresses the corpus, so the port is days-sized
-      and lands while the service is built, not after. #32 —
-      Hough-style gradient voting over partial rims — extends the
-      same estimator chain.
+      and lands while the service is built, not after. #32's
+      gradient-voting stage landed 2026-12-17 (zone-color-anchored,
+      pure Dart; run records name the winning stage) — the chain
+      exists, and #21's port refines it from inside.
 - [ ] **Real-photo rounds** (Phase 2; photo donations tracked in
       #29) — recurring, eyes-on; validates the port, builds the
       3-spot regression set.
@@ -509,12 +518,20 @@ recognition item; field faces confirmed 6..1 with no X (Book 4).
       (dim indoor photos — diagnosed 2026-12-16); the validated
       direction, zone
       color radial profiles around inner rings, is prototyped in
-      `tool/photo_stats_test.dart` and needs porting. #32 adds a
-      third stage to the chain — Hough-style gradient voting, arc
-      fragments of a partial rim voting for the same center —
-      covering faces whose zone colors are off-palette. Afterwards,
-      a second concentric ring can pin the true perspective (the
-      estimator is affine-only v1).
+      `tool/photo_stats_test.dart` and needs porting. #32's
+      gradient-voting estimator (ported 2026-12-17 as the chain's
+      second stage, `AutoCalibration` + `gradient_voting.dart`)
+      converged on that same zone-color direction from the geometry
+      side: the ink run anchors the rim's scale after pure
+      geometric peak-picking decoyed in every direction on the
+      real photos — the two issues share the anchor, and #21's
+      port is now the inner-ring refinement of one estimator
+      family rather than a separate technique. Numerically
+      verified on the debug photos (`tool/rectified_profile_test`
+      .dart); eyes-on overlay verdicts pending. #21 proper — the
+      zone-color estimator working when the rim AND the gradients
+      are gone — remains open, as does the second concentric ring
+      for true perspective (the chain is affine-only v1).
 
 ## Phase 3 — recognition data flywheel & learned engines
 

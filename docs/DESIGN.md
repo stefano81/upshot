@@ -222,12 +222,23 @@ Entities:
   to plain tap-to-score as `manual`.
 
   **Calibration**: user-guided four-point taps (the default), or the
-  settings' automatic mode — `RingHomographyEstimator` finds the rim
-  (the largest closed contour), fits its ellipse and feeds the axis
-  extremes through the same four-correspondence form the manual taps
-  produce; v1 approximates tilt affinely (an ellipse fixes a circle's
-  image only up to perspective) and falls back to manual taps when
-  the fit is not plausible. The calibration lives in photo-pixel
+  settings' automatic mode — a chain (`AutoCalibration`): the
+  rim-seeking `RingHomographyEstimator` (largest closed contour,
+  native OpenCV) first; then the pure-Dart gradient-voting
+  estimator (#32): rank-selected Sobel voters elect the center
+  (contrast-invariant — the top magnitude quantile, so dim photos
+  vote too), the gold→red→blue ink run anchors the rim's scale (it
+  ends at ≈0.6 of the rim, and the window between the black/white
+  boundary at 1.33× the anchor and background rings beyond picks
+  the rim peak — pure geometry decoyed in every direction on real
+  photos), and per-ray paper-edge luminance transitions with a
+  harmonic polar fit (first harmonics absorb the center offset,
+  second the eccentricity) cover gradual rims no gradient ring
+  marks. Both stages feed the axis extremes through the same
+  four-correspondence form the manual taps produce; v1 approximates
+  tilt affinely, falls back to manual taps when both stages refuse
+  (a clipped-rim close-up is named as such), and the run record
+  names the stage that won. The calibration lives in photo-pixel
   space, so it survives layout changes and hands the recognizer
   exactly the transform it needs (`rectifyToFace`).
 
