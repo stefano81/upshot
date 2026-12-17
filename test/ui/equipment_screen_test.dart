@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/ui/equipment_screen.dart';
 import 'package:upshot/ui/session_controller.dart';
+import 'package:upshot/l10n/app_localizations.dart';
 
 import 'fake_repository.dart';
 
@@ -18,7 +19,11 @@ void main() {
     return tester.pumpWidget(
       ProviderScope(
         overrides: [repositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(home: EquipmentScreen()),
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EquipmentScreen(),
+        ),
       ),
     );
   }

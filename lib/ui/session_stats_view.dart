@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
+import '../l10n/app_localizations.dart';
 import 'session_replay_view.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -19,6 +20,7 @@ class SessionStatsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final face = session.face;
     final stats = session.stats;
     final group = sessionGroupStats(session);
@@ -32,11 +34,11 @@ class SessionStatsScreen extends ConsumerWidget {
           children: [
             Text(
               [
-                '${stats.total} pts',
+                l10n.pointsShort(stats.total),
                 // X only where the face has a ring (122/80 cm — #17).
-                if (face.hasXRing) 'X ${stats.xCount}',
-                'avg ${stats.average.toStringAsFixed(1)}',
-                '${stats.arrowCount} arrows',
+                if (face.hasXRing) l10n.xCountShort(stats.xCount),
+                l10n.avgShort(stats.average.toStringAsFixed(1)),
+                l10n.arrowsShort(stats.arrowCount),
               ].join(' · '),
               style: theme.textTheme.titleMedium,
             ),
@@ -52,7 +54,7 @@ class SessionStatsScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'with ${session.equipment!.name} · $setup',
+                    l10n.withEquipmentSetup(session.equipment!.name, setup),
                     style: theme.textTheme.bodySmall?.apply(
                       color: theme.colorScheme.outline,
                     ),
@@ -60,32 +62,32 @@ class SessionStatsScreen extends ConsumerWidget {
                 ),
             ],
             const SizedBox(height: 16),
-            Text('Grouping — whole session', style: theme.textTheme.titleSmall),
+            Text(l10n.groupingWholeSession, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             if (overall == null)
               Text(
-                'Fewer than two positioned arrows. Score by tapping the '
-                'target (or on the end photo) to collect positions.',
+                l10n.needPositions,
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.outline,
                 ),
               )
             else ...[
               _StatRow(
-                label: 'Median radius',
+                label: l10n.medianRadius,
                 value: '${_cm(overall.medianRadius * face.radiusCm)} cm',
               ),
               _StatRow(
-                label: 'Mean radius',
+                label: l10n.meanRadius,
                 value: '${_cm(overall.meanRadius * face.radiusCm)} cm',
               ),
               _StatRow(
-                label: 'Extreme spread',
+                label: l10n.extremeSpread,
                 value: '${_cm(overall.extremeSpread * face.radiusCm)} cm',
               ),
               _StatRow(
-                label: 'Group center',
+                label: l10n.groupCenter,
                 value: _describeOffset(
+                  l10n,
                   overall.centroidX * face.radiusCm,
                   overall.centroidY * face.radiusCm,
                 ),
@@ -100,11 +102,11 @@ class SessionStatsScreen extends ConsumerWidget {
                     builder: (context) => SessionReplayScreen(session: session),
                   ),
                 ),
-                child: const Text('Replay session'),
+                child: Text(l10n.replaySession),
               ),
             ],
             const SizedBox(height: 16),
-            Text('Per end', style: theme.textTheme.titleSmall),
+            Text(l10n.perEnd, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             for (final (index, endStats) in group.perEnd.indexed)
               _EndStatRow(
@@ -124,16 +126,14 @@ String _cm(double value) => value.toStringAsFixed(1);
 
 /// Face-normalized y grows downward (the tap keeps the screen
 /// convention), so a positive offset is *low* on the face.
-String _describeOffset(double dxCm, double dyCm) {
+String _describeOffset(AppLocalizations l10n, double dxCm, double dyCm) {
   String axis(double value, String positive, String negative) =>
-      value.abs() < 0.1
-      ? ''
-      : '${value.abs().toStringAsFixed(1)} cm ${value > 0 ? positive : negative}';
+      value.abs() < 0.1 ? '' : (value > 0 ? positive : negative);
   final parts = [
-    axis(dxCm, 'right', 'left'),
-    axis(dyCm, 'low', 'high'),
+    axis(dxCm, l10n.offsetRight(_cm(dxCm)), l10n.offsetLeft(_cm(dxCm.abs()))),
+    axis(dyCm, l10n.offsetLow(_cm(dyCm)), l10n.offsetHigh(_cm(dyCm.abs()))),
   ].where((part) => part.isNotEmpty).toList();
-  return parts.isEmpty ? 'on center' : parts.join(' · ');
+  return parts.isEmpty ? l10n.onCenter : parts.join(' · ');
 }
 
 class _StatRow extends StatelessWidget {
@@ -191,10 +191,13 @@ class _EndStatRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('End ${endIndex + 1}', style: theme.textTheme.bodySmall),
+              Text(
+                AppLocalizations.of(context)!.endLabel(endIndex + 1),
+                style: theme.textTheme.bodySmall,
+              ),
               const Spacer(),
               Text(
-                '$score pts',
+                AppLocalizations.of(context)!.pointsShort(score),
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -204,8 +207,10 @@ class _EndStatRow extends StatelessWidget {
           Text(
             endStats == null
                 ? '—'
-                : 'median ${_cm(endStats.medianRadius * radiusCm)} cm'
-                      ' · spread ${_cm(endStats.extremeSpread * radiusCm)} cm',
+                : AppLocalizations.of(context)!.endMedianSpread(
+                    _cm(endStats.medianRadius * radiusCm),
+                    _cm(endStats.extremeSpread * radiusCm),
+                  ),
             style: theme.textTheme.bodySmall?.apply(
               color: theme.colorScheme.outline,
             ),

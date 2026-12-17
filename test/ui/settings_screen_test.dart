@@ -3,11 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:upshot/l10n/app_localizations.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
 
-Widget _harness() =>
-    ProviderScope(child: const MaterialApp(home: SettingsScreen()));
+Widget _harness() => ProviderScope(
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const SettingsScreen(),
+  ),
+);
 
 void main() {
   setUp(() {
@@ -35,7 +41,12 @@ void main() {
     );
     expect(unitsButton.selected, {UnitSystem.imperial});
     // Developer mode defaults on in debug builds (tests run debug),
-    // which also reveals the threshold sliders.
+    // which also reveals the threshold sliders. The language
+    // section pushed it below the fold — scroll to it first.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
     expect(find.text('Developer mode'), findsWidgets);
     expect(
       tester
@@ -70,6 +81,44 @@ void main() {
       200,
     );
     expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
+  });
+
+  testWidgets('the language choice persists and shows as current', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('language-choice')),
+      200,
+    );
+    await tester.tap(find.byKey(const ValueKey('language-choice')));
+    await tester.pumpAndSettle();
+
+    // Every option shows in its own language, plus the system
+    // default (which is also the row's current value — two finds).
+    expect(find.text('System default'), findsWidgets);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('Italiano'), findsOneWidget);
+    expect(find.text('Français'), findsOneWidget);
+    expect(find.text('Gaeilge'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('language-it')));
+    await tester.pumpAndSettle();
+
+    // Persisted, and the row now names the choice.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app.language'), 'it');
+    expect(find.text('Italiano'), findsOneWidget);
+
+    // Back to the system default clears the override.
+    await tester.tap(find.byKey(const ValueKey('language-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-system')));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('app.language'), isNull);
+    expect(find.text('System default'), findsOneWidget);
   });
 
   testWidgets('selecting a provider persists and reloads', (tester) async {
@@ -108,8 +157,12 @@ void main() {
 
     // A fresh screen (and settings controller) shows the stored
     // values — the settings screen stores raw strings that survive
-    // app restarts.
+    // app restarts. The scroll offset survives pumpWidget, so scroll
+    // back to the top first (the engine section is out of the lazy
+    // list's cache down there).
     await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
     await tester.pumpAndSettle();
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
@@ -124,6 +177,10 @@ void main() {
       find.byKey(const ValueKey('unit-system-choice')),
     );
     expect(unitsButton.selected, {UnitSystem.metric});
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
     expect(
       tester
           .widget<SwitchListTile>(

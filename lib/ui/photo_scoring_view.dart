@@ -10,6 +10,7 @@ import '../domain/holes.dart';
 import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
+import '../l10n/app_localizations.dart';
 import '../photos/homography.dart';
 import '../photos/rectify.dart';
 import '../photos/run_record.dart';
@@ -152,7 +153,14 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     (0.0, 1.0),
     (-1.0, 0.0),
   ];
-  static const List<String> _labels = ['top', 'right', 'bottom', 'left'];
+
+  /// Calibration edge names, localized, in tap order.
+  List<String> _labels(AppLocalizations l10n) => [
+    l10n.edgeTop,
+    l10n.edgeRight,
+    l10n.edgeBottom,
+    l10n.edgeLeft,
+  ];
 
   /// Photo dimensions, from a header parse — the pixels themselves
   /// are only decoded when recognition runs.
@@ -204,7 +212,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     super.initState();
     _photoInfo = _decodeInfo(widget.photoBytes);
     if (widget.calibrationMode == CalibrationMode.automatic) {
-      unawaited(_autoCalibrate());
+      // Post-frame: the run reports its failures through
+      // localizations, which cannot be resolved from initState.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_autoCalibrate()),
+      );
     }
   }
 
@@ -213,8 +225,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// reason shown where the calibration prompt lives) when the
   /// estimator is unavailable or unconvinced.
   Future<void> _autoCalibrate() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_homography != null || !OpenCvEngine.isAvailable) {
-      _noteAutoFailure('Automatic calibration unavailable');
+      _noteAutoFailure(l10n.autoCalibrationUnavailable);
       return;
     }
     setState(() {
@@ -234,8 +247,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         final reason = result?.failureReason;
         _noteAutoFailure(
           widget.developerMode && reason != null
-              ? 'Automatic calibration failed ($reason)'
-              : 'Automatic calibration failed',
+              ? l10n.autoCalibrationFailedReason(reason.toString())
+              : l10n.autoCalibrationFailed,
         );
         return;
       }
@@ -255,15 +268,16 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       setState(() => _autoCalibrating = false);
       _noteAutoFailure(
         widget.developerMode
-            ? 'Automatic calibration failed ($error)'
-            : 'Automatic calibration failed',
+            ? l10n.autoCalibrationFailedReason(error.toString())
+            : l10n.autoCalibrationFailed,
       );
     }
   }
 
   void _noteAutoFailure(String reason) {
     setState(() {
-      _calibrationError = '$reason — tap the four ring extremes';
+      _calibrationError = AppLocalizations.of(context)!
+          .calibrationFailedHint(reason);
       _autoFailed = true;
       _autoFailureReason = reason;
     });
@@ -522,9 +536,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           _calibrationFromAuto = false;
           _autoEstimator = null;
         } on ArgumentError {
-          _calibrationError =
-              'Those points do not define a face — tap the four ring '
-              'extremes again';
+          _calibrationError = AppLocalizations.of(context)!
+              .calibrationInvalidPoints;
           _calibrationPoints.clear();
           return;
         }
@@ -731,7 +744,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                         _calibrationError = null;
                         _resetRecognition();
                       }),
-                      child: const Text('recalibrate'),
+                      child: Text(AppLocalizations.of(context)!.recalibrate),
                     ),
                   ),
                 ),
@@ -772,26 +785,30 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// The recognition status line: progress, failure (with its reason
   /// when verbose), or the arrow-count gap.
   String? get _statusText {
-    if (_recognizing) return 'Recognizing…';
+    final l10n = AppLocalizations.of(context)!;
+    if (_recognizing) return l10n.recognizing;
     if (_recognitionFailed) {
       final error = _recognitionError;
       if (widget.developerMode && error != null) {
-        return 'Recognition failed — $error (tap to score)';
+        return l10n.recognitionFailedDetail(error.toString());
       }
-      return 'Recognition failed — tap to score';
+      return l10n.recognitionFailed;
     }
     final missing = widget.remainingArrows - _pending.length;
     if (missing <= 0) return null;
-    final plural = missing == 1 ? '' : 's';
-    return '$missing arrow$plural missing — tap where they went';
+    return l10n.arrowsMissing(missing);
   }
 
   String get _calibrationPrompt {
-    if (_autoCalibrating) return 'Calibrating…';
+    final l10n = AppLocalizations.of(context)!;
+    if (_autoCalibrating) return l10n.calibrating;
     if (_calibrationError != null) return _calibrationError!;
     final next = _calibrationPoints.length;
-    return 'Tap the ${_labels[next]} edge of the outer ring '
-        '(${next + 1} of ${_facePoints.length})';
+    return l10n.calibrationPrompt(
+      _labels(l10n)[next],
+      next + 1,
+      _facePoints.length,
+    );
   }
 }
 

@@ -1,29 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
 import 'settings_controller.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
-/// the photo calibration is obtained, and — in developer mode — the
-/// detector's thresholds. The engines are kept explorable by design:
-/// the per-arrow engine id records the choice so accuracy can be
-/// compared in real use.
+/// the photo calibration is obtained, the UI language, and — in
+/// developer mode — the detector's thresholds. The engines are kept
+/// explorable by design: the per-arrow engine id records the choice
+/// so accuracy can be compared in real use.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final settingsAsync = ref.watch(settingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: settingsAsync.maybeWhen(
         data: (settings) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Recognition engine', style: theme.textTheme.titleMedium),
+            Text(
+              l10n.recognitionEngineTitle,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SegmentedButton<RecognitionEngineChoice>(
               key: const ValueKey('engine-choice'),
@@ -48,26 +53,25 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Peak: disk-template matching (default, best on real '
-              'photos). Dart and OpenCV: the blob engines, kept for '
-              'comparison. '
-              '${OpenCvEngine.isAvailable ? '' : 'OpenCV is unavailable '
-                        'on this device — the Dart engine is used instead. '}',
+              // Engine names are proper nouns and stay as-is.
+              OpenCvEngine.isAvailable
+                  ? l10n.engineDescription
+                  : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
-            Text('Face calibration', style: theme.textTheme.titleMedium),
+            Text(l10n.calibrationTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             SegmentedButton<CalibrationMode>(
               key: const ValueKey('calibration-choice'),
               segments: [
                 ButtonSegment(
                   value: CalibrationMode.manual,
-                  label: const Text('Manual'),
+                  label: Text(l10n.calibrationManual),
                 ),
                 ButtonSegment(
                   value: CalibrationMode.automatic,
-                  label: const Text('Automatic'),
+                  label: Text(l10n.calibrationAutomatic),
                 ),
               ],
               selected: {settings.calibration},
@@ -76,23 +80,21 @@ class SettingsScreen extends ConsumerWidget {
                   .setCalibration(selection.first),
             ),
             const SizedBox(height: 4),
-            Text(
-              "Manual: tap the outer ring's four extremes. Automatic: "
-              'detect the rings from the photo; falls back to manual '
-              'taps when detection is not confident enough.',
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(l10n.calibrationDescription, style: theme.textTheme.bodySmall),
             const SizedBox(height: 24),
-            Text('Units', style: theme.textTheme.titleMedium),
+            Text(l10n.unitsTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             SegmentedButton<UnitSystem>(
               key: const ValueKey('unit-system-choice'),
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: UnitSystem.imperial,
-                  label: Text('Imperial'),
+                  label: Text(l10n.unitsImperial),
                 ),
-                ButtonSegment(value: UnitSystem.metric, label: Text('Metric')),
+                ButtonSegment(
+                  value: UnitSystem.metric,
+                  label: Text(l10n.unitsMetric),
+                ),
               ],
               selected: {settings.unitSystem},
               onSelectionChanged: (selection) => ref
@@ -100,23 +102,32 @@ class SettingsScreen extends ConsumerWidget {
                   .setUnitSystem(selection.first),
             ),
             const SizedBox(height: 4),
-            Text(
-              'How measurements are shown (equipment specs: draw '
-              'weight, draw length, …). Stored values never change '
-              'when you switch.',
-              style: theme.textTheme.bodySmall,
+            Text(l10n.unitsDescription, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 24),
+            Text(l10n.languageTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            // The row shows the current choice (system default or the
+            // language's own name); the dialog picks, endonyms shown
+            // in their own language on purpose.
+            ListTile(
+              key: const ValueKey('language-choice'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.languageLabel),
+              subtitle: Text(
+                settings.languageCode == null
+                    ? l10n.languageSystemDefault
+                    : AppSettings.languages
+                          .singleWhere((l) => l.code == settings.languageCode)
+                          .endonym,
+              ),
+              onTap: () => _pickLanguage(context, ref, settings.languageCode),
             ),
             const SizedBox(height: 24),
-            Text('Developer mode', style: theme.textTheme.titleMedium),
+            Text(l10n.developerModeTitle, style: theme.textTheme.titleMedium),
             SwitchListTile(
               key: const ValueKey('developer-mode-toggle'),
-              title: const Text('Developer mode'),
-              subtitle: const Text(
-                'Failures show their technical reason in the app and '
-                'log stack traces to the console, and the detector '
-                'thresholds below become tunable. On by default in '
-                'debug builds.',
-              ),
+              title: Text(l10n.developerModeTitle),
+              subtitle: Text(l10n.developerModeDescription),
               value: settings.developerMode,
               onChanged: (value) =>
                   ref.read(settingsProvider.notifier).setDeveloperMode(value),
@@ -124,21 +135,15 @@ class SettingsScreen extends ConsumerWidget {
             if (settings.developerMode) ...[
               SwitchListTile(
                 key: const ValueKey('record-recognition-toggle'),
-                title: const Text('Record recognition data'),
-                subtitle: const Text(
-                  'Stores each recognition run — the proposals and your '
-                  'corrections — as a local JSON sidecar next to the photo, '
-                  'to improve recognition. Never uploaded; export via the '
-                  'photo viewer. Off by default.',
-                ),
+                title: Text(l10n.recordRecognitionTitle),
+                subtitle: Text(l10n.recordRecognitionDescription),
                 value: settings.recordRecognitionRuns,
                 onChanged: (value) => ref
                     .read(settingsProvider.notifier)
                     .setRecordRecognitionRuns(value),
               ),
               Text(
-                'Hole contrast threshold: '
-                '${settings.contrastThreshold.round()}',
+                l10n.contrastThresholdLabel(settings.contrastThreshold.round()),
                 style: theme.textTheme.bodyMedium,
               ),
               Slider(
@@ -153,8 +158,9 @@ class SettingsScreen extends ConsumerWidget {
                     .setContrastThreshold(value),
               ),
               Text(
-                'Peak shape score threshold: '
-                '${settings.scoreThreshold.toStringAsFixed(2)}',
+                l10n.scoreThresholdLabel(
+                  settings.scoreThreshold.toStringAsFixed(2),
+                ),
                 style: theme.textTheme.bodyMedium,
               ),
               Slider(
@@ -172,6 +178,41 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         orElse: () => const Center(child: CircularProgressIndicator()),
+      ),
+    );
+  }
+
+  Future<void> _pickLanguage(
+    BuildContext context,
+    WidgetRef ref,
+    String? current,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.languageLabel),
+        children: [
+          SimpleDialogOption(
+            key: const ValueKey('language-system'),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              ref.read(settingsProvider.notifier).setLanguageCode(null);
+            },
+            child: Text(l10n.languageSystemDefault),
+          ),
+          for (final language in AppSettings.languages)
+            SimpleDialogOption(
+              key: ValueKey('language-${language.code}'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                ref
+                    .read(settingsProvider.notifier)
+                    .setLanguageCode(language.code);
+              },
+              child: Text(language.endonym),
+            ),
+        ],
       ),
     );
   }

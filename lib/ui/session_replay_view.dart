@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
+import '../l10n/app_localizations.dart';
 import 'target_face_view.dart';
 
 /// Over-time replay of a session's scoring arrows (phase (b) of
@@ -85,6 +86,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final arrows = _session.arrows;
     final shown = _shownArrows;
     final endStart = _endIndex * _arrowsPerEnd;
@@ -162,9 +164,17 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Arrow $shown of $_arrowCount · End ${_endIndex + 1}'
-                '${currentEnd.isEmpty ? '' : ' · $currentEndScore pts'}'
-                '${endStats == null ? '' : ' · median ${(endStats.medianRadius * face.radiusCm).toStringAsFixed(1)} cm'}',
+                [
+                  l10n.replayArrows(shown, _arrowCount),
+                  l10n.endLabel(_endIndex + 1),
+                  if (currentEnd.isNotEmpty) l10n.pointsShort(currentEndScore),
+                  if (endStats != null)
+                    l10n.replayMedian(
+                      (endStats.medianRadius * face.radiusCm).toStringAsFixed(
+                        1,
+                      ),
+                    ),
+                ].join(' · '),
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -173,7 +183,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Semantics(
-                label: 'End-by-end median grouping. Tap to jump to an end.',
+                label: l10n.trendSemantics,
                 child: _TrendChart(
                   values: medianCm,
                   currentEnd: _endIndex,
@@ -189,7 +199,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
                 children: [
                   IconButton(
                     key: const ValueKey('replay-toggle'),
-                    tooltip: _controller.isAnimating ? 'Pause' : 'Play',
+                    tooltip: _controller.isAnimating ? l10n.pause : l10n.play,
                     icon: Icon(
                       _controller.isAnimating
                           ? Symbols.pause_rounded
@@ -199,7 +209,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
                   ),
                   Expanded(
                     child: Semantics(
-                      label: 'Replay position',
+                      label: l10n.replayPosition,
                       child: Slider(
                         key: const ValueKey('replay-scrubber'),
                         value: _controller.value,

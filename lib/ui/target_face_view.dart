@@ -6,6 +6,7 @@ import '../domain/holes.dart';
 import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
+import '../l10n/app_localizations.dart';
 import 'wa_colors.dart';
 
 /// The evolving group overlay for the replay view: the cumulative
@@ -87,7 +88,7 @@ class TargetFaceView extends StatelessWidget {
       builder: (context, constraints) {
         final layout = _SpotLayout.of(constraints.biggest, face);
         return Semantics(
-          label: 'Target face. Tap where the arrow landed to score it.',
+          label: AppLocalizations.of(context)!.targetFaceSemantics,
           child: GestureDetector(
             key: const ValueKey('target-view'),
             behavior: HitTestBehavior.opaque,

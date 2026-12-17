@@ -1,0 +1,589 @@
+{
+  "@@locale": "en",
+  "settingsTitle": "Settings",
+  "recognitionEngineTitle": "Recognition engine",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.",
+  "engineOpenCvUnavailable": "OpenCV is unavailable on this device — the Dart engine is used instead.",
+  "calibrationTitle": "Face calibration",
+  "calibrationManual": "Manual",
+  "calibrationAutomatic": "Automatic",
+  "calibrationDescription": "Manual: tap the outer ring's four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.",
+  "unitsTitle": "Units",
+  "unitsImperial": "Imperial",
+  "unitsMetric": "Metric",
+  "unitsDescription": "How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.",
+  "languageTitle": "Language",
+  "languageLabel": "Language",
+  "languageSystemDefault": "System default",
+  "developerModeTitle": "Developer mode",
+  "developerModeDescription": "Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.",
+  "recordRecognitionTitle": "Record recognition data",
+  "recordRecognitionDescription": "Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.",
+  "contrastThresholdLabel": "Hole contrast threshold: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Peak shape score threshold: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Settings",
+  "newSessionTitle": "New session",
+  "newSessionSubtitle": "Rounds and free practice",
+  "equipmentTitle": "Equipment",
+  "equipmentEmpty": "Nothing set up yet",
+  "profileCount": "{count, plural, one{{count} profile} other{{count} profiles}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Stats",
+  "statsEmpty": "No scored sessions",
+  "sessionCount": "{count, plural, one{{count} session} other{{count} sessions}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "History",
+  "noSessions": "No sessions yet",
+  "deleteSession": "Delete session",
+  "groupingStats": "Grouping stats",
+  "delete": "Delete",
+  "historyResume": "resume",
+  "historyIncomplete": "Incomplete",
+  "historyPracticeOnly": "Practice only",
+  "historyProgress": "{scored}/{declared} arrows",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Delete session?",
+  "deleteDialogBody": "\"{title}\" will be removed for good, photos included.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "pointsShort": "{total} pts",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "avg {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} arrows",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "with {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Grouping — whole session",
+  "needPositions": "Fewer than two positioned arrows. Score by tapping the target (or on the end photo) to collect positions.",
+  "medianRadius": "Median radius",
+  "meanRadius": "Mean radius",
+  "extremeSpread": "Extreme spread",
+  "groupCenter": "Group center",
+  "offsetRight": "{value} cm right",
+  "offsetLeft": "{value} cm left",
+  "offsetLow": "{value} cm low",
+  "offsetHigh": "{value} cm high",
+  "onCenter": "on center",
+  "replaySession": "Replay session",
+  "perEnd": "Per end",
+  "endLabel": "End {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "median {median} cm · spread {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Arrow {shown} of {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "median {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "End-by-end median grouping. Tap to jump to an end.",
+  "pause": "Pause",
+  "play": "Play",
+  "replayPosition": "Replay position",
+  "targetFaceSemantics": "Target face. Tap where the arrow landed to score it.",
+  "statsNoSessions": "No scored sessions yet",
+  "statSessions": "Sessions",
+  "statArrows": "Arrows",
+  "statAvgArrow": "Avg / arrow",
+  "avgByDistance": "Average per arrow by distance",
+  "avgPerArrow": "avg {value} per arrow",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Recognition accuracy",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% kept",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} kept · {corrected} corrected",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "no arrows yet",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "addEquipment": "Add equipment",
+  "editEquipment": "Edit equipment",
+  "showArchived": "Show archived",
+  "noEquipment": "No equipment yet",
+  "noSpecs": "No specs yet",
+  "archivedName": "{name} (archived)",
+  "copyName": "{name} (copy)",
+  "edit": "Edit",
+  "duplicate": "Duplicate",
+  "unarchive": "Unarchive",
+  "archive": "Archive",
+  "save": "Save",
+  "fieldName": "Name",
+  "fieldType": "Type",
+  "sectionBow": "Bow",
+  "sectionAccessories": "Accessories",
+  "sectionSightMarks": "Sight marks",
+  "sectionArrows": "Arrows",
+  "sectionNotes": "Notes",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Limbs",
+  "fieldBow": "Bow",
+  "fieldCamType": "Cam type",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Construction",
+  "fieldMaterial": "Material",
+  "fieldDrawWeight": "Draw weight",
+  "fieldDrawLength": "Draw length",
+  "fieldBraceHeight": "Brace height",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "String material",
+  "fieldStringStrands": "String strands",
+  "fieldNockingPoint": "Nocking point",
+  "fieldSight": "Sight",
+  "fieldStabilizers": "Stabilizers",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Arrow rest",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep sight",
+  "fieldReleaseAid": "Release aid",
+  "fieldShaft": "Shaft",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Cut length",
+  "fieldPointType": "Point type",
+  "fieldPointWeight": "Point weight",
+  "fieldFletching": "Fletching",
+  "fieldNocks": "Nocks",
+  "fieldNotes": "Tuning / setup notes",
+  "fieldDistanceM": "Distance (m)",
+  "fieldElevation": "Elevation",
+  "fieldWindage": "Windage",
+  "fieldNote": "Note",
+  "removeSightMark": "Remove sight mark",
+  "addSightMark": "Add sight mark",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageEquipment": "Manage equipment",
+  "noneOption": "None",
+  "roundsTitle": "Rounds",
+  "outdoorGroup": "Outdoor",
+  "indoorGroup": "Indoor",
+  "roundSubtitle": "{arrows} arrows · {distance} m",
+  "freePractice": "Free practice",
+  "freePracticeHint": "Ends of 3 or 6 arrows, any distance",
+  "practiceEndsLabel": "Practice ends before scoring",
+  "arrowsPerPracticeEnd": "{count} arrows / practice end",
+  "lineBreakerTitle": "Line-breaker scoring",
+  "lineBreakerDescription": "WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.",
+  "start": "Start",
+  "distanceLabel": "Distance",
+  "faceLabel": "Face",
+  "arrowsPerEnd": "{count} arrows / end",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Practice end {index}",
+  "practiceEndLabelTotal": "Practice end {index}/{total}",
+  "practiceTitle": "{title} — practice",
+  "notScored": "not scored",
+  "practiceNote": "Practice arrows are recorded but never counted toward the round score.",
+  "beginScoring": "Begin scoring",
+  "facesChangedTitle": "Faces changed after practice?",
+  "facesChangedBody": "Practice arrows leave holes. If the faces were changed, practice holes are forgotten; if not, they count as known holes for later photo scoring.",
+  "sameFaces": "Same faces",
+  "changed": "Changed",
+  "endLabelTotal": "End {index}/{total}",
+  "addPhotoTooltip": "Add end photo",
+  "photoAttachedTooltip": "End photo (tap to view or retake)",
+  "switchToPad": "Switch to value pad",
+  "switchToTarget": "Switch to target",
+  "captureFailedPlain": "Could not use that photo — nothing was saved.",
+  "captureFailedHeic": "Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ({error})",
+  "captureFailedDetail": "Could not use that photo: {error}",
+  "viewPhoto": "View photo",
+  "scoreOnPhoto": "Score on this photo",
+  "retakePhoto": "Retake with camera",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "noRunRecords": "No recognition data recorded for this photo",
+  "recognitionRuns": "Recognition runs",
+  "shareRunRecords": "Share recognition data",
+  "close": "Close",
+  "newPaperFromNextEnd": "New paper from next end",
+  "newPaperDialogTitle": "New paper from next end?",
+  "newPaperDialogBody": "Hole tracking resets: arrows on the fresh paper no longer match holes shot before it. Arrows already in the current end stay on the old paper.",
+  "markNewPaper": "Mark new paper",
+  "endSession": "End session",
+  "undoLastArrow": "Undo last arrow",
+  "duplicateSpotMiss": "Duplicate-spot miss: was {notation}, scores M",
+  "wasLabel": "was {notation}",
+  "statTotal": "Total",
+  "statAvg": "Avg",
+  "noEndsYet": "No ends yet",
+  "roundComplete": "Round complete",
+  "avgGroupSpread": "avg group spread {value} cm",
+  "withEquipmentName": "with {name}",
+  "arrowValues": "Arrow values",
+  "restartRound": "Restart round",
+  "newPersonalBest": "New personal best",
+  "personalBestLabel": "Personal best {total}",
+  "tiesAheadOnCountback": "Ties your best — ahead on countback",
+  "tiesBehindOnCountback": "Ties your best — behind on countback",
+  "tiesEqualByCountback": "Ties your best — equal by countback",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "autoCalibrationUnavailable": "Automatic calibration unavailable",
+  "autoCalibrationFailed": "Automatic calibration failed",
+  "autoCalibrationFailedReason": "Automatic calibration failed ({reason})",
+  "calibrationFailedHint": "{reason} — tap the four ring extremes",
+  "calibrationInvalidPoints": "Those points do not define a face — tap the four ring extremes again",
+  "recalibrate": "recalibrate",
+  "recognizing": "Recognizing…",
+  "recognitionFailed": "Recognition failed — tap to score",
+  "recognitionFailedDetail": "Recognition failed — {error} (tap to score)",
+  "arrowsMissing": "{count, plural, one{{count} arrow missing — tap where they went} other{{count} arrows missing — tap where they went}}",
+  "calibrating": "Calibrating…",
+  "calibrationPrompt": "Tap the {edge} edge of the outer ring ({index} of {total})",
+  "edgeTop": "top",
+  "edgeRight": "right",
+  "edgeBottom": "bottom",
+  "edgeLeft": "left",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
+}

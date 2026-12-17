@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/countback.dart';
+import '../l10n/app_localizations.dart';
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
@@ -49,15 +50,17 @@ class _PracticeView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final endLabel =
-        'Practice end ${session.currentPracticeEndIndex + 1}'
-        '${session.currentPracticeEndIndex < session.practiceEndsTotal ? '/${session.practiceEndsTotal}' : ''}';
+    final l10n = AppLocalizations.of(context)!;
+    final practiceIndex = session.currentPracticeEndIndex + 1;
+    final endLabel = session.currentPracticeEndIndex < session.practiceEndsTotal
+        ? l10n.practiceEndLabelTotal(practiceIndex, session.practiceEndsTotal)
+        : l10n.practiceEndLabel(practiceIndex);
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
-        title: Text('${session.title} — practice'),
+        title: Text(l10n.practiceTitle(session.title)),
         actions: _inputActions(context, ref),
       ),
       body: SafeArea(
@@ -71,8 +74,9 @@ class _PracticeView extends ConsumerWidget {
                   Expanded(
                     child: _EndPanel(
                       label: endLabel,
-                      completedLabel:
-                          'Practice end ${session.currentPracticeEndIndex}',
+                      completedLabel: l10n.practiceEndLabel(
+                        session.currentPracticeEndIndex,
+                      ),
                       arrows: session.currentPracticeEndArrows,
                       completedArrows:
                           session.currentPracticeEndArrows.isEmpty &&
@@ -86,7 +90,7 @@ class _PracticeView extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'not scored',
+                    l10n.notScored,
                     style: Theme.of(context).textTheme.labelMedium?.apply(
                       color: colorScheme.outline,
                       fontStyle: FontStyle.italic,
@@ -98,8 +102,7 @@ class _PracticeView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
-                'Practice arrows are recorded but never counted toward '
-                'the round score.',
+                l10n.practiceNote,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.apply(color: colorScheme.outline),
               ),
@@ -137,7 +140,7 @@ class _PracticeView extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: FilledButton(
                 onPressed: () => _confirmBeginScoring(context, ref),
-                child: const Text('Begin scoring'),
+                child: Text(l10n.beginScoring),
               ),
             ),
           ],
@@ -153,12 +156,8 @@ class _PracticeView extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Faces changed after practice?'),
-        content: const Text(
-          'Practice arrows leave holes. If the faces were changed, '
-          'practice holes are forgotten; if not, they count as known '
-          'holes for later photo scoring.',
-        ),
+        title: Text(AppLocalizations.of(dialogContext)!.facesChangedTitle),
+        content: Text(AppLocalizations.of(dialogContext)!.facesChangedBody),
         actions: [
           TextButton(
             onPressed: () {
@@ -167,7 +166,7 @@ class _PracticeView extends ConsumerWidget {
                   .read(sessionProvider.notifier)
                   .beginScoring(faceChanged: false);
             },
-            child: const Text('Same faces'),
+            child: Text(AppLocalizations.of(dialogContext)!.sameFaces),
           ),
           FilledButton(
             onPressed: () {
@@ -176,7 +175,7 @@ class _PracticeView extends ConsumerWidget {
                   .read(sessionProvider.notifier)
                   .beginScoring(faceChanged: true);
             },
-            child: const Text('Changed'),
+            child: Text(AppLocalizations.of(dialogContext)!.changed),
           ),
         ],
       ),
@@ -196,10 +195,11 @@ class _ScoringView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = session.stats;
+    final l10n = AppLocalizations.of(context)!;
     final targetMode = ref.watch(inputModeProvider) == InputMode.target;
-    String endLabel(int endIndex) =>
-        'End ${endIndex + 1}'
-        '${session.totalEnds != null ? '/${session.totalEnds}' : ''}';
+    String endLabel(int endIndex) => session.totalEnds == null
+        ? l10n.endLabel(endIndex + 1)
+        : l10n.endLabelTotal(endIndex + 1, session.totalEnds!);
     return Scaffold(
       appBar: AppBar(
         title: Text(session.title),
@@ -388,13 +388,17 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
   return [
     IconButton(
       key: const ValueKey('capture-photo'),
-      tooltip: hasPhoto ? 'End photo (tap to view or retake)' : 'Add end photo',
+      tooltip: hasPhoto
+          ? AppLocalizations.of(context)!.photoAttachedTooltip
+          : AppLocalizations.of(context)!.addPhotoTooltip,
       icon: Icon(Symbols.photo_camera_rounded, fill: hasPhoto ? 1.0 : 0.0),
       onPressed: () => _showPhotoSheet(context, ref, canView: hasPhoto),
     ),
     IconButton(
       key: const ValueKey('input-mode-toggle'),
-      tooltip: targetMode ? 'Switch to value pad' : 'Switch to target',
+      tooltip: targetMode
+          ? AppLocalizations.of(context)!.switchToPad
+          : AppLocalizations.of(context)!.switchToTarget,
       icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.adjust_rounded),
       onPressed: () => ref.read(inputModeProvider.notifier).toggle(),
     ),
@@ -415,7 +419,15 @@ Future<void> _captureAndReport(
     final developerMode =
         ref.read(settingsProvider).value?.developerMode ?? false;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_captureFailureMessage(result, developerMode))),
+      SnackBar(
+        content: Text(
+          _captureFailureMessage(
+            AppLocalizations.of(context)!,
+            result,
+            developerMode,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -424,15 +436,18 @@ Future<void> _captureAndReport(
 /// mode is on, an actionable summary otherwise. The one failure
 /// users can fix themselves is a camera saving HEIC, which the
 /// pure-Dart decoder cannot read.
-String _captureFailureMessage(PhotoCaptureFailed failure, bool developerMode) {
+String _captureFailureMessage(
+  AppLocalizations l10n,
+  PhotoCaptureFailed failure,
+  bool developerMode,
+) {
   if (!developerMode) {
-    return 'Could not use that photo — nothing was saved.';
+    return l10n.captureFailedPlain;
   }
   if (failure.error is ArgumentError) {
-    return 'Could not use that photo: unsupported format — does the '
-        'camera save HEIC? Switch it to JPEG. (${failure.error})';
+    return l10n.captureFailedHeic('${failure.error}');
   }
-  return 'Could not use that photo: ${failure.error}';
+  return l10n.captureFailedDetail('${failure.error}');
 }
 
 /// Photo sources for the current end; retaking replaces.
@@ -451,7 +466,7 @@ void _showPhotoSheet(
             ListTile(
               key: const ValueKey('view-photo'),
               leading: const Icon(Symbols.image_rounded),
-              title: const Text('View photo'),
+              title: Text(AppLocalizations.of(sheetContext)!.viewPhoto),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _showPhotoViewer(context, ref);
@@ -461,7 +476,7 @@ void _showPhotoSheet(
             ListTile(
               key: const ValueKey('score-on-photo'),
               leading: const Icon(Symbols.touch_app_rounded),
-              title: const Text('Score on this photo'),
+              title: Text(AppLocalizations.of(sheetContext)!.scoreOnPhoto),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 ref.read(photoScoringProvider.notifier).setEnabled(true);
@@ -472,7 +487,11 @@ void _showPhotoSheet(
           ListTile(
             key: const ValueKey('take-photo'),
             leading: const Icon(Symbols.photo_camera_rounded),
-            title: Text(canView ? 'Retake with camera' : 'Take photo'),
+            title: Text(
+              canView
+                  ? AppLocalizations.of(sheetContext)!.retakePhoto
+                  : AppLocalizations.of(sheetContext)!.takePhoto,
+            ),
             onTap: () {
               Navigator.of(sheetContext).pop();
               _captureAndReport(context, ref, ImageSource.camera);
@@ -481,7 +500,7 @@ void _showPhotoSheet(
           ListTile(
             key: const ValueKey('pick-photo'),
             leading: const Icon(Symbols.photo_library_rounded),
-            title: const Text('Choose from gallery'),
+            title: Text(AppLocalizations.of(sheetContext)!.chooseFromGallery),
             onTap: () {
               Navigator.of(sheetContext).pop();
               _captureAndReport(context, ref, ImageSource.gallery);
@@ -516,35 +535,35 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
                 // consenting early user bridges to the operator
                 // before the collection service exists.
                 onPressed: () async {
+                  // Resolve the strings before the async gaps.
+                  final l10n = AppLocalizations.of(dialogContext)!;
                   final records = await photoStore.runRecords(
                     photo.contentHash,
                   );
                   if (records.isEmpty) {
                     if (dialogContext.mounted) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'No recognition data recorded for this photo',
-                          ),
-                        ),
+                        SnackBar(content: Text(l10n.noRunRecords)),
                       );
                     }
                     return;
                   }
                   await SharePlus.instance.share(
                     ShareParams(
-                      title: 'Recognition runs',
+                      title: l10n.recognitionRuns,
                       text: const JsonEncoder.withIndent('  ').convert([
                         for (final record in records) record.toJson(),
                       ]),
                     ),
                   );
                 },
-                child: const Text('Share recognition data'),
+                child: Text(
+                  AppLocalizations.of(dialogContext)!.shareRunRecords,
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Close'),
+                child: Text(AppLocalizations.of(dialogContext)!.close),
               ),
             ],
           ),
@@ -638,14 +657,15 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
       final session = ref.read(sessionProvider);
       final canMarkNewPaper =
           session != null && !session.inPractice && !session.isComplete;
+      final l10n = AppLocalizations.of(context)!;
       return [
-        const PopupMenuItem(value: 'stats', child: Text('Grouping stats')),
+        PopupMenuItem(value: 'stats', child: Text(l10n.groupingStats)),
         if (canMarkNewPaper)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'new-paper',
-            child: Text('New paper from next end'),
+            child: Text(l10n.newPaperFromNextEnd),
           ),
-        const PopupMenuItem(value: 'end', child: Text('End session')),
+        PopupMenuItem(value: 'end', child: Text(l10n.endSession)),
       ];
     },
   );
@@ -657,22 +677,18 @@ Future<void> _confirmNewPaper(BuildContext context, WidgetRef ref) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('New paper from next end?'),
-      content: const Text(
-        'Hole tracking resets: arrows on the fresh paper no longer '
-        'match holes shot before it. Arrows already in the current '
-        'end stay on the old paper.',
-      ),
+      title: Text(AppLocalizations.of(dialogContext)!.newPaperDialogTitle),
+      content: Text(AppLocalizations.of(dialogContext)!.newPaperDialogBody),
       actions: [
         TextButton(
           key: const ValueKey('cancel-new-paper'),
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(dialogContext)!.cancel),
         ),
         FilledButton(
           key: const ValueKey('confirm-new-paper'),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Mark new paper'),
+          child: Text(AppLocalizations.of(dialogContext)!.markNewPaper),
         ),
       ],
     ),
@@ -804,7 +820,7 @@ class _EndPanelState extends State<_EndPanel> {
             ),
             IconButton(
               key: const ValueKey('undo-last'),
-              tooltip: 'Undo last arrow',
+              tooltip: AppLocalizations.of(context)!.undoLastArrow,
               icon: const Icon(Symbols.undo_rounded),
               onPressed: widget.canUndo ? widget.onUndo : null,
             ),
@@ -865,7 +881,8 @@ class _ArrowSlot extends StatelessWidget {
       child: filled
           ? Semantics(
               label: penalized
-                  ? 'Duplicate-spot miss: was $wasNotation, scores M'
+                  ? AppLocalizations.of(context)!
+                        .duplicateSpotMiss(wasNotation!)
                   : null,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -873,7 +890,7 @@ class _ArrowSlot extends StatelessWidget {
                   Text(arrow!.notation, style: theme.textTheme.titleLarge),
                   if (penalized)
                     Text(
-                      'was $wasNotation',
+                      AppLocalizations.of(context)!.wasLabel(wasNotation!),
                       style: theme.textTheme.bodySmall?.apply(
                         color: theme.colorScheme.error,
                         decoration: TextDecoration.lineThrough,
@@ -899,6 +916,7 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     Widget stat(String label, String value) => Expanded(
       child: Column(
         children: [
@@ -911,9 +929,9 @@ class _StatsRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
-          stat('Total', '${stats.total}'),
+          stat(l10n.statTotal, '${stats.total}'),
           if (face.hasXRing) stat('X', '${stats.xCount}'),
-          stat('Avg', stats.average.toStringAsFixed(1)),
+          stat(l10n.statAvg, stats.average.toStringAsFixed(1)),
         ],
       ),
     );
@@ -936,7 +954,7 @@ class _EndsStrip extends StatelessWidget {
     if (ends.isEmpty) {
       return Center(
         child: Text(
-          'No ends yet',
+          AppLocalizations.of(context)!.noEndsYet,
           style: theme.textTheme.bodySmall?.apply(
             color: theme.colorScheme.outline,
           ),
@@ -956,7 +974,7 @@ class _EndsStrip extends StatelessWidget {
               SizedBox(
                 width: 64,
                 child: Text(
-                  'End ${end.index + 1}',
+                  AppLocalizations.of(context)!.endLabel(end.index + 1),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -1014,9 +1032,8 @@ class _EndsStrip extends StatelessWidget {
       ),
       child: penalized
           ? Semantics(
-              label:
-                  'Duplicate-spot miss: was ${arrow.notation}, '
-                  'scores M',
+              label: AppLocalizations.of(context)!
+                  .duplicateSpotMiss(arrow.notation),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1224,6 +1241,7 @@ class _SummaryView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final stats = session.stats;
     final spreads = [
       for (final end in session.completedEnds)
@@ -1241,7 +1259,7 @@ class _SummaryView extends ConsumerWidget {
         actions: [
           IconButton(
             key: const ValueKey('open-session-stats'),
-            tooltip: 'Grouping stats',
+            tooltip: AppLocalizations.of(context)!.groupingStats,
             icon: const Icon(Symbols.insights_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -1259,22 +1277,22 @@ class _SummaryView extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  Text('Round complete', style: theme.textTheme.titleLarge),
+                  Text(l10n.roundComplete, style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text('${stats.total}', style: theme.textTheme.displayMedium),
                   const SizedBox(height: 4),
                   Text(
                     [
                       // X only where the face has a ring (122/80 cm).
-                      if (session.face.hasXRing) 'X ${stats.xCount}',
-                      'avg ${stats.average.toStringAsFixed(1)}',
-                      '${stats.arrowCount} arrows',
+                      if (session.face.hasXRing) l10n.xCountShort(stats.xCount),
+                      l10n.avgShort(stats.average.toStringAsFixed(1)),
+                      l10n.arrowsShort(stats.arrowCount),
                     ].join(' · '),
                   ),
                   if (avgSpreadCm != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'avg group spread ${avgSpreadCm.toStringAsFixed(1)} cm',
+                      l10n.avgGroupSpread(avgSpreadCm.toStringAsFixed(1)),
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -1282,7 +1300,7 @@ class _SummaryView extends ConsumerWidget {
                   if (session.equipment != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'with ${session.equipment!.name}',
+                      l10n.withEquipmentName(session.equipment!.name),
                       style: theme.textTheme.bodySmall,
                     ),
                     // The setup it was shot with, beyond the name
@@ -1306,7 +1324,7 @@ class _SummaryView extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Text('Arrow values', style: theme.textTheme.titleSmall),
+              child: Text(l10n.arrowValues, style: theme.textTheme.titleSmall),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1330,7 +1348,7 @@ class _SummaryView extends ConsumerWidget {
                     child: FilledButton.tonal(
                       onPressed: () =>
                           ref.read(sessionProvider.notifier).restartRound(),
-                      child: const Text('Restart round'),
+                      child: Text(l10n.restartRound),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1338,7 +1356,7 @@ class _SummaryView extends ConsumerWidget {
                     child: FilledButton(
                       onPressed: () =>
                           ref.read(sessionProvider.notifier).endSession(),
-                      child: const Text('New session'),
+                      child: Text(l10n.newSessionTitle),
                     ),
                   ),
                 ],
@@ -1363,6 +1381,7 @@ class _PersonalBest extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final round = session.round;
     if (round == null) return const SizedBox.shrink();
     return ref
@@ -1387,14 +1406,14 @@ class _PersonalBest extends ConsumerWidget {
             final String line;
             if (current.total != best.total) {
               line = current.total > best.total
-                  ? 'New personal best'
-                  : 'Personal best ${best.total}';
+                  ? l10n.newPersonalBest
+                  : l10n.personalBestLabel(best.total);
             } else if (rank < 0) {
-              line = 'Ties your best — ahead on countback';
+              line = l10n.tiesAheadOnCountback;
             } else if (rank > 0) {
-              line = 'Ties your best — behind on countback';
+              line = l10n.tiesBehindOnCountback;
             } else {
-              line = 'Ties your best — equal by countback';
+              line = l10n.tiesEqualByCountback;
             }
             return Padding(
               padding: const EdgeInsets.only(top: 4),

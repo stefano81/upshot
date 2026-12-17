@@ -1,0 +1,1432 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_ga.dart';
+import 'app_localizations_it.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+    Locale('ga'),
+    Locale('it'),
+  ];
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Settings section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition engine'**
+  String get recognitionEngineTitle;
+
+  /// No description provided for @engineDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.'**
+  String get engineDescription;
+
+  /// No description provided for @engineOpenCvUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenCV is unavailable on this device — the Dart engine is used instead.'**
+  String get engineOpenCvUnavailable;
+
+  /// No description provided for @calibrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Face calibration'**
+  String get calibrationTitle;
+
+  /// No description provided for @calibrationManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get calibrationManual;
+
+  /// No description provided for @calibrationAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get calibrationAutomatic;
+
+  /// No description provided for @calibrationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual: tap the outer ring\'s four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.'**
+  String get calibrationDescription;
+
+  /// No description provided for @unitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get unitsTitle;
+
+  /// No description provided for @unitsImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'Imperial'**
+  String get unitsImperial;
+
+  /// No description provided for @unitsMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get unitsMetric;
+
+  /// No description provided for @unitsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.'**
+  String get unitsDescription;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageLabel;
+
+  /// No description provided for @languageSystemDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get languageSystemDefault;
+
+  /// No description provided for @developerModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer mode'**
+  String get developerModeTitle;
+
+  /// No description provided for @developerModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.'**
+  String get developerModeDescription;
+
+  /// No description provided for @recordRecognitionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record recognition data'**
+  String get recordRecognitionTitle;
+
+  /// No description provided for @recordRecognitionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.'**
+  String get recordRecognitionDescription;
+
+  /// No description provided for @contrastThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hole contrast threshold: {value}'**
+  String contrastThresholdLabel(int value);
+
+  /// No description provided for @scoreThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak shape score threshold: {value}'**
+  String scoreThresholdLabel(String value);
+
+  /// No description provided for @settingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTooltip;
+
+  /// No description provided for @newSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New session'**
+  String get newSessionTitle;
+
+  /// No description provided for @newSessionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds and free practice'**
+  String get newSessionSubtitle;
+
+  /// No description provided for @equipmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get equipmentTitle;
+
+  /// No description provided for @equipmentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing set up yet'**
+  String get equipmentEmpty;
+
+  /// No description provided for @profileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} profile} other{{count} profiles}}'**
+  String profileCount(int count);
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get statsTitle;
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No scored sessions'**
+  String get statsEmpty;
+
+  /// No description provided for @sessionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} session} other{{count} sessions}}'**
+  String sessionCount(int count);
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @noSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet'**
+  String get noSessions;
+
+  /// No description provided for @deleteSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session'**
+  String get deleteSession;
+
+  /// No description provided for @groupingStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouping stats'**
+  String get groupingStats;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @historyResume.
+  ///
+  /// In en, this message translates to:
+  /// **'resume'**
+  String get historyResume;
+
+  /// No description provided for @historyIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get historyIncomplete;
+
+  /// No description provided for @historyPracticeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice only'**
+  String get historyPracticeOnly;
+
+  /// No description provided for @historyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{scored}/{declared} arrows'**
+  String historyProgress(int scored, int declared);
+
+  /// No description provided for @deleteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session?'**
+  String get deleteDialogTitle;
+
+  /// No description provided for @deleteDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be removed for good, photos included.'**
+  String deleteDialogBody(String title);
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @pointsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} pts'**
+  String pointsShort(int total);
+
+  /// No description provided for @xCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'X {count}'**
+  String xCountShort(int count);
+
+  /// No description provided for @avgShort.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {value}'**
+  String avgShort(String value);
+
+  /// No description provided for @arrowsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} arrows'**
+  String arrowsShort(int count);
+
+  /// No description provided for @withEquipmentSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'with {name} · {setup}'**
+  String withEquipmentSetup(String name, String setup);
+
+  /// No description provided for @groupingWholeSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouping — whole session'**
+  String get groupingWholeSession;
+
+  /// No description provided for @needPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer than two positioned arrows. Score by tapping the target (or on the end photo) to collect positions.'**
+  String get needPositions;
+
+  /// No description provided for @medianRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Median radius'**
+  String get medianRadius;
+
+  /// No description provided for @meanRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Mean radius'**
+  String get meanRadius;
+
+  /// No description provided for @extremeSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Extreme spread'**
+  String get extremeSpread;
+
+  /// No description provided for @groupCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Group center'**
+  String get groupCenter;
+
+  /// No description provided for @offsetRight.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm right'**
+  String offsetRight(String value);
+
+  /// No description provided for @offsetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm left'**
+  String offsetLeft(String value);
+
+  /// No description provided for @offsetLow.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm low'**
+  String offsetLow(String value);
+
+  /// No description provided for @offsetHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} cm high'**
+  String offsetHigh(String value);
+
+  /// No description provided for @onCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'on center'**
+  String get onCenter;
+
+  /// No description provided for @replaySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay session'**
+  String get replaySession;
+
+  /// No description provided for @perEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Per end'**
+  String get perEnd;
+
+  /// No description provided for @endLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End {index}'**
+  String endLabel(int index);
+
+  /// No description provided for @endMedianSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'median {median} cm · spread {spread} cm'**
+  String endMedianSpread(String median, String spread);
+
+  /// No description provided for @replayArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow {shown} of {total}'**
+  String replayArrows(int shown, int total);
+
+  /// No description provided for @replayMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'median {value} cm'**
+  String replayMedian(String value);
+
+  /// No description provided for @trendSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'End-by-end median grouping. Tap to jump to an end.'**
+  String get trendSemantics;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @replayPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay position'**
+  String get replayPosition;
+
+  /// No description provided for @targetFaceSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Target face. Tap where the arrow landed to score it.'**
+  String get targetFaceSemantics;
+
+  /// No description provided for @statsNoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No scored sessions yet'**
+  String get statsNoSessions;
+
+  /// No description provided for @statSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get statSessions;
+
+  /// No description provided for @statArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows'**
+  String get statArrows;
+
+  /// No description provided for @statAvgArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg / arrow'**
+  String get statAvgArrow;
+
+  /// No description provided for @avgByDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per arrow by distance'**
+  String get avgByDistance;
+
+  /// No description provided for @avgPerArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {value} per arrow'**
+  String avgPerArrow(String value);
+
+  /// No description provided for @recognitionAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition accuracy'**
+  String get recognitionAccuracy;
+
+  /// No description provided for @engineFaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{engine} · {faceSize}'**
+  String engineFaceLabel(String engine, String faceSize);
+
+  /// No description provided for @percentKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% kept'**
+  String percentKept(int percent);
+
+  /// No description provided for @keptCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'{recognized} kept · {corrected} corrected'**
+  String keptCorrected(int recognized, int corrected);
+
+  /// No description provided for @noArrowsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'no arrows yet'**
+  String get noArrowsYet;
+
+  /// No description provided for @addEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add equipment'**
+  String get addEquipment;
+
+  /// No description provided for @editEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit equipment'**
+  String get editEquipment;
+
+  /// No description provided for @showArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived'**
+  String get showArchived;
+
+  /// No description provided for @noEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'No equipment yet'**
+  String get noEquipment;
+
+  /// No description provided for @noSpecs.
+  ///
+  /// In en, this message translates to:
+  /// **'No specs yet'**
+  String get noSpecs;
+
+  /// No description provided for @archivedName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (archived)'**
+  String archivedName(String name);
+
+  /// No description provided for @copyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String copyName(String name);
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @unarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get unarchive;
+
+  /// No description provided for @archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get fieldName;
+
+  /// No description provided for @fieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get fieldType;
+
+  /// No description provided for @sectionBow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow'**
+  String get sectionBow;
+
+  /// No description provided for @sectionAccessories.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessories'**
+  String get sectionAccessories;
+
+  /// No description provided for @sectionSightMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Sight marks'**
+  String get sectionSightMarks;
+
+  /// No description provided for @sectionArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows'**
+  String get sectionArrows;
+
+  /// No description provided for @sectionNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get sectionNotes;
+
+  /// No description provided for @fieldRiser.
+  ///
+  /// In en, this message translates to:
+  /// **'Riser'**
+  String get fieldRiser;
+
+  /// No description provided for @fieldLimbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Limbs'**
+  String get fieldLimbs;
+
+  /// No description provided for @fieldBow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow'**
+  String get fieldBow;
+
+  /// No description provided for @fieldCamType.
+  ///
+  /// In en, this message translates to:
+  /// **'Cam type'**
+  String get fieldCamType;
+
+  /// No description provided for @fieldLetOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Let-off'**
+  String get fieldLetOff;
+
+  /// No description provided for @fieldConstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Construction'**
+  String get fieldConstruction;
+
+  /// No description provided for @fieldMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get fieldMaterial;
+
+  /// No description provided for @fieldDrawWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw weight'**
+  String get fieldDrawWeight;
+
+  /// No description provided for @fieldDrawLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw length'**
+  String get fieldDrawLength;
+
+  /// No description provided for @fieldBraceHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Brace height'**
+  String get fieldBraceHeight;
+
+  /// No description provided for @fieldTiller.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiller'**
+  String get fieldTiller;
+
+  /// No description provided for @fieldStringMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'String material'**
+  String get fieldStringMaterial;
+
+  /// No description provided for @fieldStringStrands.
+  ///
+  /// In en, this message translates to:
+  /// **'String strands'**
+  String get fieldStringStrands;
+
+  /// No description provided for @fieldNockingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nocking point'**
+  String get fieldNockingPoint;
+
+  /// No description provided for @fieldSight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sight'**
+  String get fieldSight;
+
+  /// No description provided for @fieldStabilizers.
+  ///
+  /// In en, this message translates to:
+  /// **'Stabilizers'**
+  String get fieldStabilizers;
+
+  /// No description provided for @fieldClicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicker'**
+  String get fieldClicker;
+
+  /// No description provided for @fieldPlunger.
+  ///
+  /// In en, this message translates to:
+  /// **'Plunger'**
+  String get fieldPlunger;
+
+  /// No description provided for @fieldArrowRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow rest'**
+  String get fieldArrowRest;
+
+  /// No description provided for @fieldScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope'**
+  String get fieldScope;
+
+  /// No description provided for @fieldPeepSight.
+  ///
+  /// In en, this message translates to:
+  /// **'Peep sight'**
+  String get fieldPeepSight;
+
+  /// No description provided for @fieldReleaseAid.
+  ///
+  /// In en, this message translates to:
+  /// **'Release aid'**
+  String get fieldReleaseAid;
+
+  /// No description provided for @fieldShaft.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaft'**
+  String get fieldShaft;
+
+  /// No description provided for @fieldSpine.
+  ///
+  /// In en, this message translates to:
+  /// **'Spine'**
+  String get fieldSpine;
+
+  /// No description provided for @fieldCutLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut length'**
+  String get fieldCutLength;
+
+  /// No description provided for @fieldPointType.
+  ///
+  /// In en, this message translates to:
+  /// **'Point type'**
+  String get fieldPointType;
+
+  /// No description provided for @fieldPointWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Point weight'**
+  String get fieldPointWeight;
+
+  /// No description provided for @fieldFletching.
+  ///
+  /// In en, this message translates to:
+  /// **'Fletching'**
+  String get fieldFletching;
+
+  /// No description provided for @fieldNocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nocks'**
+  String get fieldNocks;
+
+  /// No description provided for @fieldNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuning / setup notes'**
+  String get fieldNotes;
+
+  /// No description provided for @fieldDistanceM.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance (m)'**
+  String get fieldDistanceM;
+
+  /// No description provided for @fieldElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevation'**
+  String get fieldElevation;
+
+  /// No description provided for @fieldWindage.
+  ///
+  /// In en, this message translates to:
+  /// **'Windage'**
+  String get fieldWindage;
+
+  /// No description provided for @fieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get fieldNote;
+
+  /// No description provided for @removeSightMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove sight mark'**
+  String get removeSightMark;
+
+  /// No description provided for @addSightMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sight mark'**
+  String get addSightMark;
+
+  /// No description provided for @manageEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage equipment'**
+  String get manageEquipment;
+
+  /// No description provided for @noneOption.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noneOption;
+
+  /// No description provided for @roundsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds'**
+  String get roundsTitle;
+
+  /// No description provided for @outdoorGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdoor'**
+  String get outdoorGroup;
+
+  /// No description provided for @indoorGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Indoor'**
+  String get indoorGroup;
+
+  /// No description provided for @roundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{arrows} arrows · {distance} m'**
+  String roundSubtitle(int arrows, int distance);
+
+  /// No description provided for @freePractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Free practice'**
+  String get freePractice;
+
+  /// No description provided for @freePracticeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends of 3 or 6 arrows, any distance'**
+  String get freePracticeHint;
+
+  /// No description provided for @practiceEndsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice ends before scoring'**
+  String get practiceEndsLabel;
+
+  /// No description provided for @arrowsPerPracticeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} arrows / practice end'**
+  String arrowsPerPracticeEnd(int count);
+
+  /// No description provided for @lineBreakerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Line-breaker scoring'**
+  String get lineBreakerTitle;
+
+  /// No description provided for @lineBreakerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.'**
+  String get lineBreakerDescription;
+
+  /// No description provided for @start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get start;
+
+  /// No description provided for @distanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get distanceLabel;
+
+  /// No description provided for @faceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Face'**
+  String get faceLabel;
+
+  /// No description provided for @arrowsPerEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} arrows / end'**
+  String arrowsPerEnd(int count);
+
+  /// No description provided for @practiceEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice end {index}'**
+  String practiceEndLabel(int index);
+
+  /// No description provided for @practiceEndLabelTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice end {index}/{total}'**
+  String practiceEndLabelTotal(int index, int total);
+
+  /// No description provided for @practiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} — practice'**
+  String practiceTitle(String title);
+
+  /// No description provided for @notScored.
+  ///
+  /// In en, this message translates to:
+  /// **'not scored'**
+  String get notScored;
+
+  /// No description provided for @practiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice arrows are recorded but never counted toward the round score.'**
+  String get practiceNote;
+
+  /// No description provided for @beginScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin scoring'**
+  String get beginScoring;
+
+  /// No description provided for @facesChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Faces changed after practice?'**
+  String get facesChangedTitle;
+
+  /// No description provided for @facesChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice arrows leave holes. If the faces were changed, practice holes are forgotten; if not, they count as known holes for later photo scoring.'**
+  String get facesChangedBody;
+
+  /// No description provided for @sameFaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Same faces'**
+  String get sameFaces;
+
+  /// No description provided for @changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get changed;
+
+  /// No description provided for @endLabelTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'End {index}/{total}'**
+  String endLabelTotal(int index, int total);
+
+  /// No description provided for @addPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add end photo'**
+  String get addPhotoTooltip;
+
+  /// No description provided for @photoAttachedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'End photo (tap to view or retake)'**
+  String get photoAttachedTooltip;
+
+  /// No description provided for @switchToPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to value pad'**
+  String get switchToPad;
+
+  /// No description provided for @switchToTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to target'**
+  String get switchToTarget;
+
+  /// No description provided for @captureFailedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not use that photo — nothing was saved.'**
+  String get captureFailedPlain;
+
+  /// No description provided for @captureFailedHeic.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ({error})'**
+  String captureFailedHeic(String error);
+
+  /// No description provided for @captureFailedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not use that photo: {error}'**
+  String captureFailedDetail(String error);
+
+  /// No description provided for @viewPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get viewPhoto;
+
+  /// No description provided for @scoreOnPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Score on this photo'**
+  String get scoreOnPhoto;
+
+  /// No description provided for @retakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake with camera'**
+  String get retakePhoto;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @noRunRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No recognition data recorded for this photo'**
+  String get noRunRecords;
+
+  /// No description provided for @recognitionRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition runs'**
+  String get recognitionRuns;
+
+  /// No description provided for @shareRunRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recognition data'**
+  String get shareRunRecords;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @newPaperFromNextEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'New paper from next end'**
+  String get newPaperFromNextEnd;
+
+  /// No description provided for @newPaperDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New paper from next end?'**
+  String get newPaperDialogTitle;
+
+  /// No description provided for @newPaperDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hole tracking resets: arrows on the fresh paper no longer match holes shot before it. Arrows already in the current end stay on the old paper.'**
+  String get newPaperDialogBody;
+
+  /// No description provided for @markNewPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark new paper'**
+  String get markNewPaper;
+
+  /// No description provided for @endSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get endSession;
+
+  /// No description provided for @undoLastArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last arrow'**
+  String get undoLastArrow;
+
+  /// No description provided for @duplicateSpotMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate-spot miss: was {notation}, scores M'**
+  String duplicateSpotMiss(String notation);
+
+  /// No description provided for @wasLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'was {notation}'**
+  String wasLabel(String notation);
+
+  /// No description provided for @statTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get statTotal;
+
+  /// No description provided for @statAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg'**
+  String get statAvg;
+
+  /// No description provided for @noEndsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No ends yet'**
+  String get noEndsYet;
+
+  /// No description provided for @roundComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Round complete'**
+  String get roundComplete;
+
+  /// No description provided for @avgGroupSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'avg group spread {value} cm'**
+  String avgGroupSpread(String value);
+
+  /// No description provided for @withEquipmentName.
+  ///
+  /// In en, this message translates to:
+  /// **'with {name}'**
+  String withEquipmentName(String name);
+
+  /// No description provided for @arrowValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow values'**
+  String get arrowValues;
+
+  /// No description provided for @restartRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart round'**
+  String get restartRound;
+
+  /// No description provided for @newPersonalBest.
+  ///
+  /// In en, this message translates to:
+  /// **'New personal best'**
+  String get newPersonalBest;
+
+  /// No description provided for @personalBestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal best {total}'**
+  String personalBestLabel(int total);
+
+  /// No description provided for @tiesAheadOnCountback.
+  ///
+  /// In en, this message translates to:
+  /// **'Ties your best — ahead on countback'**
+  String get tiesAheadOnCountback;
+
+  /// No description provided for @tiesBehindOnCountback.
+  ///
+  /// In en, this message translates to:
+  /// **'Ties your best — behind on countback'**
+  String get tiesBehindOnCountback;
+
+  /// No description provided for @tiesEqualByCountback.
+  ///
+  /// In en, this message translates to:
+  /// **'Ties your best — equal by countback'**
+  String get tiesEqualByCountback;
+
+  /// No description provided for @autoCalibrationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic calibration unavailable'**
+  String get autoCalibrationUnavailable;
+
+  /// No description provided for @autoCalibrationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic calibration failed'**
+  String get autoCalibrationFailed;
+
+  /// No description provided for @autoCalibrationFailedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic calibration failed ({reason})'**
+  String autoCalibrationFailedReason(String reason);
+
+  /// No description provided for @calibrationFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} — tap the four ring extremes'**
+  String calibrationFailedHint(String reason);
+
+  /// No description provided for @calibrationInvalidPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Those points do not define a face — tap the four ring extremes again'**
+  String get calibrationInvalidPoints;
+
+  /// No description provided for @recalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'recalibrate'**
+  String get recalibrate;
+
+  /// No description provided for @recognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing…'**
+  String get recognizing;
+
+  /// No description provided for @recognitionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition failed — tap to score'**
+  String get recognitionFailed;
+
+  /// No description provided for @recognitionFailedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition failed — {error} (tap to score)'**
+  String recognitionFailedDetail(String error);
+
+  /// No description provided for @arrowsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} arrow missing — tap where they went} other{{count} arrows missing — tap where they went}}'**
+  String arrowsMissing(int count);
+
+  /// No description provided for @calibrating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating…'**
+  String get calibrating;
+
+  /// No description provided for @calibrationPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the {edge} edge of the outer ring ({index} of {total})'**
+  String calibrationPrompt(String edge, int index, int total);
+
+  /// No description provided for @edgeTop.
+  ///
+  /// In en, this message translates to:
+  /// **'top'**
+  String get edgeTop;
+
+  /// No description provided for @edgeRight.
+  ///
+  /// In en, this message translates to:
+  /// **'right'**
+  String get edgeRight;
+
+  /// No description provided for @edgeBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom'**
+  String get edgeBottom;
+
+  /// No description provided for @edgeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get edgeLeft;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'fr', 'ga', 'it'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'ga':
+      return AppLocalizationsGa();
+    case 'it':
+      return AppLocalizationsIt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

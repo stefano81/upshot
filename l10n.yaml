@@ -1,0 +1,8 @@
+# Localizations: ARB sources in lib/l10n, generated Dart beside
+# them (real files, committed — no synthetic package). Regenerate
+# with `flutter gen-l10n`; flutter run/test/build regenerate
+# automatically.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart

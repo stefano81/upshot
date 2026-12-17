@@ -62,6 +62,7 @@ class AppSettings {
     this.engine = RecognitionEngineChoice.peak,
     this.calibration = CalibrationMode.manual,
     this.unitSystem = UnitSystem.imperial,
+    this.languageCode,
     this.developerMode = defaultDeveloperMode,
     this.recordRecognitionRuns = false,
     this.contrastThreshold = 24,
@@ -73,6 +74,11 @@ class AppSettings {
 
   /// Display units for measurements (equipment specs today).
   final UnitSystem unitSystem;
+
+  /// UI language override: an `AppLocalizations` language code
+  /// ('en', 'it', 'fr', 'ga'), or null to follow the system
+  /// locale (#22).
+  final String? languageCode;
 
   /// Whether the app shows its work: failures report their
   /// technical reason in the UI (status chips, snackbars) and their
@@ -119,6 +125,30 @@ class AppSettings {
     contrastThreshold: contrastThreshold ?? this.contrastThreshold,
     scoreThreshold: scoreThreshold ?? this.scoreThreshold,
   );
+
+  /// [languageCode] has its own setter: null ("follow the system")
+  /// must clear an explicit override, which the copyWith pattern
+  /// cannot express.
+  AppSettings withLanguageCode(String? code) => AppSettings(
+    engine: engine,
+    calibration: calibration,
+    unitSystem: unitSystem,
+    languageCode: code,
+    developerMode: developerMode,
+    recordRecognitionRuns: recordRecognitionRuns,
+    contrastThreshold: contrastThreshold,
+    scoreThreshold: scoreThreshold,
+  );
+
+  /// The selectable UI languages, with their endonym for the
+  /// picker. Order is picker order; each label shows in its own
+  /// language on purpose.
+  static const List<({String code, String endonym})> languages = [
+    (code: 'en', endonym: 'English'),
+    (code: 'it', endonym: 'Italiano'),
+    (code: 'fr', endonym: 'Français'),
+    (code: 'ga', endonym: 'Gaeilge'),
+  ];
 }
 
 /// The persisted settings, loaded from SharedPreferences. While the
@@ -131,6 +161,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
   static const _unitsKey = 'units.system';
+  static const _languageKey = 'app.language';
   static const _developerKey = 'debug.developerMode';
   static const _recordRunsKey = 'recognition.recordRuns';
   static const _contrastKey = 'recognition.contrastThreshold';
@@ -155,6 +186,8 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,
+      // Absent key = follow the system locale.
+      languageCode: prefs.getString(_languageKey),
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
       recordRecognitionRuns: prefs.getBool(_recordRunsKey) ?? false,
@@ -180,6 +213,17 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     (settings) => settings.copyWith(unitSystem: unitSystem),
     (prefs) => prefs.setString(_unitsKey, unitSystem.name),
   );
+
+  /// Sets the UI language. Null clears the override and follows the
+  /// system locale again.
+  Future<void> setLanguageCode(String? code) =>
+      _mutate((settings) => settings.withLanguageCode(code), (prefs) async {
+        if (code == null) {
+          await prefs.remove(_languageKey);
+        } else {
+          await prefs.setString(_languageKey, code);
+        }
+      });
 
   Future<void> setDeveloperMode(bool value) => _mutate(
     (settings) => settings.copyWith(developerMode: value),

@@ -7,6 +7,7 @@ import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/target_face.dart';
+import '../l10n/app_localizations.dart';
 import 'equipment_icon.dart';
 import 'equipment_screen.dart';
 import 'session_controller.dart';
@@ -68,20 +69,24 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
     final profiles =
         ref.watch(equipmentProfilesProvider).value ?? <EquipmentProfile>[];
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New session')),
+      appBar: AppBar(title: Text(l10n.newSessionTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Row(
             children: [
               Expanded(
-                child: Text('Equipment', style: theme.textTheme.titleMedium),
+                child: Text(
+                  l10n.equipmentTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
               IconButton(
                 key: const ValueKey('manage-equipment'),
-                tooltip: 'Manage equipment',
+                tooltip: l10n.manageEquipment,
                 icon: const Icon(Symbols.inventory_2_rounded),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -91,7 +96,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               ),
               IconButton(
                 key: const ValueKey('add-equipment'),
-                tooltip: 'Add equipment',
+                tooltip: l10n.addEquipment,
                 icon: const Icon(Symbols.add_rounded),
                 onPressed: _addEquipment,
               ),
@@ -106,14 +111,14 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             child: DropdownButton<EquipmentProfile?>(
               key: const ValueKey('equipment-dropdown'),
               value: _equipment,
-              hint: const Text('None'),
+              hint: Text(l10n.noneOption),
               isDense: true,
               isExpanded: true,
               underline: const SizedBox.shrink(),
               items: [
-                const DropdownMenuItem<EquipmentProfile?>(
+                DropdownMenuItem<EquipmentProfile?>(
                   value: null,
-                  child: Text('None'),
+                  child: Text(l10n.noneOption),
                 ),
                 for (final profile in profiles)
                   DropdownMenuItem(
@@ -146,31 +151,31 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               ),
             ),
           const SizedBox(height: 24),
-          Text('Rounds', style: theme.textTheme.titleMedium),
+          Text(l10n.roundsTitle, style: theme.textTheme.titleMedium),
           // Grouped by venue — the flat list interleaved outdoor
           // and indoor rounds into one wall.
           ..._roundGroup(
             context,
-            'Outdoor',
+            l10n.outdoorGroup,
             standardRounds.where(
               (round) => round.segments.single.distanceM > 25,
             ),
           ),
           ..._roundGroup(
             context,
-            'Indoor',
+            l10n.indoorGroup,
             standardRounds.where(
               (round) => round.segments.single.distanceM <= 25,
             ),
           ),
           const SizedBox(height: 24),
-          Text('Free practice', style: theme.textTheme.titleMedium),
+          Text(l10n.freePractice, style: theme.textTheme.titleMedium),
           ListTile(
             key: const ValueKey('free-practice-tile'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Symbols.adjust_rounded),
-            title: const Text('Free practice'),
-            subtitle: const Text('Ends of 3 or 6 arrows, any distance'),
+            title: Text(l10n.freePractice),
+            subtitle: Text(l10n.freePracticeHint),
             onTap: () => showModalBottomSheet<void>(
               context: context,
               builder: (context) => _FreePracticeSheet(equipment: _equipment),
@@ -203,8 +208,10 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           contentPadding: EdgeInsets.zero,
           title: Text(round.name),
           subtitle: Text(
-            '${round.arrowCount} arrows · '
-            '${round.segments.single.distanceM.toInt()} m',
+            AppLocalizations.of(context)!.roundSubtitle(
+              round.arrowCount,
+              round.segments.single.distanceM.toInt(),
+            ),
           ),
           onTap: () => showModalBottomSheet<void>(
             context: context,
@@ -235,6 +242,7 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -244,25 +252,27 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
           children: [
             Text(widget.round.name, style: theme.textTheme.titleLarge),
             Text(
-              '${widget.round.arrowCount} arrows · '
-              '${widget.round.segments.single.distanceM.toInt()} m',
+              l10n.roundSubtitle(
+                widget.round.arrowCount,
+                widget.round.segments.single.distanceM.toInt(),
+              ),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Practice ends before scoring',
+                l10n.practiceEndsLabel,
                 style: theme.textTheme.labelLarge,
               ),
             ),
             const SizedBox(height: 8),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('None')),
-                ButtonSegment(value: 1, label: Text('1')),
-                ButtonSegment(value: 2, label: Text('2')),
-                ButtonSegment(value: 3, label: Text('3')),
+              segments: [
+                ButtonSegment(value: 0, label: Text(l10n.noneOption)),
+                const ButtonSegment(value: 1, label: Text('1')),
+                const ButtonSegment(value: 2, label: Text('2')),
+                const ButtonSegment(value: 3, label: Text('3')),
               ],
               selected: {_practiceEnds},
               onSelectionChanged: (selection) =>
@@ -271,14 +281,14 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
             if (_practiceEnds > 0) ...[
               const SizedBox(height: 12),
               SegmentedButton<int>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: 3,
-                    label: Text('3 arrows / practice end'),
+                    label: Text(l10n.arrowsPerPracticeEnd(3)),
                   ),
                   ButtonSegment(
                     value: 6,
-                    label: Text('6 arrows / practice end'),
+                    label: Text(l10n.arrowsPerPracticeEnd(6)),
                   ),
                 ],
                 selected: {_practiceArrowsPerEnd},
@@ -290,11 +300,8 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
             SwitchListTile(
               key: const ValueKey('line-breaker-switch'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Line-breaker scoring'),
-              subtitle: const Text(
-                'WA rules: a shaft touching a line scores the higher '
-                'value. Off scores strictly by arrow point.',
-              ),
+              title: Text(l10n.lineBreakerTitle),
+              subtitle: Text(l10n.lineBreakerDescription),
               value: _lineBreaker,
               onChanged: (value) => setState(() => _lineBreaker = value),
             ),
@@ -314,7 +321,7 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
                 // route underneath now shows the scoring screen.
                 Navigator.of(context).popUntil((route) => route.isFirst);
               },
-              child: const Text('Start'),
+              child: Text(l10n.start),
             ),
           ],
         ),
@@ -341,6 +348,7 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -348,11 +356,11 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Free practice', style: theme.textTheme.titleLarge),
+            Text(l10n.freePractice, style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
             Row(
               children: [
-                const Text('Distance'),
+                Text(l10n.distanceLabel),
                 const SizedBox(width: 16),
                 Expanded(
                   child: DropdownButton<double>(
@@ -373,7 +381,7 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
             ),
             Row(
               children: [
-                const Text('Face'),
+                Text(l10n.faceLabel),
                 const SizedBox(width: 16),
                 Expanded(
                   child: DropdownButton<TargetFace>(
@@ -390,9 +398,9 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 3, label: Text('3 arrows / end')),
-                ButtonSegment(value: 6, label: Text('6 arrows / end')),
+              segments: [
+                ButtonSegment(value: 3, label: Text(l10n.arrowsPerEnd(3))),
+                ButtonSegment(value: 6, label: Text(l10n.arrowsPerEnd(6))),
               ],
               selected: {_arrowsPerEnd},
               onSelectionChanged: (selection) =>
@@ -402,11 +410,8 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
             SwitchListTile(
               key: const ValueKey('line-breaker-switch'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Line-breaker scoring'),
-              subtitle: const Text(
-                'WA rules: a shaft touching a line scores the higher '
-                'value. Off scores strictly by arrow point.',
-              ),
+              title: Text(l10n.lineBreakerTitle),
+              subtitle: Text(l10n.lineBreakerDescription),
               value: _lineBreaker,
               onChanged: (value) => setState(() => _lineBreaker = value),
             ),
@@ -428,7 +433,7 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                 // route underneath now shows the scoring screen.
                 Navigator.of(context).popUntil((route) => route.isFirst);
               },
-              child: const Text('Start'),
+              child: Text(l10n.start),
             ),
           ],
         ),
@@ -460,8 +465,9 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: const Text('Add equipment'),
+      title: Text(l10n.addEquipment),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -469,17 +475,17 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
             key: const ValueKey('equipment-name'),
             controller: _nameController,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.fieldName,
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<EquipmentType>(
             initialValue: _type,
-            decoration: const InputDecoration(
-              labelText: 'Type',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.fieldType,
+              border: const OutlineInputBorder(),
             ),
             items: [
               for (final value in EquipmentType.values)
@@ -501,7 +507,7 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           key: const ValueKey('equipment-save'),
@@ -512,7 +518,7 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
               EquipmentProfile(id: const Uuid().v4(), name: name, type: _type),
             );
           },
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

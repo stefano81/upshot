@@ -102,11 +102,20 @@ work.
       Consequence of the applicationId change: the next install is
       a new app on the device; the old one (and its data) stays
       until uninstalled.
-- [ ] **i18n setup (#22)** — S: pick the mechanism, then migrate
-      in one sweep. Decided 2026-12-17: #14's UI ships hardcoded
-      English like the rest of the app — mid-feature scaffolding
-      costs more than one more string. Hard gate: Phase 3(b) M2's
-      consent text.
+- [x] **i18n setup (#22)** (2026-12-17) — gen-l10n with real-file
+      output in `lib/l10n` (no synthetic package), en/it/fr/ga ARBs,
+      every UI string migrated in one sweep, and a language picker
+      in settings (System default + the four, endonyms shown in
+      their own language, persisted as `app.language`, null =
+      system locale). Deliberately not localized, recorded here so
+      it is a decision rather than an omission: round and face
+      names, bowstyle labels and engine names (competition
+      terminology archers use cross-language), scorecard notation
+      (X/M/digits), unit symbols, and the domain-built session
+      titles ('Free practice · 18 m' — no BuildContext there); the
+      history date format localizes through intl. The Irish
+      translations need a native-speaker pass before club use.
+      Hard gate for M2's consent text now passable.
 
 **Track C — the flywheel (start once A lands):**
 

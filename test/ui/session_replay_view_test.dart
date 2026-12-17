@@ -6,6 +6,7 @@ import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/ui/session_replay_view.dart';
 import 'package:upshot/ui/target_face_view.dart';
+import 'package:upshot/l10n/app_localizations.dart';
 
 void main() {
   // Two ends of three on a single-spot 40 cm face: a tight end
@@ -31,7 +32,11 @@ void main() {
 
   Future<void> pumpReplay(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: SessionReplayScreen(session: replaySession())),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionReplayScreen(session: replaySession()),
+      ),
     );
     await tester.pump();
   }

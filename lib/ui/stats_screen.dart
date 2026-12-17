@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
+import '../l10n/app_localizations.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -20,7 +21,7 @@ class StatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(allSessionsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Stats')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.statsTitle)),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
@@ -38,6 +39,7 @@ class _StatsBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final scored = sessions
         .where((session) => session.stats.arrowCount > 0)
         .toList();
@@ -48,7 +50,7 @@ class _StatsBody extends ConsumerWidget {
     if (scored.isEmpty && recognition.isEmpty) {
       return Center(
         child: Text(
-          'No scored sessions yet',
+          l10n.statsNoSessions,
           style: theme.textTheme.bodySmall?.apply(
             color: theme.colorScheme.outline,
           ),
@@ -70,21 +72,18 @@ class _StatsBody extends ConsumerWidget {
         if (scored.isNotEmpty) ...[
           Row(
             children: [
-              _StatTile(label: 'Sessions', value: '${scored.length}'),
+              _StatTile(label: l10n.statSessions, value: '${scored.length}'),
               const SizedBox(width: 8),
-              _StatTile(label: 'Arrows', value: '$arrowCount'),
+              _StatTile(label: l10n.statArrows, value: '$arrowCount'),
               const SizedBox(width: 8),
               _StatTile(
-                label: 'Avg / arrow',
+                label: l10n.statAvgArrow,
                 value: (total / arrowCount).toStringAsFixed(1),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          Text(
-            'Average per arrow by distance',
-            style: theme.textTheme.titleMedium,
-          ),
+          Text(l10n.avgByDistance, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final trend in trends)
             Padding(
@@ -93,7 +92,7 @@ class _StatsBody extends ConsumerWidget {
             ),
           if (equipment.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Equipment', style: theme.textTheme.titleMedium),
+            Text(l10n.equipmentTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final usage in equipment)
               Padding(
@@ -105,30 +104,32 @@ class _StatsBody extends ConsumerWidget {
                   // between rows (and between configurations of one
                   // profile) are visible at a glance (#10).
                   caption: _equipmentCaption(
+                    l10n,
                     usage,
                     ref.watch(settingsProvider).value?.unitSystem ??
                         UnitSystem.imperial,
                   ),
-                  footer: 'avg ${usage.average.toStringAsFixed(1)} per arrow',
+                  footer: l10n.avgPerArrow(usage.average.toStringAsFixed(1)),
                 ),
               ),
           ],
         ],
         if (recognition.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Recognition accuracy', style: theme.textTheme.titleMedium),
+          Text(l10n.recognitionAccuracy, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final row in recognition)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: _BarRow(
-                label:
-                    '${_engineNames[row.engine] ?? row.engine} · '
-                    '${_faceSizeLabel(row.diameterCm)}',
+                label: l10n.engineFaceLabel(
+                  _engineNames[row.engine] ?? row.engine,
+                  _faceSizeLabel(row.diameterCm),
+                ),
                 value: row.keptRate,
                 maxValue: 1,
-                caption: '${(row.keptRate * 100).round()}% kept',
-                footer: '${row.recognized} kept · ${row.corrected} corrected',
+                caption: l10n.percentKept((row.keptRate * 100).round()),
+                footer: l10n.keptCorrected(row.recognized, row.corrected),
               ),
             ),
           // Engines with no recorded arrows stay visible as empty
@@ -141,7 +142,7 @@ class _StatsBody extends ConsumerWidget {
                 value: 0,
                 maxValue: 1,
                 caption: '',
-                footer: 'no arrows yet',
+                footer: l10n.noArrowsYet,
               ),
             ),
         ],
@@ -167,9 +168,12 @@ String _faceSizeLabel(double diameterCm) =>
 
 /// The bar caption: session count plus the setup those sessions
 /// were shot with.
-String _equipmentCaption(EquipmentUsage usage, UnitSystem units) {
-  final sessions =
-      '${usage.sessionCount} session${usage.sessionCount == 1 ? '' : 's'}';
+String _equipmentCaption(
+  AppLocalizations l10n,
+  EquipmentUsage usage,
+  UnitSystem units,
+) {
+  final sessions = l10n.sessionCount(usage.sessionCount);
   final summary = equipmentSummary(usage.specs, units);
   return summary == null ? sessions : '$sessions · $summary';
 }
@@ -217,6 +221,7 @@ class _TrendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -234,8 +239,8 @@ class _TrendRow extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${trend.points.length} sessions · '
-                'avg ${trend.overallAverage.toStringAsFixed(1)}',
+                '${l10n.sessionCount(trend.points.length)} · '
+                '${l10n.avgShort(trend.overallAverage.toStringAsFixed(1))}',
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.outline,
                 ),

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../db/repository.dart';
 import '../domain/equipment.dart';
+import '../l10n/app_localizations.dart';
 import 'equipment_screen.dart';
 import 'new_session_screen.dart';
 import 'session_controller.dart';
@@ -22,6 +24,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final profiles =
         ref.watch(equipmentProfilesProvider).value ??
         const <EquipmentProfile>[];
@@ -34,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           IconButton(
             key: const ValueKey('open-settings'),
-            tooltip: 'Settings',
+            tooltip: l10n.settingsTooltip,
             icon: const Icon(Symbols.settings_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -50,8 +53,8 @@ class HomeScreen extends ConsumerWidget {
           _ActionCard(
             tapKey: const ValueKey('home-new-session'),
             icon: Symbols.add_rounded,
-            title: 'New session',
-            subtitle: 'Rounds and free practice',
+            title: l10n.newSessionTitle,
+            subtitle: l10n.newSessionSubtitle,
             primary: true,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -68,10 +71,10 @@ class HomeScreen extends ConsumerWidget {
                   child: _ActionCard(
                     tapKey: const ValueKey('home-manage-equipment'),
                     icon: Symbols.inventory_2_rounded,
-                    title: 'Equipment',
+                    title: l10n.equipmentTitle,
                     subtitle: profiles.isEmpty
-                        ? 'Nothing set up yet'
-                        : '${profiles.length} profile${profiles.length == 1 ? '' : 's'}',
+                        ? l10n.equipmentEmpty
+                        : l10n.profileCount(profiles.length),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (context) => const EquipmentScreen(),
@@ -84,10 +87,10 @@ class HomeScreen extends ConsumerWidget {
                   child: _ActionCard(
                     tapKey: const ValueKey('home-stats'),
                     icon: Symbols.insights_rounded,
-                    title: 'Stats',
+                    title: l10n.statsTitle,
                     subtitle: summaries.isEmpty
-                        ? 'No scored sessions'
-                        : '${summaries.length} session${summaries.length == 1 ? '' : 's'}',
+                        ? l10n.statsEmpty
+                        : l10n.sessionCount(summaries.length),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (context) => const StatsScreen(),
@@ -99,7 +102,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Text('History', style: theme.textTheme.titleMedium),
+          Text(l10n.historyTitle, style: theme.textTheme.titleMedium),
           ..._historyTiles(context, ref),
         ],
       ),
@@ -108,6 +111,7 @@ class HomeScreen extends ConsumerWidget {
 
   List<Widget> _historyTiles(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final summaries =
         ref.watch(sessionSummariesProvider).value ?? <SessionSummary>[];
     if (summaries.isEmpty) {
@@ -115,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
-            'No sessions yet',
+            l10n.noSessions,
             style: theme.textTheme.bodySmall?.apply(
               color: theme.colorScheme.outline,
             ),
@@ -133,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 16),
             color: theme.colorScheme.errorContainer,
             child: Semantics(
-              label: 'Delete session',
+              label: l10n.deleteSession,
               child: Icon(
                 Symbols.delete_rounded,
                 color: theme.colorScheme.onErrorContainer,
@@ -148,8 +152,8 @@ class HomeScreen extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(summary.title),
             subtitle: Text(
-              '${_formatDate(summary.date)} · '
-              '${summary.total} pts'
+              '${_formatDate(context, summary.date)} · '
+              '${l10n.pointsShort(summary.total)}'
               '${summary.hasXRing ? ' · X ${summary.xCount}' : ''}',
             ),
             trailing: Row(
@@ -160,12 +164,12 @@ class HomeScreen extends ConsumerWidget {
                   key: ValueKey('history-menu-${summary.id}'),
                   onSelected: (value) =>
                       _onHistoryMenuSelected(context, ref, value, summary),
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: 'stats',
-                      child: Text('Grouping stats'),
+                      child: Text(l10n.groupingStats),
                     ),
-                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
                   ],
                 ),
               ],
@@ -211,12 +215,13 @@ class HomeScreen extends ConsumerWidget {
   /// incomplete.
   Widget _historyStatus(BuildContext context, SessionSummary summary) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     if (summary.isComplete) {
       return const Icon(Symbols.check_circle_rounded);
     }
     if (summary.roundArrowCount == null) {
       return Text(
-        'resume',
+        l10n.historyResume,
         style: theme.textTheme.labelMedium?.apply(
           color: theme.colorScheme.primary,
         ),
@@ -227,13 +232,15 @@ class HomeScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          summary.scoringStarted ? 'Incomplete' : 'Practice only',
+          summary.scoringStarted
+              ? l10n.historyIncomplete
+              : l10n.historyPracticeOnly,
           style: theme.textTheme.labelSmall?.apply(
             color: theme.colorScheme.outline,
           ),
         ),
         Text(
-          '${summary.arrowCount}/${summary.roundArrowCount} arrows',
+          l10n.historyProgress(summary.arrowCount, summary.roundArrowCount!),
           style: theme.textTheme.labelMedium?.apply(
             color: theme.colorScheme.error,
           ),
@@ -248,24 +255,22 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     SessionSummary summary,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     return await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Delete session?'),
-            content: Text(
-              '"${summary.title}" will be removed for good, photos '
-              'included.',
-            ),
+            title: Text(l10n.deleteDialogTitle),
+            content: Text(l10n.deleteDialogBody(summary.title)),
             actions: [
               TextButton(
                 key: const ValueKey('delete-cancel'),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 key: const ValueKey('delete-confirm'),
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Delete'),
+                child: Text(l10n.delete),
               ),
             ],
           ),
@@ -273,25 +278,12 @@ class HomeScreen extends ConsumerWidget {
         false;
   }
 
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  static String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]} '
-      '${date.hour.toString().padLeft(2, '0')}:'
-      '${date.minute.toString().padLeft(2, '0')}';
+  /// `1 Jan 14:32` in the active locale — the month abbreviation is
+  /// the only localized part.
+  static String _formatDate(BuildContext context, DateTime date) => DateFormat(
+    'd MMM HH:mm',
+    Localizations.localeOf(context).toString(),
+  ).format(date);
 }
 
 /// One home-screen action: icon, title, subtitle, tap. The primary

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/equipment.dart';
 import '../domain/equipment_specs.dart';
+import '../l10n/app_localizations.dart';
 import 'equipment_icon.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
@@ -39,20 +40,21 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         ? profiles
         : profiles.where((profile) => !profile.archived).toList();
 
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Equipment')),
+      appBar: AppBar(title: Text(l10n.equipmentTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add-equipment-fab'),
         onPressed: () => _openEditor(context),
         icon: const Icon(Symbols.add_rounded),
-        label: const Text('Add equipment'),
+        label: Text(l10n.addEquipment),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           FilterChip(
             key: const ValueKey('show-archived-filter'),
-            label: const Text('Show archived'),
+            label: Text(l10n.showArchived),
             selected: _showArchived,
             onSelected: (value) => setState(() => _showArchived = value),
           ),
@@ -61,7 +63,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'No equipment yet',
+                l10n.noEquipment,
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.outline,
                 ),
@@ -76,6 +78,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
 
   Widget _profileTile(BuildContext context, EquipmentProfile profile) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final units =
         ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
     // The leading icon already says the bowstyle — the subtitle
@@ -89,13 +92,13 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         child: EquipmentTypeIcon(type: profile.type),
       ),
       title: Text(
-        profile.archived ? '${profile.name} (archived)' : profile.name,
+        profile.archived ? l10n.archivedName(profile.name) : profile.name,
         style: profile.archived
             ? theme.textTheme.bodyLarge?.apply(color: theme.colorScheme.outline)
             : null,
       ),
       subtitle: Text(
-        summary ?? 'No specs yet',
+        summary ?? l10n.noSpecs,
         style: theme.textTheme.bodySmall?.apply(
           color: theme.colorScheme.outline,
         ),
@@ -104,11 +107,11 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         key: ValueKey('equipment-menu-${profile.id}'),
         onSelected: (value) => _onMenuSelected(context, value, profile),
         itemBuilder: (context) => [
-          const PopupMenuItem(value: 'edit', child: Text('Edit')),
-          const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
+          PopupMenuItem(value: 'edit', child: Text(l10n.edit)),
+          PopupMenuItem(value: 'duplicate', child: Text(l10n.duplicate)),
           PopupMenuItem(
             value: 'archive',
-            child: Text(profile.archived ? 'Unarchive' : 'Archive'),
+            child: Text(profile.archived ? l10n.unarchive : l10n.archive),
           ),
         ],
       ),
@@ -128,7 +131,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         repository.upsertEquipment(
           EquipmentProfile(
             id: const Uuid().v4(),
-            name: '${profile.name} (copy)',
+            name: AppLocalizations.of(context)!.copyName(profile.name),
             type: profile.type,
             specs: profile.specs,
           ),
@@ -272,10 +275,11 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   Widget build(BuildContext context) {
     final units =
         ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.profile == null ? 'Add equipment' : 'Edit equipment',
+          widget.profile == null ? l10n.addEquipment : l10n.editEquipment,
         ),
       ),
       body: SafeArea(
@@ -289,7 +293,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                 child: TextField(
                   key: const ValueKey('equipment-editor-name'),
                   controller: _name,
-                  decoration: _decor('Name'),
+                  decoration: _decor(l10n.fieldName),
                 ),
               ),
               Padding(
@@ -297,7 +301,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                 child: DropdownButtonFormField<EquipmentType>(
                   key: const ValueKey('equipment-editor-type'),
                   initialValue: _type,
-                  decoration: _decor('Type'),
+                  decoration: _decor(l10n.fieldType),
                   items: [
                     for (final value in EquipmentType.values)
                       DropdownMenuItem(
@@ -320,8 +324,8 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
               ..._accessorySection(context),
               if (_isSighted(_type)) ..._sightMarksSection(context),
               ..._arrowSection(context, units),
-              ..._section(context, 'Notes', [
-                _textField('notes', 'Tuning / setup notes'),
+              ..._section(context, l10n.sectionNotes, [
+                _textField('notes', l10n.fieldNotes),
               ]),
             ],
           ),
@@ -333,7 +337,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           child: FilledButton(
             key: const ValueKey('equipment-editor-save'),
             onPressed: _save,
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context)!.save),
           ),
         ),
       ),
@@ -381,87 +385,94 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   /// The bow itself: the bowstyle's identity fields merged with
   /// the shared core facts — one card per bow.
   List<Widget> _bowSection(BuildContext context, UnitSystem units) {
+    final l10n = AppLocalizations.of(context)!;
     final identity = switch (_type) {
       EquipmentType.recurve || EquipmentType.barebow => [
-        _textField('riser', 'Riser'),
-        _textField('limbs', 'Limbs'),
+        _textField('riser', l10n.fieldRiser),
+        _textField('limbs', l10n.fieldLimbs),
       ],
       EquipmentType.compound => [
-        _textField('make', 'Bow'),
+        _textField('make', l10n.fieldBow),
         _row(
-          _textField('camType', 'Cam type'),
-          _numberField('letOffPct', 'Let-off', '%'),
+          _textField('camType', l10n.fieldCamType),
+          _numberField('letOffPct', l10n.fieldLetOff, '%'),
         ),
       ],
       EquipmentType.traditional ||
       EquipmentType.longbow ||
       EquipmentType.historical => [
-        _textField('make', 'Bow'),
+        _textField('make', l10n.fieldBow),
         _row(
-          _textField('construction', 'Construction'),
-          _textField('material', 'Material'),
+          _textField('construction', l10n.fieldConstruction),
+          _textField('material', l10n.fieldMaterial),
         ),
       ],
       EquipmentType.other => const <Widget>[],
     };
-    return _section(context, 'Bow', [
+    return _section(context, l10n.sectionBow, [
       ...identity,
       _row(
-        _numberField('drawWeightLb', 'Draw weight', weightUnit(units)),
-        _numberField('drawLengthIn', 'Draw length', lengthUnit(units)),
+        _numberField('drawWeightLb', l10n.fieldDrawWeight, weightUnit(units)),
+        _numberField('drawLengthIn', l10n.fieldDrawLength, lengthUnit(units)),
       ),
       if (_isRecurveFamily(_type))
         _row(
-          _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
-          _numberField('tillerIn', 'Tiller', lengthUnit(units)),
+          _numberField(
+            'braceHeightIn',
+            l10n.fieldBraceHeight,
+            lengthUnit(units),
+          ),
+          _numberField('tillerIn', l10n.fieldTiller, lengthUnit(units)),
         )
       else
-        _numberField('braceHeightIn', 'Brace height', lengthUnit(units)),
+        _numberField('braceHeightIn', l10n.fieldBraceHeight, lengthUnit(units)),
       _row(
-        _textField('stringMaterial', 'String material'),
-        _numberField('stringStrands', 'String strands', null),
+        _textField('stringMaterial', l10n.fieldStringMaterial),
+        _numberField('stringStrands', l10n.fieldStringStrands, null),
       ),
-      _textField('nockingPoint', 'Nocking point'),
+      _textField('nockingPoint', l10n.fieldNockingPoint),
     ]);
   }
 
   /// The sighted/accessoried gear per bowstyle; an empty list
   /// hides the card entirely.
   List<Widget> _accessorySection(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final accessories = switch (_type) {
       EquipmentType.recurve => [
-        _textField('sight', 'Sight'),
-        _textField('stabilizers', 'Stabilizers'),
-        _textField('clicker', 'Clicker'),
+        _textField('sight', l10n.fieldSight),
+        _textField('stabilizers', l10n.fieldStabilizers),
+        _textField('clicker', l10n.fieldClicker),
         _row(
-          _textField('plunger', 'Plunger'),
-          _textField('arrowRest', 'Arrow rest'),
+          _textField('plunger', l10n.fieldPlunger),
+          _textField('arrowRest', l10n.fieldArrowRest),
         ),
       ],
       EquipmentType.barebow => [
         _row(
-          _textField('plunger', 'Plunger'),
-          _textField('arrowRest', 'Arrow rest'),
+          _textField('plunger', l10n.fieldPlunger),
+          _textField('arrowRest', l10n.fieldArrowRest),
         ),
       ],
       EquipmentType.compound => [
-        _textField('scope', 'Scope'),
+        _textField('scope', l10n.fieldScope),
         _row(
-          _textField('peepSight', 'Peep sight'),
-          _textField('releaseAid', 'Release aid'),
+          _textField('peepSight', l10n.fieldPeepSight),
+          _textField('releaseAid', l10n.fieldReleaseAid),
         ),
-        _textField('arrowRest', 'Arrow rest'),
+        _textField('arrowRest', l10n.fieldArrowRest),
       ],
       _ => const <Widget>[],
     };
     if (accessories.isEmpty) return const [];
-    return _section(context, 'Accessories', accessories);
+    return _section(context, l10n.sectionAccessories, accessories);
   }
 
   /// One mark per row: distance, elevation and windage side by
   /// side, the note below.
   List<Widget> _sightMarksSection(BuildContext context) {
-    return _section(context, 'Sight marks', [
+    final l10n = AppLocalizations.of(context)!;
+    return _section(context, l10n.sectionSightMarks, [
       for (final (index, row) in _sightMarks.indexed) ...[
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -474,7 +485,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: _decor('Distance (m)'),
+                  decoration: _decor(l10n.fieldDistanceM),
                 ),
               ),
               const SizedBox(width: 8),
@@ -486,7 +497,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: _decor('Elevation'),
+                  decoration: _decor(l10n.fieldElevation),
                 ),
               ),
               const SizedBox(width: 8),
@@ -498,12 +509,12 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: _decor('Windage'),
+                  decoration: _decor(l10n.fieldWindage),
                 ),
               ),
               IconButton(
                 key: ValueKey('sight-mark-$index-remove'),
-                tooltip: 'Remove sight mark',
+                tooltip: l10n.removeSightMark,
                 icon: const Icon(Symbols.close_rounded),
                 onPressed: () => setState(() {
                   _sightMarks[index].dispose();
@@ -530,7 +541,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
             key: const ValueKey('sight-mark-add'),
             onPressed: () => setState(() => _sightMarks.add(_SightMarkRow())),
             icon: const Icon(Symbols.add_rounded),
-            label: const Text('Add sight mark'),
+            label: Text(l10n.addSightMark),
           ),
         ),
       ),
@@ -538,21 +549,22 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   }
 
   List<Widget> _arrowSection(BuildContext context, UnitSystem units) {
-    return _section(context, 'Arrows', [
+    final l10n = AppLocalizations.of(context)!;
+    return _section(context, l10n.sectionArrows, [
       _row(
-        _textField('shaft', 'Shaft'),
-        _textField('arrowMaterial', 'Material'),
+        _textField('shaft', l10n.fieldShaft),
+        _textField('arrowMaterial', l10n.fieldMaterial),
       ),
       _row(
-        _numberField('spine', 'Spine', null),
-        _numberField('cutLengthIn', 'Cut length', lengthUnit(units)),
+        _numberField('spine', l10n.fieldSpine, null),
+        _numberField('cutLengthIn', l10n.fieldCutLength, lengthUnit(units)),
       ),
       _row(
-        _textField('pointType', 'Point type'),
-        _numberField('pointWeightGr', 'Point weight', 'gr'),
+        _textField('pointType', l10n.fieldPointType),
+        _numberField('pointWeightGr', l10n.fieldPointWeight, 'gr'),
       ),
-      _textField('fletching', 'Fletching'),
-      _textField('nocks', 'Nocks'),
+      _textField('fletching', l10n.fieldFletching),
+      _textField('nocks', l10n.fieldNocks),
     ]);
   }
 

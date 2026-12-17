@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -86,6 +89,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+
+  # Generates AppLocalizations from lib/l10n/*.arb (l10n.yaml).
+  generate: true
 
   # Keeps the legacy Material Icons font bundled: material_ui's own
   # internals (e.g. back buttons) still reference Icons.*. The app's
