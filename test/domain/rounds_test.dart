@@ -53,6 +53,21 @@ void main() {
     test('line breaker is on by default (WA rules)', () {
       expect(metricFace122.lineBreaker, isTrue);
     });
+
+    test('X rings exist on 122/80 cm faces only (#17)', () {
+      for (final face in [metricFace122, metricFace80, compoundFace80]) {
+        expect(face.hasXRing, isTrue, reason: face.id);
+      }
+      for (final face in [
+        metricFace60,
+        face40Single,
+        face40Triple,
+        face40TripleCompound,
+        face40TripleTriangle,
+      ]) {
+        expect(face.hasXRing, isFalse, reason: face.id);
+      }
+    });
   });
 
   group('round definitions', () {

@@ -39,11 +39,17 @@ ArrowScore scoreArrow(TargetFace face, double x, double y) {
   }
 
   var value = face.maxValue - zoneIndex;
-  final isX =
-      zoneIndex == 0 && face.hasXRing && radiusMm <= face.xRingRadiusCm * 10;
+  // The inner-ten boundary sits at half the innermost zone's
+  // width: the X ring on 122/80 cm faces, and the compound 10-ring
+  // itself on 60/40 cm faces — where the small ring is not an X
+  // (no such ring exists there) but WA's compound 10, and `value`
+  // alone separates it from the 9 (#17).
+  final inInnerTen = zoneIndex == 0 && radiusMm <= face.xRingRadiusCm * 10;
+  final isX = inInnerTen && face.hasXRing;
 
-  // Compound variant: the outer half of the innermost zone is a 9.
-  if (face.innerTenOnly && zoneIndex == 0 && !isX) {
+  // Compound variant: outside the inner ten, the rest of the
+  // innermost zone scores one less.
+  if (face.innerTenOnly && zoneIndex == 0 && !inInnerTen) {
     value = face.maxValue - 1;
   }
 

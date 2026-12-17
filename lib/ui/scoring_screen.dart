@@ -226,7 +226,7 @@ class _ScoringView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            _StatsRow(stats: stats),
+            _StatsRow(stats: stats, face: session.face),
             const Divider(height: 1),
             if (targetMode)
               Expanded(
@@ -887,9 +887,13 @@ class _ArrowSlot extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.stats});
+  const _StatsRow({required this.stats, required this.face});
 
   final SessionStats stats;
+
+  /// The face being shot: the X count shows only where an X ring
+  /// exists (122/80 cm — #17).
+  final TargetFace face;
 
   @override
   Widget build(BuildContext context) {
@@ -907,7 +911,7 @@ class _StatsRow extends StatelessWidget {
       child: Row(
         children: [
           stat('Total', '${stats.total}'),
-          stat('X', '${stats.xCount}'),
+          if (face.hasXRing) stat('X', '${stats.xCount}'),
           stat('Avg', stats.average.toStringAsFixed(1)),
         ],
       ),
@@ -1051,7 +1055,9 @@ class _ValuePad extends StatelessWidget {
   final void Function(int value, bool isX) onKey;
 
   List<({String label, int value, bool isX})> get _keys => [
-    (label: 'X', value: 10, isX: true),
+    // No X key on 60/40 cm faces: they have no X ring (#17) — the
+    // compound inner 10 is a plain 10 there.
+    if (face.hasXRing) (label: 'X', value: face.maxValue, isX: true),
     for (var v = face.maxValue; v >= face.minHitValue; v--)
       (label: '$v', value: v, isX: false),
     (label: 'M', value: 0, isX: false),
@@ -1257,8 +1263,12 @@ class _SummaryView extends ConsumerWidget {
                   Text('${stats.total}', style: theme.textTheme.displayMedium),
                   const SizedBox(height: 4),
                   Text(
-                    'X ${stats.xCount} · avg ${stats.average.toStringAsFixed(1)}'
-                    ' · ${stats.arrowCount} arrows',
+                    [
+                      // X only where the face has a ring (122/80 cm).
+                      if (session.face.hasXRing) 'X ${stats.xCount}',
+                      'avg ${stats.average.toStringAsFixed(1)}',
+                      '${stats.arrowCount} arrows',
+                    ].join(' · '),
                   ),
                   if (avgSpreadCm != null) ...[
                     const SizedBox(height: 4),

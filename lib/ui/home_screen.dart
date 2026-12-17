@@ -149,7 +149,8 @@ class HomeScreen extends ConsumerWidget {
             title: Text(summary.title),
             subtitle: Text(
               '${_formatDate(summary.date)} · '
-              '${summary.total} pts · X ${summary.xCount}',
+              '${summary.total} pts'
+              '${summary.hasXRing ? ' · X ${summary.xCount}' : ''}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,

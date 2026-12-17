@@ -31,8 +31,13 @@ class SessionStatsScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              '${stats.total} pts · avg ${stats.average.toStringAsFixed(1)}'
-              ' · X ${stats.xCount} · ${stats.arrowCount} arrows',
+              [
+                '${stats.total} pts',
+                // X only where the face has a ring (122/80 cm — #17).
+                if (face.hasXRing) 'X ${stats.xCount}',
+                'avg ${stats.average.toStringAsFixed(1)}',
+                '${stats.arrowCount} arrows',
+              ].join(' · '),
               style: theme.textTheme.titleMedium,
             ),
             // The setup the session was shot with, beyond the

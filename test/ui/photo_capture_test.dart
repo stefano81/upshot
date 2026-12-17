@@ -137,11 +137,12 @@ void main() {
     await tester.tapAt(rect.center);
     await tester.pumpAndSettle();
 
-    // The X chip shows in the current end panel.
-    expect(find.text('X'), findsWidgets);
+    // A centered tap on the 18 m triple is a plain 10 — the face
+    // has no X ring (#17).
+    expect(find.text('10'), findsWidgets);
     expect(
       repository.sessions.values.single.currentEndArrows.single.isX,
-      isTrue,
+      isFalse,
     );
   });
 

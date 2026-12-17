@@ -427,7 +427,16 @@ about does not exist.
       faces; 60/40 cm faces have none (the compound small ring is
       the 10-ring itself, and short-distance countback is 10s then
       9s with no X criterion). The app records X and xCount at 18 m
-      that don't exist in competition.
+      that don't exist in competition. **Fixed 2026-12-17:**
+      `hasXRing: false` on the 60/40 cm faces; the compound
+      inner-ten boundary is decoupled from the X bit in
+      `scoreArrow` (value 10 vs 9 carries it — chosen over keeping
+      `isX` as a hidden marker, so the countback's "number of 10s"
+      is `countValue(10)`); the pad drops the X key and every X
+      count display (live stats row, summary, per-session stats,
+      history tiles via `SessionSummary.hasXRing`) hides where the
+      face has no ring. Historical isX rows keep their recorded
+      notation.
 - **#18 — compound 720 end structure (decision).** International
       practice is 24 ends of 3 (each archer on their own face, 3–4
       per butt); the app models 12×6. Decide while #15 touches the

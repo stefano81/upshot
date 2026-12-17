@@ -43,6 +43,7 @@ class SessionSummary {
     required this.title,
     required this.total,
     required this.xCount,
+    required this.hasXRing,
     required this.arrowCount,
     required this.roundArrowCount,
     required this.scoringStarted,
@@ -53,6 +54,11 @@ class SessionSummary {
   final String title;
   final int total;
   final int xCount;
+
+  /// Whether the session's face has an X ring (122/80 cm) — the
+  /// history tile shows the X count only when it does (#17).
+  final bool hasXRing;
+
   final int arrowCount;
 
   /// Total arrows of the round; null for free practice.
@@ -558,6 +564,7 @@ class DriftSessionRepository implements SessionRepository {
             roundArrowCount: round?.arrowCount,
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
             spotCount: face?.spotCount ?? 1,
+            hasXRing: face?.hasXRing ?? false,
           );
         });
         final value = row.read(arrows.value);
@@ -606,6 +613,7 @@ class DriftSessionRepository implements SessionRepository {
             title: entry.value.title,
             total: aggregates[entry.key]!.total,
             xCount: aggregates[entry.key]!.xCount,
+            hasXRing: entry.value.hasXRing,
             arrowCount: aggregates[entry.key]!.arrowCount,
             roundArrowCount: entry.value.roundArrowCount,
             scoringStarted: entry.value.scoringStarted,
@@ -629,6 +637,7 @@ class _SessionHeader {
     required this.roundArrowCount,
     required this.scoringStarted,
     required this.spotCount,
+    required this.hasXRing,
   });
 
   final DateTime date;
@@ -639,4 +648,9 @@ class _SessionHeader {
   /// Spot count of the session's face; drives the duplicate-spot
   /// rule when folding the summary totals (1 = never penalized).
   final int spotCount;
+
+  /// Whether the session's face has an X ring (122/80 cm) — the
+  /// summary carries it so the history tile can hide X counts that
+  /// do not exist at that distance (#17).
+  final bool hasXRing;
 }

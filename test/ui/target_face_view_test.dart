@@ -104,12 +104,13 @@ void main() {
     );
 
     final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
-    // Middle spot center; 40 cm face → X ring.
+    // Middle spot center; the 40 cm triple has no X ring (#17) —
+    // a centered tap is a plain 10.
     await tester.tapAt(rect.center);
     await tester.pump();
     expect(capture.spot, 1);
     expect(capture.value, 10);
-    expect(capture.isX, isTrue);
+    expect(capture.isX, isFalse);
 
     // Bottom spot center.
     await tester.tapAt(rect.center + Offset(0, rect.height / 3));
@@ -148,7 +149,8 @@ void main() {
     await tester.pump();
     expect(capture.spot, 0);
     expect(capture.value, 10);
-    expect(capture.isX, isTrue);
+    // No X ring on 40 cm faces (#17).
+    expect(capture.isX, isFalse);
 
     // Base-left spot center.
     await tester.tapAt(rect.center + const Offset(-103, 89));

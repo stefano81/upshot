@@ -165,7 +165,8 @@ void main() {
     await startRound(tester);
 
     expect(find.text('End 1/20'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    // No X key on the 18 m face (#17) — the end is 10, 10, 9.
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();
@@ -385,8 +386,8 @@ void main() {
     await pumpApp(tester);
     await startRound(tester);
 
-    // Score one end of 29.
-    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    // Score one end of 29 (10, 10, 9 — no X ring at 18 m, #17).
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();
@@ -399,8 +400,9 @@ void main() {
     await tester.tap(find.text('End session'));
     await tester.pumpAndSettle();
 
-    // The history tile is below the fold.
-    final historyTile = find.textContaining('29 pts · X 1');
+    // The history tile is below the fold. No X count segment: the
+    // 18 m face has no X ring (#17).
+    final historyTile = find.textContaining('29 pts');
     await tester.scrollUntilVisible(
       historyTile,
       200,
@@ -521,33 +523,33 @@ void main() {
         ?.backgroundColor
         ?.resolve({});
 
-    // Keys wear their ring colors: X/10/9 gold, 8/7 red, 6 blue
-    // (X shares 10's gold — same ring). The 18 m face is a 5-ring
-    // 3-spot (#16): the pad offers 10..6 and M only — there is no
-    // 5..1 to tap, outside the 6-ring is a miss.
-    for (final label in const ['X', '10', '9']) {
+    // Keys wear their ring colors: 10/9 gold, 8/7 red, 6 blue. The
+    // 18 m face is a 5-ring 3-spot (#16) with no X ring (#17): the
+    // pad offers 10..6 and M only — no X, no 5..1, outside the
+    // 6-ring is a miss.
+    for (final label in const ['10', '9']) {
       expect(padColor(label), waRingColor(10));
     }
     for (final label in const ['8', '7']) {
       expect(padColor(label), waRingColor(8));
     }
     expect(padColor('6'), waRingColor(6));
+    expect(find.byKey(const ValueKey('pad-X')), findsNothing);
     expect(find.byKey(const ValueKey('pad-5')), findsNothing);
     expect(find.byKey(const ValueKey('pad-1')), findsNothing);
     // M is deliberately not red — red is the 8/7 ring here.
     expect(padColor('M'), isNot(waRingColor(8)));
 
-    // Every key scores its value: one tap each, two full ends and
-    // a started third.
-    for (final label in const ['X', '10', '9', '8', '7', '6', 'M']) {
+    // Every key scores its value: one tap each, two full ends.
+    for (final label in const ['10', '9', '8', '7', '6', 'M']) {
       await tester.tap(find.byKey(ValueKey('pad-$label')));
       await tester.pump();
     }
     await tester.pumpAndSettle();
 
     final arrows = repo.sessions.values.single.arrows;
-    expect(arrows.map((a) => a.value), [10, 10, 9, 8, 7, 6, 0]);
-    expect(arrows.first.isX, isTrue);
+    expect(arrows.map((a) => a.value), [10, 9, 8, 7, 6, 0]);
+    expect(arrows.first.isX, isFalse);
 
     // The end-strip chips wear their ring colors (the deferred
     // half of #5): the middle row holds 8, 7 and 6.
@@ -603,8 +605,8 @@ void main() {
     await pumpApp(tester);
     await startRound(tester);
 
-    // Score a full end of 29 (X, 10, 9).
-    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    // Score a full end of 29 (10, 10, 9 — no X ring at 18 m, #17).
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pad-10')));
     await tester.pump();

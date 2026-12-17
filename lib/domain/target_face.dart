@@ -68,7 +68,11 @@ class TargetFace {
   /// Score of the innermost zone (10 for metric faces, 6 for field).
   final int maxValue;
 
-  /// Whether the face has an inner-10 (X) ring. Field faces do not.
+  /// Whether the face has an inner-10 (X) ring — only the 122/80 cm
+  /// faces do (Book 2 §7.2.2.1). The 60/40 cm faces and WA field
+  /// faces have none; on compound 60/40 cm faces the small ring is
+  /// the 10-ring itself, carried by [innerTenOnly] + [maxValue],
+  /// not by an X bit (#17).
   final bool hasXRing;
 
   /// Compound scoring variant: only the inner 10 (X ring) scores

@@ -467,7 +467,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(capture.value, 10);
-    expect(capture.isX, isTrue);
+    // The 40 cm face has no X ring (#17): a centered confirmation
+    // records a plain 10.
+    expect(capture.isX, isFalse);
     expect(capture.x, closeTo(0, 0.03));
     expect(capture.y, closeTo(0, 0.03));
     expect(capture.source, ArrowSource.recognized);

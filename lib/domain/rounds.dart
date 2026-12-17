@@ -76,11 +76,14 @@ const TargetFace metricFace80 = TargetFace(
   zoneCount: 10,
 );
 
+/// No X ring: the inner 10 exists only on 122/80 cm faces (Book 2
+/// §7.2.2.1); short-distance countback is 10s then 9s (#17, #19).
 const TargetFace metricFace60 = TargetFace(
   id: 'wa-60',
   name: 'WA 60 cm (10-zone)',
   diameterCm: 60,
   zoneCount: 10,
+  hasXRing: false,
 );
 
 /// Indoor single 40 cm face, 10 zones.
@@ -89,6 +92,7 @@ const TargetFace face40Single = TargetFace(
   name: 'WA 40 cm (10-zone)',
   diameterCm: 40,
   zoneCount: 10,
+  hasXRing: false,
 );
 
 /// Indoor vertical 3-spot: three 5-ring spots on one 40 cm-class
@@ -103,10 +107,15 @@ const TargetFace face40Triple = TargetFace(
   diameterCm: 20,
   zoneCount: 5,
   spotCount: 3,
+  hasXRing: false,
 );
 
 /// Indoor 3-spot with compound scoring: the inner 10 (2 cm ring)
 /// scores 10, the rest of the gold scores 9, rings 8..6 beyond.
+/// The compound small ring is the 10-ring itself (Book 2
+/// §7.2.2.3), not an X: the inner 10 scores 10, the rest of the
+/// gold 9, and `value` alone separates them — the countback's
+/// "number of 10s" is countValue(10) (#17, #19).
 const TargetFace face40TripleCompound = TargetFace(
   id: 'wa-40-3spot-compound',
   name: 'WA 40 cm vertical 3-spot (compound)',
@@ -114,6 +123,7 @@ const TargetFace face40TripleCompound = TargetFace(
   zoneCount: 5,
   spotCount: 3,
   innerTenOnly: true,
+  hasXRing: false,
 );
 
 /// Indoor triangular 3-spot: the same spot model as [face40Triple],
@@ -127,6 +137,7 @@ const TargetFace face40TripleTriangle = TargetFace(
   zoneCount: 5,
   spotCount: 3,
   spotArrangement: SpotArrangement.triangular,
+  hasXRing: false,
 );
 
 /// Outdoor compound face: the WA 80 cm 6-ring (Book 2 §7.2.2.1 —

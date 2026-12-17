@@ -72,10 +72,11 @@ void main() {
     ArrowScore compoundAtCm(double cm) =>
         scoreArrow(strictCompound, cm / 10, 0);
 
-    test('center is an X and scores 10', () {
+    test('center is the compound 10 — a plain 10, not an X (#17)', () {
       final score = scoreArrow(face40TripleCompound, 0, 0);
       expect(score.value, 10);
-      expect(score.isX, isTrue);
+      expect(score.isX, isFalse);
+      expect(score.notation, '10');
     });
 
     test('recurve rings 10..6 at 2 cm widths, miss outside the 6-ring', () {
@@ -114,6 +115,25 @@ void main() {
 
     test('outside the spot is a miss', () {
       expect(scoreArrow(face40TripleCompound, 1.05, 0).value, 0);
+    });
+
+    test('no X ring: 60/40 cm faces record plain 10s (#17)', () {
+      for (final face in [
+        metricFace60,
+        face40Single,
+        face40Triple,
+        face40TripleCompound,
+        face40TripleTriangle,
+      ]) {
+        final score = scoreArrow(face, 0, 0);
+        expect(score.value, 10, reason: face.id);
+        expect(score.isX, isFalse, reason: face.id);
+        expect(score.notation, '10', reason: face.id);
+      }
+      // 122/80 cm faces keep their X ring (Book 2 §7.2.2.1).
+      for (final face in [metricFace122, metricFace80, compoundFace80]) {
+        expect(scoreArrow(face, 0, 0).isX, isTrue, reason: face.id);
+      }
     });
   });
 

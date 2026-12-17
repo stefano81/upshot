@@ -27,7 +27,10 @@ class ScoredArrow {
   /// Points scored; 0 = miss.
   final int value;
 
-  /// Landed in the inner-10 ring (only meaningful when value is 10).
+  /// Landed in the inner-10 ring — recorded only on faces that have
+  /// one (122/80 cm; `TargetFace.hasXRing`), and only meaningful
+  /// when value is 10. On compound 60/40 cm faces the small ring is
+  /// the 10 itself, so `value == 10` is the marker there.
   final bool isX;
 
   /// Index of the spot hit on multi-spot faces (0 on single-spot
