@@ -53,7 +53,7 @@ class Homography {
       a.add([0, 0, 0, x, y, 1, -v * x, -v * y]);
       b.add(v);
     }
-    final h = _solveLinearSystem(a, b);
+    final h = solveLinearSystem(a, b);
     return Homography._([...h, 1]);
   }
 
@@ -119,8 +119,11 @@ class Homography {
     ]);
   }
 
-  /// Gaussian elimination with partial pivoting.
-  static List<double> _solveLinearSystem(List<List<double>> a, List<double> b) {
+  /// Gaussian elimination with partial pivoting. Public because the
+  /// recognition estimators solve their own small least-squares
+  /// systems (e.g. the gradient-voting rim fit's conic normal
+  /// equations) with the same routine.
+  static List<double> solveLinearSystem(List<List<double>> a, List<double> b) {
     final n = b.length;
     for (var col = 0; col < n; col++) {
       var pivot = col;
