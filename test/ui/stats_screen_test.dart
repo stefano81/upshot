@@ -19,8 +19,10 @@ const _recurve = EquipmentProfile(
 );
 
 /// A complete 18 m round with positioned arrows: 20 ends × 3 arrows
-/// scoring 9, each end spread over x ∈ {0, 0.1, 0.2} → extreme spread
-/// 0.2 normalized = 4.0 cm on the 40 cm face.
+/// scoring 9, one arrow per spot (the round's face is a triple —
+/// piling them onto one spot would trigger the duplicate-spot
+/// miss rule), each end spread over x ∈ {0, 0.1, 0.2} → extreme
+/// spread 0.2 normalized = 4.0 cm on the 40 cm face.
 ScoringSession _completeRound() {
   var session = ScoringSession.forRound(
     wa18mRecurve,
@@ -31,7 +33,7 @@ ScoringSession _completeRound() {
   for (var end = 0; end < 20; end++) {
     for (var arrow = 0; arrow < 3; arrow++) {
       session = session.addArrow(
-        ScoredArrow(value: 9, x: 0.1 * arrow, y: 0.05 * end),
+        ScoredArrow(value: 9, spot: arrow % 3, x: 0.1 * arrow, y: 0.05 * end),
       );
     }
   }

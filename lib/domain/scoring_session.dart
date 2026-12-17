@@ -257,6 +257,9 @@ class ScoringSession {
   List<ScoredArrow> get currentPracticeEndArrows =>
       practiceArrows.sublist(completedPracticeEndCount * practiceArrowsPerEnd);
 
+  /// Practice ends keep the default spot count (1) on purpose:
+  /// the duplicate-spot miss rule is a scoring rule, and practice
+  /// arrows are never scored (see `ShootingEnd.spotCount`).
   List<ShootingEnd> get practiceEnds => List.generate(
     completedPracticeEndCount,
     (i) => ShootingEnd(
@@ -286,6 +289,7 @@ class ScoringSession {
     (i) => ShootingEnd(
       index: i,
       arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+      spotCount: face.spotCount,
     ),
   );
 
@@ -295,7 +299,13 @@ class ScoringSession {
     final ends = [...completedEnds];
     final partial = currentEndArrows;
     if (partial.isNotEmpty) {
-      ends.add(ShootingEnd(index: ends.length, arrows: partial));
+      ends.add(
+        ShootingEnd(
+          index: ends.length,
+          arrows: partial,
+          spotCount: face.spotCount,
+        ),
+      );
     }
     return SessionStats(ends);
   }
@@ -344,6 +354,7 @@ class ScoringSession {
             index: i,
             arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
             isNewFace: isNewFace,
+            spotCount: face.spotCount,
           ),
           isPractice: false,
           isNewFace: isNewFace,
@@ -359,6 +370,7 @@ class ScoringSession {
             index: completedEndCount,
             arrows: partialScoring,
             isNewFace: isNewFace,
+            spotCount: face.spotCount,
           ),
           isPractice: false,
           isNewFace: isNewFace,

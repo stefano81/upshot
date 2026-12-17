@@ -108,6 +108,96 @@ void main() {
     });
   });
 
+  group('duplicate-spot rule (scoring-phase wiring)', () {
+    test('scoring ends on a 3-spot face apply the rule', () {
+      var session = ScoringSession.forFreePractice(
+        id: 'test',
+        const FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+      );
+      expect(session.completedEndCount, 1);
+      expect(session.completedEnds.single.total, 17);
+      expect(session.stats.total, 17);
+      // The persistence view carries the spot count too.
+      expect(session.endRecords.single.end.total, 17);
+    });
+
+    test('undo restores the surviving score with no extra state', () {
+      var session = ScoringSession.forFreePractice(
+        id: 'test',
+        const FreePracticeSpec(
+          distanceM: 18,
+          face: face40Triple,
+          arrowsPerEnd: 3,
+        ),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+      );
+      expect(session.stats.total, 9); // the 10 is penalized
+      session = session.undo();
+      expect(session.stats.total, 10); // pure re-derivation
+      expect(session.currentEndArrows.single.value, 10); // raw intact
+    });
+
+    test('practice ends on a 3-spot face never apply the rule', () {
+      const triple = RoundDefinition(
+        id: 'triple',
+        name: 'triple',
+        segments: [
+          RoundSegment(
+            distanceM: 18,
+            face: face40Triple,
+            ends: 2,
+            arrowsPerEnd: 3,
+          ),
+        ],
+      );
+      var session = ScoringSession.forRound(
+        triple,
+        id: 'test',
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+      );
+      // Practice: recorded, unscored, and unpenalized.
+      expect(session.practiceEnds.single.total, 27);
+      expect(session.stats.total, 0);
+      // The scoring phase on the same face does penalize.
+      session = session.beginScoring(faceChanged: true);
+      session = session.addArrow(
+        const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+      );
+      expect(session.stats.total, 9);
+    });
+  });
+
   group('practice phase', () {
     test('practice arrows are recorded but never scored', () {
       var session = ScoringSession.forRound(

@@ -51,12 +51,62 @@ class ScoredArrow {
   bool get hasPosition => x != null && y != null;
 }
 
+/// World Archery duplicate-spot rule for multi-spot faces: within
+/// one end, positioned arrows that share a spot keep only the
+/// lowest score — the higher-scoring ones score M. An X ranks
+/// above a plain 10, so an X paired with a 10 on one spot is the
+/// X that turns M; among equal scores the earliest arrow keeps
+/// its value. Unpositioned arrows (value-pad entry, no `x`/`y`)
+/// never trigger the rule and pass through unchanged, as does
+/// every arrow on a spot no other positioned arrow shares; a
+/// single-spot face (`spotCount` <= 1) returns [arrows] as is.
+///
+/// The input is never mutated and penalized copies keep position,
+/// spot and provenance — hole tracking and the recognition
+/// flywheel see what was actually shot; only the score drops.
+/// That is also why undo needs no restore logic: the rule is a
+/// pure function of the arrows currently in the end.
+List<ScoredArrow> applyDuplicateSpotRule(
+  List<ScoredArrow> arrows, {
+  required int spotCount,
+}) {
+  if (spotCount <= 1) return arrows;
+  // Index of the arrow that keeps its score, per spot: the lowest
+  // rank wins, ties keep the earliest arrow. Rank doubles the
+  // value with the X bit on top, so an X outranks a plain 10.
+  int rank(ScoredArrow arrow) => arrow.value * 2 + (arrow.isX ? 1 : 0);
+  final keeperPerSpot = <int, int>{};
+  for (var i = 0; i < arrows.length; i++) {
+    final arrow = arrows[i];
+    if (!arrow.hasPosition) continue;
+    final keeper = keeperPerSpot[arrow.spot];
+    if (keeper == null || rank(arrow) < rank(arrows[keeper])) {
+      keeperPerSpot[arrow.spot] = i;
+    }
+  }
+  return [
+    for (var i = 0; i < arrows.length; i++)
+      if (!arrows[i].hasPosition || keeperPerSpot[arrows[i].spot] == i)
+        arrows[i]
+      else
+        ScoredArrow(
+          value: 0,
+          spot: arrows[i].spot,
+          x: arrows[i].x,
+          y: arrows[i].y,
+          source: arrows[i].source,
+          engine: arrows[i].engine,
+        ),
+  ];
+}
+
 /// One end: a fixed number of arrows shot from the same spot.
 class ShootingEnd {
   const ShootingEnd({
     required this.index,
     required this.arrows,
     this.isNewFace = false,
+    this.spotCount = 1,
   });
 
   /// Zero-based position within the session.
@@ -68,14 +118,28 @@ class ShootingEnd {
   /// end of a session implicitly starts on a fresh face.
   final bool isNewFace;
 
-  int get total => arrows.fold(0, (sum, arrow) => sum + arrow.value);
+  /// Spot count of the face this end was shot on. Above 1, the
+  /// duplicate-spot rule shapes this end's scores (see
+  /// [effectiveArrows]); ends that are never scored (practice)
+  /// are built with the default so the rule cannot touch them.
+  final int spotCount;
+
+  /// The end's arrows with the duplicate-spot rule applied —
+  /// same length and order as [arrows], so the UI can pair them
+  /// slot by slot. Penalized arrows carry `value: 0` (notation M)
+  /// with position, spot and provenance intact; [arrows] stays
+  /// raw.
+  List<ScoredArrow> get effectiveArrows =>
+      applyDuplicateSpotRule(arrows, spotCount: spotCount);
+
+  int get total => effectiveArrows.fold(0, (sum, arrow) => sum + arrow.value);
 
   /// Number of inner tens. Xs also count as 10s in [countValue].
-  int get xCount => arrows.where((arrow) => arrow.isX).length;
+  int get xCount => effectiveArrows.where((arrow) => arrow.isX).length;
 
   /// Number of arrows scoring exactly [value] (an X counts as a 10).
   int countValue(int value) =>
-      arrows.where((arrow) => arrow.value == value).length;
+      effectiveArrows.where((arrow) => arrow.value == value).length;
 
   bool get isComplete => arrows.isNotEmpty;
 }

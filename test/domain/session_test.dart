@@ -5,6 +5,11 @@ import 'package:archery_scorer/domain/session.dart';
 ScoredArrow arrow(int value, {bool isX = false}) =>
     ScoredArrow(value: value, isX: isX);
 
+/// A positioned arrow on [spot] — what tap-on-target and photo
+/// scoring record.
+ScoredArrow spotArrow(int value, int spot, {bool isX = false}) =>
+    ScoredArrow(value: value, isX: isX, spot: spot, x: 0.1, y: 0.1);
+
 void main() {
   group('ShootingEnd', () {
     test('totals count X as 10', () {
@@ -22,6 +27,114 @@ void main() {
       final end = ShootingEnd(index: 0, arrows: [arrow(0), arrow(10)]);
       expect(end.total, 10);
       expect(end.countValue(0), 1);
+    });
+  });
+
+  group('duplicate-spot rule', () {
+    test('single-spot faces are untouched, whatever overlaps', () {
+      final end = ShootingEnd(
+        index: 0,
+        arrows: [spotArrow(9, 0), spotArrow(9, 0), spotArrow(8, 0)],
+      );
+      expect(end.total, 26);
+      expect(end.effectiveArrows[1].notation, '9');
+    });
+
+    test('two positioned arrows on one spot keep only the lower', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        arrows: [spotArrow(10, 0), spotArrow(9, 0), spotArrow(8, 1)],
+      );
+      expect(end.total, 17); // 9 + 8; the 10 on spot 0 scores M
+      expect(end.effectiveArrows.first.notation, 'M');
+      expect(end.countValue(10), 0);
+      expect(end.countValue(0), 1);
+    });
+
+    test('an X paired with a plain 10 on one spot is the X that turns M', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        arrows: [spotArrow(10, 1, isX: true), spotArrow(10, 1)],
+      );
+      expect(end.total, 10);
+      expect(end.xCount, 0);
+      expect(end.effectiveArrows.first.isX, isFalse);
+    });
+
+    test('equal scores on one spot: the earliest keeps its value', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        arrows: [spotArrow(9, 2), spotArrow(9, 2), spotArrow(9, 1)],
+      );
+      expect(end.total, 18);
+      expect(end.effectiveArrows[1].notation, 'M');
+      expect(end.effectiveArrows[0].notation, '9');
+    });
+
+    test('three arrows on one spot: only the lowest counts', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        arrows: [spotArrow(10, 0), spotArrow(9, 0), spotArrow(7, 0)],
+      );
+      expect(end.total, 7);
+      expect(end.countValue(0), 2);
+    });
+
+    test(
+      'penalized arrows keep position, spot and provenance; raw stays raw',
+      () {
+        final end = ShootingEnd(
+          index: 0,
+          spotCount: 3,
+          arrows: [
+            const ScoredArrow(
+              value: 10,
+              isX: true,
+              spot: 2,
+              x: 0.3,
+              y: -0.4,
+              source: ArrowSource.recognized,
+              engine: 'peak',
+            ),
+            spotArrow(8, 2),
+          ],
+        );
+        final effective = end.effectiveArrows.first;
+        expect(effective.value, 0);
+        expect(effective.x, 0.3);
+        expect(effective.y, -0.4);
+        expect(effective.spot, 2);
+        expect(effective.source, ArrowSource.recognized);
+        expect(effective.engine, 'peak');
+        expect(end.arrows.first.value, 10);
+        expect(end.arrows.first.isX, isTrue);
+      },
+    );
+
+    test('unpositioned arrows never trigger the rule', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        // Value-pad entry: no position, spot defaults to 0.
+        arrows: const [ScoredArrow(value: 10), ScoredArrow(value: 9)],
+      );
+      expect(end.total, 19);
+    });
+
+    test('positioned plus value-pad arrows on the same spot: no penalty', () {
+      final end = ShootingEnd(
+        index: 0,
+        spotCount: 3,
+        arrows: const [
+          ScoredArrow(value: 9),
+          ScoredArrow(value: 10, spot: 0, x: 0.2, y: 0),
+        ],
+      );
+      expect(end.total, 19);
     });
   });
 
@@ -47,6 +160,24 @@ void main() {
       expect(stats.average, 0);
       expect(stats.total, 0);
       expect(stats.arrowCount, 0);
+    });
+
+    test('aggregates effective scores across multi-spot ends', () {
+      final stats = SessionStats([
+        ShootingEnd(
+          index: 0,
+          spotCount: 3,
+          arrows: [spotArrow(10, 0), spotArrow(9, 0), spotArrow(8, 1)],
+        ),
+        ShootingEnd(
+          index: 1,
+          spotCount: 3,
+          arrows: [spotArrow(10, 0), spotArrow(9, 1), spotArrow(9, 2)],
+        ),
+      ]);
+      // End 1: 9 + 8 (the 10 shares spot 0). End 2: all spots differ.
+      expect(stats.total, 45);
+      expect(stats.distribution[0], 1);
     });
   });
 
