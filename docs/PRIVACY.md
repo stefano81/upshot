@@ -78,10 +78,10 @@ sent along, so records can be interpreted correctly.
 
 ## Retention and deletion
 
-- Raw image artifacts are deleted automatically after 12 months
-  (a storage lifecycle rule). The small recognition records are
-  kept while the program runs, because their value is in the long
-  tail of corrections.
+- Raw image artifacts are kept for up to 90 days, then deleted
+  automatically (a storage lifecycle rule). The small recognition
+  records are kept while the program runs, because their value is
+  in the long tail of corrections.
 - You can have everything your device contributed deleted at any
   time: a signed delete request wipes the device's entire stored
   data in one operation. Until the in-app button ships, write to

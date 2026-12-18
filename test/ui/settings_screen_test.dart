@@ -381,7 +381,7 @@ void main() {
     // mode on — placement only, the consent act is unchanged.
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('recognition.dataConsent'), isTrue);
-    expect(prefs.getInt('recognition.consentTextVersion'), 1);
+    expect(prefs.getInt('recognition.consentTextVersion'), 2);
     expect(prefs.getInt('recognition.consentedAt'), isNotNull);
 
     // Revoking withdraws the enrollment entry and the receipt.
@@ -620,7 +620,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('never the original'), findsOneWidget);
-      expect(find.textContaining('deleted after 12 months'), findsOneWidget);
+      expect(find.textContaining('up to 90 days'), findsOneWidget);
 
       // Cancel: no consent.
       await tester.tap(find.byKey(const ValueKey('consent-cancel')));
@@ -649,7 +649,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('recognition.dataConsent'), isTrue);
-      expect(prefs.getInt('recognition.consentTextVersion'), 1);
+      expect(prefs.getInt('recognition.consentTextVersion'), 2);
       expect(prefs.getInt('recognition.consentedAt'), isNotNull);
 
       // Revocation is immediate — no dialog, no friction.

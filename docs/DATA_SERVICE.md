@@ -183,7 +183,7 @@ labeling or eval-only, never raw into training.
   (`runs/<deviceId>/…`, `imgs/<deviceId>/…`): deletion is a signed
   request that wipes both — no email, no account, GDPR-friendly by
   construction.
-- Lifecycle rule expires raw image artifacts after 12 months
+- Lifecycle rule expires raw image artifacts after 90 days
   (decided 2026-12-18); label JSON (KBs) is kept.
 - Published datasets are built from rectified face crops only — the
   warp removes background and bystanders, so the data is
@@ -408,13 +408,14 @@ imgs/<deviceId>/<runId>.jpg      -- image artifact
 ```
 
 Two top-level prefixes for one reason: R2 lifecycle rules are
-prefix-scoped, and only `imgs/` expires — 12 months, decided
-2026-12-18 (keep the corpus small) — while `runs/` (KBs of labels)
+prefix-scoped, and only `imgs/` expires — 90 days, decided
+2026-12-18 (12 months at first, cut to 90 the same day to keep
+the corpus small) — while `runs/` (KBs of labels)
 is kept. The rule's desired state is checked in as
 `service/worker/lifecycle.json` (assert it with `wrangler r2 bucket
 lifecycle set … --file lifecycle.json --force` — deploy does not
 apply lifecycle rules); note `maxAge` is SECONDS in the raw API —
-a contract test pins 365 days as 31536000. Deletion wipes
+a contract test pins 90 days as 7776000. Deletion wipes
 both prefixes for the device; export lists `runs/` and joins
 `imgs/` on `(deviceId, runId)`.
 
@@ -582,8 +583,9 @@ and remote usage only becomes corpus through the upload path.
       converging sweep — a 200 means gone; dead identities may
       still delete, the right outlives revocation); the
       device-revocation admin endpoint with its audit trail
-      (revoked_at/revoked_by); the 12-month `imgs/` lifecycle as
-      checked-in desired state.
+      (revoked_at/revoked_by); the `imgs/` lifecycle as
+      checked-in desired state (12 months at landing, cut to
+      90 days the same day).
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
       corpus exercises the loop end-to-end.

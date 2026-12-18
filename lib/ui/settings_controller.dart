@@ -79,7 +79,7 @@ class AppSettings {
   /// re-agrees before anything uploads under the new terms. The
   /// version + timestamp ride the signed upload requests as the
   /// controller's consent receipt (DESIGN.md "Decided").
-  static const int consentTextVersion = 1;
+  static const int consentTextVersion = 2;
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;

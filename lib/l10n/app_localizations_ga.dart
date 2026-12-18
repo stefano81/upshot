@@ -1090,7 +1090,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get consentRights =>
-      'Is cúis roghnach í seo go hiomlán agus fanann sí múchta go dtí go gcuirfidh tú ar siúl í. Is féidir í a mhúchadh ag am ar bith agus a iarraidh go scriosfar go buan gach rud a chuir do ghléas leis; tosóidh athpháirt ón tús. Scriostar íomhánna go huathoibríoch tar éis 12 mhí.';
+      'Is cúis roghnach í seo go hiomlán agus fanann sí múchta go dtí go gcuirfidh tú ar siúl í. Is féidir í a mhúchadh ag am ar bith agus a iarraidh go scriosfar go buan gach rud a chuir do ghléas leis; tosóidh athpháirt ón tús. Coinnítear íomhánna ar feadh 90 lá ar a mhéad, ansin scriostar iad go huathoibríoch.';
 
   @override
   String get consentNot =>
