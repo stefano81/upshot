@@ -50,12 +50,12 @@ dependencies:
   image_picker_platform_interface: ^2.11.2
   opencv_dart: ^2.3.3
   shared_preferences: ^2.5.3
-  share_plus: ^11.0.0
+  share_plus: ^13.3.1
   archive: ^4.0.0
-  file_picker: ^10.3.10
+  file_picker: ^13.6.3
   flutter_svg: ^2.6.0
   material_symbols_icons: ^4.2960.0
-  package_info_plus: ^9.0.1
+  package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
   # Collection service (#36, debug-gated until #37): plain HTTP
   # client for the Worker API.
@@ -91,7 +91,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # For mocking the share sheet in tests, the same seam
   # image_picker_platform_interface provides for the picker.
-  share_plus_platform_interface: ^6.1.0
+  share_plus_platform_interface: ^7.2.0
   drift_dev: ^2.36.0
   build_runner: ^2.17.1
   url_launcher_platform_interface: ^2.3.2

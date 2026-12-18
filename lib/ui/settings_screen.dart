@@ -309,11 +309,14 @@ class SettingsScreen extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(l10n.importSessionActive)));
       return;
     }
-    final picked = await FilePicker.platform.pickFiles(
+    // file_picker 13: the single-file static — a PlatformFile or
+    // null on cancel, a better fit for the one-zip import than the
+    // multi-file API it replaces.
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['zip'],
     );
-    final path = picked?.files.single.path;
+    final path = file?.path;
     if (path == null || !context.mounted) return;
 
     final confirmed = await showDialog<bool>(

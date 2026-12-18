@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/app_info.dart';
@@ -551,7 +553,9 @@ void main() {
     addTearDown(() {
       if (archive.existsSync()) archive.deleteSync();
     });
-    FilePicker.platform = _MockFilePicker(archive.path);
+    final realPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _FakeFilePickerPlatform(archive.path);
+    addTearDown(() => FilePickerPlatform.instance = realPicker);
 
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
@@ -618,26 +622,57 @@ void main() {
   });
 }
 
-class _MockFilePicker extends FilePicker {
-  _MockFilePicker(this.path);
+/// The platform-interface seam (file_picker 13's static delegates to
+/// FilePickerPlatform.instance) — the same pattern the suite uses
+/// for ImagePickerPlatform and SharePlatform. pickFile for real;
+/// the other members keep their throwing defaults.
+class _FakeFilePickerPlatform extends FilePickerPlatform {
+  _FakeFilePickerPlatform(this.path);
 
   final String path;
 
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<PlatformFile?> pickFile({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = true,
-    int compressionQuality = 30,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(path: path, name: 'backup.zip', size: 10),
-  ]);
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _FakePlatformFile(path);
+}
+
+/// file_picker 13's PlatformFile is an abstract base — the fake
+/// implements the surface the import flow touches (path, via the
+/// uri-derived default) plus the cheap one-liners.
+base class _FakePlatformFile extends PlatformFile {
+  _FakePlatformFile(String path) : _uri = Uri.file(path);
+
+  final Uri _uri;
+
+  @override
+  String get name => 'backup.zip';
+
+  @override
+  Uri get uri => _uri;
+
+  @override
+  XFile get xFile => XFile(uri.toFilePath());
+
+  @override
+  int? lengthSync() => 10;
+
+  @override
+  Future<int?> length() async => 10;
+
+  @override
+  Future<Uint8List> readAsBytes() async => Uint8List(0);
+
+  @override
+  Stream<Uint8List> readAsByteStream() => const Stream.empty();
 }
