@@ -399,7 +399,7 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
       tooltip: targetMode
           ? AppLocalizations.of(context)!.switchToPad
           : AppLocalizations.of(context)!.switchToTarget,
-      icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.adjust_rounded),
+      icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.target_rounded),
       onPressed: () => ref.read(inputModeProvider.notifier).toggle(),
     ),
     _endSessionMenu(context, ref),
@@ -475,7 +475,7 @@ void _showPhotoSheet(
           if (canView)
             ListTile(
               key: const ValueKey('score-on-photo'),
-              leading: const Icon(Symbols.touch_app_rounded),
+              leading: const Icon(Symbols.target_rounded),
               title: Text(AppLocalizations.of(sheetContext)!.scoreOnPhoto),
               onTap: () {
                 Navigator.of(sheetContext).pop();
@@ -1260,7 +1260,7 @@ class _SummaryView extends ConsumerWidget {
           IconButton(
             key: const ValueKey('open-session-stats'),
             tooltip: AppLocalizations.of(context)!.groupingStats,
-            icon: const Icon(Symbols.insights_rounded),
+            icon: const Icon(Symbols.bar_chart_4_bars_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => SessionStatsScreen(session: session),
