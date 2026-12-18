@@ -162,14 +162,23 @@ labeling or eval-only, never raw into training.
 ## Consent & privacy
 
 - Opt-in setting, off by default; the consent text names training
-  *and* the publication of de-identified crops (wording is an open
-  decision — it gates app-side M2).
+  *and* the publication of de-identified crops. The wording is
+  decided — the operator's 2026-12-18 text (#43), verbatim in
+  English, translated to it/fr/ga (review pending), English
+  fallback in the other nine locales until their native passes (an
+  unreviewed machine translation of a binding consent statement is
+  a compliance risk, not a convenience). Material changes bump
+  `AppSettings.consentTextVersion` and re-prompt.
 - Photos already lose EXIF at capture; the telemetry artifact is a
   1024-px re-encode, and the server strips EXIF/XMP markers again
   before storage (see Endpoints).
 - The corpus is processed only by the operator — R2 plus the
   developer's machine. Training never sends user photos to a third
   party; this is why training is local, not on a hosted GPU service.
+- Consent is tracked by receipt, not by a third party: the app
+  records the text version and timestamp at agree-time, and signed
+  uploads carry them — the D1 row / run-record envelope is the
+  controller's proof (DESIGN.md "Decided", 2026-12-18).
 - Everything a device uploads lives under one R2 prefix pair
   (`runs/<deviceId>/…`, `imgs/<deviceId>/…`): deletion is a signed
   request that wipes both — no email, no account, GDPR-friendly by
@@ -539,8 +548,12 @@ and remote usage only becomes corpus through the upload path.
       two-door register, status polling, admin surface — landed
       2026-12-18 (#36), and the app-side admin section the same
       day, compile-gated out of release builds until the consent
-      flow exists. Remaining (app-side, #42 + #43 + #44 + #35):
-      enrollment UX, the consent setting + text, and the upload
+      flow exists. The consent setting + screen + final placement
+      landed 2026-12-18 (#43 — the operator's wording, versioned;
+      the admin section now sits in the recognition-data settings
+      and the compile gate is gone; release builds gained the
+      INTERNET permission, online by consent only). Remaining
+      (app-side, #42 + #44 + #35): enrollment UX and the upload
       queue — #37 split into those on 2026-12-18.
 - [ ] **M3 — data rights** (#41). Signed `DELETE /v1/data`; R2
       lifecycle rules (12 months, decided); the device-revocation
@@ -554,8 +567,6 @@ and remote usage only becomes corpus through the upload path.
 
 ## Open decisions
 
-- Consent wording (gates app-side M2) — must name training and
-  publication.
 - Dataset license — leaning CC BY 4.0.
 - Configurable endpoint / club self-hosting — deliberately
   deferred; the Worker being in-repo keeps it possible later.

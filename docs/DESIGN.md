@@ -384,6 +384,25 @@ Entities:
   derived) joins the run record's calibration fields, flagged in
   the confirmation UI. The recognition work itself is #24.
 
+- **Consent tracking → internal signed receipts, no third-party CMP**
+  (2026-12-18). The recognition-data consent decision is tracked by
+  the collection service itself: the app records the consent-text
+  version and timestamp at agree-time, and the signed upload
+  requests carry them — the same Ed25519 key that authorizes the
+  data attests to the terms under which it was contributed, and the
+  D1 row / run-record envelope is the controller's proof (GDPR
+  art. 7(1), demonstrate consent). Rejected: external
+  consent-management services — web/cookie-banner shaped,
+  account-based (the app has none by design), and a third party
+  receiving consent telemetry contradicts the consent text's own
+  "nothing else leaves your phone". Accepted deliberately (rather
+  than excluded via backup rules): Android auto-backup can restore
+  the consent prefs onto a new device without its screen showing
+  there — harmless by construction, because the Keystore-backed
+  signing keypair never restores and enrollment (the upload
+  precondition) requires a fresh key, so a restored-consent device
+  without one does nothing until it enrolls.
+
 ## Open decisions
 
 - Cross-session face continuity: hole tracking currently resets per session

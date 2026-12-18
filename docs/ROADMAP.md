@@ -33,13 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#43 — consent setting and text.** The opt-in (off by
-      default, revocable) and the consent screen naming training
-      and publication; also the admin section's final placement,
-      lifting #36's compile-time gate. **The wording is the
-      critical path and yours to write** — the queue, the
-      gate-lift, and first real traffic all wait on it. Spec:
-      [DATA_SERVICE.md](DATA_SERVICE.md) "Consent & privacy".
 - [ ] **#41 — worker M3: data rights.** Signed delete-my-data,
       the device-revocation admin endpoint, and the 12-month
       `imgs/` lifecycle (retention decided 2026-12-18 — keep the
@@ -223,3 +216,8 @@ durable design decisions in DESIGN.md "Decided".
 - #37 — split into #41–#44 (worker M3 data rights; device
   identity + enrollment; consent setting + text; upload queue);
   image retention decided at 12 months.
+- #43 — consent setting + screen (the operator's wording,
+  versioned), admin section's final placement lifting #36's
+  compile gate, release INTERNET permission (online by consent);
+  consent tracked as signed receipts, no third-party CMP. it/fr/ga
+  translations pending review.
