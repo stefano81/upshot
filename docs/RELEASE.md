@@ -105,6 +105,78 @@ up independently.
 CI tests, signs, publishes both channels, and stamps the run
 number into the build number. Nothing else to do.
 
+## The collection Worker
+
+The service half ([service/worker](../service/worker), specified
+in [DATA_SERVICE.md](DATA_SERVICE.md)) releases to Cloudflare
+rather than a store — same discipline, different channel. It
+does not ride the tag pipeline yet: worker CI only tests, and
+#38 (ROADMAP Track C) will wire `wrangler deploy` onto version
+tags — wrangler-action plus a scoped `CLOUDFLARE_API_TOKEN` repo
+secret, under the same secrecy rules as the app's GitHub
+secrets. Until then a deploy is a short wrangler session, run
+from `service/worker`. Local dev and tests never touch the
+account (local D1/R2), so everything below happens only when the
+cloud instance changes.
+
+### One-time setup
+
+1. **Account and D1** — `npx wrangler login` binds the CLI to
+   the account. The database already exists and its id is
+   checked into
+   [wrangler.toml](../service/worker/wrangler.toml); a
+   self-hoster instead runs `npx wrangler d1 create
+   archery-scorer-collect` and pastes the printed id in its
+   place — the Worker being in-repo is what makes that possible.
+2. **The R2 bucket** — `npx wrangler r2 bucket create
+   archery-scorer-collect`. Activating R2 asks for billing
+   details even though club-scale usage bills $0; the budget
+   fuse exists precisely to keep that promise.
+3. **Secrets** — mint two bearer tokens on the operator's
+   machine, `openssl rand -base64 32` each: `APP_TOKEN` (the
+   coarse app gate) and `OPERATOR_TOKEN` (stats, first-admin
+   bootstrap). Store each with `npx wrangler secret put <name>`,
+   which prompts with hidden input — prefer that to echo or
+   command-line flags, which leave the value in shell history.
+   The values live only as wrangler secrets and in the
+   operator's password manager: never in the repo, docs,
+   issues, PRs, chat, or a QR (#52 puts the endpoint on the
+   enrollment QR, never the token). Local `wrangler dev` reads
+   throwaway values from `.dev.vars` (gitignored;
+   `.dev.vars.example` shows the shape). Rotation is re-running
+   `secret put` — and once #54 bakes the app token into release
+   builds, rotating `APP_TOKEN` also means cutting a release.
+
+### Every deploy
+
+    npm run format:check && npm run check && npm test
+    npx wrangler d1 migrations apply archery-scorer-collect --remote
+    npx wrangler deploy
+    npx wrangler r2 bucket lifecycle set archery-scorer-collect \
+      --file lifecycle.json --force
+
+- **Migrations before code**: `--remote` brings the account's
+  D1 to the schema the new code expects, before that code goes
+  live.
+- **`deploy` does not apply the lifecycle rule** — rules live on
+  the bucket, not the Worker. The last command asserts the
+  checked-in desired state
+  ([lifecycle.json](../service/worker/lifecycle.json): `imgs/`
+  artifacts expire at 90 days). `set` REPLACES every rule on
+  the bucket, and this bucket's only rule is ours — exactly the
+  assert semantics wanted; the footgun a contract test pins is
+  that `maxAge` is SECONDS, not days.
+- **Smoke test**: `wrangler deploy` prints the URL
+  (`https://archery-scorer-collect.<subdomain>.workers.dev` —
+  TLS by default, the assumption #57's plain-http refusal
+  makes); `curl` it at `/v1/health`, unauthenticated — it
+  returns `{"version":"…"}`.
+- **Logging and the kill switch**: observability is on —
+  `npx wrangler tail` streams live logs. `npx wrangler secret
+  put DISABLED` set to `true` (or `1`) disables everything but
+  `/v1/health` without a redeploy; `npx wrangler secret delete
+  DISABLED` re-arms.
+
 ## Notes
 
 - **Debug-signed installs can't upgrade in place**: GitHub APKs
