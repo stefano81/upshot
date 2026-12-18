@@ -29,6 +29,14 @@ abstract class AdminCredentialStore {
   /// Persists the token; null clears it.
   Future<void> writeToken(String? token);
 
+  /// The app bearer token — the coarse gate every /v1 endpoint
+  /// wants (topology decision, 2026-12-15: baked per build once the
+  /// queue ships; a developer setting until then, like the
+  /// endpoint). Entered on the enrollment screen (#42).
+  Future<String?> readAppToken();
+
+  Future<void> writeAppToken(String? token);
+
   /// The collection service endpoint (developer setting; e.g. a
   /// local `wrangler dev` URL), or null when unset.
   Future<String?> readEndpoint();
@@ -47,6 +55,7 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
   final FlutterSecureStorage _storage;
 
   static const _tokenKey = 'service.adminToken';
+  static const _appTokenKey = 'service.appToken';
 
   @override
   Future<String?> readToken() => _storage.read(key: _tokenKey);
@@ -57,6 +66,18 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
       await _storage.delete(key: _tokenKey);
     } else {
       await _storage.write(key: _tokenKey, value: token);
+    }
+  }
+
+  @override
+  Future<String?> readAppToken() => _storage.read(key: _appTokenKey);
+
+  @override
+  Future<void> writeAppToken(String? token) async {
+    if (token == null) {
+      await _storage.delete(key: _appTokenKey);
+    } else {
+      await _storage.write(key: _appTokenKey, value: token);
     }
   }
 

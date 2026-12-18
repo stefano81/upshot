@@ -5,37 +5,25 @@
 /// enrollment codes (the sync door's keys), list pending enrollments
 /// with approve/reject (the async door), and promote a device to
 /// admin. Authentication is a bearer token — the operator token or
-/// any admin token; promoted devices sign instead, which is #37's
-/// app-side work.
+/// any admin token; promoted devices sign instead, which is the
+/// device client's (#42) signing, reused.
 ///
 /// Deliberately stateless: every call carries its endpoint and
 /// token, so there is no hidden session to invalidate when the
-/// operator rotates credentials. Failures throw [AdminApiException]
-/// carrying the Worker's uniform `{error: {code, message}}` body —
-/// operator tooling always shows the technical reason.
+/// operator rotates credentials. The HTTP plumbing and the failure
+/// contract live in transport.dart, shared with the device-signed
+/// collection client — both clients speak exactly the same
+/// hardened send.
 library;
-
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-/// The uniform error the Worker returns, or a transport failure.
-class AdminApiException implements Exception {
-  AdminApiException(this.status, this.code, this.message);
+import 'transport.dart';
 
-  /// HTTP status; 0 means the request never completed (network,
-  /// timeout).
-  final int status;
-
-  /// The Worker's error code, when the body was the uniform shape.
-  final String? code;
-
-  final String message;
-
-  @override
-  String toString() => code == null ? message : '$code: $message';
-}
+/// The admin surface's error type — the shared transport's
+/// (kept as a name so operator tooling and its tests read naturally).
+typedef AdminApiException = ApiException;
 
 /// A freshly minted enrollment code — visible exactly once, here.
 class MintedCode {
@@ -78,7 +66,13 @@ class AdminApi {
 
   /// The service's own version — the cheapest reachability check.
   Future<String> serviceHealth(Uri base) async {
-    final body = await _get(base, '/v1/health', token: null);
+    final body = await sendJson(
+      base: base,
+      path: '/v1/health',
+      method: 'GET',
+      client: _client,
+      timeout: timeout,
+    );
     return (body['version'] as String?) ?? 'unknown';
   }
 
@@ -91,11 +85,16 @@ class AdminApi {
     int count = 1,
     int ttlSeconds = 14 * 24 * 3600,
   }) async {
-    final body = await _post(base, '/v1/admin/codes', token, {
-      'count': count,
-      'ttlSeconds': ttlSeconds,
-    });
-    final codes = _expectList(body, 'codes');
+    final body = await sendJson(
+      base: base,
+      path: '/v1/admin/codes',
+      method: 'POST',
+      client: _client,
+      bearerToken: token,
+      body: {'count': count, 'ttlSeconds': ttlSeconds},
+      timeout: timeout,
+    );
+    final codes = expectList(body, 'codes');
     return [
       for (final entry in codes)
         MintedCode(
@@ -110,14 +109,17 @@ class AdminApi {
     required String token,
     String status = 'pending',
   }) async {
-    final body = await _get(
-      base,
+    final body = await sendJson(
+      base: base,
       // The status is operator-influenced API surface — encode it,
-      // don't interpolate (a '&' or '+' would re-shape the query).
-      '/v1/admin/enrollments?status=${Uri.encodeQueryComponent(status)}',
-      token: token,
+      // don't interpolate (a '&' or '+' would reshape the query).
+      path: '/v1/admin/enrollments?status=${Uri.encodeQueryComponent(status)}',
+      method: 'GET',
+      client: _client,
+      bearerToken: token,
+      timeout: timeout,
     );
-    final enrollments = _expectList(body, 'enrollments');
+    final enrollments = expectList(body, 'enrollments');
     return [
       for (final entry in enrollments)
         EnrollmentInfo(
@@ -139,11 +141,13 @@ class AdminApi {
     required String token,
     required String deviceId,
     required bool approve,
-  }) => _post(
-    base,
-    '/v1/admin/enrollments/$deviceId/${approve ? 'approve' : 'reject'}',
-    token,
-    null,
+  }) => sendJson(
+    base: base,
+    path: '/v1/admin/enrollments/$deviceId/${approve ? 'approve' : 'reject'}',
+    method: 'POST',
+    client: _client,
+    bearerToken: token,
+    timeout: timeout,
   );
 
   /// Promotes a registered device to admin by its deviceId; its own
@@ -153,116 +157,16 @@ class AdminApi {
     required String token,
     required String deviceId,
   }) async {
-    final body = await _post(base, '/v1/admin/admins', token, {
-      'kind': 'device',
-      'deviceId': deviceId,
-    });
+    final body = await sendJson(
+      base: base,
+      path: '/v1/admin/admins',
+      method: 'POST',
+      client: _client,
+      bearerToken: token,
+      body: {'kind': 'device', 'deviceId': deviceId},
+      timeout: timeout,
+    );
     return body['adminId'] as String;
-  }
-
-  /// A 2xx body missing its key array — a wrong-endpoint or
-  /// wrong-version service answering JSON of another shape.
-  static List<dynamic> _expectList(Map<String, dynamic> body, String key) {
-    final value = body[key];
-    if (value is! List) {
-      throw AdminApiException(0, null, 'malformed response: no "$key" array');
-    }
-    return value;
-  }
-
-  // ---- plumbing ----
-
-  Future<Map<String, dynamic>> _get(
-    Uri base,
-    String path, {
-    required String? token,
-  }) => _send('GET', base, path, token, null);
-
-  Future<Map<String, dynamic>> _post(
-    Uri base,
-    String path,
-    String? token,
-    Map<String, dynamic>? body,
-  ) => _send('POST', base, path, token, body);
-
-  Future<Map<String, dynamic>> _send(
-    String method,
-    Uri base,
-    String path,
-    String? token,
-    Map<String, dynamic>? body,
-  ) async {
-    final uri = Uri.parse('${_normalize(base)}$path');
-    final request = http.Request(method, uri);
-    if (token != null) request.headers['authorization'] = 'Bearer $token';
-    if (body != null) {
-      request.headers['content-type'] = 'application/json';
-      request.body = jsonEncode(body);
-    }
-
-    final http.StreamedResponse response;
-    try {
-      response = await _client.send(request).timeout(timeout);
-    } on Object {
-      // Transport-level failure: no status, no uniform body.
-      throw AdminApiException(0, null, 'request failed: $method $path');
-    }
-
-    final String text;
-    try {
-      text = await response.stream.bytesToString();
-    } on Object {
-      throw AdminApiException(0, null, 'response interrupted: $method $path');
-    }
-
-    // The edge — not the Worker — answers some failures (script
-    // crashes, 5xx gateways) with HTML pages, and a mistyped
-    // endpoint can serve any JSON-less 200. A non-JSON body must
-    // surface as an AdminApiException carrying the status, not
-    // escape as a parse error.
-    final dynamic decoded;
-    if (text.isEmpty) {
-      decoded = const <String, dynamic>{};
-    } else {
-      try {
-        decoded = jsonDecode(text);
-      } on FormatException {
-        throw AdminApiException(
-          response.statusCode,
-          null,
-          'response body is not JSON',
-        );
-      }
-    }
-    if (decoded is! Map<String, dynamic>) {
-      throw AdminApiException(
-        response.statusCode,
-        null,
-        'response body is not a JSON object',
-      );
-    }
-    final map = decoded;
-
-    if (response.statusCode >= 400) {
-      final error = map['error'];
-      throw AdminApiException(
-        response.statusCode,
-        error is Map ? error['code'] as String? : null,
-        error is Map
-            ? (error['message'] as String? ?? 'request failed')
-            : 'request failed',
-      );
-    }
-    return map;
-  }
-
-  /// Endpoint without a trailing slash, so `base + path` joins.
-  static String _normalize(Uri base) {
-    var s = base.toString();
-    while (s.endsWith('/')) {
-      s = s.substring(0, s.length - 1);
-    }
-    return s;
   }
 
   /// The Worker stores unix seconds.
