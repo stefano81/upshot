@@ -42,6 +42,16 @@ abstract class AdminCredentialStore {
   Future<String?> readEndpoint();
 
   Future<void> writeEndpoint(String? endpoint);
+
+  /// The verified-admin gate's last-known answer (#49): true when
+  /// the last successful `GET /v1/admin/me` said this device is an
+  /// admin. Not a secret — a UI-visibility flag — so it lives in
+  /// preferences, not secure storage; an offline cold start shows
+  /// the entry from it while the next check runs, and a 401 clears
+  /// it.
+  Future<bool> readAdminVerified();
+
+  Future<void> writeAdminVerified(bool verified);
 }
 
 final adminCredentialStoreProvider = Provider<AdminCredentialStore>((_) {
@@ -97,5 +107,18 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
     }
   }
 
+  @override
+  Future<bool> readAdminVerified() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_adminVerifiedKey) ?? false;
+  }
+
+  @override
+  Future<void> writeAdminVerified(bool verified) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_adminVerifiedKey, verified);
+  }
+
   static const _endpointKey = 'service.endpoint';
+  static const _adminVerifiedKey = 'service.adminVerified';
 }

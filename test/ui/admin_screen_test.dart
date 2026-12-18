@@ -111,6 +111,12 @@ class _FakeStore implements AdminCredentialStore {
   @override
   Future<void> writeEndpoint(String? endpoint) async =>
       this.endpoint = endpoint;
+
+  @override
+  Future<bool> readAdminVerified() async => false;
+
+  @override
+  Future<void> writeAdminVerified(bool verified) async {}
 }
 
 const _testEndpoint = 'https://svc.example';
@@ -161,6 +167,12 @@ class _CompleterStore implements AdminCredentialStore {
 
   @override
   Future<void> writeEndpoint(String? endpoint) async {}
+
+  @override
+  Future<bool> readAdminVerified() async => false;
+
+  @override
+  Future<void> writeAdminVerified(bool verified) async {}
 }
 
 void main() {

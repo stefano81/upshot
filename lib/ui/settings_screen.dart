@@ -12,6 +12,7 @@ import '../db/backup.dart';
 import '../db/database.dart';
 import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
+import '../service/admin_gate.dart';
 import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'enrollment_screen.dart';
@@ -32,6 +33,9 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final settingsAsync = ref.watch(settingsProvider);
+    // The verified-admin gate (#49): last-known or freshly checked —
+    // never developer mode, which says nothing about admin rights.
+    final adminEntryVisible = ref.watch(adminGateProvider).value ?? false;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -194,10 +198,10 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            // The operator surfaces (#46 supersedes #43's placement):
-            // the consent gate and the admin entry are developer-mode
-            // territory — regular users' panels stay clean. A UI gate
-            // only: stored consent is untouched, so a consented device
+            // The recognition-data section keeps #46's placement
+            // until #50 un-gates it: consent and enrollment are
+            // developer-mode territory for now — a UI gate only,
+            // stored consent is untouched, so a consented device
             // that later turns developer mode off stays consented.
             if (settings.developerMode)
               SettingsSection(
@@ -221,20 +225,6 @@ class SettingsScreen extends ConsumerWidget {
                       }
                     },
                   ),
-                  const SettingsDivider(),
-                  // The operator surface (#36): credentials still
-                  // required before it does anything.
-                  ListTile(
-                    key: const ValueKey('admin-section'),
-                    leading: const Icon(Icons.admin_panel_settings_outlined),
-                    title: Text(l10n.adminTitle),
-                    subtitle: Text(l10n.adminDescription),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AdminScreen(),
-                      ),
-                    ),
-                  ),
                   // The archer's half (#42): both enrollment doors,
                   // reachable only once consent is granted — no
                   // network call before the opt-in.
@@ -245,13 +235,44 @@ class SettingsScreen extends ConsumerWidget {
                       leading: const Icon(Icons.qr_code),
                       title: Text(l10n.enrollmentTitle),
                       subtitle: Text(l10n.enrollmentDescription),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EnrollmentScreen(),
-                        ),
-                      ),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const EnrollmentScreen(),
+                          ),
+                        );
+                        // A promotion (or the fresh start) may have
+                        // changed this device's credentials — re-check.
+                        ref.invalidate(adminGateProvider);
+                      },
                     ),
                   ],
+                ],
+              ),
+            // The operator surface (#36), reachable only on devices
+            // the service itself verifies as admins (#49 — the gate
+            // above; this supersedes #46's developer-mode placement
+            // for this entry). A bare group like About: the tile is
+            // the entry, the screen it pushes names itself.
+            if (adminEntryVisible)
+              SettingsSection(
+                children: [
+                  ListTile(
+                    key: const ValueKey('admin-section'),
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(l10n.adminTitle),
+                    subtitle: Text(l10n.adminDescription),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AdminScreen(),
+                        ),
+                      );
+                      // Credentials may have changed inside (a new
+                      // token, a rotation) — re-check the gate.
+                      ref.invalidate(adminGateProvider);
+                    },
+                  ),
                 ],
               ),
             SettingsSection(

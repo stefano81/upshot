@@ -1,7 +1,8 @@
 /// The device-signed collection client (#42): the archer's half of
 /// the enrollment procedure (docs/DATA_SERVICE.md "Enrollment
-/// procedure"). Both doors of POST /v1/register, and the request
-/// door's polling via GET /v1/enrollment/status.
+/// procedure"). Both doors of POST /v1/register, the request
+/// door's polling via GET /v1/enrollment/status, and — for a
+/// promoted device — the signed actor echo GET /v1/admin/me (#49).
 ///
 /// The signature contract (the executable spec is the Worker's
 /// src/auth.ts doc comment + test/helpers.ts — the Dart side must
@@ -26,6 +27,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import 'admin_api.dart';
 import 'device_identity.dart';
 import 'transport.dart';
 
@@ -118,6 +120,33 @@ class CollectionClient {
       'expired' => EnrollmentStatus.expired,
       _ => EnrollmentStatus.pending,
     };
+  }
+
+  /// GET /v1/admin/me with the device's own signature — the
+  /// promoted device's half of the verified-admin gate (#49). The
+  /// signature is checked against the admins row the promotion
+  /// created; a device that is not admin gets the transport's 401.
+  /// No bearer: the signature is the whole credential here (the
+  /// Worker's admin dispatch never wants the app token).
+  Future<AdminActorEcho> adminMe({
+    required Uri base,
+    required DeviceIdentity identity,
+  }) async {
+    final headers = await _signedHeaders(
+      identity,
+      method: 'GET',
+      path: '/v1/admin/me',
+      body: Uint8List(0),
+    );
+    final response = await sendJson(
+      base: base,
+      path: '/v1/admin/me',
+      method: 'GET',
+      client: _client,
+      extraHeaders: headers,
+      timeout: timeout,
+    );
+    return AdminActorEcho.fromJson(response);
   }
 
   /// The three signature headers, over the exact contract bytes.

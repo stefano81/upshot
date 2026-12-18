@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
@@ -11,7 +12,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/app_info.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
+import 'package:upshot/service/collection_client.dart';
+import 'package:upshot/service/device_identity.dart';
+import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
 import 'package:url_launcher_platform_interface/link.dart';
@@ -57,7 +62,139 @@ class _NullAdminStore implements AdminCredentialStore {
 
   @override
   Future<void> writeEndpoint(String? endpoint) async {}
+
+  @override
+  Future<bool> readAdminVerified() async => false;
+
+  @override
+  Future<void> writeAdminVerified(bool verified) async {}
 }
+
+// The verified-admin gate (#49) against fakes: the credential
+// store, the admin API, and the device-signed client are all
+// provider seams, so the gate's every path runs without a real
+// network — and the no-credentials path is pinned to zero calls.
+
+/// Never used — every method the gate reaches is overridden; a
+/// real transport must not exist in these tests.
+class _NoHttpClient implements http.Client {
+  @override
+  Object noSuchMethod(Invocation invocation) =>
+      throw StateError('the gate must not hit a transport');
+}
+
+class _GateStore implements AdminCredentialStore {
+  _GateStore({this.token, this.endpoint, this.verified = false});
+
+  final String? token;
+  final String? endpoint;
+  bool verified;
+  final List<bool> verifiedWrites = [];
+
+  @override
+  Future<String?> readToken() async => token;
+
+  @override
+  Future<void> writeToken(String? token) async {}
+
+  @override
+  Future<String?> readAppToken() async => null;
+
+  @override
+  Future<void> writeAppToken(String? token) async {}
+
+  @override
+  Future<String?> readEndpoint() async => endpoint;
+
+  @override
+  Future<void> writeEndpoint(String? endpoint) async {}
+
+  @override
+  Future<bool> readAdminVerified() async => verified;
+
+  @override
+  Future<void> writeAdminVerified(bool value) async {
+    verified = value;
+    verifiedWrites.add(value);
+  }
+}
+
+class _GateApi extends AdminApi {
+  _GateApi() : super(client: _NoHttpClient());
+
+  final List<(Uri, String)> meCalls = [];
+  Object? meFailure;
+
+  @override
+  Future<AdminActorEcho> me({required Uri base, required String token}) async {
+    if (meFailure != null) throw meFailure!;
+    meCalls.add((base, token));
+    return AdminActorEcho(kind: 'operator');
+  }
+}
+
+class _GateCollectionClient extends CollectionClient {
+  _GateCollectionClient() : super(client: _NoHttpClient());
+
+  final List<Uri> adminMeCalls = [];
+  Object? adminMeFailure;
+
+  @override
+  Future<AdminActorEcho> adminMe({
+    required Uri base,
+    required DeviceIdentity identity,
+  }) async {
+    if (adminMeFailure != null) throw adminMeFailure!;
+    adminMeCalls.add(base);
+    return AdminActorEcho(kind: 'admin', deviceId: identity.deviceId);
+  }
+}
+
+class _GateIdentityStore implements DeviceIdentityStore {
+  _GateIdentityStore(this.seed);
+
+  final Uint8List? seed;
+
+  @override
+  Future<Uint8List?> readSeed() async => seed;
+
+  @override
+  Future<void> writeSeed(Uint8List seed) async {}
+
+  @override
+  Future<void> clear() async {}
+}
+
+Widget _gateHarness({
+  required AdminCredentialStore store,
+  required _GateApi api,
+  required _GateCollectionClient client,
+  Uint8List? seed,
+}) => ProviderScope(
+  overrides: [
+    packageInfoProvider.overrideWith(
+      (ref) => PackageInfo(
+        appName: 'upshot',
+        packageName: 'com.github.stefano81.upshot',
+        version: '1.2.3',
+        buildNumber: '42',
+      ),
+    ),
+    adminCredentialStoreProvider.overrideWithValue(store),
+    adminApiProvider.overrideWithValue(api),
+    collectionClientProvider.overrideWithValue(client),
+    // Real Ed25519 over the fake store — pure Dart, no channels;
+    // a seed means an identity exists, no seed means none.
+    deviceIdentityProvider.overrideWithValue(
+      DeviceIdentityService(store: _GateIdentityStore(seed)),
+    ),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: appLocalizationDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const SettingsScreen(),
+  ),
+);
 
 Widget _harness() => ProviderScope(
   // A fixed build identity: the footer must name the build exactly,
@@ -192,18 +329,20 @@ void main() {
     expect(launches, [sourceRepoUrl, sponsorsUrl]);
   });
 
-  // The operator surfaces (#46, superseding #43's placement): the
-  // recognition-data section and the admin entry appear only in
-  // developer mode — a regular user's panel stays clean. A UI gate
-  // only: stored consent is untouched by the hiding.
-  testWidgets('the operator surfaces appear only in developer mode', (
+  // The recognition-data section keeps #46's developer-mode gate
+  // (until #50 un-gates it): consent and enrollment hide from a
+  // regular user's panel. The admin entry no longer lives here —
+  // #49 moved it to the service-verified gate below.
+  testWidgets('the recognition-data section appears only in developer mode', (
     tester,
   ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode defaults on in debug builds — both present,
-    // and the admin screen still opens from there.
+    // Developer mode defaults on in debug builds — the section is
+    // present. The admin entry is not: no credentials are stored,
+    // so the verified-admin gate keeps it hidden whatever the
+    // developer-mode flag says.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
       200,
@@ -216,17 +355,9 @@ void main() {
       find.byKey(const ValueKey('recognition-data-toggle')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
-    expect(find.text('Service connection'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    // Developer mode off: the section, the entry, and the
-    // diagnostics all go.
+    // Developer mode off: the section and the diagnostics go.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -243,6 +374,155 @@ void main() {
     );
     expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
     expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+  });
+
+  // The verified-admin gate (#49): no credentials → the entry never
+  // renders and no admin request is ever made — a regular user's
+  // device does not touch the service for this, developer mode or
+  // not.
+  testWidgets('without credentials the admin entry stays hidden silently', (
+    tester,
+  ) async {
+    final api = _GateApi();
+    final client = _GateCollectionClient();
+    await tester.pumpWidget(
+      _gateHarness(
+        store: _GateStore(), // no token, no endpoint, no identity
+        api: api,
+        client: client,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+    expect(api.meCalls, isEmpty);
+    expect(client.adminMeCalls, isEmpty);
+  });
+
+  testWidgets('a stale verified flag without credentials resets', (
+    tester,
+  ) async {
+    final api = _GateApi();
+    // Last-known says admin, but the credentials are gone — the
+    // persisted yes cannot outlive its credentials.
+    final stale = _GateStore(verified: true);
+    await tester.pumpWidget(
+      _gateHarness(store: stale, api: api, client: _GateCollectionClient()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+    expect(stale.verifiedWrites, [false]);
+    expect(api.meCalls, isEmpty);
+  });
+
+  testWidgets(
+    'a stored token that verifies shows the entry and opens the admin screen',
+    (tester) async {
+      final api = _GateApi();
+      final store = _GateStore(
+        token: 'operator-token',
+        endpoint: 'https://svc.example',
+      );
+      await tester.pumpWidget(
+        _gateHarness(store: store, api: api, client: _GateCollectionClient()),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('admin-section')),
+        200,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('admin-section')), findsOneWidget);
+      expect(api.meCalls, [
+        (Uri.parse('https://svc.example'), 'operator-token'),
+      ]);
+      expect(store.verifiedWrites, [true]);
+
+      // The screen still opens from the entry, and returning from it
+      // re-checks (credentials may have changed inside).
+      await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('admin-section')));
+      await tester.pumpAndSettle();
+      expect(find.text('Service connection'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(api.meCalls, hasLength(2));
+    },
+  );
+
+  testWidgets('a revoked credential re-hides the entry at the next check', (
+    tester,
+  ) async {
+    final api = _GateApi()..meFailure = ApiException(401, 'unauthorized', 'no');
+    final store = _GateStore(
+      token: 'revoked-token',
+      endpoint: 'https://svc.example',
+      verified: true, // last-known — the cold start begins visible
+    );
+    await tester.pumpWidget(
+      _gateHarness(store: store, api: api, client: _GateCollectionClient()),
+    );
+    await tester.pumpAndSettle();
+
+    // The 401 is the only authoritative no: entry gone, flag cleared.
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+    expect(store.verifiedWrites, [false]);
+  });
+
+  testWidgets('an unreachable service keeps the last-known entry', (
+    tester,
+  ) async {
+    final api = _GateApi()..meFailure = ApiException(0, null, 'request failed');
+    final store = _GateStore(
+      token: 'operator-token',
+      endpoint: 'https://svc.example',
+      verified: true,
+    );
+    await tester.pumpWidget(
+      _gateHarness(store: store, api: api, client: _GateCollectionClient()),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('admin-section')),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    // Offline is not a no — last-known stands, flag untouched.
+    expect(find.byKey(const ValueKey('admin-section')), findsOneWidget);
+    expect(store.verifiedWrites, isEmpty);
+  });
+
+  testWidgets('a promoted device verifies with its own signature', (
+    tester,
+  ) async {
+    final api = _GateApi();
+    final client = _GateCollectionClient();
+    final store = _GateStore(endpoint: 'https://svc.example'); // no token
+    await tester.pumpWidget(
+      _gateHarness(
+        store: store,
+        api: api,
+        client: client,
+        // A seeded store: the #42 keypair exists, so the signature
+        // path is this device's credential.
+        seed: Uint8List(32),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('admin-section')),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('admin-section')), findsOneWidget);
+    expect(client.adminMeCalls, [Uri.parse('https://svc.example')]);
+    expect(api.meCalls, isEmpty); // the bearer path is not taken
+    expect(store.verifiedWrites, [true]);
   });
 
   // The enrollment entry (#42) appears only once consent is

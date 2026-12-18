@@ -99,6 +99,12 @@ class _FakeCredentialStore implements AdminCredentialStore {
 
   @override
   Future<void> writeEndpoint(String? endpoint) async {}
+
+  @override
+  Future<bool> readAdminVerified() async => false;
+
+  @override
+  Future<void> writeAdminVerified(bool verified) async {}
 }
 
 class _FakeIdentityStore implements DeviceIdentityStore {

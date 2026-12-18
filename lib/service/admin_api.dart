@@ -3,8 +3,9 @@
 ///
 /// Thin and typed over the Worker's `/v1/admin/*` endpoints: mint
 /// enrollment codes (the sync door's keys), list pending enrollments
-/// with approve/reject (the async door), and promote a device to
-/// admin. Authentication is a bearer token — the operator token or
+/// with approve/reject (the async door), promote a device to
+/// admin, and the actor echo `me` (#49's verified-admin gate).
+/// Authentication is a bearer token — the operator token or
 /// any admin token; promoted devices sign instead, which is the
 /// device client's (#42) signing, reused.
 ///
@@ -31,6 +32,40 @@ class MintedCode {
 
   final String code;
   final DateTime expiresAt;
+}
+
+/// The actor echo — `GET /v1/admin/me`'s answer (#49): which
+/// credential opened the admin surface. The app's verified-admin
+/// gate watches this, not any local flag; a 401 (the transport's
+/// [ApiException]) is the "no".
+class AdminActorEcho {
+  const AdminActorEcho({required this.kind, this.adminId, this.deviceId});
+
+  /// `'operator'` or `'admin'`.
+  final String kind;
+
+  /// The admins-row id, when the credential is an admin (token or
+  /// promoted device); the operator is not a row.
+  final String? adminId;
+
+  /// The promoted device's own id, when the credential was its
+  /// signature.
+  final String? deviceId;
+
+  factory AdminActorEcho.fromJson(Map<String, dynamic> json) {
+    final kind = json['kind'];
+    if (kind != 'operator' && kind != 'admin') {
+      // A 2xx that is not the promised shape — same posture as the
+      // transport's non-JSON hardening: surface it, never parse
+      // around it.
+      throw ApiException(0, null, 'malformed actor echo');
+    }
+    return AdminActorEcho(
+      kind: kind,
+      adminId: json['adminId'] as String?,
+      deviceId: json['deviceId'] as String?,
+    );
+  }
 }
 
 /// An enrollment row (the async door's queue, or its history).
@@ -74,6 +109,21 @@ class AdminApi {
       timeout: timeout,
     );
     return (body['version'] as String?) ?? 'unknown';
+  }
+
+  /// GET /v1/admin/me with the bearer credential (operator or token
+  /// admin) — the verified-admin gate's check (#49). A promoted
+  /// device signs instead: [CollectionClient.adminMe].
+  Future<AdminActorEcho> me({required Uri base, required String token}) async {
+    final body = await sendJson(
+      base: base,
+      path: '/v1/admin/me',
+      method: 'GET',
+      client: _client,
+      bearerToken: token,
+      timeout: timeout,
+    );
+    return AdminActorEcho.fromJson(body);
   }
 
   /// Mints [count] single-use enrollment codes valid for
