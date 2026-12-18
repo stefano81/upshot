@@ -588,5 +588,34 @@
   "edgeTop": "üst",
   "edgeRight": "sağ",
   "edgeBottom": "alt",
-  "edgeLeft": "sol"
+  "edgeLeft": "sol",
+  "dataSectionTitle": "Veriler",
+  "exportDataTitle": "Verileri dışa aktar",
+  "exportDataDescription": "Tüm seansları, fotoğrafları ve tanıma kayıtlarını içeren tek bir arşiv, paylaşım üzerinden kaydedilir. Uygulama ayarları dahil değildir.",
+  "importDataTitle": "Verileri içe aktar",
+  "importDataDescription": "Bir dışa aktarmayı geri yükler, bu cihazda saklanan her şeyin yerine. Uygulama ayarlarına dokunulmaz.",
+  "importConfirmTitle": "Tüm veriler değiştirilsin mi?",
+  "importConfirmBody": "Yedek, bu cihazdaki her seansı, fotoğrafı ve ekipman profilini değiştirir. Geri alınamaz.",
+  "importConfirmAction": "Değiştir",
+  "importSuccess": "Yedek geri yüklendi",
+  "exportFailed": "Dışa aktarma başarısız: {error}",
+  "importFailed": "İçe aktarma başarısız: {error}",
+  "importNotBackup": "Bu dosya bir Upshot yedeği değil",
+  "importNewerSchema": "Yedek daha yeni bir uygulama sürümünden — önce uygulamayı güncelleyin",
+  "importCorrupt": "Yedek bozuk",
+  "importSessionActive": "İçe aktarmadan önce geçerli seansı bitirin",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

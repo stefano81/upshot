@@ -1426,6 +1426,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'left'**
   String get edgeLeft;
+
+  /// No description provided for @dataSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get dataSectionTitle;
+
+  /// No description provided for @exportDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get exportDataTitle;
+
+  /// No description provided for @exportDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'One archive with every session, photo and recognition record, saved through the share sheet. App settings are not included.'**
+  String get exportDataDescription;
+
+  /// No description provided for @importDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import data'**
+  String get importDataTitle;
+
+  /// No description provided for @importDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores an export, replacing everything stored on this device. App settings are untouched.'**
+  String get importDataDescription;
+
+  /// No description provided for @importConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all data?'**
+  String get importConfirmTitle;
+
+  /// No description provided for @importConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup replaces every session, photo and equipment profile on this device. This cannot be undone.'**
+  String get importConfirmBody;
+
+  /// No description provided for @importConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get importConfirmAction;
+
+  /// No description provided for @importSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get importSuccess;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {error}'**
+  String exportFailed(String error);
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String importFailed(String error);
+
+  /// No description provided for @importNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not an Upshot backup'**
+  String get importNotBackup;
+
+  /// No description provided for @importNewerSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is from a newer app version — update the app first'**
+  String get importNewerSchema;
+
+  /// No description provided for @importCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is damaged'**
+  String get importCorrupt;
+
+  /// No description provided for @importSessionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'End the running session before importing'**
+  String get importSessionActive;
 }
 
 class _AppLocalizationsDelegate

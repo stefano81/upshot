@@ -588,5 +588,34 @@
   "edgeTop": "bovenste",
   "edgeRight": "rechter",
   "edgeBottom": "onderste",
-  "edgeLeft": "linker"
+  "edgeLeft": "linker",
+  "dataSectionTitle": "Gegevens",
+  "exportDataTitle": "Gegevens exporteren",
+  "exportDataDescription": "Eén archief met alle sessies, foto's en herkenningsgegevens, bewaard via delen. App-instellingen zijn niet inbegrepen.",
+  "importDataTitle": "Gegevens importeren",
+  "importDataDescription": "Zet een export terug en vervangt alles wat op dit apparaat staat. App-instellingen blijven onaangeroerd.",
+  "importConfirmTitle": "Alle gegevens vervangen?",
+  "importConfirmBody": "De back-up vervangt elke sessie, foto en uitrustingsprofiel op dit apparaat. Kan niet ongedaan worden gemaakt.",
+  "importConfirmAction": "Vervangen",
+  "importSuccess": "Back-up teruggezet",
+  "exportFailed": "Exporteren mislukt: {error}",
+  "importFailed": "Importeren mislukt: {error}",
+  "importNotBackup": "Dat bestand is geen Upshot-back-up",
+  "importNewerSchema": "De back-up komt van een nieuwere app-versie — werk eerst de app bij",
+  "importCorrupt": "De back-up is beschadigd",
+  "importSessionActive": "Beëindig de lopende sessie voordat je importeert",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

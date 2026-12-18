@@ -890,4 +890,58 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get edgeLeft => 'bal';
+
+  @override
+  String get dataSectionTitle => 'Adatok';
+
+  @override
+  String get exportDataTitle => 'Adatok exportálása';
+
+  @override
+  String get exportDataDescription =>
+      'Egy archívum az összes munkamenettel, fotóval és felismerési adattal, megosztással mentve. Az app beállításai nem szerepelnek benne.';
+
+  @override
+  String get importDataTitle => 'Adatok importálása';
+
+  @override
+  String get importDataDescription =>
+      'Visszaállít egy exportot, lecserélve mindent, ami ezen az eszközön van. Az app beállításai érintetlenek maradnak.';
+
+  @override
+  String get importConfirmTitle => 'Minden adat cseréje?';
+
+  @override
+  String get importConfirmBody =>
+      'A biztonsági mentés lecseréli az eszközön lévő összes munkamenetet, fotót és felszerelés-profilt. Nem vonható vissza.';
+
+  @override
+  String get importConfirmAction => 'Csere';
+
+  @override
+  String get importSuccess => 'Mentés visszaállítva';
+
+  @override
+  String exportFailed(String error) {
+    return 'Az exportálás nem sikerült: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Az importálás nem sikerült: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Ez a fájl nem Upshot-mentés';
+
+  @override
+  String get importNewerSchema =>
+      'A mentés újabb app-verzióból származik — először frissítsd az appot';
+
+  @override
+  String get importCorrupt => 'A mentés sérült';
+
+  @override
+  String get importSessionActive =>
+      'Zárd be a folyamatban lévő munkamenetet az importálás előtt';
 }

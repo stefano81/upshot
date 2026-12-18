@@ -886,4 +886,58 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get edgeLeft => 'sol';
+
+  @override
+  String get dataSectionTitle => 'Veriler';
+
+  @override
+  String get exportDataTitle => 'Verileri dışa aktar';
+
+  @override
+  String get exportDataDescription =>
+      'Tüm seansları, fotoğrafları ve tanıma kayıtlarını içeren tek bir arşiv, paylaşım üzerinden kaydedilir. Uygulama ayarları dahil değildir.';
+
+  @override
+  String get importDataTitle => 'Verileri içe aktar';
+
+  @override
+  String get importDataDescription =>
+      'Bir dışa aktarmayı geri yükler, bu cihazda saklanan her şeyin yerine. Uygulama ayarlarına dokunulmaz.';
+
+  @override
+  String get importConfirmTitle => 'Tüm veriler değiştirilsin mi?';
+
+  @override
+  String get importConfirmBody =>
+      'Yedek, bu cihazdaki her seansı, fotoğrafı ve ekipman profilini değiştirir. Geri alınamaz.';
+
+  @override
+  String get importConfirmAction => 'Değiştir';
+
+  @override
+  String get importSuccess => 'Yedek geri yüklendi';
+
+  @override
+  String exportFailed(String error) {
+    return 'Dışa aktarma başarısız: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'İçe aktarma başarısız: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Bu dosya bir Upshot yedeği değil';
+
+  @override
+  String get importNewerSchema =>
+      'Yedek daha yeni bir uygulama sürümünden — önce uygulamayı güncelleyin';
+
+  @override
+  String get importCorrupt => 'Yedek bozuk';
+
+  @override
+  String get importSessionActive =>
+      'İçe aktarmadan önce geçerli seansı bitirin';
 }

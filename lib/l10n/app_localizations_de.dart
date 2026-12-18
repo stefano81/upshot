@@ -892,4 +892,58 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get edgeLeft => 'linke';
+
+  @override
+  String get dataSectionTitle => 'Daten';
+
+  @override
+  String get exportDataTitle => 'Daten exportieren';
+
+  @override
+  String get exportDataDescription =>
+      'Ein Archiv mit allen Sessions, Fotos und Erkennungsdaten, über das Teilen-Menü gespeichert. App-Einstellungen sind nicht enthalten.';
+
+  @override
+  String get importDataTitle => 'Daten importieren';
+
+  @override
+  String get importDataDescription =>
+      'Stellt einen Export wieder her und ersetzt alles auf diesem Gerät Gespeicherte. App-Einstellungen bleiben unberührt.';
+
+  @override
+  String get importConfirmTitle => 'Alle Daten ersetzen?';
+
+  @override
+  String get importConfirmBody =>
+      'Das Backup ersetzt jede Session, jedes Foto und jedes Ausrüstungsprofil auf diesem Gerät. Kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get importConfirmAction => 'Ersetzen';
+
+  @override
+  String get importSuccess => 'Backup wiederhergestellt';
+
+  @override
+  String exportFailed(String error) {
+    return 'Export fehlgeschlagen: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Import fehlgeschlagen: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Diese Datei ist kein Upshot-Backup';
+
+  @override
+  String get importNewerSchema =>
+      'Das Backup stammt von einer neueren App-Version — zuerst die App aktualisieren';
+
+  @override
+  String get importCorrupt => 'Das Backup ist beschädigt';
+
+  @override
+  String get importSessionActive =>
+      'Beende die laufende Session, bevor du importierst';
 }

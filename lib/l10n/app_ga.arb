@@ -588,5 +588,34 @@
   "edgeTop": "uachtair",
   "edgeRight": "deas",
   "edgeBottom": "íochtair",
-  "edgeLeft": "clé"
+  "edgeLeft": "clé",
+  "dataSectionTitle": "Sonraí",
+  "exportDataTitle": "Easpórtáil sonraí",
+  "exportDataDescription": "Cartlann amháin le gach seisiún, grianghraf agus taifead aithinte, sábháilte trí roinnt. Ní chuirtear socruithe na haipe san áireamh.",
+  "importDataTitle": "Iompórtáil sonraí",
+  "importDataDescription": "Athchuireann sé easpórtáil, ag cuir gach rud atá stóráilte ar an ngléas ina ionad. Ní thuairteáir socruithe na haipe.",
+  "importConfirmTitle": "Gach sonraí a athsholáthar?",
+  "importConfirmBody": "Cuireann an cúltaca gach seisiún, grianghraf agus próifíl trealaimh ar an ngléas ina ionad. Ní féidir é a chealú.",
+  "importConfirmAction": "Athsholáthar",
+  "importSuccess": "Cúltaca curtha ar ais",
+  "exportFailed": "Theip ar an easpórtáil: {error}",
+  "importFailed": "Theip ar an iompórtáil: {error}",
+  "importNotBackup": "Ní cúltaca Upshot é an comhad sin",
+  "importNewerSchema": "Tá an cúltaca ó leagan níos déanaí den aip — nuashonraigh an aip ar dtús",
+  "importCorrupt": "Tá an cúltaca lofa",
+  "importSessionActive": "Cuir deireadh leis an seisiún reatha sula n-iompórtálann tú",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

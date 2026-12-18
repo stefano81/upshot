@@ -1,11 +1,19 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
+import '../db/backup.dart';
+import '../db/database.dart';
 import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
 import 'settings_controller.dart';
+import 'session_controller.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
 /// the photo calibration is obtained, the UI language, and — in
@@ -125,6 +133,25 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _pickLanguage(context, ref, settings.languageCode),
             ),
             const SizedBox(height: 24),
+            Text(l10n.dataSectionTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            // Data portability (#40): the whole dataset out through
+            // the share sheet, back in through the file picker.
+            ListTile(
+              key: const ValueKey('export-data'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.exportDataTitle),
+              subtitle: Text(l10n.exportDataDescription),
+              onTap: () => _exportData(context, ref),
+            ),
+            ListTile(
+              key: const ValueKey('import-data'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.importDataTitle),
+              subtitle: Text(l10n.importDataDescription),
+              onTap: () => _importData(context, ref),
+            ),
+            const SizedBox(height: 24),
             Text(l10n.developerModeTitle, style: theme.textTheme.titleMedium),
             SwitchListTile(
               key: const ValueKey('developer-mode-toggle'),
@@ -210,6 +237,121 @@ class SettingsScreen extends ConsumerWidget {
         orElse: () => const Center(child: CircularProgressIndicator()),
       ),
     );
+  }
+
+  Future<void> _exportData(BuildContext context, WidgetRef ref) async {
+    // Resolved before the async gaps.
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final info = ref.read(packageInfoProvider).value;
+    try {
+      final archive = await exportBackup(
+        db: ref.read(databaseProvider),
+        photoStore: ref.read(photoStoreProvider),
+        tempDirectory: getTemporaryDirectory,
+        appVersion: info == null ? 'unknown' : appVersionString(info),
+      );
+      await SharePlus.instance.share(
+        ShareParams(title: l10n.exportDataTitle, files: [XFile(archive.path)]),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.exportFailed('$error'))),
+      );
+    }
+  }
+
+  Future<void> _importData(BuildContext context, WidgetRef ref) async {
+    // Resolved before the async gaps.
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    // A running session syncs into the database continuously —
+    // replacing the database underneath it loses data by
+    // construction. Unreachable through today's navigation
+    // (settings hides while a session runs), but future entry
+    // points inherit the guard for free.
+    if (ref.read(sessionProvider) != null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.importSessionActive)));
+      return;
+    }
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['zip'],
+    );
+    final path = picked?.files.single.path;
+    if (path == null || !context.mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.importConfirmTitle),
+        content: Text(l10n.importConfirmBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('import-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('import-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.importConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      await _restoreBackup(
+        ref,
+        l10n: l10n,
+        messenger: messenger,
+        archive: File(path),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(
+    WidgetRef ref, {
+    required AppLocalizations l10n,
+    required ScaffoldMessengerState messenger,
+    required File archive,
+  }) async {
+    final developerMode =
+        ref.read(settingsProvider).value?.developerMode ?? false;
+    String detailFor(BackupException error) =>
+        developerMode && error.detail != null ? ' (${error.detail})' : '';
+    try {
+      await restoreBackup(
+        archiveFile: archive,
+        db: ref.read(databaseProvider),
+        databaseFile: await AppDatabase.defaultFile(),
+        photoStore: ref.read(photoStoreProvider),
+        tempDirectory: getTemporaryDirectory,
+      );
+      // The live connection is closed — a fresh one over the
+      // replaced file, cascading to the repository and every
+      // stream that watches it.
+      ref.invalidate(databaseProvider);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.importSuccess)));
+    } on BackupException catch (error) {
+      final String message;
+      switch (error.reason) {
+        case BackupFailureReason.notBackup:
+        case BackupFailureReason.malformed:
+          message = l10n.importNotBackup;
+        case BackupFailureReason.newerSchema:
+          message = l10n.importNewerSchema;
+        case BackupFailureReason.corrupt:
+          message = l10n.importCorrupt;
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('$message${detailFor(error)}')),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importFailed('$error'))),
+      );
+    }
   }
 
   Future<void> _pickLanguage(

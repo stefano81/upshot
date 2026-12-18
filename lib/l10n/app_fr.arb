@@ -588,5 +588,34 @@
   "edgeTop": "supérieur",
   "edgeRight": "droit",
   "edgeBottom": "inférieur",
-  "edgeLeft": "gauche"
+  "edgeLeft": "gauche",
+  "dataSectionTitle": "Données",
+  "exportDataTitle": "Exporter les données",
+  "exportDataDescription": "Une archive avec toutes les sessions, photos et enregistrements de reconnaissance, enregistrée via le partage. Les réglages de l'app ne sont pas inclus.",
+  "importDataTitle": "Importer des données",
+  "importDataDescription": "Restaure un export, en remplaçant tout ce qui est stocké sur cet appareil. Les réglages de l'app restent intacts.",
+  "importConfirmTitle": "Remplacer toutes les données ?",
+  "importConfirmBody": "La sauvegarde remplace chaque session, photo et profil de matériel sur cet appareil. Impossible d'annuler.",
+  "importConfirmAction": "Remplacer",
+  "importSuccess": "Sauvegarde restaurée",
+  "exportFailed": "Échec de l'export : {error}",
+  "importFailed": "Échec de l'import : {error}",
+  "importNotBackup": "Ce fichier n'est pas une sauvegarde Upshot",
+  "importNewerSchema": "La sauvegarde vient d'une version plus récente de l'app — mettez l'app à jour d'abord",
+  "importCorrupt": "La sauvegarde est endommagée",
+  "importSessionActive": "Terminez la session en cours avant d'importer",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

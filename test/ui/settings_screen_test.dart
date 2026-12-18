@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -244,6 +247,13 @@ void main() {
       find.byKey(const ValueKey('contrast-threshold')),
       200,
     );
+    // The Data section (two more tiles) shifts where the scroll
+    // lands — make sure the slider is really on screen before the
+    // drag, or the drag hits whatever sits at its center.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('contrast-threshold')),
+    );
+    await tester.pumpAndSettle();
     await tester.drag(
       find.byKey(const ValueKey('contrast-threshold')),
       const Offset(100, 0),
@@ -318,6 +328,56 @@ void main() {
     );
   });
 
+  testWidgets('the Data section offers export and import', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('export-data')),
+      200,
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('import-data')),
+      200,
+    );
+    expect(find.text('Export data'), findsOneWidget);
+    expect(find.text('Import data'), findsOneWidget);
+  });
+
+  testWidgets('import asks before replacing anything', (tester) async {
+    // Sync file IO only: awaited dart:io futures (createTemp and
+    // friends) never complete inside the widget test's fake-async
+    // zone — a hard-learned constraint of this suite.
+    final archive = File('${Directory.systemTemp.path}/upshot-import-test.zip')
+      ..writeAsBytesSync([1, 2, 3]);
+    addTearDown(() {
+      if (archive.existsSync()) archive.deleteSync();
+    });
+    FilePicker.platform = _MockFilePicker(archive.path);
+
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('import-data')),
+      200,
+    );
+    // scrollUntilVisible can stop a few pixels short of the tile's
+    // center being tappable — ensureVisible scrolls precisely.
+    await tester.ensureVisible(find.byKey(const ValueKey('import-data')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('import-data')));
+    await tester.pumpAndSettle();
+
+    // The destructive step is named and confirmed before it runs.
+    expect(find.text('Replace all data?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-confirm')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('import-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup restored'), findsNothing);
+  });
+
   test(
     'a mutation before the initial load completes is not reverted',
     () async {
@@ -358,4 +418,28 @@ void main() {
     // so the provider hands out the OpenCV engine.
     expect(container.read(recognitionEngineProvider).id.name, 'openCv');
   });
+}
+
+class _MockFilePicker extends FilePicker {
+  _MockFilePicker(this.path);
+
+  final String path;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async => FilePickerResult([
+    PlatformFile(path: path, name: 'backup.zip', size: 10),
+  ]);
 }

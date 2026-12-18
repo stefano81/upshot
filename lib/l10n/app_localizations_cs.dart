@@ -894,4 +894,57 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get edgeLeft => 'levý';
+
+  @override
+  String get dataSectionTitle => 'Data';
+
+  @override
+  String get exportDataTitle => 'Exportovat data';
+
+  @override
+  String get exportDataDescription =>
+      'Jeden archiv se všemi relacemi, fotkami a daty rozpoznávání, uložený přes sdílení. Nastavení aplikace nejsou zahrnuta.';
+
+  @override
+  String get importDataTitle => 'Importovat data';
+
+  @override
+  String get importDataDescription =>
+      'Obnoví export a nahradí všechno uložené na tomto zařízení. Nastavení aplikace zůstávají nedotčená.';
+
+  @override
+  String get importConfirmTitle => 'Nahradit všechna data?';
+
+  @override
+  String get importConfirmBody =>
+      'Záloha nahradí každou relaci, fotku a profil vybavení na tomto zařízení. Nelze to vrátit.';
+
+  @override
+  String get importConfirmAction => 'Nahradit';
+
+  @override
+  String get importSuccess => 'Záloha obnovena';
+
+  @override
+  String exportFailed(String error) {
+    return 'Export se nezdařil: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Import se nezdařil: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Ten soubor není záloha Upshot';
+
+  @override
+  String get importNewerSchema =>
+      'Záloha je z novější verze aplikace — nejdřív aplikaci aktualizujte';
+
+  @override
+  String get importCorrupt => 'Záloha je poškozená';
+
+  @override
+  String get importSessionActive => 'Před importem ukončete probíhající relaci';
 }

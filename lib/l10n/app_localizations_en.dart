@@ -884,4 +884,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get edgeLeft => 'left';
+
+  @override
+  String get dataSectionTitle => 'Data';
+
+  @override
+  String get exportDataTitle => 'Export data';
+
+  @override
+  String get exportDataDescription =>
+      'One archive with every session, photo and recognition record, saved through the share sheet. App settings are not included.';
+
+  @override
+  String get importDataTitle => 'Import data';
+
+  @override
+  String get importDataDescription =>
+      'Restores an export, replacing everything stored on this device. App settings are untouched.';
+
+  @override
+  String get importConfirmTitle => 'Replace all data?';
+
+  @override
+  String get importConfirmBody =>
+      'The backup replaces every session, photo and equipment profile on this device. This cannot be undone.';
+
+  @override
+  String get importConfirmAction => 'Replace';
+
+  @override
+  String get importSuccess => 'Backup restored';
+
+  @override
+  String exportFailed(String error) {
+    return 'Export failed: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get importNotBackup => 'That file is not an Upshot backup';
+
+  @override
+  String get importNewerSchema =>
+      'The backup is from a newer app version — update the app first';
+
+  @override
+  String get importCorrupt => 'The backup is damaged';
+
+  @override
+  String get importSessionActive => 'End the running session before importing';
 }

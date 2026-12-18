@@ -588,5 +588,34 @@
   "edgeTop": "superior",
   "edgeRight": "derecho",
   "edgeBottom": "inferior",
-  "edgeLeft": "izquierdo"
+  "edgeLeft": "izquierdo",
+  "dataSectionTitle": "Datos",
+  "exportDataTitle": "Exportar datos",
+  "exportDataDescription": "Un archivo con todas las sesiones, fotos y registros de reconocimiento, guardado mediante el uso compartido. Los ajustes de la app no se incluyen.",
+  "importDataTitle": "Importar datos",
+  "importDataDescription": "Restaura una exportación, reemplazando todo lo guardado en este dispositivo. Los ajustes de la app no se tocan.",
+  "importConfirmTitle": "¿Reemplazar todos los datos?",
+  "importConfirmBody": "La copia de seguridad reemplaza cada sesión, foto y perfil de equipo en este dispositivo. No se puede deshacer.",
+  "importConfirmAction": "Reemplazar",
+  "importSuccess": "Copia restaurada",
+  "exportFailed": "Error al exportar: {error}",
+  "importFailed": "Error al importar: {error}",
+  "importNotBackup": "Ese archivo no es una copia de Upshot",
+  "importNewerSchema": "La copia viene de una versión más reciente de la app — actualiza la app primero",
+  "importCorrupt": "La copia está dañada",
+  "importSessionActive": "Termina la sesión en curso antes de importar",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

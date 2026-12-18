@@ -899,4 +899,58 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get edgeLeft => 'clé';
+
+  @override
+  String get dataSectionTitle => 'Sonraí';
+
+  @override
+  String get exportDataTitle => 'Easpórtáil sonraí';
+
+  @override
+  String get exportDataDescription =>
+      'Cartlann amháin le gach seisiún, grianghraf agus taifead aithinte, sábháilte trí roinnt. Ní chuirtear socruithe na haipe san áireamh.';
+
+  @override
+  String get importDataTitle => 'Iompórtáil sonraí';
+
+  @override
+  String get importDataDescription =>
+      'Athchuireann sé easpórtáil, ag cuir gach rud atá stóráilte ar an ngléas ina ionad. Ní thuairteáir socruithe na haipe.';
+
+  @override
+  String get importConfirmTitle => 'Gach sonraí a athsholáthar?';
+
+  @override
+  String get importConfirmBody =>
+      'Cuireann an cúltaca gach seisiún, grianghraf agus próifíl trealaimh ar an ngléas ina ionad. Ní féidir é a chealú.';
+
+  @override
+  String get importConfirmAction => 'Athsholáthar';
+
+  @override
+  String get importSuccess => 'Cúltaca curtha ar ais';
+
+  @override
+  String exportFailed(String error) {
+    return 'Theip ar an easpórtáil: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Theip ar an iompórtáil: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Ní cúltaca Upshot é an comhad sin';
+
+  @override
+  String get importNewerSchema =>
+      'Tá an cúltaca ó leagan níos déanaí den aip — nuashonraigh an aip ar dtús';
+
+  @override
+  String get importCorrupt => 'Tá an cúltaca lofa';
+
+  @override
+  String get importSessionActive =>
+      'Cuir deireadh leis an seisiún reatha sula n-iompórtálann tú';
 }

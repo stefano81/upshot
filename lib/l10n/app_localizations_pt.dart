@@ -889,6 +889,61 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get edgeLeft => 'esquerda';
+
+  @override
+  String get dataSectionTitle => 'Dados';
+
+  @override
+  String get exportDataTitle => 'Exportar dados';
+
+  @override
+  String get exportDataDescription =>
+      'Um arquivo com todas as sessões, fotos e registos de reconhecimento, guardado através da partilha. As definições da app não estão incluídas.';
+
+  @override
+  String get importDataTitle => 'Importar dados';
+
+  @override
+  String get importDataDescription =>
+      'Restaura uma exportação, substituindo tudo o que está guardado neste dispositivo. As definições da app ficam intactas.';
+
+  @override
+  String get importConfirmTitle => 'Substituir todos os dados?';
+
+  @override
+  String get importConfirmBody =>
+      'A cópia de segurança substitui cada sessão, foto e perfil de equipamento neste dispositivo. Não pode ser anulado.';
+
+  @override
+  String get importConfirmAction => 'Substituir';
+
+  @override
+  String get importSuccess => 'Cópia de segurança restaurada';
+
+  @override
+  String exportFailed(String error) {
+    return 'Falha ao exportar: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Falha ao importar: $error';
+  }
+
+  @override
+  String get importNotBackup =>
+      'Esse ficheiro não é uma cópia de segurança do Upshot';
+
+  @override
+  String get importNewerSchema =>
+      'A cópia vem de uma versão mais recente da app — atualize primeiro a app';
+
+  @override
+  String get importCorrupt => 'A cópia de segurança está danificada';
+
+  @override
+  String get importSessionActive =>
+      'Termine a sessão em curso antes de importar';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -1775,4 +1830,58 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get edgeLeft => 'esquerda';
+
+  @override
+  String get dataSectionTitle => 'Dados';
+
+  @override
+  String get exportDataTitle => 'Exportar dados';
+
+  @override
+  String get exportDataDescription =>
+      'Um arquivo com todas as sessões, fotos e registros de reconhecimento, salvo pelo compartilhamento. As configurações do app não estão incluídas.';
+
+  @override
+  String get importDataTitle => 'Importar dados';
+
+  @override
+  String get importDataDescription =>
+      'Restaura uma exportação, substituindo tudo o que está armazenado neste aparelho. As configurações do app não são tocadas.';
+
+  @override
+  String get importConfirmTitle => 'Substituir todos os dados?';
+
+  @override
+  String get importConfirmBody =>
+      'O backup substitui cada sessão, foto e perfil de equipamento neste aparelho. Não pode ser desfeito.';
+
+  @override
+  String get importConfirmAction => 'Substituir';
+
+  @override
+  String get importSuccess => 'Backup restaurado';
+
+  @override
+  String exportFailed(String error) {
+    return 'Falha ao exportar: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Falha ao importar: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Esse arquivo não é um backup do Upshot';
+
+  @override
+  String get importNewerSchema =>
+      'O backup é de uma versão mais recente do app — atualize o app primeiro';
+
+  @override
+  String get importCorrupt => 'O backup está danificado';
+
+  @override
+  String get importSessionActive =>
+      'Encerre a sessão em andamento antes de importar';
 }

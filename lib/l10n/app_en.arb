@@ -588,5 +588,34 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "dataSectionTitle": "Data",
+  "exportDataTitle": "Export data",
+  "exportDataDescription": "One archive with every session, photo and recognition record, saved through the share sheet. App settings are not included.",
+  "importDataTitle": "Import data",
+  "importDataDescription": "Restores an export, replacing everything stored on this device. App settings are untouched.",
+  "importConfirmTitle": "Replace all data?",
+  "importConfirmBody": "The backup replaces every session, photo and equipment profile on this device. This cannot be undone.",
+  "importConfirmAction": "Replace",
+  "importSuccess": "Backup restored",
+  "exportFailed": "Export failed: {error}",
+  "importFailed": "Import failed: {error}",
+  "importNotBackup": "That file is not an Upshot backup",
+  "importNewerSchema": "The backup is from a newer app version — update the app first",
+  "importCorrupt": "The backup is damaged",
+  "importSessionActive": "End the running session before importing",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

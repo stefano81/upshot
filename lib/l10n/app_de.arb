@@ -588,5 +588,34 @@
   "edgeTop": "obere",
   "edgeRight": "rechte",
   "edgeBottom": "untere",
-  "edgeLeft": "linke"
+  "edgeLeft": "linke",
+  "dataSectionTitle": "Daten",
+  "exportDataTitle": "Daten exportieren",
+  "exportDataDescription": "Ein Archiv mit allen Sessions, Fotos und Erkennungsdaten, über das Teilen-Menü gespeichert. App-Einstellungen sind nicht enthalten.",
+  "importDataTitle": "Daten importieren",
+  "importDataDescription": "Stellt einen Export wieder her und ersetzt alles auf diesem Gerät Gespeicherte. App-Einstellungen bleiben unberührt.",
+  "importConfirmTitle": "Alle Daten ersetzen?",
+  "importConfirmBody": "Das Backup ersetzt jede Session, jedes Foto und jedes Ausrüstungsprofil auf diesem Gerät. Kann nicht rückgängig gemacht werden.",
+  "importConfirmAction": "Ersetzen",
+  "importSuccess": "Backup wiederhergestellt",
+  "exportFailed": "Export fehlgeschlagen: {error}",
+  "importFailed": "Import fehlgeschlagen: {error}",
+  "importNotBackup": "Diese Datei ist kein Upshot-Backup",
+  "importNewerSchema": "Das Backup stammt von einer neueren App-Version — zuerst die App aktualisieren",
+  "importCorrupt": "Das Backup ist beschädigt",
+  "importSessionActive": "Beende die laufende Session, bevor du importierst",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

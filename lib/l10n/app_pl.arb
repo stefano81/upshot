@@ -588,5 +588,34 @@
   "edgeTop": "górnej",
   "edgeRight": "prawej",
   "edgeBottom": "dolnej",
-  "edgeLeft": "lewej"
+  "edgeLeft": "lewej",
+  "dataSectionTitle": "Dane",
+  "exportDataTitle": "Eksportuj dane",
+  "exportDataDescription": "Jedno archiwum ze wszystkimi sesjami, zdjęciami i danymi rozpoznawania, zapisane przez udostępnianie. Ustawienia aplikacji nie są uwzględnione.",
+  "importDataTitle": "Importuj dane",
+  "importDataDescription": "Przywraca eksport, zastępując wszystko zapisane na tym urządzeniu. Ustawienia aplikacji pozostają nietknięte.",
+  "importConfirmTitle": "Zastąpić wszystkie dane?",
+  "importConfirmBody": "Kopia zastępuje każdą sesję, zdjęcie i profil sprzętu na tym urządzeniu. Nie można tego cofnąć.",
+  "importConfirmAction": "Zastąp",
+  "importSuccess": "Kopia przywrócona",
+  "exportFailed": "Eksport nie powiódł się: {error}",
+  "importFailed": "Import nie powiódł się: {error}",
+  "importNotBackup": "Ten plik nie jest kopią Upshot",
+  "importNewerSchema": "Kopia pochodzi z nowszej wersji aplikacji — najpierw zaktualizuj aplikację",
+  "importCorrupt": "Kopia jest uszkodzona",
+  "importSessionActive": "Zakończ bieżącą sesję przed importem",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

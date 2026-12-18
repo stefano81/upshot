@@ -890,4 +890,58 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get edgeLeft => 'izquierdo';
+
+  @override
+  String get dataSectionTitle => 'Datos';
+
+  @override
+  String get exportDataTitle => 'Exportar datos';
+
+  @override
+  String get exportDataDescription =>
+      'Un archivo con todas las sesiones, fotos y registros de reconocimiento, guardado mediante el uso compartido. Los ajustes de la app no se incluyen.';
+
+  @override
+  String get importDataTitle => 'Importar datos';
+
+  @override
+  String get importDataDescription =>
+      'Restaura una exportación, reemplazando todo lo guardado en este dispositivo. Los ajustes de la app no se tocan.';
+
+  @override
+  String get importConfirmTitle => '¿Reemplazar todos los datos?';
+
+  @override
+  String get importConfirmBody =>
+      'La copia de seguridad reemplaza cada sesión, foto y perfil de equipo en este dispositivo. No se puede deshacer.';
+
+  @override
+  String get importConfirmAction => 'Reemplazar';
+
+  @override
+  String get importSuccess => 'Copia restaurada';
+
+  @override
+  String exportFailed(String error) {
+    return 'Error al exportar: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Error al importar: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Ese archivo no es una copia de Upshot';
+
+  @override
+  String get importNewerSchema =>
+      'La copia viene de una versión más reciente de la app — actualiza la app primero';
+
+  @override
+  String get importCorrupt => 'La copia está dañada';
+
+  @override
+  String get importSessionActive =>
+      'Termina la sesión en curso antes de importar';
 }

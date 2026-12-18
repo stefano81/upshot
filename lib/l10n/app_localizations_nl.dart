@@ -890,4 +890,58 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get edgeLeft => 'linker';
+
+  @override
+  String get dataSectionTitle => 'Gegevens';
+
+  @override
+  String get exportDataTitle => 'Gegevens exporteren';
+
+  @override
+  String get exportDataDescription =>
+      'Eén archief met alle sessies, foto\'s en herkenningsgegevens, bewaard via delen. App-instellingen zijn niet inbegrepen.';
+
+  @override
+  String get importDataTitle => 'Gegevens importeren';
+
+  @override
+  String get importDataDescription =>
+      'Zet een export terug en vervangt alles wat op dit apparaat staat. App-instellingen blijven onaangeroerd.';
+
+  @override
+  String get importConfirmTitle => 'Alle gegevens vervangen?';
+
+  @override
+  String get importConfirmBody =>
+      'De back-up vervangt elke sessie, foto en uitrustingsprofiel op dit apparaat. Kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get importConfirmAction => 'Vervangen';
+
+  @override
+  String get importSuccess => 'Back-up teruggezet';
+
+  @override
+  String exportFailed(String error) {
+    return 'Exporteren mislukt: $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Importeren mislukt: $error';
+  }
+
+  @override
+  String get importNotBackup => 'Dat bestand is geen Upshot-back-up';
+
+  @override
+  String get importNewerSchema =>
+      'De back-up komt van een nieuwere app-versie — werk eerst de app bij';
+
+  @override
+  String get importCorrupt => 'De back-up is beschadigd';
+
+  @override
+  String get importSessionActive =>
+      'Beëindig de lopende sessie voordat je importeert';
 }

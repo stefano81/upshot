@@ -588,5 +588,34 @@
   "edgeTop": "felső",
   "edgeRight": "jobb",
   "edgeBottom": "alsó",
-  "edgeLeft": "bal"
+  "edgeLeft": "bal",
+  "dataSectionTitle": "Adatok",
+  "exportDataTitle": "Adatok exportálása",
+  "exportDataDescription": "Egy archívum az összes munkamenettel, fotóval és felismerési adattal, megosztással mentve. Az app beállításai nem szerepelnek benne.",
+  "importDataTitle": "Adatok importálása",
+  "importDataDescription": "Visszaállít egy exportot, lecserélve mindent, ami ezen az eszközön van. Az app beállításai érintetlenek maradnak.",
+  "importConfirmTitle": "Minden adat cseréje?",
+  "importConfirmBody": "A biztonsági mentés lecseréli az eszközön lévő összes munkamenetet, fotót és felszerelés-profilt. Nem vonható vissza.",
+  "importConfirmAction": "Csere",
+  "importSuccess": "Mentés visszaállítva",
+  "exportFailed": "Az exportálás nem sikerült: {error}",
+  "importFailed": "Az importálás nem sikerült: {error}",
+  "importNotBackup": "Ez a fájl nem Upshot-mentés",
+  "importNewerSchema": "A mentés újabb app-verzióból származik — először frissítsd az appot",
+  "importCorrupt": "A mentés sérült",
+  "importSessionActive": "Zárd be a folyamatban lévő munkamenetet az importálás előtt",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

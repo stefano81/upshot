@@ -588,5 +588,34 @@
   "edgeTop": "horní",
   "edgeRight": "pravý",
   "edgeBottom": "dolní",
-  "edgeLeft": "levý"
+  "edgeLeft": "levý",
+  "dataSectionTitle": "Data",
+  "exportDataTitle": "Exportovat data",
+  "exportDataDescription": "Jeden archiv se všemi relacemi, fotkami a daty rozpoznávání, uložený přes sdílení. Nastavení aplikace nejsou zahrnuta.",
+  "importDataTitle": "Importovat data",
+  "importDataDescription": "Obnoví export a nahradí všechno uložené na tomto zařízení. Nastavení aplikace zůstávají nedotčená.",
+  "importConfirmTitle": "Nahradit všechna data?",
+  "importConfirmBody": "Záloha nahradí každou relaci, fotku a profil vybavení na tomto zařízení. Nelze to vrátit.",
+  "importConfirmAction": "Nahradit",
+  "importSuccess": "Záloha obnovena",
+  "exportFailed": "Export se nezdařil: {error}",
+  "importFailed": "Import se nezdařil: {error}",
+  "importNotBackup": "Ten soubor není záloha Upshot",
+  "importNewerSchema": "Záloha je z novější verze aplikace — nejdřív aplikaci aktualizujte",
+  "importCorrupt": "Záloha je poškozená",
+  "importSessionActive": "Před importem ukončete probíhající relaci",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

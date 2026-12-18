@@ -889,4 +889,58 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get edgeLeft => 'gauche';
+
+  @override
+  String get dataSectionTitle => 'Données';
+
+  @override
+  String get exportDataTitle => 'Exporter les données';
+
+  @override
+  String get exportDataDescription =>
+      'Une archive avec toutes les sessions, photos et enregistrements de reconnaissance, enregistrée via le partage. Les réglages de l\'app ne sont pas inclus.';
+
+  @override
+  String get importDataTitle => 'Importer des données';
+
+  @override
+  String get importDataDescription =>
+      'Restaure un export, en remplaçant tout ce qui est stocké sur cet appareil. Les réglages de l\'app restent intacts.';
+
+  @override
+  String get importConfirmTitle => 'Remplacer toutes les données ?';
+
+  @override
+  String get importConfirmBody =>
+      'La sauvegarde remplace chaque session, photo et profil de matériel sur cet appareil. Impossible d\'annuler.';
+
+  @override
+  String get importConfirmAction => 'Remplacer';
+
+  @override
+  String get importSuccess => 'Sauvegarde restaurée';
+
+  @override
+  String exportFailed(String error) {
+    return 'Échec de l\'export : $error';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Échec de l\'import : $error';
+  }
+
+  @override
+  String get importNotBackup => 'Ce fichier n\'est pas une sauvegarde Upshot';
+
+  @override
+  String get importNewerSchema =>
+      'La sauvegarde vient d\'une version plus récente de l\'app — mettez l\'app à jour d\'abord';
+
+  @override
+  String get importCorrupt => 'La sauvegarde est endommagée';
+
+  @override
+  String get importSessionActive =>
+      'Terminez la session en cours avant d\'importer';
 }
