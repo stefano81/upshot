@@ -223,8 +223,10 @@ Entities:
   measures. When recognition fails outright the photo flow degrades
   to plain tap-to-score as `manual`.
 
-  **Calibration**: user-guided four-point taps (the default), or the
-  settings' automatic mode — a chain (`AutoCalibration`): the
+  **Calibration**: the settings' automatic mode (the default since
+  2026-12-18 — the chain's worst case is the manual fallback, so
+  defaulting to it costs nothing and removes the tap friction) — a
+  chain (`AutoCalibration`): the
   rim-seeking `RingHomographyEstimator` (largest closed contour,
   native OpenCV) first; then the pure-Dart gradient-voting
   estimator (#32): rank-selected Sobel voters elect the center

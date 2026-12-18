@@ -5,10 +5,11 @@
 /// obtained — are deliberately user-selectable: the engines are kept
 /// side by side so their real-world accuracy can be compared (the
 /// per-arrow engine id makes that measurable), and the automatic
-/// ring-based calibration is explorable next to the manual
-/// four-point one. The default engine is the best performer on real
-/// photos (peak detection, validated 2026-12-16); calibration
-/// defaults to the manual taps, which need no native library.
+/// calibration chain sits next to the manual four-point one. The
+/// default engine is the best performer on real photos (peak
+/// detection, validated 2026-12-16); calibration defaults to
+/// automatic — the chain falls back to the manual taps when every
+/// stage refuses, so the worst case is the old best case.
 ///
 /// [AppSettings.developerMode] is the diagnostics toggle: failures
 /// report their technical reason in the UI and their stack traces in
@@ -62,7 +63,7 @@ enum UnitSystem { imperial, metric }
 class AppSettings {
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
-    this.calibration = CalibrationMode.manual,
+    this.calibration = CalibrationMode.automatic,
     this.unitSystem = UnitSystem.imperial,
     this.languageCode,
     this.developerMode = defaultDeveloperMode,
@@ -245,7 +246,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           CalibrationMode.values.asNameMap()[prefs.getString(
             _calibrationKey,
           )] ??
-          CalibrationMode.manual,
+          CalibrationMode.automatic,
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,

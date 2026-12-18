@@ -228,7 +228,7 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: peak engine, manual calibration, imperial units.
+    // Defaults: peak engine, automatic calibration, imperial units.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
@@ -237,7 +237,7 @@ void main() {
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
-    expect(calibrationButton.selected, {CalibrationMode.manual});
+    expect(calibrationButton.selected, {CalibrationMode.automatic});
     final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
       find.byKey(const ValueKey('unit-system-choice')),
     );
@@ -791,7 +791,9 @@ void main() {
 
     await tester.tap(find.text('OpenCV'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Automatic'));
+    // Automatic is the default now — the persistence exercise
+    // switches away from it.
+    await tester.tap(find.text('Manual'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Metric'));
     await tester.pumpAndSettle();
@@ -843,7 +845,7 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'openCv');
-    expect(prefs.getString('recognition.calibration'), 'automatic');
+    expect(prefs.getString('recognition.calibration'), 'manual');
     expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
     expect(prefs.getBool('recognition.recordRuns'), isTrue);
@@ -866,7 +868,7 @@ void main() {
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
-    expect(calibrationButton.selected, {CalibrationMode.automatic});
+    expect(calibrationButton.selected, {CalibrationMode.manual});
     final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
       find.byKey(const ValueKey('unit-system-choice')),
     );
