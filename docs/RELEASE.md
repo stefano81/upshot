@@ -50,12 +50,16 @@ app's store identity survives even that.
 | `UPSHOT_KEY_ALIAS` | `upshot` |
 | `UPSHOT_KEY_PASSWORD` | the key password |
 | `PLAY_SERVICE_ACCOUNT_JSON` | the service-account key from step 4 |
+| `UPSHOT_APP_TOKEN` | the Worker's `APP_TOKEN` — the collection service's bearer (#54), baked into release builds via `--dart-define` |
 
 Until the keystore secrets exist, tagged builds degrade to the
 previous behavior: a debug-signed APK on the GitHub release and no
 Play upload. The Play step is likewise skipped until
 `PLAY_SERVICE_ACCOUNT_JSON` exists, so the two halves can be set
-up independently.
+up independently. `UPSHOT_APP_TOKEN` is the one secret with no
+degradation path: a tagged build without it fails the workflow on
+purpose (#54) — a release that cannot talk to the service is
+worse than no release.
 
 ### 3. The Play Console app
 
@@ -143,9 +147,27 @@ cloud instance changes.
    issues, PRs, chat, or a QR (#52 puts the endpoint on the
    enrollment QR, never the token). Local `wrangler dev` reads
    throwaway values from `.dev.vars` (gitignored;
-   `.dev.vars.example` shows the shape). Rotation is re-running
-   `secret put` — and once #54 bakes the app token into release
-   builds, rotating `APP_TOKEN` also means cutting a release.
+   `.dev.vars.example` shows the shape).
+
+   **Rotating `APP_TOKEN` (#54).** The token is baked into
+   release builds (the `UPSHOT_APP_TOKEN` repo secret feeds the
+   same value to the workflow), so a rotation is a coordinated
+   window, not a single `secret put`:
+
+       # 1. Open the window: old builds keep passing.
+       APP_TOKEN_PREVIOUS=$(old value)  npx wrangler secret put APP_TOKEN_PREVIOUS
+       # 2. The new generation, on the Worker…
+       npx wrangler secret put APP_TOKEN
+       npx wrangler deploy
+       # 3. …and in the release workflow's secret, then tag a release.
+       #    (gh secret set UPSHOT_APP_TOKEN)
+
+   The next rotation replaces `APP_TOKEN_PREVIOUS`, so at most
+   two generations are ever valid. An urgent leak rotation skips
+   step 1 entirely (the window would keep the leaked token
+   alive); the quota fuses bound the damage meanwhile. Builds
+   two generations behind surface "this app version is too old —
+   update it" instead of a mystery 401.
 
 ### Every deploy
 

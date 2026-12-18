@@ -208,6 +208,38 @@ labeling or eval-only, never raw into training.
 1. **App bearer token** — `Authorization: Bearer`, value is the
    Worker secret `APP_TOKEN`, baked per release, rotatable
    (secret + app update). The coarse gate, as decided 2026-12-15.
+
+   **Rotation (#54, 2026-12-18).** Release builds carry the token
+   via `--dart-define=UPSHOT_APP_TOKEN` from the release
+   workflow's secret; dev builds keep the manual field; a missing
+   secret fails the release workflow loudly, never ships a
+   silent 401-everywhere build. The Worker accepts
+   `APP_TOKEN_PREVIOUS` alongside `APP_TOKEN` — the rotation
+   window: app versions baked with the previous generation keep
+   passing until the fleet updates. The set is bounded at two by
+   procedure (the next rotation's PREVIOUS replaces this one), so
+   generations fall out; versions don't accumulate. The rotation
+   procedure: set `APP_TOKEN_PREVIOUS` = the old value, set
+   `APP_TOKEN` = the new, deploy, tag the release carrying it.
+   An urgent leak rotation may skip the window (don't set
+   PREVIOUS) — the quota fuses bound the damage of a leaked token
+   in the meantime. The app surfaces a dead generation as "this
+   app version is too old — update it", not a generic failure.
+
+   **Designed, trigger-gated (not built):** a signature-
+   authenticated token refresh — an endpoint exempt from the
+   bearer gate that hands the current token to any valid enrolled
+   device signature, making rotations invisible to enrolled
+   devices (they keep their delete-my-data path too). Sound — the
+   keypair is a strictly stronger credential than the bearer it
+   would replace — but new protocol surface; build on the trigger:
+   the first rotation that actually strands enrolled devices.
+   **Rejected:** forced updates — a remote minimum-version check
+   has the same retroactivity problem as any remote mechanism
+   (shipped builds without it don't check), and Play auto-update
+   plus the explicit 401 message covers the practical need at
+   club scale; the Worker's `DISABLED` fuse remains the
+   force-everything-off lever.
 2. **Device keypair** — Ed25519, generated on device at opt-in
    (stored in `flutter_secure_storage`). `deviceId` =
    `hex(sha256(publicKey))[0:32]`. Every `/v1/runs` and `/v1/data`

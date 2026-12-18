@@ -33,12 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#54 — release-baked APP_TOKEN.** Release builds carry the
-      service bearer via --dart-define from the release workflow's
-      secret (rotation = secret + release, the documented auth
-      model); dev builds keep the manual field; a missing define
-      fails CI, not at runtime. Paces with #50 — a reachable but
-      401ing enrollment is worse than a hidden one.
 - [ ] **#44 — upload queue** (now unblocked: #42's signing and
       #43's consent gate both landed). Sidecars to the service:
       artifact re-encode, signed runs + image PUTs, backoff
@@ -324,3 +318,18 @@ durable design decisions in DESIGN.md "Decided".
   from {code, the endpoint the mint ran against}; the QR view is
   a widget of our own so tests can read the payload. Supersedes
   the no-URL decision (DATA_SERVICE.md "Enrollment codes").
+- #54 — release-baked APP_TOKEN: the release workflow feeds its
+  UPSHOT_APP_TOKEN secret into the build via --dart-define (a
+  missing secret fails the workflow loudly, never ships a silent
+  401-everywhere build); dev builds keep the manual field, and the
+  enrollment screen's token field turns read-only when a bake
+  exists. The store's resolution is stored-dev-override → bake,
+  and the bake is never written to storage (a stored copy would
+  shadow the next build's generation). Rotation is a windowed
+  procedure: the Worker accepts APP_TOKEN_PREVIOUS alongside
+  APP_TOKEN — at most two generations valid, the next rotation
+  replaces the previous — so old builds keep passing until the
+  fleet updates; a dead generation surfaces as "this app version
+  is too old", and a signature-authenticated refresh is the
+  designed, trigger-gated escalation (DATA_SERVICE.md "Auth
+  model"). RELEASE.md carries the runbook.
