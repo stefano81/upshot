@@ -1,0 +1,127 @@
+# Upshot — privacy policy
+
+Effective date: 2026-12-18.
+
+Upshot is a personal archery scoring and training app, developed by
+Stefano Braghin (the data controller for everything below). It is
+open source: [github.com/stefano81/archery-scorer](https://github.com/stefano81/archery-scorer).
+
+**How to reach the developer.** General questions: the
+[repository's issue tracker](https://github.com/stefano81/archery-scorer/issues)
+(public — a GitHub account is needed, and GitHub processes what you
+post under its own terms). Data requests (deletion, access,
+anything privacy-related): **527806+stefano81@users.noreply.github.com** —
+a private email route that reaches the developer without exposing a
+personal address.
+
+## In short
+
+Everything you shoot and score stays **on your device**. Upshot
+contains no analytics, no advertising, no trackers, and no crash
+reporters. Exactly one feature can send data off the device — the
+optional recognition-data program — and it is **off by default**,
+behind its own consent screen. If you never switch it on, nothing
+about you or your shooting leaves your phone.
+
+## What stays on your device
+
+- Your sessions, scores, and statistics.
+- Your equipment details and app settings.
+- Your photos of target faces (camera and photo access is used to
+  take and score those photos — for nothing else).
+- If you turn on "record recognition data": a small record of each
+  recognition run (what the engine proposed and what you corrected),
+  stored next to the photo. Even this stays local until you
+  separately opt in to the program below.
+
+Uninstalling the app removes all of it — including your local
+history, which cannot be recovered.
+
+## The recognition-data program (optional, off by default)
+
+If — and only if — you explicitly opt in, Upshot can contribute
+recognition runs to improve arrow detection. The consent screen
+names the full purpose before anything is sent: improving the
+recognition engines, and publishing **de-identified** training
+datasets built from this data.
+
+A contributed run consists of:
+
+- **Recognition data**: the arrow positions the engine proposed,
+  your corrections (accepted / moved / dismissed), and the target
+  calibration you used.
+- **Context**: target face, discipline, distance, arrows per end,
+  and a fingerprint (hash) of the photo — not the photo itself.
+- **An image artifact**: a 1024-pixel re-encode of the photo,
+  reduced from the original. Location and camera metadata (EXIF,
+  GPS) are removed when the artifact is created, and stripped again
+  on the server before storage.
+- **A device identifier**: the fingerprint of a key generated on
+  your device for this program. There is no account, no email
+  address, and no name attached to it.
+
+Your device's app version and the recognition engine version are
+sent along, so records can be interpreted correctly.
+
+## How the data is handled
+
+- The service storing contributions runs on Cloudflare and is
+  operated solely by the developer. Processing of the corpus
+  (training, evaluation) happens on the developer's own machines —
+  your photos are never sent to a third-party service.
+- No raw IP addresses are stored; the service keeps only salted
+  hashes for abuse limiting.
+- Published datasets contain only rectified crops of the target
+  face — the geometric warp removes background and bystanders, so
+  published data is de-identified by construction, not just by
+  promise.
+
+## Retention and deletion
+
+- Raw image artifacts are deleted automatically after 12–24 months
+  (a storage lifecycle rule). The small recognition records are
+  kept while the program runs, because their value is in the long
+  tail of corrections.
+- You can have everything your device contributed deleted at any
+  time: a signed delete request wipes the device's entire stored
+  data in one operation. Until the in-app button ships, write to
+  the private email address above and it will be done for you.
+  Deletion is permanent
+  — rejoining later starts a fresh, empty identity.
+- Data on your device is yours: uninstalling removes it entirely.
+
+## Third parties
+
+- **Cloudflare** hosts the collection service (as a processor, only
+  under the developer's instructions).
+- **Google Play** distributes the app; Google's own terms apply to
+  the download itself.
+- **GitHub** hosts the source code and this policy.
+
+No one else receives your data. Upshot does not sell or share it,
+and contains no advertising or tracking SDKs.
+
+## Your rights
+
+Depending on where you live, you have rights over your personal
+data — access, a copy, correction, erasure, restriction, and
+objection (GDPR arts. 15–21), plus the right to lodge a complaint
+with a supervisory authority. Because contributions are keyed to a
+device-generated identifier, most of these are satisfiable directly
+by deletion (above). For anything else, write to the private email
+address above; requests are answered by the developer personally —
+please don't use the public issue tracker for them.
+
+## Children
+
+Upshot is a scoring tool for archers, not a service directed at
+children, and the contributed photos are of target faces. If you
+believe a minor's data was contributed without appropriate consent,
+write to the private email address above and it will be deleted.
+
+## Changes to this policy
+
+This policy lives in the repository
+([docs/PRIVACY.md](https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md));
+every change is tracked in its git history. Material changes to how
+data is handled are also shown in the app before they take effect.

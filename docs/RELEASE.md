@@ -62,6 +62,11 @@ up independently.
 - **All apps → Create app**: "Upshot",
   `com.github.stefano81.upshot`. Fill in the store listing
   details it asks for (the app icon from `tool/app_icon`).
+- **App content → Privacy policy**: Play asks for a URL even on
+  the internal track — point it at
+  [docs/PRIVACY.md](PRIVACY.md)'s GitHub page
+  (`https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md`),
+  after filling in the contact address in it.
 - **The first AAB upload is manual, through the console** — the
   API cannot create the app, and the console is where the
   Play App Signing choice is made. Build it locally:
