@@ -132,8 +132,8 @@ void main() {
     expect(json.containsKey('appVersion'), isFalse);
   });
 
-  test('parses the WORKER_DESIGN contract example', () {
-    // The example record from docs/WORKER_DESIGN.md — the fixture
+  test('parses the DATA_SERVICE contract example', () {
+    // The example record from docs/DATA_SERVICE.md — the fixture
     // that keeps this model and the future zod schema honest.
     final record = RunRecord.fromJson(const {
       'schemaVersion': 1,

@@ -1,5 +1,5 @@
 /// JPEG marker-segment sanitization (decided 2026-12-18, the last
-/// pre-deployment security-gate item; docs/WORKER_DESIGN.md
+/// pre-deployment security-gate item; docs/DATA_SERVICE.md
 /// "Endpoints"). A byte-level walk — never a decode — that drops
 /// the metadata segments an image can carry and copies everything
 /// else verbatim:

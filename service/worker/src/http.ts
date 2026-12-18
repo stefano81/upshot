@@ -1,4 +1,4 @@
-/// Small response helpers. JSON in, JSON out (docs/WORKER_DESIGN.md).
+/// Small response helpers. JSON in, JSON out (docs/DATA_SERVICE.md).
 
 export function jsonResponse(
   body: unknown,

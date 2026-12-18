@@ -1,4 +1,4 @@
-/// Worker bindings and configuration (docs/WORKER_DESIGN.md).
+/// Worker bindings and configuration (docs/DATA_SERVICE.md).
 export interface Env {
   /** D1: device registry, quota counters, budget-fuse meta. */
   DB: D1Database;
@@ -26,7 +26,7 @@ export const RUNS_PER_DAY = 100;
 export const BYTES_PER_DAY = 50 * 1024 * 1024;
 /** POST /v1/runs body cap (the record is KBs; 64 KiB is generous). */
 export const MAX_RUN_BYTES = 64 * 1024;
-/** PUT image body cap (docs/WORKER_DESIGN.md: artifacts are ≤ 512 KB). */
+/** PUT image body cap (docs/DATA_SERVICE.md: artifacts are ≤ 512 KB). */
 export const MAX_IMAGE_BYTES = 512 * 1024;
 /** POST /v1/register body cap. */
 export const MAX_REGISTER_BYTES = 8 * 1024;

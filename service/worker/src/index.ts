@@ -1,4 +1,4 @@
-/// Router (docs/WORKER_DESIGN.md, "Endpoints").
+/// Router (docs/DATA_SERVICE.md, "Endpoints").
 ///
 /// M1: health, register, runs. M2: image PUT. M3: delete-my-data,
 /// stats.

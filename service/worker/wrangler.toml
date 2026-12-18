@@ -1,4 +1,4 @@
-# Collection Worker (docs/WORKER_DESIGN.md).
+# Collection Worker (docs/DATA_SERVICE.md).
 #
 # Local dev (`npm run dev`) and tests run against local D1/R2 — no
 # Cloudflare account needed. Before the first real deploy:

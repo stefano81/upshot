@@ -1,4 +1,4 @@
-/// The contract fixture: docs/WORKER_DESIGN.md's example record,
+/// The contract fixture: docs/DATA_SERVICE.md's example record,
 /// with real hashes (the doc shows placeholders) — the same object
 /// Dart's run_record_test.dart round-trips. Keep the three in step.
 

@@ -1,4 +1,4 @@
--- Initial schema (docs/WORKER_DESIGN.md, "D1 schema").
+-- Initial schema (docs/DATA_SERVICE.md, "D1 schema").
 
 CREATE TABLE devices (
   device_id   TEXT PRIMARY KEY,   -- hex(sha256(pubkey))[0:32]

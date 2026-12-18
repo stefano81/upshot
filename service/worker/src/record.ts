@@ -1,4 +1,4 @@
-/// The run record — the data contract (docs/WORKER_DESIGN.md,
+/// The run record — the data contract (docs/DATA_SERVICE.md,
 /// "The run record"). This zod schema is canonical;
 /// `npm run schema` emits ../../schema/run-record.v1.json, which the
 /// Dart side (lib/photos/run_record.dart) and the M4 training

@@ -1,6 +1,6 @@
 /// PUT /v1/runs/{runId}/image — the M2 path: hash-verified artifacts
 /// under device-signature auth, the budget fuse, head-first
-/// idempotency (docs/WORKER_DESIGN.md, "Endpoints").
+/// idempotency (docs/DATA_SERVICE.md, "Endpoints").
 
 import { env, SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';

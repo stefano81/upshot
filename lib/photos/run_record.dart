@@ -1,5 +1,5 @@
 /// The run record: one recognition run's full telemetry
-/// (docs/WORKER_DESIGN.md, "The run record" — the data contract).
+/// (docs/DATA_SERVICE.md, "The run record" — the data contract).
 ///
 /// M0 (corpus capture, ROADMAP Phase 3(a)) writes this exact object
 /// as a PhotoStore sidecar, keyed by the photo's content hash and
@@ -9,9 +9,9 @@
 /// object verbatim later: there is no separate upload format.
 ///
 /// Hand-written JSON (de)serialization, kept honest by fixture
-/// round-trip tests against the contract (WORKER_DESIGN's open
-/// question, resolved "probably hand-written" — these classes are
-/// the "probably").
+/// round-trip tests against the contract (DATA_SERVICE's former
+/// open question, resolved "probably hand-written" — these
+/// classes are the "probably").
 ///
 /// M0 scope notes:
 /// - [RunRecord.deviceId] and [appVersion] are null until the

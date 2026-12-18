@@ -1,12 +1,15 @@
 # Data service — the recognition data flywheel
 
-Sub-roadmap for the service that collects recognition telemetry (the
-app's agreement/disagreement with its own on-device proposals) and the
-dev-time pipeline that periodically refines the models/techniques for
-the two on-device tasks: **A** hole detection, **B** alignment.
-Companion to [ROADMAP.md](ROADMAP.md) Phase 3 (app-side items) and
-[DESIGN.md](DESIGN.md) "Decided" (2026-12-16 entry). Provider free
-tiers verified 2026-12-16.
+The service that collects recognition telemetry (the app's
+agreement/disagreement with its own on-device proposals) and the
+dev-time pipeline that periodically refines the models/techniques
+for the two on-device tasks: **A** hole detection, **B** alignment.
+This is both the service design (principles, contract, Worker
+spec) and its milestone list — milestone status flips here and
+nowhere else. Companion to [ROADMAP.md](ROADMAP.md) (Track C) and
+[DESIGN.md](DESIGN.md) "Decided"; the training contingency is
+[TRAINING.md](TRAINING.md). Provider free tiers verified
+2026-12-16.
 
 ## Principles
 
@@ -18,7 +21,12 @@ tiers verified 2026-12-16.
   (edge, ~ms per request) + R2 (objects) + D1 (registry/counters).
   No persistent compute, no queue. The periodic refinement is a
   dev-time batch pipeline (export → train → eval → release), not a
-  live service — nothing runs between uploads.
+  live service — nothing runs between uploads. The Worker is
+  stateless between requests: endpoints register a device, accept
+  run records + image artifacts, delete a device's data, serve
+  stats. Nothing else — no model distribution (GitHub Releases),
+  no sync, no inference. Native clients only → no CORS, no HTML,
+  no cookies. JSON in, JSON out, raw bytes for images.
 - **Opt-in, off by default** (GDPR): participation is a setting with
   plain-language consent. No accounts — identity is a
   device-generated keypair.
@@ -38,93 +46,363 @@ tiers verified 2026-12-16.
 
 ## What is collected: the run record
 
-One record per recognition run (an engine executing on one photo),
-written locally first (PhotoStore sidecar, JSON keyed by the photo's
-content hash, appended when the same photo is re-run) and uploaded
-only for opted-in devices:
+One JSON object per recognition run (an engine executing on one
+photo). **The M0 sidecar is this exact object** — written locally
+at end confirmation (PhotoStore sidecar, JSON keyed by the photo's
+content hash, appended when the same photo is re-run), uploaded
+verbatim later for opted-in devices; there is no separate upload
+format.
 
-- **Envelope**: device id (public-key fingerprint), app version,
-  engine id + algorithm-params version, timestamp.
-- **Calibration (task B)**: mode (manual taps / automatic), the four
-  ring-extreme taps in photo-pixel space, the homography actually
-  used, and failure signals — automatic estimation failed, user
-  redid the calibration, user nudged points afterwards.
-- **Proposals + outcomes (task A)**: every `ArrowCandidate`
-  (position, spot, confidence) with its outcome:
-  - *accepted* — confirmed as-is (agreement);
-  - *moved* — confirmed after repositioning (stores the
-    proposal→final delta);
-  - *dismissed* — rejected by the user;
-  - *missed* — user positioned an arrow the engine never proposed.
-- **Context**: face definition, discipline, distance, arrows per
-  end, photo content hash, known-hole coverage (below), and whether
-  the flow degraded to plain tap-to-score.
-- **Image artifact**: a 1024-px re-encode (~300 KB) of the photo —
-  enough for both tasks. Rectified training crops are regenerated
-  offline from the recorded homography with the same `rectifyToFace`
-  math, keeping the artifact small and the pipeline reproducible.
+Two coordinate frames, both explicit:
+- **face-normalized** (`x, y` ∈ face-radius units, spot-local,
+  y down — same as the domain model) for candidates and arrows;
+- **artifact pixels** for calibration taps and the homography.
+
+All pixel coordinates refer to the uploaded 1024-px artifact, not
+the stored photo — the pipeline never sees the original, so the
+record must be self-consistent with what it can regenerate. The
+homography (artifact px → face) is what lets the training pipeline
+re-rectify into the exact `RecognitionImage` frame.
+
+```json
+{
+  "schemaVersion": 1,
+  "runId": "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0",
+  "recordedAt": "2026-12-16T18:03:11Z",
+  "deviceId": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+  "appVersion": "0.4.0+42",
+
+  "engine": { "id": "openCv", "paramsVersion": 3 },
+
+  "photo": {
+    "contentHash": "sha256 of the stored photo (sidecar key)",
+    "width": 2048, "height": 1536,
+    "artifactHash": "sha256 of the uploaded jpg",
+    "artifactWidth": 1024, "artifactHeight": 768,
+    "artifactBytes": 283114
+  },
+
+  "calibration": {
+    "mode": "automatic",
+    "taps": [],
+    "homography": [1.02, 0.01, -12.4, -0.02, 0.98, 8.1, 0.0, 0.0, 1.0],
+    "autoAttempted": true, "autoFailed": false,
+    "failureReason": null, "redone": false
+  },
+
+  "candidates": [
+    { "x": 0.12, "y": -0.31, "spot": 0, "confidence": 0.91,
+      "outcome": "known" },
+    { "x": 0.44, "y": 0.02, "spot": 0, "confidence": 0.88,
+      "outcome": "untouched" },
+    { "x": -0.22, "y": 0.15, "spot": 0, "confidence": 0.74,
+      "outcome": "moved", "finalX": -0.24, "finalY": 0.18 },
+    { "x": 0.83, "y": -0.9, "spot": 0, "confidence": 0.31,
+      "outcome": "dismissed" }
+  ],
+
+  "arrows": [
+    { "x": 0.44, "y": 0.02, "spot": 0, "value": 9, "isX": false,
+      "source": "recognized", "candidateIndex": 1 },
+    { "x": -0.24, "y": 0.18, "spot": 0, "value": 7, "isX": false,
+      "source": "corrected", "candidateIndex": 2 },
+    { "x": 0.05, "y": 0.51, "spot": 0, "value": 5, "isX": false,
+      "source": "corrected", "candidateIndex": null }
+  ],
+
+  "context": {
+    "faceId": "wa-40cm-10zone", "discipline": "indoor",
+    "distanceM": 18, "arrowsPerEnd": 6, "lineBreaker": true,
+    "sessionId": "…", "endId": "…", "isPractice": false,
+    "isNewFace": false, "knownHoleCoverage": 0.33,
+    "degradedToManual": false
+  }
+}
+```
+
+**Candidate outcome semantics** (the label taxonomy — this table
+is the point of the whole corpus):
+
+| Outcome | Meaning | Training use |
+|---|---|---|
+| `known` | matched an already-counted hole, left dimmed | true positive (detection) |
+| `promoted` | known-hole match promoted to a new arrow | true positive; attribution correction |
+| `accepted` | explicitly confirmed as-is | agreement; true positive |
+| `untouched` | implicitly accepted at end completion | agreement, weaker signal than `accepted` |
+| `moved` | confirmed after repositioning (`finalX/Y` = the correction) | true positive at the final position; the delta is the error signal |
+| `missed` | — (not a candidate outcome) | arrows with `candidateIndex: null` |
+
+`dismissed` is ambiguous by design and must be read together with
+`knownHoleCoverage` (below): on a solo face it is a false positive;
+on a club-shared face (low coverage) it is usually a real hole that
+belongs to someone else — detection ground truth and attribution
+are different labels.
+
+Arrows carry `value`/`isX` even though the domain can derive them
+because the line-breaker rule makes value session state, not a
+pure function of position.
+
+**Versioning**: `schemaVersion` gates the contract; the Worker
+accepts the versions it knows and 422s the rest. Additive changes
+bump within v1; breaking changes get v2 and a parallel acceptance
+window. The contract is single-sourced: the zod schema in
+`service/worker/src/record.ts` is canonical,
+`zod-to-json-schema` emits `service/schema/run-record.v1.json`, and
+the Dart side (M0) plus the training pipeline (M4) consume that
+JSON Schema — fixture round-trip tests keep the three honest.
 
 **Known-hole coverage** — the fraction of candidates matching the
-known-hole set that hole subtraction already computes. High coverage
-→ clean training data (every visible hole is labeled from local
-history). Low coverage → club-shared faces: other archers' holes are
-visible but unlabeled, and *dismissed ≠ false positive* — a dismissed
-candidate is usually a real hole that just isn't this archer's.
-Detection ground truth and attribution are different labels;
-low-coverage runs go to assisted labeling or eval-only, never raw
-into training.
+known-hole set that hole subtraction already computes. High
+coverage → clean training data (every visible hole is labeled from
+local history). Low coverage → club-shared faces: other archers'
+holes are visible but unlabeled. Detection ground truth and
+attribution are different labels; low-coverage runs go to assisted
+labeling or eval-only, never raw into training.
 
 ## Consent & privacy
 
 - Opt-in setting, off by default; the consent text names training
   *and* the publication of de-identified crops (wording is an open
-  decision — it gates M2).
+  decision — it gates app-side M2).
 - Photos already lose EXIF at capture; the telemetry artifact is a
-  1024-px re-encode.
+  1024-px re-encode, and the server strips EXIF/XMP markers again
+  before storage (see Endpoints).
 - The corpus is processed only by the operator — R2 plus the
   developer's machine. Training never sends user photos to a third
   party; this is why training is local, not on a hosted GPU service.
-- Everything a device uploads lives under one R2 prefix
-  (`runs/<deviceId>/…`): deletion is a signed request that wipes the
-  prefix — no email, no account, GDPR-friendly by construction.
+- Everything a device uploads lives under one R2 prefix pair
+  (`runs/<deviceId>/…`, `imgs/<deviceId>/…`): deletion is a signed
+  request that wipes both — no email, no account, GDPR-friendly by
+  construction.
 - Lifecycle rule expires raw image artifacts after 12–24 months;
   label JSON (KBs) is kept.
 - Published datasets are built from rectified face crops only — the
   warp removes background and bystanders, so the data is
   de-identified by construction, not by policy alone.
+- No raw IP addresses are stored; the service keeps only salted
+  hashes for abuse limiting.
 
-## Identity, quotas, abuse
+## Auth model (two layers)
 
-- Device keypair generated at opt-in; public key registered with the
-  Worker (D1). Run uploads and the delete request carry a signature
-  — the key *is* the account.
-- Per-device quotas enforced in D1: ~100 runs/day, ~50 MB/day (an
-  honest archer peaks at a few dozen ends on a competition day).
-- The app-level bearer token (per release, revocable) stays as the
-  coarse gate — blast-radius minimization as decided 2026-12-15; the
-  device key adds per-device identity on top.
-- The Worker validates the JSON schema and caps sizes (10 ms CPU is
-  ample for a few KB); image bytes go straight to R2 via a
-  presigned PUT scoped to the exact key. Revocation list + kill
-  switch env var for the day the token leaks.
+1. **App bearer token** — `Authorization: Bearer`, value is the
+   Worker secret `APP_TOKEN`, baked per release, rotatable
+   (secret + app update). The coarse gate, as decided 2026-12-15.
+2. **Device keypair** — Ed25519, generated on device at opt-in
+   (stored in `flutter_secure_storage`). `deviceId` =
+   `hex(sha256(publicKey))[0:32]`. Every `/v1/runs` and `/v1/data`
+   request carries `X-Device-Id`, `X-Timestamp`
+   (ISO 8601; reject skew > 5 min), and `X-Signature` =
+   Ed25519 over `method + path + sha256(body) + timestamp`.
+   The Worker looks the public key up in D1 and verifies.
+   Asymmetric on purpose: a D1 leak exposes public keys only —
+   devices cannot be impersonated. (WebCrypto Ed25519 in workerd
+   verified working; Dart side: `package:cryptography`, pure Dart
+   is fine at this volume.)
 
-## API & storage
+Bearer-only registration was **superseded 2026-12-17**
+(pre-deployment security review): it admits unlimited synthetic
+devices, each with its own daily quota, so a token holder can trip
+the budget fuse — an availability DoS of junk-within-caps. The
+design that replaced it is the enrollment procedure below; no real
+traffic until it lands.
 
-Detailed spec — endpoints, D1/R2 layout, auth, quotas, and the
-run-record contract — drafted in [WORKER_DESIGN.md](WORKER_DESIGN.md);
-the sketch:
+## Enrollment procedure (decided 2026-12-18)
 
-- `POST /v1/register` — register the device public key.
-- `POST /v1/runs` — run-record JSON (written via R2 binding); the
-  image bytes follow via a hash-verified PUT.
-- `DELETE /v1/data` — device-signed; wipes both R2 prefixes.
-- Model distribution bypasses the Worker entirely: weights attach
-  to GitHub Releases (free CDN) — bundled in the APK at first,
-  fetched as an update later if it ever matters.
-- R2 layout: `runs/<deviceId>/<runId>.json` and
-  `imgs/<deviceId>/<runId>.jpg` — two prefixes so the lifecycle
-  rule expires only images; per-device keying trades cross-device
-  dedup for a trivially correct deletion story.
+Principles: join permission (the enrollment credential) and data
+identity (the Ed25519 keypair) are different credentials, and the
+server — never the client — decides when an identity comes to
+exist. Keys stay **client-minted** (the WebAuthn/TPM shape: the
+private key never transits the network, not even once); the server
+*authorizes* identity creation rather than performing it.
+
+### Two doors, one table
+
+| | Code path (synchronous) | Request path (asynchronous) |
+|---|---|---|
+| Initiator | Operator pre-generates a code, hands it over | Device submits its key, no code |
+| Operator decides | At code issuance — the handoff is the approval | At approval time, from a pending list |
+| Call | `POST /v1/register {enrollmentCode, publicKey, …}` | same endpoint, code absent |
+| Effect | enrollment born `approved` → devices row upserted | enrollment born `pending` → operator flips it → same upsert |
+| Device learns | The 204 is the receipt | Polls `GET /v1/enrollment/status` — signed with the pending key, the same Ed25519 path looked up against `enrollments` |
+
+`enrollments (public_key, device_id derived, status ∈ pending |
+approved | rejected | expired, created_at, expires_at ~14 days,
+code_hash nullable)`. Only `approved` creates a devices row;
+pending junk never touches the registry, quotas, or stats.
+Approval of a dead identity (revoked or deleted deviceId) is
+refused in both paths — sticky deletion; a fresh keypair is the
+only way back in. Considered and dropped: approval minting a relay
+code for the async path — the sync path with extra steps, since
+polling already solves notification.
+
+### Enrollment codes
+
+~10 chars Crockford base32 (≈50 bits) from
+`crypto.getRandomValues`; stored as `hex(sha256(code))` — hashed
+at rest, so a D1 leak reveals no live codes. Single-use, expiring
+(default ~14 days, operator chooses TTL), revocable while unused;
+`used_by` records the deviceId for audit. Codes are pure
+transport: the app reads them from a QR (#35) or types them; the
+QR payload is the code string only — no URL, nothing about the
+endpoint.
+
+### Caps
+
+- Per-IP daily attempts (~20), keyed on a salted hash of
+  `CF-Connecting-IP` — no raw IPs stored. Bounds code brute-force
+  and codeless pending-request flooding alike.
+- Global 100 successful enrollments (approvals) per day, a
+  guarded meta counter — the fuse pattern.
+- Pending rows expire and are lazily purged; failed attempts
+  write nothing.
+
+### Admins (the operator surface)
+
+`admins` holds two principal kinds, both revocable, both bounded
+to codes and pending enrollments — no user-data read, no deletion:
+
+- **Token admins** — a per-admin token, issued once, hashed at
+  rest. Distribution is personal (email, WhatsApp, in person);
+  the channel is treated as hostile-but-acceptable because the
+  token is revocable and low-blast-radius.
+- **Promoted devices** — an existing admin promotes a registered
+  device by deviceId; the device's own Ed25519 signature then
+  authorizes admin calls. No secret ever transits any channel —
+  the stronger path — and revoking the device kills its admin
+  rights through the one existing mechanism.
+
+Admin endpoints accept either credential. The `OPERATOR_TOKEN`
+secret bootstraps the first admin and stays the stats credential.
+App side: an admin section for code generation + QR display
+(`qr_flutter`, the render side of #35's scan) and the
+pending-approval list (#36).
+
+**Deferred with trigger** (2026-12-18): passkeys and club-level
+permissions — revisit at genuine multi-admin scale. Passkeys
+force RP-ID domain binding (which breaks on any platform move —
+the exit-optionality priority) and still need a token bootstrap;
+the token + promotion model upgrade-paths to them with no
+throwaway work.
+
+## Endpoints
+
+- `POST /v1/register` — bearer auth. Body:
+  `{deviceId, publicKey (base64 SPKI), platform, appVersion}`.
+  Upserts into `devices`. Idempotent. 204.
+- `POST /v1/runs` — bearer + device signature. Body: the run
+  record (above), ≤ 64 KB. Worker: validate against the zod
+  schema (~sub-ms), check revoked flag, check+increment quotas,
+  write the record to R2, return `201 {runId}`. Retries with the
+  same `runId` overwrite the same key — idempotent by construction.
+- `PUT /v1/runs/{runId}/image` — bearer + device signature, raw
+  body. Worker: enforce ≤ 512 KB, buffer (trivial at this size),
+  verify `sha256(body)` equals the record's `photo.artifactHash`
+  (reject otherwise — end-to-end integrity), store via the R2
+  binding. 201. Then sanitize (2026-12-18): a byte-level marker
+  walk drops APP1 (EXIF/XMP — the GPS carriers) and COM, keeps
+  APP0/APP2 and all structure verbatim; unparseable bytes are
+  422 — out of contract, and a loud canary if the app's encoder
+  ever regresses. The artifactHash binds the *received* bytes, and
+  the strip is a no-op for app-re-encoded artifacts, so stored ===
+  artifactHash for every legit client. Quota and the fuse count
+  the sanitized length; customMetadata keeps the received-bytes
+  hash plus `stripped: 'true'` when bytes changed. M4's export
+  verifies objects against the customMetadata hash and must
+  expect stored ≠ artifactHash only for stripped objects.
+- `DELETE /v1/data` — bearer + device signature (the strong
+  proof-of-key request; this is the GDPR right). Wipes
+  `runs/<deviceId>/` and `imgs/<deviceId>/`, stamps
+  `devices.deleted_at`. 200 `{objectsDeleted}`.
+- `GET /v1/stats` — `OPERATOR_TOKEN` bearer. Device count,
+  runs/day, total bytes — the budget-fuse readout. D1 reads only.
+- `GET /v1/health` — unauthenticated `{version}`.
+
+**Design deviation (adopted 2026-12-17)**: the 2026-12-15
+decision said "presigned R2 URLs"; this design instead streams
+images through the Worker via the R2 binding. Same security
+posture — the Worker computes the key, the client cannot choose
+it, no listing — but no SigV4 crypto in JS, direct size
+enforcement, and hash verification before storage. Presigned PUTs
+remain the fallback if request volume ever makes pass-through
+uncomfortable (it won't at club scale: ~60 requests/day).
+
+## D1 schema
+
+```sql
+CREATE TABLE devices (
+  device_id   TEXT PRIMARY KEY,   -- hex(sha256(pubkey))[0:32]
+  public_key  TEXT NOT NULL,      -- base64 SPKI
+  platform    TEXT,
+  app_version TEXT,
+  first_seen  INTEGER NOT NULL,   -- unix seconds
+  last_seen   INTEGER NOT NULL,
+  revoked     INTEGER NOT NULL DEFAULT 0,
+  deleted_at  INTEGER
+);
+CREATE TABLE quota_counters (
+  device_id TEXT NOT NULL,
+  day       TEXT NOT NULL,        -- 'YYYY-MM-DD' UTC
+  runs      INTEGER NOT NULL DEFAULT 0,
+  bytes     INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (device_id, day)
+);
+CREATE TABLE meta (               -- single-row budget fuse state
+  key   TEXT PRIMARY KEY,
+  value INTEGER NOT NULL
+);
+```
+
+Two writes per run upload (device counter + cumulative bytes) —
+~130/day at 50 archers, against 100k/day free.
+
+## R2 layout & lifecycle
+
+```
+runs/<deviceId>/<runId>.json     -- label record
+imgs/<deviceId>/<runId>.jpg      -- image artifact
+```
+
+Two top-level prefixes for one reason: R2 lifecycle rules are
+prefix-scoped, and only `imgs/` should expire (12–24 months, open
+decision) while `runs/` (KBs of labels) is kept. Deletion wipes
+both prefixes for the device; export lists `runs/` and joins
+`imgs/` on `(deviceId, runId)`.
+
+Pairing record and image under one `runId` (rather than
+content-addressing images by hash) trades cross-run dedup —
+already traded away for per-device deletion — for trivially
+paired listings. Orphaned records without images (app killed
+between the two calls) are still statistically useful; orphaned
+images cannot exist (the record is written first).
+
+## Quotas & the budget fuse
+
+- Per device: 100 runs/day, 50 MB/day (UTC days, matching
+  Workers' own reset). Enforced in the same D1 transaction that
+  counts the upload. 429 + `Retry-After` to next UTC midnight.
+- **Budget fuse**: cumulative stored bytes tracked in `meta`; if
+  it exceeds `MAX_TOTAL_BYTES` (default 8 GB — headroom under the
+  10 GB free tier), image PUTs return 503 until the operator
+  intervenes. This is the "free tier stays free" guarantee: no
+  path exists for a leaked token or a rogue client to run up a
+  storage bill, because R2 activation requires billing details
+  even though club-scale usage bills $0.
+- Revocation: `devices.revoked = 1` (kills a device key) and the
+  `DISABLED` env kill switch (kills everything).
+
+## Threat model (short form)
+
+- Extractable app token → bounded by device quotas, revocation,
+  kill switch, and the fuse; worst case is a full R2 bucket of
+  junk within caps, not a bill.
+- No image parsing on the Worker — hash, size, and JPEG
+  marker-segment sanitization only, never a decode. Artifacts are
+  untrusted data; the M4 export and training scripts must treat
+  them as such (parse in sandboxes, never execute).
+- D1 leak → public keys and counters; no content, no PII.
+- Replay → 5-minute timestamp window + idempotent keys.
+- R2 listing/arbitrary keys → impossible via the Worker; keys are
+  server-derived.
 
 ## Upload policy & volume
 
@@ -155,57 +433,89 @@ Escape hatch, not in the default path: Kaggle's free GPU (~30
 GPU-h/week, T4×2/P100) if the model or input resolution scales past
 laptop territory (RF-DETR-class models, imgsz 1280+ for small holes)
 or a contributor without a capable machine wants to reproduce
-training. Roboflow is dropped entirely — further superseding the
-2026-12-15 decision — which also removes its verified caveats (new
-projects default public; private projects carry data licensing on by
-default) and one more third party from the data path. The Worker+R2
-topology is unchanged.
+training.
 
 ## Periodic refinement (dev-time, human-in-the-loop)
 
 Trigger: the corpus grows by a few hundred interesting runs, or the
-in-the-wild correction rate (per-engine accuracy stats, ROADMAP
-Phase 2) drifts up, or a quarter passes — whichever comes first.
+in-the-wild correction rate (per-engine accuracy stats) drifts up,
+or a quarter passes — whichever comes first.
 
 1. `tool/` export: R2 → local dataset (YOLO format); regenerate
    rectified crops via the recorded homographies.
-2. Train locally: YOLO11n for task A (native TFLite export) on the
-   dev laptop — pinned environment (`uv` lock or Dockerfile) in the
-   repo so any contributor can reproduce it; Kaggle only via the
-   escape hatch above.
+2. Train locally: YOLO11n for task A (native TFLite export) on
+   the dev laptop — pinned environment (`uv` lock or Dockerfile) in
+   the repo so any contributor can reproduce it; Kaggle only via
+   the escape hatch above.
 3. Eval: held-out corrections for A; the accumulated calibration
    taps are the eval set for B — and for any classical calibration
-   change, since task B prefers the second-ring homography first
-   (ROADMAP Phase 2 open item); a learned keypoint detector is the
-   fallback if contour extraction keeps failing on glare/blur.
+   change, since task B prefers the second-ring homography first;
+   a learned keypoint detector is the fallback if contour
+   extraction keeps failing on glare/blur.
 4. Gate: a model ships only if it beats the incumbent on the
    held-out set. No auto-deploy — weights attach to a GitHub
    Release and reach devices with an app update.
 
+The learned engines themselves are app-side work (ROADMAP Track C,
+trigger-gated; TRAINING.md), not service work.
+
+## Repo layout, testing, CI, deployment
+
+```
+service/
+  worker/
+    wrangler.toml            # bindings: DB (D1), BUCKET (R2)
+    src/
+      index.ts               # router
+      auth.ts                # bearer + Ed25519 verification
+      register.ts            # POST /v1/register
+      runs.ts                # POST /v1/runs, PUT image
+      delete.ts              # DELETE /v1/data
+      quotas.ts              # D1 counters + budget fuse
+      record.ts              # zod schema for the run record
+    migrations/*.sql         # wrangler d1 migrations
+    test/*.test.ts           # @cloudflare/vitest-pool-workers
+  schema/
+    run-record.v1.json       # generated from zod; the shared contract
+  scripts/                   # dev seeds, later the M4 export
+```
+
+- `@cloudflare/vitest-pool-workers` (workerd + local D1/R2) —
+  unit tests per endpoint, plus contract fixtures: sample records
+  validated against both the zod schema and the generated JSON
+  Schema, including the example above.
+- GitHub Actions (free on public repos): run the worker test
+  suite on PRs touching `service/`; deploy via `wrangler-action`
+  on version tags (#38). Secrets: `APP_TOKEN`, `OPERATOR_TOKEN`.
+  Bindings: `DB` (D1), `BUCKET` (R2).
+- Local dev: `wrangler dev` against local D1/R2, seeded from
+  `debug_photos/` fixtures.
+
 ## Milestones
 
-Re-prioritized 2026-12-17 (ROADMAP Track C): M1 begins as soon as
-M0's contract exists, rather than after it is exercised — adoption
-is live, and remote usage only becomes corpus through the upload
-path.
+The single place service milestone status flips. Re-prioritized
+2026-12-17 (ROADMAP Track C): M1 began as soon as M0's contract
+existed, rather than after it was exercised — adoption is live,
+and remote usage only becomes corpus through the upload path.
 
 - [x] **M0 — capture (no service), 2026-12-17.** PhotoStore sidecars with the
       run-record schema; the outcome taxonomy distinguishes
       moved/dismissed/missed; coverage flag; share-sheet export.
-      Pure-local; can land before any cloud exists. (ROADMAP
-      Phase 3(a).)
+      Pure-local; landed before any cloud existed. Recording is
+      opt-in (developer mode + a record switch, default off).
 - [x] **M1 — Worker skeleton**, 2026-12-17. `POST /v1/register` +
       `POST /v1/runs` JSON-only; D1 registry + quotas; bearer auth.
       No images yet.
 - [ ] **M2 — consented upload.** Worker side landed 2026-12-17:
       `PUT /v1/runs/{runId}/image`, hash-verified against the
       record's `photo.artifactHash`, streamed through the R2
-      binding (the 2026-12-15 presigned-URL decision refined in
-      WORKER_DESIGN.md — same security posture, no SigV4, size and
-      hash enforced before storage). Remaining: the opt-in setting
-      and consent text in the app.
-- [ ] **M3 — data rights.** Signed `DELETE /v1/data`; R2 lifecycle
-      rules; revocation list.
+      binding, behind the budget fuse; server-side EXIF strip
+      landed 2026-12-18. Remaining (app-side, #37): the opt-in
+      setting, consent text, and the upload queue — plus the
+      enrollment procedure and admin surface (#36) as the
+      pre-deployment gate.
+- [ ] **M3 — data rights** (#37). Signed `DELETE /v1/data`; R2
+      lifecycle rules; revocation list.
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
       corpus exercises the loop end-to-end.
@@ -213,16 +523,14 @@ path.
       leaning), weights on Releases, training script + pinned
       environment in-repo.
 
-The learned engines themselves are ROADMAP Phase 3(d) — app-side
-work, not service work.
-
 ## Open decisions
 
-- Consent wording (gates M2) — must name training and publication.
+- Consent wording (gates app-side M2) — must name training and
+  publication.
 - Dataset license — leaning CC BY 4.0.
+- Retention period for raw image artifacts (12 vs 24 months).
 - Configurable endpoint / club self-hosting — deliberately
   deferred; the Worker being in-repo keeps it possible later.
 - Assisted labeling for low-coverage club faces: CVAT/Label Studio
   with engine pre-annotations now vs a future in-app "label all
   holes" review mode.
-- Retention period for raw image artifacts (12 vs 24 months).

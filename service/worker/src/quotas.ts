@@ -1,4 +1,4 @@
-/// Quota counters + budget fuse (docs/WORKER_DESIGN.md).
+/// Quota counters + budget fuse (docs/DATA_SERVICE.md).
 ///
 /// The daily check-and-increment is one guarded upsert: the WHERE
 /// clause makes the increment a no-op (rows_written = 0) when it

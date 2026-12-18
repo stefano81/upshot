@@ -122,7 +122,7 @@ dismissed candidates disappoints, add an explicit second class
 ### Data
 
 - **Labels from the flywheel — the point of the whole corpus**
-  (outcome semantics in WORKER_DESIGN.md): `known`, `accepted`, and
+  (outcome semantics in DATA_SERVICE.md): `known`, `accepted`, and
   `moved`-at-final-position candidates → positive boxes; `missed`
   arrows → false-negative positions to add; `dismissed` on solo
   faces → hard-negative boxes (real hole-shaped damage). Runs with
@@ -177,7 +177,7 @@ Deployment is ROADMAP Phase 3(d): `LearnedLocalEngine` via
   Dockerfile) so any contributor can reproduce a run — DATA_SERVICE
   M5.
 - **Untrusted-data hygiene:** training artifacts come from R2 and
-  are untrusted by the WORKER_DESIGN threat model — parse in
+  are untrusted by the DATA_SERVICE threat model — parse in
   sandboxes, never execute.
 - **Numbers are envelopes, not gates:** every shipping decision is
   the held-out eval vs the incumbent; the corpus grows until the

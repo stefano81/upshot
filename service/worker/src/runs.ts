@@ -1,5 +1,5 @@
 /// POST /v1/runs, PUT /v1/runs/{runId}/image — bearer + device
-/// signature (docs/WORKER_DESIGN.md).
+/// signature (docs/DATA_SERVICE.md).
 ///
 /// Run flow: read body (≤ 64 KiB) → device lookup → timestamp skew →
 /// Ed25519 verify → zod validation → head-first idempotency →

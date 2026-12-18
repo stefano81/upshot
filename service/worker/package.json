@@ -2,7 +2,7 @@
   "name": "archery-scorer-collect",
   "private": true,
   "type": "module",
-  "description": "Collection Worker — docs/WORKER_DESIGN.md M1",
+  "description": "Collection Worker — docs/DATA_SERVICE.md M1",
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",

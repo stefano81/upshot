@@ -1,4 +1,4 @@
-/// WORKER_DESIGN's open question #1, closed: does workerd's WebCrypto
+/// A former open question, closed: does workerd's WebCrypto
 /// do Ed25519? This canary is the M1 gate — if it ever fails, the
 /// HMAC fallback (doc) becomes the plan and the D1 schema changes.
 

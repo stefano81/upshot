@@ -1,4 +1,4 @@
-/// Two auth layers (docs/WORKER_DESIGN.md, "Auth model"):
+/// Two auth layers (docs/DATA_SERVICE.md, "Auth model"):
 ///
 /// 1. App bearer token — the coarse gate.
 /// 2. Device keypair — Ed25519 over a byte-exact payload, below.

@@ -1,4 +1,4 @@
-/// POST /v1/register — bearer auth only (docs/WORKER_DESIGN.md).
+/// POST /v1/register — bearer auth only (docs/DATA_SERVICE.md).
 ///
 /// Idempotent upsert. The client sends deviceId and publicKey both,
 /// but the worker does not trust the pairing: deviceId must equal
