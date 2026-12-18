@@ -33,15 +33,25 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#37 — collection service remainder.** App-side M2 (the
-      opt-in consent setting + text, the upload queue riding the
-      PhotoStore sidecars, enrollment UX) and worker M3
-      (delete-my-data, R2 lifecycle). The consent text gates the
-      app-side half. It also lifts #36's compile-time gate: the
-      admin section moves from developer mode to its final
-      consent-gated placement. Spec: [DATA_SERVICE.md](DATA_SERVICE.md).
-- [ ] **#35 — enroll by QR scan.** Rides #37's enrollment UX (the
-      QR render side already landed with the admin section).
+- [ ] **#43 — consent setting and text.** The opt-in (off by
+      default, revocable) and the consent screen naming training
+      and publication; also the admin section's final placement,
+      lifting #36's compile-time gate. **The wording is the
+      critical path and yours to write** — the queue, the
+      gate-lift, and first real traffic all wait on it. Spec:
+      [DATA_SERVICE.md](DATA_SERVICE.md) "Consent & privacy".
+- [ ] **#41 — worker M3: data rights.** Signed delete-my-data,
+      the device-revocation admin endpoint, and the 12-month
+      `imgs/` lifecycle (retention decided 2026-12-18 — keep the
+      corpus small). Independent of the app side; parallel-safe.
+- [ ] **#42 — device identity and enrollment.** The Ed25519
+      keypair, the signature contract, both enrollment doors with
+      #35's QR scan and status polling. Independent of #41;
+      parallel-safe. Spec: DATA_SERVICE.md "Enrollment procedure".
+- [ ] **#44 — upload queue.** Sidecars to the service: artifact
+      re-encode, signed runs + image PUTs, backoff (idempotency
+      makes retries free), the interesting-run/10%-clean policy.
+      Depends on #42 (signing) + #43 (the consent gate).
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -199,5 +209,8 @@ durable design decisions in DESIGN.md "Decided".
   procedure (two-door register, status polling, codes, approvals,
   admins, caps) and the app admin section (token entry, minting +
   QR, pending approvals, promotion) — compile-gated out of release
-  builds until #37 lifts the gate.
+  builds until #43 lifts the gate.
 - Privacy policy drafted for the Play listing (PRIVACY.md).
+- #37 — split into #41–#44 (worker M3 data rights; device
+  identity + enrollment; consent setting + text; upload queue);
+  image retention decided at 12 months.

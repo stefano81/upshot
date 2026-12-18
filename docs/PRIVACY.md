@@ -78,7 +78,7 @@ sent along, so records can be interpreted correctly.
 
 ## Retention and deletion
 
-- Raw image artifacts are deleted automatically after 12–24 months
+- Raw image artifacts are deleted automatically after 12 months
   (a storage lifecycle rule). The small recognition records are
   kept while the program runs, because their value is in the long
   tail of corrections.

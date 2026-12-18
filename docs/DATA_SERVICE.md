@@ -174,8 +174,8 @@ labeling or eval-only, never raw into training.
   (`runs/<deviceId>/…`, `imgs/<deviceId>/…`): deletion is a signed
   request that wipes both — no email, no account, GDPR-friendly by
   construction.
-- Lifecycle rule expires raw image artifacts after 12–24 months;
-  label JSON (KBs) is kept.
+- Lifecycle rule expires raw image artifacts after 12 months
+  (decided 2026-12-18); label JSON (KBs) is kept.
 - Published datasets are built from rectified face crops only — the
   warp removes background and bystanders, so the data is
   de-identified by construction, not by policy alone.
@@ -387,8 +387,9 @@ imgs/<deviceId>/<runId>.jpg      -- image artifact
 ```
 
 Two top-level prefixes for one reason: R2 lifecycle rules are
-prefix-scoped, and only `imgs/` should expire (12–24 months, open
-decision) while `runs/` (KBs of labels) is kept. Deletion wipes
+prefix-scoped, and only `imgs/` expires — 12 months, decided
+2026-12-18 (keep the corpus small) — while `runs/` (KBs of labels)
+is kept. Deletion wipes
 both prefixes for the device; export lists `runs/` and joins
 `imgs/` on `(deviceId, runId)`.
 
@@ -538,10 +539,12 @@ and remote usage only becomes corpus through the upload path.
       two-door register, status polling, admin surface — landed
       2026-12-18 (#36), and the app-side admin section the same
       day, compile-gated out of release builds until the consent
-      flow exists. Remaining (app-side, #37 + #35): the opt-in
-      setting, consent text, upload queue, and enrollment UX.
-- [ ] **M3 — data rights** (#37). Signed `DELETE /v1/data`; R2
-      lifecycle rules; revocation list.
+      flow exists. Remaining (app-side, #42 + #43 + #44 + #35):
+      enrollment UX, the consent setting + text, and the upload
+      queue — #37 split into those on 2026-12-18.
+- [ ] **M3 — data rights** (#41). Signed `DELETE /v1/data`; R2
+      lifecycle rules (12 months, decided); the device-revocation
+      admin endpoint.
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
       corpus exercises the loop end-to-end.
@@ -554,7 +557,6 @@ and remote usage only becomes corpus through the upload path.
 - Consent wording (gates app-side M2) — must name training and
   publication.
 - Dataset license — leaning CC BY 4.0.
-- Retention period for raw image artifacts (12 vs 24 months).
 - Configurable endpoint / club self-hosting — deliberately
   deferred; the Worker being in-repo keeps it possible later.
 - Assisted labeling for low-coverage club faces: CVAT/Label Studio
