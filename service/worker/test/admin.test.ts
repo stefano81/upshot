@@ -6,7 +6,7 @@
 
 import { env, SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';
-import { codeHash } from '../src/admin';
+import { codeHash } from '../src/enrollment';
 import { utcDay } from '../src/quotas';
 import { deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice } from './helpers';
 
@@ -30,7 +30,8 @@ async function seedPending(device: {
 }) {
   await env.DB.prepare(
     `INSERT INTO enrollments (public_key, device_id, status, platform, created_at, expires_at)
-     VALUES (?, ?, 'pending', ?, ?, ?)`,
+     VALUES (?, ?, 'pending', ?, ?, ?)
+     ON CONFLICT (public_key) DO UPDATE SET status = 'pending', decided_at = NULL`,
   )
     .bind(
       device.publicKeySpkiBase64,

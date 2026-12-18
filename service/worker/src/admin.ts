@@ -6,10 +6,8 @@
 /// secret ever transits any channel). Admins are bounded to codes
 /// and pending enrollments: no user-data read, no deletion.
 ///
-/// Codes are 10 Crockford-base32 chars (~50 bits) from
-/// crypto.getRandomValues, stored as hex(sha256(code)) — a D1 leak
-/// reveals no live codes. Rejection sampling keeps the alphabet
-/// mapping unbiased (160 = 32 × 5 accepted byte values).
+/// Code generation and hashing live in enrollment.ts (shared with
+/// the register door).
 
 import { z } from 'zod';
 import {
@@ -20,7 +18,13 @@ import {
   verifyDeviceSignature,
 } from './auth';
 import { getDevice, upsertDevice } from './devices';
-import { getEnrollmentByDevice, markEnrollment, consumeApproval } from './enrollment';
+import {
+  codeHash,
+  consumeApproval,
+  generateEnrollmentCode,
+  getEnrollmentByDevice,
+  markEnrollment,
+} from './enrollment';
 import type { Env } from './env';
 import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
 import {
@@ -34,23 +38,6 @@ import {
 } from './http';
 import { deviceIdSchema } from './record';
 
-const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-
-/** One unbiased Crockford-base32 alphabet index. */
-function crockfordIndex(): number {
-  for (;;) {
-    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
-    if (byte < 160) return byte % 32;
-  }
-}
-
-/** A fresh enrollment code — pure transport, never stored raw. */
-export function generateEnrollmentCode(): string {
-  let code = '';
-  for (let i = 0; i < 10; i++) code += CODE_ALPHABET[crockfordIndex()];
-  return code;
-}
-
 /** A fresh admin token — base64url(32 bytes), shown exactly once. */
 export function generateAdminToken(): string {
   const bytes = new Uint8Array(32);
@@ -58,10 +45,6 @@ export function generateAdminToken(): string {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-export async function codeHash(code: string): Promise<string> {
-  return sha256Hex(TEXT.encode(code));
 }
 
 // ---- auth ----

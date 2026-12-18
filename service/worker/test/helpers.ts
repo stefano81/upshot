@@ -126,8 +126,18 @@ export function exifJpeg(): Uint8Array {
   return concat(clean.subarray(0, 2), extras, clean.subarray(2));
 }
 
-/** Registers `device` through the real endpoint (idempotent upsert). */
+/** Registers `device` through the real endpoints: an operator-minted
+ * code, then the code door — the synchronous path a real enrollment
+ * takes. */
 export async function registerDevice(device: TestDevice): Promise<void> {
+  const minted = await SELF.fetch('https://example.com/v1/admin/codes', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ count: 1 }),
+  });
+  expect(minted.status).toBe(201);
+  const { codes } = (await minted.json()) as { codes: { code: string }[] };
+
   const response = await SELF.fetch('https://example.com/v1/register', {
     method: 'POST',
     headers: APP_AUTH,
@@ -136,6 +146,7 @@ export async function registerDevice(device: TestDevice): Promise<void> {
       publicKey: device.publicKeySpkiBase64,
       platform: 'test',
       appVersion: '0.4.0+42',
+      enrollmentCode: codes[0].code,
     }),
   });
   expect(response.status).toBe(204);

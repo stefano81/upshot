@@ -1,5 +1,6 @@
 /// Enrollment procedure (#36, docs/DATA_SERVICE.md "Enrollment
-/// procedure"): the enrollments table (two doors, one table), the
+/// procedure"): enrollment codes (generation, normalization,
+/// hashing), the enrollments table (two doors, one table), the
 /// per-IP attempt bucket, the global daily approvals cap, and the
 /// request path's polling endpoint.
 ///
@@ -20,6 +21,45 @@ import type { Env } from './env';
 import { APPROVALS_PER_DAY, ENROLLMENT_ATTEMPTS_PER_IP } from './env';
 import { jsonResponse, notFound, unauthorized } from './http';
 import { secondsUntilUtcMidnight, utcDay } from './quotas';
+
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** One unbiased Crockford-base32 alphabet index (160 = 32 × 5). */
+function crockfordIndex(): number {
+  for (;;) {
+    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (byte < 160) return byte % 32;
+  }
+}
+
+/** A fresh enrollment code — pure transport, never stored raw. */
+export function generateEnrollmentCode(): string {
+  let code = '';
+  for (let i = 0; i < 10; i++) code += CODE_ALPHABET[crockfordIndex()];
+  return code;
+}
+
+/**
+ * Canonicalize typed input: uppercase, Crockford's illegible-letter
+ * mappings (I/L→1, O→0, U→V), everything non-alphanumeric dropped.
+ * Generated codes are already canonical, so QR input passes through
+ * unchanged; a human typing "o" for "0" still enrolls.
+ */
+export function normalizeEnrollmentCode(input: string): string {
+  let out = '';
+  for (const ch of input.toUpperCase()) {
+    if (ch === 'I' || ch === 'L') out += '1';
+    else if (ch === 'O') out += '0';
+    else if (ch === 'U') out += 'V';
+    else if (/[0-9A-Z]/.test(ch)) out += ch;
+  }
+  return out;
+}
+
+/** Codes are stored and compared as hex(sha256(code)). */
+export async function codeHash(code: string): Promise<string> {
+  return sha256Hex(TEXT.encode(code));
+}
 
 export interface EnrollmentRow {
   public_key: string;
@@ -67,10 +107,12 @@ export async function upsertPendingEnrollment(
          (public_key, device_id, status, platform, app_version, created_at, expires_at)
        VALUES (?, ?, 'pending', ?, ?, ?, ?)
        ON CONFLICT (public_key) DO UPDATE SET
+         status      = 'pending',
+         decided_at  = NULL,
          platform    = excluded.platform,
          app_version = excluded.app_version,
          expires_at  = excluded.expires_at
-       WHERE enrollments.status = 'pending'`,
+       WHERE enrollments.status != 'approved'`,
     )
     .bind(row.publicKey, row.deviceId, row.platform, row.appVersion, now, row.expiresAt)
     .run();
