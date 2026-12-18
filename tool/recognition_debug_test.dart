@@ -19,7 +19,11 @@
 ///
 /// Config, all via --dart-define:
 /// - PHOTO  (required) path to the photo, relative to the repo root;
-/// - FACE   40 | 60 | 80 | 122 (default 40) — the face being shot;
+/// - FACE   40 | 60 | 80 | 122 | 3spot (default 40) — the face being
+///          shot; `3spot` is the spot-local 20 cm 5-zone model (the
+///          vertical and triangular 3-spot faces are identical to the
+///          engines — arrow coordinates are spot-local either way), so
+///          CALIB must single out ONE spot's rim;
 /// - CALIB  auto (default) | vote | zone | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
 ///          (rim/manual coordinates are PROCESSED-photo pixels; the manual
 ///          order is top, right, bottom, left of the outer ring; `auto` runs
@@ -97,7 +101,10 @@ TargetFace _faceFor(String arg) => switch (arg) {
   '60' => metricFace60,
   '80' => metricFace80,
   '122' => metricFace122,
-  _ => throw ArgumentError('FACE must be 40, 60, 80 or 122 (got "$arg")'),
+  '3spot' => face40Triple,
+  _ => throw ArgumentError(
+    'FACE must be 40, 60, 80, 122 or 3spot (got "$arg")',
+  ),
 };
 
 Future<void> _run() async {
@@ -149,7 +156,7 @@ Future<void> _run() async {
   // -- 2. Calibration ---------------------------------------------------
 
   section('2. calibration (${_calibArg.split(':').first})');
-  final homography = _calibrate(photo, outDir, files);
+  final homography = _calibrate(photo, face, outDir, files);
 
   // -- 3. Rectify -------------------------------------------------------
 
@@ -281,7 +288,25 @@ Future<void> _run() async {
 
 // -- Calibration ----------------------------------------------------------
 
-Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
+Homography _calibrate(
+  img.Image photo,
+  TargetFace face,
+  Directory outDir,
+  List<String> files,
+) {
+  // All calibration overlays in this routine draw the face's own
+  // zone count (5 rings per 3-spot spot, 10 on full faces).
+  Uint8List calibOverlay(
+    Homography homography, {
+    cv.RotatedRect? ellipse,
+    FittedEllipse? voteEllipse,
+  }) => _encodeCalibOverlay(
+    photo,
+    homography,
+    zoneCount: face.zoneCount,
+    ellipse: ellipse,
+    voteEllipse: voteEllipse,
+  );
   final spec = _calibArg.split(':');
   switch (spec.first) {
     case 'auto':
@@ -306,11 +331,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
             _save(
               outDir,
               '11_calib.png',
-              _encodeCalibOverlay(
-                photo,
-                voted.homography!,
-                voteEllipse: voted.ellipse,
-              ),
+              calibOverlay(voted.homography!, voteEllipse: voted.ellipse),
             ),
           );
           return voted.homography!;
@@ -323,11 +344,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
             _save(
               outDir,
               '11_calib.png',
-              _encodeCalibOverlay(
-                photo,
-                zoned.homography!,
-                voteEllipse: zoned.ellipse,
-              ),
+              calibOverlay(zoned.homography!, voteEllipse: zoned.ellipse),
             ),
           );
           return zoned.homography!;
@@ -349,7 +366,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
         _save(
           outDir,
           '11_calib.png',
-          _encodeCalibOverlay(photo, homography, ellipse: replay?.ellipse),
+          calibOverlay(homography, ellipse: replay?.ellipse),
         ),
       );
       return homography;
@@ -367,11 +384,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
         _save(
           outDir,
           '11_calib.png',
-          _encodeCalibOverlay(
-            photo,
-            voted.homography!,
-            voteEllipse: voted.ellipse,
-          ),
+          calibOverlay(voted.homography!, voteEllipse: voted.ellipse),
         ),
       );
       return voted.homography!;
@@ -389,11 +402,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
         _save(
           outDir,
           '11_calib.png',
-          _encodeCalibOverlay(
-            photo,
-            zoned.homography!,
-            voteEllipse: zoned.ellipse,
-          ),
+          calibOverlay(zoned.homography!, voteEllipse: zoned.ellipse),
         ),
       );
       return zoned.homography!;
@@ -405,9 +414,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
       final (cx, cy, r) = (parts[0], parts[1], parts[2]);
       final homography = _homographyFromCircle(cx, cy, r);
       print('rim circle calibration: center ($cx, $cy), radius $r');
-      files.add(
-        _save(outDir, '11_calib.png', _encodeCalibOverlay(photo, homography)),
-      );
+      files.add(_save(outDir, '11_calib.png', calibOverlay(homography)));
       return homography;
     case 'manual':
       final points = spec[1]
@@ -428,9 +435,7 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
           ),
       ]);
       print('manual calibration: 4 points accepted');
-      files.add(
-        _save(outDir, '11_calib.png', _encodeCalibOverlay(photo, homography)),
-      );
+      files.add(_save(outDir, '11_calib.png', calibOverlay(homography)));
       return homography;
     default:
       throw ArgumentError('unknown CALIB "${spec.first}"');
@@ -1617,6 +1622,7 @@ Uint8List _encodeCandidateOverlay(
 Uint8List _encodeCalibOverlay(
   img.Image photo,
   Homography homography, {
+  required int zoneCount,
   cv.RotatedRect? ellipse,
   FittedEllipse? voteEllipse,
 }) {
@@ -1633,8 +1639,8 @@ Uint8List _encodeCalibOverlay(
   }
   // The face's zone rings warped through the calibration — the same
   // feedback the app paints over the photo. The rim is green, the
-  // inner zone boundaries yellow.
-  const zoneCount = 10;
+  // inner zone boundaries yellow. [zoneCount] rings: 10 on full
+  // faces, 5 per 3-spot spot.
   final toPhoto = homography.inverse;
   for (var zone = 1; zone <= zoneCount; zone++) {
     final color = zone == zoneCount

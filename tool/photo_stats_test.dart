@@ -127,45 +127,49 @@ void main() {
     }
     print(buffer);
 
-    // Radial color profile around CENTER: for each radius, the share
-    // of the ring's pixels nearest each WA color — zone boundaries
-    // appear as transitions, so the face radius can be read off.
+    // Radial color profile around each CENTER: for each radius, the
+    // share of the ring's pixels nearest each WA color — zone
+    // boundaries appear as transitions, so the face radius can be
+    // read off. Multiple centers separated by ';' (one per spot on
+    // multi-spot sheets).
     if (_centerArg.isNotEmpty) {
-      final parts = _centerArg.split(',').map(double.parse).toList();
-      final (cx, cy) = (parts[0], parts[1]);
-      final maxR = math.sqrt(cx * cx + cy * cy).ceil();
-      print(
-        '\nradial profile around ($cx, $cy): '
-        'radius, then per-color share of that ring',
-      );
-      print('  r    G     R     B     K     W    .');
-      for (var r = 8; r <= maxR; r += 8) {
-        final counts = <String, int>{};
-        var n = 0;
-        for (var i = 0; i < 720; i++) {
-          final a = 2 * math.pi * i / 720;
-          final x = (cx + r * math.cos(a)).round();
-          final y = (cy + r * math.sin(a)).round();
-          if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
-            continue;
+      for (final center in _centerArg.split(';')) {
+        final parts = center.split(',').map(double.parse).toList();
+        final (cx, cy) = (parts[0], parts[1]);
+        final maxR = math.sqrt(cx * cx + cy * cy).ceil();
+        print(
+          '\nradial profile around ($cx, $cy): '
+          'radius, then per-color share of that ring',
+        );
+        print('  r    G     R     B     K     W    .');
+        for (var r = 8; r <= maxR; r += 8) {
+          final counts = <String, int>{};
+          var n = 0;
+          for (var i = 0; i < 720; i++) {
+            final a = 2 * math.pi * i / 720;
+            final x = (cx + r * math.cos(a)).round();
+            final y = (cy + r * math.sin(a)).round();
+            if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
+              continue;
+            }
+            final p = image.getPixel(x, y);
+            final label = _classify(p.r.round(), p.g.round(), p.b.round());
+            counts[label ?? '.'] = (counts[label ?? '.'] ?? 0) + 1;
+            n++;
           }
-          final p = image.getPixel(x, y);
-          final label = _classify(p.r.round(), p.g.round(), p.b.round());
-          counts[label ?? '.'] = (counts[label ?? '.'] ?? 0) + 1;
-          n++;
-        }
-        if (n == 0) continue;
-        String share(String k) =>
-            (100 * (counts[k] ?? 0) / n).toStringAsFixed(0).padLeft(3);
-        final interesting =
-            (counts['G'] ?? 0) + (counts['R'] ?? 0) + (counts['B'] ?? 0) >
-            n * 0.15;
-        if (interesting || r % 40 == 0) {
-          print(
-            '  ${r.toString().padLeft(3)}  '
-            '${share('G')}  ${share('R')}  ${share('B')}  '
-            '${share('K')}  ${share('W')}  ${share('.')}',
-          );
+          if (n == 0) continue;
+          String share(String k) =>
+              (100 * (counts[k] ?? 0) / n).toStringAsFixed(0).padLeft(3);
+          final interesting =
+              (counts['G'] ?? 0) + (counts['R'] ?? 0) + (counts['B'] ?? 0) >
+              n * 0.15;
+          if (interesting || r % 40 == 0) {
+            print(
+              '  ${r.toString().padLeft(3)}  '
+              '${share('G')}  ${share('R')}  ${share('B')}  '
+              '${share('K')}  ${share('W')}  ${share('.')}',
+            );
+          }
         }
       }
     }

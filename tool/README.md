@@ -44,7 +44,8 @@ flutter test tool/photo_stats_test.dart \
 
 With `CENTER=cx,cy` (a rough guess at the face center, from the
 ASCII map) it also prints a **radial color profile**: per radius,
-the zone-color shares of that ring. Zone transitions read straight
+the zone-color shares of that ring. On multi-spot sheets pass one
+center per spot, `;`-separated (`CENTER=cx,cy;cx,cy;cx,cy`). Zone transitions read straight
 off it — gold till r≈44, red till ~100, solid blue 112–152 — and for
 a 10-zone face the blue band is 0.4–0.6 of the face radius, so
 `face radius ≈ blue-band-center / 0.5`. That is how the WebP photo
@@ -69,7 +70,7 @@ flutter test tool/recognition_debug_test.dart \
 | Define | Values | Notes |
 |---|---|---|
 | `PHOTO` | path | required |
-| `FACE` | 40 / 60 / 80 / 122 | default 40 |
+| `FACE` | 40 / 60 / 80 / 122 / 3spot | default 40; `3spot` = the spot-local 20 cm 5-zone model — CALIB must single out one spot's rim |
 | `CALIB` | `auto` (default) / `none` / `rim:cx,cy,r` / `manual:px,py;px,py;px,py;px,py` | rim/manual coordinates are in the *processed* photo's pixels; manual order is top, right, bottom, left of the outer ring |
 | `ENGINE` | `both` (default) / `dart` / `opencv` / `peak` / `all` | which real engines run |
 | `THRESH` | number | contrast threshold override (default 24; same knob as the app's developer-mode slider) |
