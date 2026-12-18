@@ -222,6 +222,12 @@ class SettingsScreen extends ConsumerWidget {
                       ref
                           .read(settingsProvider.notifier)
                           .revokeRecognitionData();
+                      // #44: revocation drops not-yet-uploaded queue
+                      // entries — records collected under the revoked
+                      // consent never ride a later consent act.
+                      // Uploaded ones stay the service's until
+                      // delete-my-data.
+                      ref.read(uploadQueueProvider).dropPending();
                     }
                   },
                 ),
@@ -288,16 +294,10 @@ class SettingsScreen extends ConsumerWidget {
                       .setDeveloperMode(value),
                 ),
                 if (settings.developerMode) ...[
-                  const SettingsDivider(),
-                  SwitchListTile(
-                    key: const ValueKey('record-recognition-toggle'),
-                    title: Text(l10n.recordRecognitionTitle),
-                    subtitle: Text(l10n.recordRecognitionDescription),
-                    value: settings.recordRecognitionRuns,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setRecordRecognitionRuns(value),
-                  ),
+                  // The M0 record switch retired with #44: recording
+                  // follows consent alone (the consent screen is the
+                  // opt-in; a separate developer toggle was friction
+                  // that left consented devices producing no sidecars).
                   const SettingsDivider(),
                   Padding(
                     padding: SettingsSection.blockPadding,

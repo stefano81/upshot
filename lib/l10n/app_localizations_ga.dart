@@ -1197,4 +1197,30 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get enrollmentAppTokenRefused =>
       'Dhiúltaigh an seirbhís comhartha na haipe. Má chuir tú isteach de láimh é, seiceáil é; murar sin, tá an leagan seo den aip ró-shean — nuashonraigh é.';
+
+  @override
+  String get enrollmentDeleteData => 'Scrios do chuid sonraí ón tseirbhís';
+
+  @override
+  String get enrollmentDeleteDataDescription =>
+      'Fágann gach taifead imeartha agus grianghraf a uaslódáladh an tseirbhís go deo; ní dhéanfaíodh aon rud ar an bhfón seo';
+
+  @override
+  String get enrollmentDeleteConfirmTitle => 'Scrios gach rud?';
+
+  @override
+  String get enrollmentDeleteConfirmBody =>
+      'Scriostar gach taifead imeartha agus grianghraf a uaslódáil an gléas seo ón tseirbhís go buan. Ní dhéanann sé seo dochar ar bith do rud ar bith atá stóráilte ar an bhfón seo.';
+
+  @override
+  String get enrollmentDeleteConfirmAction => 'Scrios';
+
+  @override
+  String enrollmentDeleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Scriosadh $countString réad ón tseirbhís';
+  }
 }

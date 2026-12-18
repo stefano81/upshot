@@ -1912,6 +1912,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.'**
   String get enrollmentAppTokenRefused;
+
+  /// No description provided for @enrollmentDeleteData.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your data from the service'**
+  String get enrollmentDeleteData;
+
+  /// No description provided for @enrollmentDeleteDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched'**
+  String get enrollmentDeleteDataDescription;
+
+  /// No description provided for @enrollmentDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything?'**
+  String get enrollmentDeleteConfirmTitle;
+
+  /// No description provided for @enrollmentDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.'**
+  String get enrollmentDeleteConfirmBody;
+
+  /// No description provided for @enrollmentDeleteConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get enrollmentDeleteConfirmAction;
+
+  /// No description provided for @enrollmentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} objects deleted from the service'**
+  String enrollmentDeleted(int count);
 }
 
 class _AppLocalizationsDelegate

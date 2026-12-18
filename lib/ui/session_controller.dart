@@ -15,6 +15,11 @@ import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../service/admin_credentials.dart';
+import '../service/collection_client.dart';
+import '../service/device_identity.dart';
+import '../service/upload_queue.dart';
+import '../app_info.dart';
 import 'settings_controller.dart';
 
 /// The app database; drift-backed.
@@ -31,6 +36,32 @@ final repositoryProvider = Provider<SessionRepository>(
 final photoStoreProvider = Provider<PhotoStore>(
   (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
 );
+
+/// The upload queue (#44) over the app's real seams: the consent
+/// receipt read fresh per pass (revocation stops it without a
+/// restart), the app version the About section shows, and the
+/// credential store's endpoint/token resolution (stored override →
+/// baked token → official default).
+final uploadQueueProvider = Provider<UploadQueue>((ref) {
+  return UploadQueue(
+    photos: ref.watch(photoStoreProvider),
+    client: ref.watch(collectionClientProvider),
+    identities: ref.watch(deviceIdentityProvider),
+    credentials: ref.watch(adminCredentialStoreProvider),
+    consent: () async {
+      final settings = await ref.read(settingsProvider.future);
+      if (!settings.recognitionDataConsent) return null;
+      final consentedAt = settings.consentedAt;
+      if (consentedAt == null) return null;
+      return RunConsentReceipt(
+        version: settings.agreedConsentTextVersion,
+        consentedAt: DateTime.fromMillisecondsSinceEpoch(consentedAt * 1000),
+      );
+    },
+    appVersion: () async =>
+        appVersionString(await ref.read(packageInfoProvider.future)),
+  );
+});
 
 /// Whether the target section scores on the end's photo (when one is
 /// attached) instead of the painted face. Persists across ends; the
@@ -240,13 +271,16 @@ class SessionController extends Notifier<ScoringSession?> {
   }
 
   /// Appends a finalized run record to its photo's sidecar (M0
-  /// corpus capture). Recording must never disturb scoring:
+  /// corpus capture) and kicks the upload queue (#44): recording
+  /// follows consent, and a consented device's fresh sidecar is the
+  /// queue's next work. Recording must never disturb scoring:
   /// failures are logged in developer mode and swallowed.
   Future<void> appendRunRecord(RunRecord record) async {
     try {
       await ref
           .read(photoStoreProvider)
           .appendRunRecord(record.photo.contentHash, record);
+      ref.read(uploadQueueProvider).kick();
     } on Object catch (error, stack) {
       if (ref.read(settingsProvider).value?.developerMode ?? false) {
         debugPrint('run-record append failed: $error\n$stack');

@@ -38,6 +38,11 @@ class _Home extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The upload queue's resume point (#44): every app start runs
+    // one pass — cheap when idle (consent → enumeration → return),
+    // and the checkpointed sidecar state means a kill mid-queue
+    // picks up where it left off without duplicates.
+    ref.read(uploadQueueProvider).kick();
     final session = ref.watch(sessionProvider);
     return session == null ? const HomeScreen() : const ScoringScreen();
   }

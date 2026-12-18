@@ -66,7 +66,6 @@ class AppSettings {
     this.unitSystem = UnitSystem.imperial,
     this.languageCode,
     this.developerMode = defaultDeveloperMode,
-    this.recordRecognitionRuns = false,
     this.recognitionDataConsent = false,
     this.agreedConsentTextVersion = 0,
     this.consentedAt,
@@ -103,12 +102,6 @@ class AppSettings {
   /// keep an opt-in path to this.
   final bool developerMode;
 
-  /// Whether recognition runs are recorded locally (M0 corpus
-  /// capture, ROADMAP Phase 3(a)): each run's proposals and the
-  /// user's corrections land in a JSON sidecar next to the photo —
-  /// opt-in, never uploaded, share-sheet export only.
-  final bool recordRecognitionRuns;
-
   /// Whether the user consented to the recognition-data program
   /// (#43): the opt-in behind the upload path. Off by default,
   /// revocable, and only ever granted through the consent screen —
@@ -142,7 +135,6 @@ class AppSettings {
     CalibrationMode? calibration,
     UnitSystem? unitSystem,
     bool? developerMode,
-    bool? recordRecognitionRuns,
     bool? recognitionDataConsent,
     int? agreedConsentTextVersion,
     int? consentedAt,
@@ -153,7 +145,6 @@ class AppSettings {
     calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
     developerMode: developerMode ?? this.developerMode,
-    recordRecognitionRuns: recordRecognitionRuns ?? this.recordRecognitionRuns,
     recognitionDataConsent:
         recognitionDataConsent ?? this.recognitionDataConsent,
     agreedConsentTextVersion:
@@ -172,7 +163,6 @@ class AppSettings {
     unitSystem: unitSystem,
     languageCode: code,
     developerMode: developerMode,
-    recordRecognitionRuns: recordRecognitionRuns,
     recognitionDataConsent: recognitionDataConsent,
     agreedConsentTextVersion: agreedConsentTextVersion,
     consentedAt: consentedAt,
@@ -226,7 +216,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _unitsKey = 'units.system';
   static const _languageKey = 'app.language';
   static const _developerKey = 'debug.developerMode';
-  static const _recordRunsKey = 'recognition.recordRuns';
   static const _consentKey = 'recognition.dataConsent';
   static const _consentVersionKey = 'recognition.consentTextVersion';
   static const _consentedAtKey = 'recognition.consentedAt';
@@ -256,7 +245,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       languageCode: prefs.getString(_languageKey),
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
-      recordRecognitionRuns: prefs.getBool(_recordRunsKey) ?? false,
       recognitionDataConsent: prefs.getBool(_consentKey) ?? false,
       agreedConsentTextVersion: prefs.getInt(_consentVersionKey) ?? 0,
       consentedAt: prefs.getInt(_consentedAtKey),
@@ -297,11 +285,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setDeveloperMode(bool value) => _mutate(
     (settings) => settings.copyWith(developerMode: value),
     (prefs) => prefs.setBool(_developerKey, value),
-  );
-
-  Future<void> setRecordRecognitionRuns(bool value) => _mutate(
-    (settings) => settings.copyWith(recordRecognitionRuns: value),
-    (prefs) => prefs.setBool(_recordRunsKey, value),
   );
 
   /// Grants consent — only the consent screen calls this, recording

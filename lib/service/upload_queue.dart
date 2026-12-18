@@ -1,0 +1,410 @@
+/// The upload queue (#44): what turns consented devices into
+/// corpus. One pass enumerates the PhotoStore sidecars, picks the
+/// records the upload policy wants, fills each with the upload
+/// fields (deviceId, appVersion, the consent receipt, the 1024-px
+/// artifact), and sends the signed run record followed by the
+/// hash-verified image PUT.
+///
+/// Resumable by checkpoint: every outcome persists back to the
+/// sidecar (uploaded-at, attempts, backoff-not-before), so a kill
+/// mid-queue resumes without duplicates on the next pass — and
+/// idempotency makes even an un-checkpointed retry free (same
+/// runId, same bytes → the same R2 key, quota untouched).
+///
+/// Nothing moves without consent (checked per pass, per record
+/// commit) and enrollment (a signed status poll gates the pass —
+/// the queue never hammers an endpoint that would 401 every
+/// call). Revocation drops pending entries: records collected
+/// under a revoked consent never ride a later consent act.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+
+import '../app_info.dart';
+import '../photos/photo_processing.dart';
+import '../photos/photo_store.dart';
+import '../photos/run_record.dart';
+import 'admin_credentials.dart';
+import 'collection_client.dart';
+import 'device_identity.dart';
+import 'transport.dart';
+
+/// The queue's clock — injectable so tests schedule deterministically.
+DateTime Function() queueClock = DateTime.now;
+
+/// One pass of the queue. Constructed through [uploadQueueProvider]
+/// (ui/session_controller.dart) over the app's real seams; plain
+/// tests inject fakes for every dependency.
+class UploadQueue {
+  UploadQueue({
+    required this.photos,
+    required this.client,
+    required this.identities,
+    required this.credentials,
+    required this.consent,
+    required this.appVersion,
+    this.maxArtifactDimension = 1024,
+  });
+
+  final PhotoStore photos;
+  final CollectionClient client;
+  final DeviceIdentityService identities;
+  final AdminCredentialStore credentials;
+
+  /// The consent receipt, or null while consent is off — the whole
+  /// pass is a no-op then. Read fresh per pass so revocation stops
+  /// the queue without a restart.
+  final Future<RunConsentReceipt?> Function() consent;
+
+  /// The build string the About section shows — a tester's report
+  /// and an uploaded record name the same build.
+  final Future<String?> Function() appVersion;
+
+  /// The artifact's longest side (the record's `photo.artifact*`
+  /// fields describe exactly these bytes).
+  final int maxArtifactDimension;
+
+  bool _running = false;
+  bool _rerun = false;
+
+  /// One pass, awaitable — the tests' unit of work, and the kick's
+  /// inner loop.
+  Future<void> process() => _process();
+
+  /// Kicks a pass if none is running; a kick during a pass schedules
+  /// one more (the burst of appends per end collapses into it).
+  void kick() {
+    if (_running) {
+      _rerun = true;
+      return;
+    }
+    unawaited(_runToQuiescence());
+  }
+
+  Future<void> _runToQuiescence() async {
+    _running = true;
+    try {
+      do {
+        _rerun = false;
+        await _process();
+      } while (_rerun);
+    } finally {
+      _running = false;
+    }
+  }
+
+  /// The pass. Silent by design — it is background plumbing; the
+  /// developer-mode console (debugPrint) is its only voice.
+  Future<void> _process() async {
+    final receipt = await consent();
+    if (receipt == null) return; // consent off: nothing uploads.
+
+    final hashes = await photos.photoHashesWithRunRecords();
+    if (hashes.isEmpty) return;
+
+    // No identity → never enrolled → nothing to sign with.
+    final identity = await identities.load();
+    if (identity == null) return;
+
+    final appToken = await credentials.readAppToken();
+    if (appToken == null) return;
+    final stored = await credentials.readEndpoint();
+    final endpoint = (stored == null || stored.isEmpty)
+        ? defaultServiceEndpoint
+        : stored;
+    final base = Uri.parse(endpoint);
+
+    // The enrollment gate: a signed status poll. Unenrolled or
+    // revoked devices learn it here, once, instead of per-record
+    // 401/403s.
+    try {
+      final status = await client.enrollmentStatus(
+        base: base,
+        identity: identity,
+        appToken: appToken,
+      );
+      if (status != EnrollmentStatus.approved) return;
+    } on ApiException catch (error) {
+      debugPrint('upload queue: enrollment check failed: $error');
+      return;
+    }
+
+    final version = await appVersion();
+
+    for (final hash in hashes) {
+      final List<RunRecord> records;
+      try {
+        records = await photos.runRecords(hash);
+      } on FormatException catch (error) {
+        // A corrupt sidecar is loud in the console but must not
+        // stall the rest of the queue.
+        debugPrint('upload queue: skipping corrupt sidecar $hash: $error');
+        continue;
+      }
+      var dirty = false;
+      for (var i = 0; i < records.length; i++) {
+        final record = records[i];
+        if (!_policySelects(record)) continue;
+        if (record.uploadNotBefore != null &&
+            record.uploadNotBefore!.isAfter(queueClock())) {
+          continue;
+        }
+        final outcome = await _uploadOne(
+          base,
+          appToken,
+          identity,
+          receipt,
+          version,
+          hash,
+          record,
+        );
+        records[i] = outcome.record;
+        dirty = true;
+        if (!outcome.continuePass) {
+          // Quota gone for the day, or the device lost its standing:
+          // every further record would fail the same way.
+          await _checkpoint(hash, records);
+          return;
+        }
+      }
+      if (dirty) await _checkpoint(hash, records);
+    }
+  }
+
+  Future<({RunRecord record, bool continuePass})> _uploadOne(
+    Uri base,
+    String appToken,
+    DeviceIdentity identity,
+    RunConsentReceipt receipt,
+    String? version,
+    String contentHash,
+    RunRecord record,
+  ) async {
+    final now = queueClock();
+    try {
+      // The artifact: re-encode from the stored photo; the record's
+      // artifact fields describe exactly these bytes.
+      final photoBytes = await photos.get(contentHash);
+      if (photoBytes == null) {
+        // The sidecar outlived its photo (nothing should let that
+        // happen — delete removes both); nothing to upload.
+        return (record: record.markUploadFailed(now), continuePass: true);
+      }
+      final artifact = _reencodeArtifact(photoBytes, maxArtifactDimension);
+      final artifactHash = sha256.convert(artifact.bytes).toString();
+      final upload = record.forUpload(
+        deviceId: identity.deviceId,
+        appVersion: version,
+        receipt: receipt,
+        artifactHash: artifactHash,
+        artifactWidth: artifact.width,
+        artifactHeight: artifact.height,
+        artifactBytes: artifact.bytes.length,
+      );
+      // Deterministic bytes → a retried record is verbatim → the
+      // Worker's head-first idempotency makes it a free 201.
+      final recordJson = jsonEncode(upload.toJson());
+
+      await client.uploadRun(
+        base: base,
+        identity: identity,
+        appToken: appToken,
+        recordJson: recordJson,
+      );
+      await client.uploadImage(
+        base: base,
+        identity: identity,
+        appToken: appToken,
+        runId: record.runId,
+        bytes: artifact.bytes,
+      );
+      return (record: record.markUploaded(now), continuePass: true);
+    } on ApiException catch (error) {
+      if (error.status == 429) {
+        // Quota: reschedule to the next UTC midnight — the Worker's
+        // per-day counters reset there, which is exactly what its
+        // Retry-After says.
+        return (
+          record: record.markUploadBackoff(_nextUtcMidnight(now)),
+          continuePass: false,
+        );
+      }
+      if (error.status == 401 || error.status == 403) {
+        // Unenrolled, revoked, or a dead token generation: the pass
+        // is over, the backoff keeps the next one polite.
+        debugPrint('upload queue: auth refused (${error.status}): $error');
+        return (
+          record: record.markUploadBackoff(
+            _backoff(now, record.uploadAttempts),
+          ),
+          continuePass: false,
+        );
+      }
+      // Offline or transient: exponential backoff, capped at a day.
+      return (
+        record: record.markUploadBackoff(_backoff(now, record.uploadAttempts)),
+        continuePass: false,
+      );
+    }
+  }
+
+  Future<void> _checkpoint(String contentHash, List<RunRecord> records) =>
+      photos.replaceRunRecords(contentHash, records);
+
+  /// The upload policy (#44): interesting runs always upload; clean
+  /// runs (pure agreement) subsample to ~10% — the true negatives
+  /// that guard against regression.
+  bool _policySelects(RunRecord record) {
+    if (record.uploadedAt != null) return false; // already gone.
+    final interesting =
+        record.calibration.autoFailed ||
+        record.calibration.redone ||
+        record.candidates.any(
+          (candidate) =>
+              candidate.outcome == RunCandidateOutcome.moved ||
+              candidate.outcome == RunCandidateOutcome.dismissed,
+        ) ||
+        // `missed`: arrows the recognizer never proposed
+        // (candidateIndex null in the contract's taxonomy).
+        record.arrows.any((arrow) => arrow.candidateIndex == null);
+    if (interesting) return true;
+    // Deterministic subsample: the same runId always lands on the
+    // same side, so retries and re-passes are stable.
+    final digest = sha256.convert(utf8.encode(record.runId)).bytes;
+    return digest[0] < 26; // ~10.2% of the byte range.
+  }
+
+  /// Consent revoked (#44): not-yet-uploaded entries drop — records
+  /// collected under the revoked consent never ride a later consent
+  /// act. Uploaded markers stay set: delete-my-data is the erasure
+  /// path for what already left the device.
+  Future<void> dropPending() async {
+    for (final hash in await photos.photoHashesWithRunRecords()) {
+      final List<RunRecord> records;
+      try {
+        records = await photos.runRecords(hash);
+      } on FormatException {
+        continue;
+      }
+      final kept = [
+        for (final record in records)
+          if (record.uploadedAt != null) record,
+      ];
+      if (kept.length != records.length) {
+        await photos.replaceRunRecords(hash, kept);
+      }
+    }
+  }
+}
+
+DateTime _backoff(DateTime now, int attempts) {
+  final exponent = math.min(attempts, 12); // caps at ~34h → a day.
+  final delay = Duration(seconds: 30 * (1 << exponent));
+  return now.add(delay);
+}
+
+DateTime _nextUtcMidnight(DateTime now) {
+  final next = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).add(const Duration(days: 1));
+  return next.toLocal();
+}
+
+/// The 1024-px artifact: bytes plus dimensions, from one encode —
+/// the record's `photo.artifact*` fields describe exactly these
+/// bytes, and the image PUT sends them verbatim.
+({Uint8List bytes, int width, int height}) _reencodeArtifact(
+  Uint8List photoBytes,
+  int maxDimension,
+) => processArtifact(photoBytes, maxDimension: maxDimension);
+
+extension _RunRecordUploadOps on RunRecord {
+  /// The uploaded copy: the contract fields filled, the queue-local
+  /// markers stripped — retries must be byte-identical for
+  /// idempotency, and the local state never leaves the device.
+  RunRecord forUpload({
+    required String deviceId,
+    required String? appVersion,
+    required RunConsentReceipt receipt,
+    required String artifactHash,
+    required int artifactWidth,
+    required int artifactHeight,
+    required int artifactBytes,
+  }) => RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    deviceId: deviceId,
+    appVersion: appVersion,
+    consent: receipt,
+    engine: engine,
+    photo: RunPhoto(
+      contentHash: photo.contentHash,
+      width: photo.width,
+      height: photo.height,
+      artifactHash: artifactHash,
+      artifactWidth: artifactWidth,
+      artifactHeight: artifactHeight,
+      artifactBytes: artifactBytes,
+    ),
+    calibration: calibration,
+    candidates: candidates,
+    arrows: arrows,
+    context: context,
+  );
+
+  RunRecord markUploaded(DateTime at) => RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    deviceId: deviceId,
+    appVersion: appVersion,
+    consent: consent,
+    uploadedAt: at,
+    uploadAttempts: 0,
+    engine: engine,
+    photo: photo,
+    calibration: calibration,
+    candidates: candidates,
+    arrows: arrows,
+    context: context,
+  );
+
+  RunRecord markUploadFailed(DateTime at) => RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    deviceId: deviceId,
+    appVersion: appVersion,
+    consent: consent,
+    uploadAttempts: uploadAttempts + 1,
+    uploadNotBefore: _backoff(at, uploadAttempts + 1),
+    engine: engine,
+    photo: photo,
+    calibration: calibration,
+    candidates: candidates,
+    arrows: arrows,
+    context: context,
+  );
+
+  RunRecord markUploadBackoff(DateTime notBefore) => RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    deviceId: deviceId,
+    appVersion: appVersion,
+    consent: consent,
+    uploadAttempts: uploadAttempts + 1,
+    uploadNotBefore: notBefore,
+    engine: engine,
+    photo: photo,
+    calibration: calibration,
+    candidates: candidates,
+    arrows: arrows,
+    context: context,
+  );
+}

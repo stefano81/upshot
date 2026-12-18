@@ -748,5 +748,19 @@
   },
   "enrollmentConfirmAction": "Connect",
   "enrollmentQrUnsupported": "This QR code needs a newer version of the app.",
-  "enrollmentAppTokenRefused": "The service refused this app's token. If you entered it by hand, check it; otherwise this app version is too old — update it."
+  "enrollmentAppTokenRefused": "The service refused this app's token. If you entered it by hand, check it; otherwise this app version is too old — update it.",
+  "enrollmentDeleteData": "Delete your data from the service",
+  "enrollmentDeleteDataDescription": "Every uploaded run record and photo leaves the service for good; nothing on this phone is touched",
+  "enrollmentDeleteConfirmTitle": "Delete everything?",
+  "enrollmentDeleteConfirmBody": "All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.",
+  "enrollmentDeleteConfirmAction": "Delete",
+  "enrollmentDeleted": "{count} objects deleted from the service",
+  "@enrollmentDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }

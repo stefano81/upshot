@@ -1188,4 +1188,30 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get enrollmentAppTokenRefused =>
       'Il servizio ha rifiutato il token dell\'app. Se l\'hai inserito a mano, controllalo; altrimenti questa versione dell\'app è troppo vecchia — aggiornala.';
+
+  @override
+  String get enrollmentDeleteData => 'Elimina i tuoi dati dal servizio';
+
+  @override
+  String get enrollmentDeleteDataDescription =>
+      'Ogni dato di tiro e ogni foto caricata lascia il servizio per sempre; nulla su questo telefono viene toccato';
+
+  @override
+  String get enrollmentDeleteConfirmTitle => 'Eliminare tutto?';
+
+  @override
+  String get enrollmentDeleteConfirmBody =>
+      'Tutti i dati di tiro e le foto caricati da questo dispositivo vengono eliminati dal servizio in modo permanente. Questo non afecta nulla di ciò che è salvato su questo telefono.';
+
+  @override
+  String get enrollmentDeleteConfirmAction => 'Elimina';
+
+  @override
+  String enrollmentDeleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString oggetti eliminati dal servizio';
+  }
 }

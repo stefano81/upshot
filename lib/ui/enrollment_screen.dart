@@ -361,6 +361,53 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     });
   });
 
+  /// The GDPR right, in-app (#44 riding #41): signed
+  /// DELETE /v1/data wipes this device's run records and images on
+  /// the service. The right outlives revocation — a dead identity
+  /// may still delete — and touches nothing stored locally. The
+  /// confirm dialog sits *outside* [_run]: deliberation is not
+  /// work, and the working indicator must not animate while the
+  /// user thinks.
+  Future<void> _deleteMyData() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.enrollmentDeleteConfirmTitle),
+        content: Text(l10n.enrollmentDeleteConfirmBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('delete-data-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('delete-data-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.enrollmentDeleteConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _run(() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final config = _configured();
+      if (config == null) return;
+      final identities = ref.read(deviceIdentityProvider);
+      final identity = await identities.ensure();
+      final deleted = await _client.deleteMyData(
+        base: config.base,
+        identity: identity,
+        appToken: config.appToken,
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.enrollmentDeleted(deleted))),
+      );
+    });
+  }
+
   Future<void> _persistAppToken() async {
     final store = ref.read(adminCredentialStoreProvider);
     final token = _appTokenController.text.trim();
@@ -513,6 +560,23 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                             ),
                           ],
                         ),
+                      ),
+                    ],
+                  ),
+                // ---- the data right ----
+                // The erasure path for what already left the device
+                // (#44 riding #41); anything not yet uploaded never
+                // will after revocation, but uploaded data needs
+                // this button.
+                if (_identity != null)
+                  SettingsSection(
+                    children: [
+                      ListTile(
+                        key: const ValueKey('delete-my-data'),
+                        leading: const Icon(Icons.delete_outline),
+                        title: Text(l10n.enrollmentDeleteData),
+                        subtitle: Text(l10n.enrollmentDeleteDataDescription),
+                        onTap: _working ? null : _deleteMyData,
                       ),
                     ],
                   ),

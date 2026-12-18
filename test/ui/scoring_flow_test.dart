@@ -980,4 +980,14 @@ class _RecordingPhotoStore implements PhotoStore {
   @override
   Future<List<RunRecord>> runRecords(String contentHash) async =>
       List.of(runRecordsByHash[contentHash] ?? const []);
+
+  @override
+  Future<void> replaceRunRecords(
+    String contentHash,
+    List<RunRecord> records,
+  ) async => runRecordsByHash[contentHash] = List.of(records);
+
+  @override
+  Future<List<String>> photoHashesWithRunRecords() async =>
+      runRecordsByHash.keys.toList();
 }

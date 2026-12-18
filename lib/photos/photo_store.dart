@@ -38,12 +38,22 @@ abstract class PhotoStore {
   /// on first use.
   Future<void> appendRunRecord(String contentHash, RunRecord record);
 
+  /// Replaces the photo's run-record sidecar wholesale — the upload
+  /// queue's checkpoint (#44): markers (uploaded-at, attempts,
+  /// backoff) persist as the queue progresses, so a kill mid-queue
+  /// resumes without duplicates.
+  Future<void> replaceRunRecords(String contentHash, List<RunRecord> records);
+
   /// The run records collected for [contentHash], oldest first.
   /// Empty when none; throws [FormatException] if the sidecar is
   /// corrupt (it is our own atomic write — corruption means
   /// something external touched it, and failing loudly beats
   /// silently dropping labels).
   Future<List<RunRecord>> runRecords(String contentHash);
+
+  /// Every photo hash holding run records — the upload queue's
+  /// enumeration (#44). Order is unspecified.
+  Future<List<String>> photoHashesWithRunRecords();
 
   /// Removes every stored photo and sidecar — the replace-all
   /// restore path (#40). A remote implementation later answers to
@@ -113,16 +123,29 @@ class LocalPhotoStore implements PhotoStore {
     final sidecar = await _sidecarFor(contentHash);
     final records = await _readSidecar(sidecar);
     records.add(record);
-    // Rewrite atomically (temp file + rename): a crash mid-write
-    // must not corrupt the labels collected so far.
-    final temp = File('${sidecar.path}.tmp');
-    await temp.writeAsString(jsonEncode(records), flush: true);
-    await temp.rename(sidecar.path);
+    await _writeSidecar(sidecar, records);
   }
+
+  @override
+  Future<void> replaceRunRecords(
+    String contentHash,
+    List<RunRecord> records,
+  ) async => _writeSidecar(await _sidecarFor(contentHash), records);
 
   @override
   Future<List<RunRecord>> runRecords(String contentHash) async =>
       await _readSidecar(await _sidecarFor(contentHash));
+
+  @override
+  Future<List<String>> photoHashesWithRunRecords() async {
+    final directory = await _photosDirectory;
+    if (!await directory.exists()) return [];
+    return [
+      await for (final entity in directory.list())
+        if (entity is File && entity.path.endsWith('.runs.json'))
+          entity.uri.pathSegments.last.replaceAll('.runs.json', ''),
+    ];
+  }
 
   @override
   Future<void> clear() async {
@@ -146,5 +169,17 @@ class LocalPhotoStore implements PhotoStore {
       for (final record in decoded)
         RunRecord.fromJson(Map<String, Object?>.from(record as Map)),
     ];
+  }
+
+  /// Writes [records] atomically (temp file + rename): a crash
+  /// mid-write must not corrupt the labels collected so far — or
+  /// the queue's progress markers.
+  static Future<void> _writeSidecar(File sidecar, List<RunRecord> records) =>
+      _atomicWrite(sidecar, jsonEncode(records));
+
+  static Future<void> _atomicWrite(File file, String contents) async {
+    final temp = File('${file.path}.tmp');
+    await temp.writeAsString(contents, flush: true);
+    await temp.rename(file.path);
   }
 }

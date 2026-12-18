@@ -324,9 +324,11 @@ Widget _targetSection(
             engine: ref.watch(recognitionEngineProvider),
             calibrationMode: settings?.calibration ?? CalibrationMode.manual,
             developerMode: settings?.developerMode ?? false,
-            recordRuns:
-                (settings?.developerMode ?? false) &&
-                (settings?.recordRecognitionRuns ?? false),
+            // Recording follows consent alone (#44): the M0 record
+            // switch was the pre-consent opt-in; with #43's consent
+            // screen it is redundant friction — a consented device
+            // produces sidecars, or the queue ships idle.
+            recordRuns: settings?.recognitionDataConsent ?? false,
             onRunSnapshot: (snapshot) => _completeRunRecord(
               session,
               photo.contentHash,

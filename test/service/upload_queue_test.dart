@@ -1,0 +1,474 @@
+/// The upload queue (#44) against fakes: the end-to-end pass
+/// (record + image, hash-verified, checkpointed), the resume-after-
+/// kill, the gates (consent, enrollment), the upload policy
+/// (interesting always, clean ~10%), quota backoff to UTC midnight,
+/// and revocation's pending-drop. The identity service runs real
+/// Ed25519 over a fake store; the artifact pipeline runs on a real
+/// (tiny) JPEG.
+library;
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:image/image.dart';
+import 'package:upshot/photos/photo_store.dart';
+import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/service/admin_credentials.dart';
+import 'package:upshot/service/collection_client.dart';
+import 'package:upshot/service/device_identity.dart';
+import 'package:upshot/service/transport.dart';
+import 'package:upshot/service/upload_queue.dart';
+
+class _FakePhotoStore implements PhotoStore {
+  final stored = <String, Uint8List>{};
+  final runRecordsByHash = <String, List<RunRecord>>{};
+
+  @override
+  Future<String> put(Uint8List bytes) async {
+    final hash = sha256.convert(bytes).toString();
+    stored[hash] = bytes;
+    return hash;
+  }
+
+  @override
+  Future<Uint8List?> get(String contentHash) async => stored[contentHash];
+
+  @override
+  Future<void> delete(String contentHash) async {
+    stored.remove(contentHash);
+    runRecordsByHash.remove(contentHash);
+  }
+
+  @override
+  Future<void> clear() async {
+    stored.clear();
+    runRecordsByHash.clear();
+  }
+
+  @override
+  Future<bool> exists(String contentHash) async =>
+      stored.containsKey(contentHash);
+
+  @override
+  Future<void> appendRunRecord(String contentHash, RunRecord record) async =>
+      runRecordsByHash.putIfAbsent(contentHash, () => []).add(record);
+
+  @override
+  Future<void> replaceRunRecords(
+    String contentHash,
+    List<RunRecord> records,
+  ) async => runRecordsByHash[contentHash] = List.of(records);
+
+  @override
+  Future<List<RunRecord>> runRecords(String contentHash) async =>
+      List.of(runRecordsByHash[contentHash] ?? const []);
+
+  @override
+  Future<List<String>> photoHashesWithRunRecords() async =>
+      runRecordsByHash.keys.toList();
+}
+
+class _FakeClient extends CollectionClient {
+  _FakeClient() : super(client: _NoClient());
+
+  final uploadRunBodies = <String>[];
+  final uploadImageBytes = <(String runId, Uint8List bytes)>[];
+  EnrollmentStatus status = EnrollmentStatus.approved;
+  Object? runFailure;
+  Object? imageFailure;
+
+  @override
+  Future<EnrollmentStatus> enrollmentStatus({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+  }) async => status;
+
+  @override
+  Future<void> uploadRun({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+    required String recordJson,
+  }) async {
+    uploadRunBodies.add(recordJson);
+    if (runFailure != null) throw runFailure!;
+  }
+
+  @override
+  Future<void> uploadImage({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+    required String runId,
+    required Uint8List bytes,
+  }) async {
+    if (imageFailure != null) throw imageFailure!;
+    uploadImageBytes.add((runId, bytes));
+  }
+}
+
+class _NoClient implements http.Client {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('the fake client must not hit a transport');
+}
+
+class _FakeCredentials implements AdminCredentialStore {
+  _FakeCredentials({this.appToken});
+
+  final String? appToken;
+
+  @override
+  Future<String?> readAppToken() async => appToken;
+  @override
+  Future<void> writeAppToken(String? token) async {}
+  @override
+  Future<String?> readToken() async => null;
+  @override
+  Future<void> writeToken(String? token) async {}
+  @override
+  Future<String?> readEndpoint() async => 'https://svc.example';
+  @override
+  Future<void> writeEndpoint(String? endpoint) async {}
+  @override
+  Future<bool> readAdminVerified() async => false;
+  @override
+  Future<void> writeAdminVerified(bool verified) async {}
+}
+
+class _FakeIdentityStore implements DeviceIdentityStore {
+  _FakeIdentityStore();
+
+  Uint8List? seed;
+
+  @override
+  Future<Uint8List?> readSeed() async => seed;
+  @override
+  Future<void> writeSeed(Uint8List seed) async => this.seed = seed;
+  @override
+  Future<void> clear() async => seed = null;
+}
+
+/// A real, tiny JPEG — the artifact pipeline must decode it.
+Uint8List _tinyPhoto() {
+  final image = Image(width: 64, height: 48);
+  fill(image, color: ColorRgb8(200, 180, 60));
+  return encodeJpg(image);
+}
+
+/// A minimal valid record; [runId] and interestingness vary per
+/// test. The shape mirrors the queue-local sidecar form (no
+/// deviceId/consent — the queue fills those).
+RunRecord _record(String runId, {bool interesting = true}) => RunRecord(
+  runId: runId,
+  recordedAt: DateTime.utc(2026, 12, 18, 10),
+  engine: const RunEngine(id: 'peak', paramsVersion: 1),
+  photo: RunPhoto(contentHash: 'hash', width: 64, height: 48),
+  calibration: RunCalibration(
+    mode: RunCalibrationMode.automatic,
+    taps: const [],
+    homography: const [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    autoAttempted: true,
+    autoFailed: interesting,
+    failureReason: null,
+    redone: false,
+  ),
+  candidates: const [],
+  arrows: const [],
+  context: RunContext(
+    faceId: 'wa-40',
+    discipline: 'indoor',
+    distanceM: 18,
+    arrowsPerEnd: 3,
+    lineBreaker: true,
+    knownHoleCoverage: 0,
+    degradedToManual: false,
+  ),
+);
+
+void main() {
+  late _FakePhotoStore photos;
+  late _FakeClient client;
+  late DeviceIdentityService identities;
+  late RunConsentReceipt receipt;
+  late UploadQueue queue;
+  late String photoHash;
+
+  setUp(() async {
+    photos = _FakePhotoStore();
+    client = _FakeClient();
+    final identityStore = _FakeIdentityStore();
+    identities = DeviceIdentityService(store: identityStore);
+    await identities.ensure();
+    receipt = RunConsentReceipt(
+      version: 2,
+      consentedAt: DateTime.utc(2026, 12, 18, 9),
+    );
+    queue = UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => receipt,
+      appVersion: () async => '1.2.3+42',
+    );
+    photoHash = await photos.put(_tinyPhoto());
+  });
+
+  tearDown(() {
+    queueClock = DateTime.now;
+  });
+
+  RunRecord sidecarRecord({bool interesting = true}) {
+    final record = _record(
+      '00000000-0000-4000-8000-00000000000${interesting ? '1' : '0'}',
+      interesting: interesting,
+    );
+    // The record's photo must name the real stored photo.
+    final fixed = RunRecord(
+      runId: record.runId,
+      recordedAt: record.recordedAt,
+      engine: record.engine,
+      photo: RunPhoto(
+        contentHash: photoHash,
+        width: record.photo.width,
+        height: record.photo.height,
+      ),
+      calibration: record.calibration,
+      candidates: record.candidates,
+      arrows: record.arrows,
+      context: record.context,
+    );
+    photos.runRecordsByHash[photoHash] = [fixed];
+    return fixed;
+  }
+
+  test(
+    'a run uploads end-to-end: filled record, hash-verified image, checkpoint',
+    () async {
+      final record = sidecarRecord();
+
+      await queue.process();
+
+      expect(client.uploadRunBodies, hasLength(1));
+      final uploaded = jsonDecode(client.uploadRunBodies.single) as Map;
+      // The upload fields are filled…
+      expect(uploaded['deviceId'], (await identities.load())!.deviceId);
+      expect(uploaded['appVersion'], '1.2.3+42');
+      expect(uploaded['consent'], {
+        'version': 2,
+        'consentedAt': '2026-12-18T09:00:00.000Z',
+      });
+      // …the artifact fields describe exactly the image PUT's bytes…
+      final artifactHash = uploaded['photo']['artifactHash'] as String;
+      final (runId, bytes) = client.uploadImageBytes.single;
+      expect(runId, record.runId);
+      expect(sha256.convert(bytes).toString(), artifactHash);
+      expect(uploaded['photo']['artifactBytes'], bytes.length);
+      // …and the queue-local markers never leave the device.
+      expect(uploaded.containsKey('uploadedAt'), isFalse);
+      expect(uploaded.containsKey('uploadAttempts'), isFalse);
+
+      // The sidecar is checkpointed: the marker is set, so the next
+      // pass is a no-op.
+      final stored = await photos.runRecords(photoHash);
+      expect(stored.single.uploadedAt, isNotNull);
+      await queue.process();
+      expect(client.uploadRunBodies, hasLength(1));
+    },
+  );
+
+  test('a kill mid-queue resumes on the next pass without duplicates on the service', () async {
+    sidecarRecord();
+    client.imageFailure = ApiException(0, null, 'offline');
+
+    await queue.process();
+    // The record POST made it, the image did not — no marker yet,
+    // the backoff is scheduled.
+    var stored = await photos.runRecords(photoHash);
+    expect(stored.single.uploadedAt, isNull);
+    expect(stored.single.uploadAttempts, 1);
+    expect(stored.single.uploadNotBefore, isNotNull);
+
+    // Before the backoff elapses: nothing.
+    queueClock = () => DateTime(2026, 12, 18, 12);
+    await queue.process();
+    expect(client.uploadImageBytes, isEmpty);
+
+    // After it: the pass resumes — the retried record is byte-wise
+    // the same, so the service's idempotency makes it free.
+    final notBefore = stored.single.uploadNotBefore!;
+    queueClock = () => notBefore.add(const Duration(seconds: 1));
+    client.imageFailure = null;
+    await queue.process();
+    stored = await photos.runRecords(photoHash);
+    expect(stored.single.uploadedAt, isNotNull);
+    expect(client.uploadRunBodies, hasLength(2));
+    expect(client.uploadRunBodies.first, client.uploadRunBodies.last);
+  });
+
+  test('nothing uploads while consent is off', () async {
+    sidecarRecord();
+    final offQueue = UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => null,
+      appVersion: () async => '1.2.3+42',
+    );
+    await offQueue.process();
+    expect(client.uploadRunBodies, isEmpty);
+    expect(client.uploadImageBytes, isEmpty);
+  });
+
+  test('nothing uploads while the device is not enrolled', () async {
+    sidecarRecord();
+    client.status = EnrollmentStatus.pending;
+    await queue.process();
+    expect(client.uploadRunBodies, isEmpty);
+  });
+
+  test(
+    'quota exhaustion reschedules to the next UTC midnight and stops the pass',
+    () async {
+      photos.runRecordsByHash[photoHash] = [
+        _record('00000000-0000-4000-8000-000000000001'),
+        _record('00000000-0000-4000-8000-000000000002'),
+      ];
+      // Point both records at the real photo.
+      photos.runRecordsByHash[photoHash] = [
+        for (final record in photos.runRecordsByHash[photoHash]!)
+          RunRecord(
+            runId: record.runId,
+            recordedAt: record.recordedAt,
+            engine: record.engine,
+            photo: RunPhoto(
+              contentHash: photoHash,
+              width: record.photo.width,
+              height: record.photo.height,
+            ),
+            calibration: record.calibration,
+            candidates: record.candidates,
+            arrows: record.arrows,
+            context: record.context,
+          ),
+      ];
+      client.runFailure = ApiException(429, 'quota_exceeded', 'daily cap');
+
+      queueClock = () => DateTime(2026, 12, 18, 22);
+      await queue.process();
+
+      // One attempt, then the pass aborted — the second record was
+      // not tried, and both wait for UTC midnight.
+      expect(client.uploadRunBodies, hasLength(1));
+      final records = await photos.runRecords(photoHash);
+      expect(
+        records.first.uploadNotBefore,
+        DateTime.utc(2026, 12, 19).toLocal(),
+      );
+      expect(records.last.uploadNotBefore, isNull);
+    },
+  );
+
+  test('the upload policy: interesting always, clean ~10%', () async {
+    // Find one clean runId inside the subsample and one outside —
+    // deterministically, by the same hash the queue uses.
+    String findRunId(bool inside) {
+      for (var i = 0; ; i++) {
+        final id = 'aaaaaaaa-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+        final digest = sha256.convert(utf8.encode(id)).bytes;
+        if ((digest[0] < 26) == inside) return id;
+      }
+    }
+
+    final inId = findRunId(true);
+    final outId = findRunId(false);
+    RunRecord sidecarOf(String runId, {required bool interesting}) {
+      final record = _record(runId, interesting: interesting);
+      return RunRecord(
+        runId: record.runId,
+        recordedAt: record.recordedAt,
+        engine: record.engine,
+        photo: RunPhoto(
+          contentHash: photoHash,
+          width: record.photo.width,
+          height: record.photo.height,
+        ),
+        calibration: record.calibration,
+        candidates: record.candidates,
+        arrows: record.arrows,
+        context: record.context,
+      );
+    }
+
+    photos.runRecordsByHash[photoHash] = [
+      sidecarOf(inId, interesting: false), // clean, subsampled in
+      sidecarOf(outId, interesting: false), // clean, left out
+      sidecarOf(
+        '00000000-0000-4000-8000-000000000003',
+        interesting: true,
+      ), // interesting
+    ];
+    await queue.process();
+
+    final uploadedIds = client.uploadRunBodies
+        .map((body) => (jsonDecode(body) as Map)['runId'] as String)
+        .toList();
+    expect(uploadedIds, contains(inId));
+    expect(uploadedIds, isNot(contains(outId)));
+    expect(uploadedIds, contains('00000000-0000-4000-8000-000000000003'));
+    // The left-out clean run stays unmarked — the subsample is
+    // deterministic, not a one-time coin flip.
+    final records = await photos.runRecords(photoHash);
+    final outRecord = records.singleWhere((r) => r.runId == outId);
+    expect(outRecord.uploadedAt, isNull);
+    expect(outRecord.uploadAttempts, 0);
+  });
+
+  test('revocation drops pending entries, keeps uploaded markers', () async {
+    final uploaded = sidecarRecord();
+    final pending = _record('00000000-0000-4000-8000-000000000009');
+    photos.runRecordsByHash[photoHash] = [
+      uploaded,
+      RunRecord(
+        runId: pending.runId,
+        recordedAt: pending.recordedAt,
+        engine: pending.engine,
+        photo: RunPhoto(contentHash: photoHash, width: 64, height: 48),
+        calibration: pending.calibration,
+        candidates: pending.candidates,
+        arrows: pending.arrows,
+        context: pending.context,
+      ),
+    ];
+    // Mark the first as uploaded (as a successful pass would).
+    photos.runRecordsByHash[photoHash] = [
+      for (final record in photos.runRecordsByHash[photoHash]!)
+        record.runId == uploaded.runId
+            ? RunRecord(
+                runId: record.runId,
+                recordedAt: record.recordedAt,
+                engine: record.engine,
+                photo: record.photo,
+                calibration: record.calibration,
+                candidates: record.candidates,
+                arrows: record.arrows,
+                context: record.context,
+                uploadedAt: DateTime(2026, 12, 18, 11),
+              )
+            : record,
+    ];
+
+    await queue.dropPending();
+
+    final kept = await photos.runRecords(photoHash);
+    expect(kept, hasLength(1));
+    expect(kept.single.runId, uploaded.runId);
+    expect(kept.single.uploadedAt, isNotNull);
+  });
+}

@@ -70,6 +70,16 @@ class _FakePhotoStore implements PhotoStore {
   @override
   Future<List<RunRecord>> runRecords(String contentHash) async =>
       List.of(runRecordsByHash[contentHash] ?? const []);
+
+  @override
+  Future<void> replaceRunRecords(
+    String contentHash,
+    List<RunRecord> records,
+  ) async => runRecordsByHash[contentHash] = List.of(records);
+
+  @override
+  Future<List<String>> photoHashesWithRunRecords() async =>
+      runRecordsByHash.keys.toList();
 }
 
 /// The capture button's camera icon — Material Symbols expresses
@@ -194,11 +204,9 @@ void main() {
   ) async {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
-    // Recording is opt-in: developer mode AND the record switch.
-    SharedPreferences.setMockInitialValues({
-      'debug.developerMode': true,
-      'recognition.recordRuns': true,
-    });
+    // Recording follows consent alone (#44: the record switch
+    // retired; the consent screen is the opt-in).
+    SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
     final jpeg = Uint8List.fromList(
       img.encodeJpg(img.Image(width: 640, height: 480)),
     );
@@ -269,10 +277,7 @@ void main() {
     SharePlatform.instance = share;
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
-    SharedPreferences.setMockInitialValues({
-      'debug.developerMode': true,
-      'recognition.recordRuns': true,
-    });
+    SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
     final jpeg = Uint8List.fromList(
       img.encodeJpg(img.Image(width: 640, height: 480)),
     );

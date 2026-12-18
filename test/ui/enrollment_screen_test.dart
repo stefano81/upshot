@@ -38,6 +38,8 @@ class _FakeClient extends CollectionClient {
 
   final List<(String? code, String deviceId)> registrations = [];
   final List<Uri> bases = [];
+  final List<(Uri, String)> deleteCalls = [];
+  int deletedObjects = 42;
   int statusChecks = 0;
   EnrollmentOutcome outcome = EnrollmentOutcome.approved;
   EnrollmentStatus status = EnrollmentStatus.approved;
@@ -73,6 +75,17 @@ class _FakeClient extends CollectionClient {
     if (failure != null) throw failure!;
     statusChecks++;
     return status;
+  }
+
+  @override
+  Future<int> deleteMyData({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+  }) async {
+    if (failure != null) throw failure!;
+    deleteCalls.add((base, appToken));
+    return deletedObjects;
   }
 }
 
@@ -556,6 +569,11 @@ void main() {
 
     expect(client.registrations, isEmpty);
     expect(store.endpointWrites, isEmpty);
+    // The scan scroll pushed the connection section out of the lazy
+    // list's cache — scroll back to the top before reading the
+    // field (the settings tests' pattern).
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<TextField>(find.byKey(const ValueKey('enrollment-endpoint')))
@@ -880,5 +898,58 @@ void main() {
     expect(client.registrations.single.$2, newId);
     expect(bottomDeviceId(), newId);
     expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+  });
+
+  // #44: the data right, in-app. The button appears once an identity
+  // exists, confirms once, and reports what left the service.
+  testWidgets('delete-my-data confirms, then deletes and reports', (
+    tester,
+  ) async {
+    final client = _FakeClient();
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    // The data-right section sits below the fold — scroll until the
+    // lazy list builds it (ensureVisible needs the widget to exist).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('delete-my-data')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-my-data')));
+    await tester.pumpAndSettle();
+
+    // The confirm dialog explains the scope before anything moves.
+    expect(find.text('Delete everything?'), findsOneWidget);
+    expect(client.deleteCalls, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('delete-data-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteCalls.single.$1, Uri.parse('https://svc.example'));
+    expect(client.deleteCalls.single.$2, 'app-token');
+    expect(find.text('42 objects deleted from the service'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled delete changes nothing', (tester) async {
+    final client = _FakeClient();
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    // The data-right section sits below the fold — scroll until the
+    // lazy list builds it (ensureVisible needs the widget to exist).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('delete-my-data')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-my-data')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-data-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteCalls, isEmpty);
   });
 }

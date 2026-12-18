@@ -266,9 +266,9 @@ void main() {
       findsNothing,
     );
 
-    // Switched on, the sliders and the record toggle appear — the
-    // developer-mode sliders sit below the fold in the test
-    // viewport.
+    // Switched on, the sliders appear — the developer-mode sliders
+    // sit below the fold in the test viewport. (The M0 record
+    // switch retired with #44 — recording follows consent.)
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -276,18 +276,9 @@ void main() {
       200,
     );
     expect(find.byKey(const ValueKey('contrast-threshold')), findsOneWidget);
-    // Recording is opt-in and off by default.
     expect(
       find.byKey(const ValueKey('record-recognition-toggle')),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('record-recognition-toggle')),
-          )
-          .value,
-      isFalse,
+      findsNothing,
     );
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-threshold')),
@@ -894,12 +885,6 @@ void main() {
     // above it can sit off-screen — bring each into view before
     // tapping instead of relying on where the scroll happens to
     // stop.
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('record-recognition-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('record-recognition-toggle')));
-    await tester.pumpAndSettle();
     // The dev-mode toggle sits above the fold here, and a lazy
     // ListView does not build what is above the cache extent —
     // scroll up to it (which realizes it) before tapping.
@@ -922,7 +907,6 @@ void main() {
     expect(prefs.getString('recognition.calibration'), 'manual');
     expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
-    expect(prefs.getBool('recognition.recordRuns'), isTrue);
     expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
 
     // A fresh screen (and settings controller) shows the stored

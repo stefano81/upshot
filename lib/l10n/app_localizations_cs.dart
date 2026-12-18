@@ -1187,4 +1187,30 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get enrollmentAppTokenRefused =>
       'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
+
+  @override
+  String get enrollmentDeleteData => 'Delete your data from the service';
+
+  @override
+  String get enrollmentDeleteDataDescription =>
+      'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched';
+
+  @override
+  String get enrollmentDeleteConfirmTitle => 'Delete everything?';
+
+  @override
+  String get enrollmentDeleteConfirmBody =>
+      'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.';
+
+  @override
+  String get enrollmentDeleteConfirmAction => 'Delete';
+
+  @override
+  String enrollmentDeleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString objects deleted from the service';
+  }
 }

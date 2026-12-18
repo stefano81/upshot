@@ -1187,4 +1187,30 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get enrollmentAppTokenRefused =>
       'Le service a refusé le jeton de l\'application. Si vous l\'avez saisi manuellement, vérifiez-le ; sinon cette version de l\'application est trop ancienne — mettez-la à jour.';
+
+  @override
+  String get enrollmentDeleteData => 'Supprimer vos données du service';
+
+  @override
+  String get enrollmentDeleteDataDescription =>
+      'Chaque record de volée et chaque photo envoyée quitte le service pour de bon ; rien sur ce téléphone n\'est touché';
+
+  @override
+  String get enrollmentDeleteConfirmTitle => 'Tout supprimer ?';
+
+  @override
+  String get enrollmentDeleteConfirmBody =>
+      'Tous les records de volées et les photos envoyés par cet appareil sont supprimés du service de façon permanente. Cela n\'affecte rien de ce qui est stocké sur ce téléphone.';
+
+  @override
+  String get enrollmentDeleteConfirmAction => 'Supprimer';
+
+  @override
+  String enrollmentDeleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString objets supprimés du service';
+  }
 }

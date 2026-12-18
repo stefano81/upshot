@@ -748,5 +748,19 @@
   },
   "enrollmentConfirmAction": "Se connecter",
   "enrollmentQrUnsupported": "Ce code QR nécessite une version plus récente de l'application.",
-  "enrollmentAppTokenRefused": "Le service a refusé le jeton de l'application. Si vous l'avez saisi manuellement, vérifiez-le ; sinon cette version de l'application est trop ancienne — mettez-la à jour."
+  "enrollmentAppTokenRefused": "Le service a refusé le jeton de l'application. Si vous l'avez saisi manuellement, vérifiez-le ; sinon cette version de l'application est trop ancienne — mettez-la à jour.",
+  "enrollmentDeleteData": "Supprimer vos données du service",
+  "enrollmentDeleteDataDescription": "Chaque record de volée et chaque photo envoyée quitte le service pour de bon ; rien sur ce téléphone n'est touché",
+  "enrollmentDeleteConfirmTitle": "Tout supprimer ?",
+  "enrollmentDeleteConfirmBody": "Tous les records de volées et les photos envoyés par cet appareil sont supprimés du service de façon permanente. Cela n'affecte rien de ce qui est stocké sur ce téléphone.",
+  "enrollmentDeleteConfirmAction": "Supprimer",
+  "enrollmentDeleted": "{count} objets supprimés du service",
+  "@enrollmentDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }
