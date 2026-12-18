@@ -106,6 +106,13 @@ availability and convergence items by season.
       `android.builtInKotlin`; soft deadline: a future Flutter
       removes the shim and reddens the android build. Includes
       the file_picker 13 API migration deferred from 54cf251.
+- [ ] **#46 — settings panel restyle.** Grouped M3 sections,
+      debug-gated recognition-data/admin (supersedes #43's
+      placement), About onto its own screen.
+- [ ] **#47 — About enrichment.** Authors + GitHub Sponsors
+      entry; rides #46's AboutScreen.
+- [ ] **#48 — admin screen restyle.** #46's grouping applied
+      to the operator surface; rides #46.
 
 ## Open decisions
 
