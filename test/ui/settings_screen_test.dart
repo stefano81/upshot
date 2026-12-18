@@ -142,7 +142,7 @@ void main() {
     expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
   });
 
-  testWidgets('the About section names the build and links the repo', (
+  testWidgets('the About screen names the build and links the repo', (
     tester,
   ) async {
     final launches = <String>[];
@@ -153,50 +153,74 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
+    // The About entry pushes the About screen; no inline about rows
+    // remain in the panel (#46).
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('version-row')),
+      find.byKey(const ValueKey('about-entry')),
       200,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('about-entry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('version-row')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('about-entry')));
+    await tester.pumpAndSettle();
+
     // Version + build number — the same string M2 will put in the
     // run-record envelope's appVersion.
     expect(find.text('Version'), findsOneWidget);
     expect(find.text('1.2.3+42'), findsOneWidget);
 
     // The source row opens the project's public home.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('source-code-row')),
-      200,
-    );
-    // The admin tile (#36) lengthened the list again — the same
-    // few-pixels-short lesson as the Data section before it.
     await tester.ensureVisible(find.byKey(const ValueKey('source-code-row')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('source-code-row')));
     await tester.pumpAndSettle();
-    expect(launches, [sourceRepoUrl]);
+
+    // #47: the people, the license, and the support entry.
+    expect(find.text('Stefano Braghin, Fabio Lorenzi'), findsOneWidget);
+    expect(find.text('GNU GPL v3'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('about-support')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('about-support')));
+    await tester.pumpAndSettle();
+    expect(launches, [sourceRepoUrl, sponsorsUrl]);
   });
 
-  // The admin entry (#36) in its final placement (#43): inside the
-  // Recognition data section, reachable regardless of developer
-  // mode — release builds reach it through this section, and it
-  // still needs credentials before it does anything.
-  testWidgets('the Admin section lives in the Recognition data section', (
+  // The operator surfaces (#46, superseding #43's placement): the
+  // recognition-data section and the admin entry appear only in
+  // developer mode — a regular user's panel stays clean. A UI gate
+  // only: stored consent is untouched by the hiding.
+  testWidgets('the operator surfaces appear only in developer mode', (
     tester,
   ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
+    // Developer mode defaults on in debug builds — both present,
+    // and the admin screen still opens from there.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
       200,
     );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+    expect(find.text('Service connection'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Developer mode off: the recognition-data section and the
-    // admin entry inside it stay.
-    // The developer-mode section sits below the recognition-data
-    // section — scroll down to it (the earlier negative delta only
-    // worked because the target was already in view).
+    // Developer mode off: the section, the entry, and the
+    // diagnostics all go.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -211,16 +235,8 @@ void main() {
       find.byKey(const ValueKey('record-recognition-toggle')),
       findsNothing,
     );
-    expect(
-      find.byKey(const ValueKey('recognition-data-toggle')),
-      findsOneWidget,
-    );
-
-    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
-    expect(find.text('Service connection'), findsOneWidget);
+    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
   });
 
   // The consent gate (#43): off by default, granted only through
@@ -351,6 +367,8 @@ void main() {
       find.byKey(const ValueKey('language-choice')),
       200,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('language-choice')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-choice')));
     await tester.pumpAndSettle();
 
@@ -375,6 +393,8 @@ void main() {
     expect(find.text('Italiano'), findsOneWidget);
 
     // Back to the system default clears the override.
+    await tester.ensureVisible(find.byKey(const ValueKey('language-choice')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-choice')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-system')));

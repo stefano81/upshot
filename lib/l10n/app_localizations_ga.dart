@@ -1081,4 +1081,13 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get consentClosing =>
       'Trí an socrú seo a chur ar siúl, tugann tú cead don dá úsáid a luadh thuas.';
+
+  @override
+  String get aboutAuthorsTitle => 'Údair';
+
+  @override
+  String get aboutLicenseTitle => 'Ceadúnas';
+
+  @override
+  String get aboutSupportTitle => 'Tacaigh leis an tionscadal';
 }

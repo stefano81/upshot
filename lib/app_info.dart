@@ -7,7 +7,7 @@
 /// shipped APK/AAB is distinguishable without touching pubspec.yaml.
 ///
 /// [packageInfoProvider] + [appVersionString] are the single source
-/// for everywhere that identity surfaces: the settings footer today,
+/// for everywhere that identity surfaces: the About screen today,
 /// and the run-record envelope's `appVersion` once the upload path
 /// exists (M2) — so a tester's report and an uploaded record always
 /// name the same build.
@@ -34,3 +34,8 @@ const String sourceRepoUrl = 'https://github.com/stefano81/archery-scorer';
 /// screen is the gist; this is the detail.
 const String privacyPolicyUrl =
     'https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md';
+
+/// The project's support entry — GitHub Sponsors. The campaign is
+/// the operator's to create; the URL is stable and goes live with
+/// it (#47).
+const String sponsorsUrl = 'https://github.com/sponsors/stefano81';

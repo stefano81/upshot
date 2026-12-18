@@ -1732,6 +1732,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By enabling this setting, you consent to both uses described above.'**
   String get consentClosing;
+
+  /// No description provided for @aboutAuthorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Authors'**
+  String get aboutAuthorsTitle;
+
+  /// No description provided for @aboutLicenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get aboutLicenseTitle;
+
+  /// No description provided for @aboutSupportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support the project'**
+  String get aboutSupportTitle;
 }
 
 class _AppLocalizationsDelegate

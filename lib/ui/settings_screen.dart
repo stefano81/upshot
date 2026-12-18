@@ -12,8 +12,10 @@ import '../db/backup.dart';
 import '../db/database.dart';
 import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
+import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'settings_controller.dart';
+import 'settings_group.dart';
 import 'session_controller.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
@@ -34,238 +36,289 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: settingsAsync.maybeWhen(
         data: (settings) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
-            Text(
-              l10n.recognitionEngineTitle,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<RecognitionEngineChoice>(
-              key: const ValueKey('engine-choice'),
-              segments: [
-                ButtonSegment(
-                  value: RecognitionEngineChoice.peak,
-                  label: const Text('Peak'),
-                ),
-                ButtonSegment(
-                  value: RecognitionEngineChoice.dartCv,
-                  label: const Text('Dart'),
-                ),
-                ButtonSegment(
-                  value: RecognitionEngineChoice.openCv,
-                  label: const Text('OpenCV'),
-                ),
-              ],
-              selected: {settings.engine},
-              onSelectionChanged: (selection) => ref
-                  .read(settingsProvider.notifier)
-                  .setEngine(selection.first),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              // Engine names are proper nouns and stay as-is.
-              OpenCvEngine.isAvailable
-                  ? l10n.engineDescription
-                  : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 24),
-            Text(l10n.calibrationTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SegmentedButton<CalibrationMode>(
-              key: const ValueKey('calibration-choice'),
-              segments: [
-                ButtonSegment(
-                  value: CalibrationMode.manual,
-                  label: Text(l10n.calibrationManual),
-                ),
-                ButtonSegment(
-                  value: CalibrationMode.automatic,
-                  label: Text(l10n.calibrationAutomatic),
-                ),
-              ],
-              selected: {settings.calibration},
-              onSelectionChanged: (selection) => ref
-                  .read(settingsProvider.notifier)
-                  .setCalibration(selection.first),
-            ),
-            const SizedBox(height: 4),
-            Text(l10n.calibrationDescription, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 24),
-            Text(l10n.unitsTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SegmentedButton<UnitSystem>(
-              key: const ValueKey('unit-system-choice'),
-              segments: [
-                ButtonSegment(
-                  value: UnitSystem.imperial,
-                  label: Text(l10n.unitsImperial),
-                ),
-                ButtonSegment(
-                  value: UnitSystem.metric,
-                  label: Text(l10n.unitsMetric),
-                ),
-              ],
-              selected: {settings.unitSystem},
-              onSelectionChanged: (selection) => ref
-                  .read(settingsProvider.notifier)
-                  .setUnitSystem(selection.first),
-            ),
-            const SizedBox(height: 4),
-            Text(l10n.unitsDescription, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 24),
-            Text(l10n.languageTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            // The row shows the current choice (system default or the
-            // language's own name); the dialog picks, endonyms shown
-            // in their own language on purpose.
-            ListTile(
-              key: const ValueKey('language-choice'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.languageLabel),
-              subtitle: Text(
-                settings.languageCode == null
-                    ? l10n.languageSystemDefault
-                    : AppSettings.languages
-                          .singleWhere((l) => l.code == settings.languageCode)
-                          .endonym,
-              ),
-              onTap: () => _pickLanguage(context, ref, settings.languageCode),
-            ),
-            const SizedBox(height: 24),
-            Text(l10n.dataSectionTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            // Data portability (#40): the whole dataset out through
-            // the share sheet, back in through the file picker.
-            ListTile(
-              key: const ValueKey('export-data'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.exportDataTitle),
-              subtitle: Text(l10n.exportDataDescription),
-              onTap: () => _exportData(context, ref),
-            ),
-            ListTile(
-              key: const ValueKey('import-data'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.importDataTitle),
-              subtitle: Text(l10n.importDataDescription),
-              onTap: () => _importData(context, ref),
-            ),
-            const SizedBox(height: 24),
-            Text(l10n.recognitionDataTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            // The consent gate (#43): off until agreed through the
-            // consent screen, revocable anytime. Nothing uploads
-            // without it — the app goes online by consent, not by
-            // default.
-            SwitchListTile(
-              key: const ValueKey('recognition-data-toggle'),
-              title: Text(l10n.recognitionDataToggleTitle),
-              subtitle: Text(l10n.recognitionDataToggleDescription),
-              value: settings.recognitionDataConsent,
-              onChanged: (value) {
-                if (value) {
-                  _showConsent(context, ref);
-                } else {
-                  ref.read(settingsProvider.notifier).revokeRecognitionData();
-                }
-              },
-            ),
-            // The operator surface (#36), final placement: inside the
-            // recognition-data section, reachable in release builds
-            // through it — credentials still required before it does
-            // anything.
-            ListTile(
-              key: const ValueKey('admin-section'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.admin_panel_settings_outlined),
-              title: Text(l10n.adminTitle),
-              subtitle: Text(l10n.adminDescription),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const AdminScreen()),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(l10n.developerModeTitle, style: theme.textTheme.titleMedium),
-            SwitchListTile(
-              key: const ValueKey('developer-mode-toggle'),
-              title: Text(l10n.developerModeTitle),
-              subtitle: Text(l10n.developerModeDescription),
-              value: settings.developerMode,
-              onChanged: (value) =>
-                  ref.read(settingsProvider.notifier).setDeveloperMode(value),
-            ),
-            if (settings.developerMode) ...[
-              SwitchListTile(
-                key: const ValueKey('record-recognition-toggle'),
-                title: Text(l10n.recordRecognitionTitle),
-                subtitle: Text(l10n.recordRecognitionDescription),
-                value: settings.recordRecognitionRuns,
-                onChanged: (value) => ref
-                    .read(settingsProvider.notifier)
-                    .setRecordRecognitionRuns(value),
-              ),
-              Text(
-                l10n.contrastThresholdLabel(settings.contrastThreshold.round()),
-                style: theme.textTheme.bodyMedium,
-              ),
-              Slider(
-                key: const ValueKey('contrast-threshold'),
-                value: settings.contrastThreshold,
-                min: 8,
-                max: 64,
-                divisions: 56,
-                label: settings.contrastThreshold.round().toString(),
-                onChanged: (value) => ref
-                    .read(settingsProvider.notifier)
-                    .setContrastThreshold(value),
-              ),
-              Text(
-                l10n.scoreThresholdLabel(
-                  settings.scoreThreshold.toStringAsFixed(2),
-                ),
-                style: theme.textTheme.bodyMedium,
-              ),
-              Slider(
-                key: const ValueKey('score-threshold'),
-                value: settings.scoreThreshold,
-                min: 0.2,
-                max: 0.9,
-                divisions: 14,
-                label: settings.scoreThreshold.toStringAsFixed(2),
-                onChanged: (value) => ref
-                    .read(settingsProvider.notifier)
-                    .setScoreThreshold(value),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Text(l10n.aboutTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            // The build identity — CI bakes the tag and run number
-            // into it — so a tester's report names the exact build.
-            ListTile(
-              key: const ValueKey('version-row'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.versionTitle),
-              subtitle: ref
-                  .watch(packageInfoProvider)
-                  .maybeWhen(
-                    data: (info) => Text(appVersionString(info)),
-                    orElse: () => const SizedBox.shrink(),
+            SettingsSection(
+              label: l10n.recognitionEngineTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<RecognitionEngineChoice>(
+                        key: const ValueKey('engine-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.peak,
+                            label: const Text('Peak'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.dartCv,
+                            label: const Text('Dart'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.openCv,
+                            label: const Text('OpenCV'),
+                          ),
+                        ],
+                        selected: {settings.engine},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setEngine(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        // Engine names are proper nouns and stay as-is.
+                        OpenCvEngine.isAvailable
+                            ? l10n.engineDescription
+                            : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                   ),
+                ),
+              ],
             ),
-            // The project is open source; the About section says
-            // where it lives.
-            ListTile(
-              key: const ValueKey('source-code-row'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.sourceCodeTitle),
-              subtitle: const Text('github.com/stefano81/archery-scorer'),
-              onTap: () => launchUrl(
-                Uri.parse(sourceRepoUrl),
-                mode: LaunchMode.externalApplication,
+            SettingsSection(
+              label: l10n.calibrationTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<CalibrationMode>(
+                        key: const ValueKey('calibration-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: CalibrationMode.manual,
+                            label: Text(l10n.calibrationManual),
+                          ),
+                          ButtonSegment(
+                            value: CalibrationMode.automatic,
+                            label: Text(l10n.calibrationAutomatic),
+                          ),
+                        ],
+                        selected: {settings.calibration},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setCalibration(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.calibrationDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.unitsTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<UnitSystem>(
+                        key: const ValueKey('unit-system-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: UnitSystem.imperial,
+                            label: Text(l10n.unitsImperial),
+                          ),
+                          ButtonSegment(
+                            value: UnitSystem.metric,
+                            label: Text(l10n.unitsMetric),
+                          ),
+                        ],
+                        selected: {settings.unitSystem},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setUnitSystem(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.unitsDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.languageTitle,
+              children: [
+                // The row shows the current choice (system default or
+                // the language's own name); the dialog picks, endonyms
+                // shown in their own language on purpose.
+                ListTile(
+                  key: const ValueKey('language-choice'),
+                  title: Text(l10n.languageLabel),
+                  subtitle: Text(
+                    settings.languageCode == null
+                        ? l10n.languageSystemDefault
+                        : AppSettings.languages
+                              .singleWhere(
+                                (l) => l.code == settings.languageCode,
+                              )
+                              .endonym,
+                  ),
+                  onTap: () =>
+                      _pickLanguage(context, ref, settings.languageCode),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.dataSectionTitle,
+              children: [
+                // Data portability (#40): the whole dataset out through
+                // the share sheet, back in through the file picker.
+                ListTile(
+                  key: const ValueKey('export-data'),
+                  title: Text(l10n.exportDataTitle),
+                  subtitle: Text(l10n.exportDataDescription),
+                  onTap: () => _exportData(context, ref),
+                ),
+                const SettingsDivider(),
+                ListTile(
+                  key: const ValueKey('import-data'),
+                  title: Text(l10n.importDataTitle),
+                  subtitle: Text(l10n.importDataDescription),
+                  onTap: () => _importData(context, ref),
+                ),
+              ],
+            ),
+            // The operator surfaces (#46 supersedes #43's placement):
+            // the consent gate and the admin entry are developer-mode
+            // territory — regular users' panels stay clean. A UI gate
+            // only: stored consent is untouched, so a consented device
+            // that later turns developer mode off stays consented.
+            if (settings.developerMode)
+              SettingsSection(
+                label: l10n.recognitionDataTitle,
+                children: [
+                  // The consent gate (#43): off until agreed through
+                  // the consent screen, revocable anytime. Nothing
+                  // uploads without it.
+                  SwitchListTile(
+                    key: const ValueKey('recognition-data-toggle'),
+                    title: Text(l10n.recognitionDataToggleTitle),
+                    subtitle: Text(l10n.recognitionDataToggleDescription),
+                    value: settings.recognitionDataConsent,
+                    onChanged: (value) {
+                      if (value) {
+                        _showConsent(context, ref);
+                      } else {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .revokeRecognitionData();
+                      }
+                    },
+                  ),
+                  const SettingsDivider(),
+                  // The operator surface (#36): credentials still
+                  // required before it does anything.
+                  ListTile(
+                    key: const ValueKey('admin-section'),
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(l10n.adminTitle),
+                    subtitle: Text(l10n.adminDescription),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AdminScreen(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            SettingsSection(
+              label: l10n.developerModeTitle,
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('developer-mode-toggle'),
+                  title: Text(l10n.developerModeTitle),
+                  subtitle: Text(l10n.developerModeDescription),
+                  value: settings.developerMode,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setDeveloperMode(value),
+                ),
+                if (settings.developerMode) ...[
+                  const SettingsDivider(),
+                  SwitchListTile(
+                    key: const ValueKey('record-recognition-toggle'),
+                    title: Text(l10n.recordRecognitionTitle),
+                    subtitle: Text(l10n.recordRecognitionDescription),
+                    value: settings.recordRecognitionRuns,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setRecordRecognitionRuns(value),
+                  ),
+                  const SettingsDivider(),
+                  Padding(
+                    padding: SettingsSection.blockPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.contrastThresholdLabel(
+                            settings.contrastThreshold.round(),
+                          ),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Slider(
+                          key: const ValueKey('contrast-threshold'),
+                          value: settings.contrastThreshold,
+                          min: 8,
+                          max: 64,
+                          divisions: 56,
+                          label: settings.contrastThreshold.round().toString(),
+                          onChanged: (value) => ref
+                              .read(settingsProvider.notifier)
+                              .setContrastThreshold(value),
+                        ),
+                        Text(
+                          l10n.scoreThresholdLabel(
+                            settings.scoreThreshold.toStringAsFixed(2),
+                          ),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Slider(
+                          key: const ValueKey('score-threshold'),
+                          value: settings.scoreThreshold,
+                          min: 0.2,
+                          max: 0.9,
+                          divisions: 14,
+                          label: settings.scoreThreshold.toStringAsFixed(2),
+                          onChanged: (value) => ref
+                              .read(settingsProvider.notifier)
+                              .setScoreThreshold(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            // A bare group: the tile is the entry, and the screen
+            // it pushes names itself in its app bar.
+            SettingsSection(
+              children: [
+                ListTile(
+                  key: const ValueKey('about-entry'),
+                  title: Text(l10n.aboutTitle),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AboutScreen(),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

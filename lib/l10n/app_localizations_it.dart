@@ -1072,4 +1072,13 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get consentClosing =>
       'Attivando questa impostazione acconsenti a entrambi gli usi descritti sopra.';
+
+  @override
+  String get aboutAuthorsTitle => 'Autori';
+
+  @override
+  String get aboutLicenseTitle => 'Licenza';
+
+  @override
+  String get aboutSupportTitle => 'Sostieni il progetto';
 }
