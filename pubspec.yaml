@@ -63,7 +63,7 @@ dependencies:
   # Admin section: enrollment-code QR display.
   qr_flutter: ^4.1.0
   # Admin section: the admin bearer token at rest (Keystore/Keychain).
-  flutter_secure_storage: ^10.3.4
+  flutter_secure_storage: ^11.2.0
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
