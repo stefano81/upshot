@@ -203,8 +203,10 @@ Bearer-only registration was **superseded 2026-12-17**
 (pre-deployment security review): it admits unlimited synthetic
 devices, each with its own daily quota, so a token holder can trip
 the budget fuse — an availability DoS of junk-within-caps. The
-design that replaced it is the enrollment procedure below; no real
-traffic until it lands.
+design that replaced it is the enrollment procedure below — its
+worker half landed 2026-12-18 (two-door register, status polling,
+admin surface); the app-side enrollment UX is what still gates
+real traffic.
 
 ## Enrollment procedure (decided 2026-12-18)
 
@@ -287,8 +289,19 @@ throwaway work.
 ## Endpoints
 
 - `POST /v1/register` — bearer auth. Body:
-  `{deviceId, publicKey (base64 SPKI), platform, appVersion}`.
-  Upserts into `devices`. Idempotent. 204.
+  `{deviceId, publicKey (base64 SPKI), platform, appVersion,
+  enrollmentCode?}`. Two doors: with a valid single-use code the
+  enrollment is born approved and the devices row is upserted
+  (204, the receipt); without a code the enrollment is born
+  pending (202 `{status:'pending'}`). A live device re-registers
+  idempotently without a code (identity is the keypair); a dead
+  identity (revoked/deleted) is refused in every path — sticky
+  deletion. Typed codes normalize (case, Crockford illegible
+  letters, separators); every attempt counts against the per-IP
+  daily cap.
+- `GET /v1/enrollment/status` — bearer auth + the pending key's
+  Ed25519 signature (the same header scheme as `/v1/runs`, verified
+  against `enrollments`): the request door's polling endpoint.
 - `POST /v1/runs` — bearer + device signature. Body: the run
   record (above), ≤ 64 KB. Worker: validate against the zod
   schema (~sub-ms), check revoked flag, check+increment quotas,
@@ -316,6 +329,15 @@ throwaway work.
 - `GET /v1/stats` — `OPERATOR_TOKEN` bearer. Device count,
   runs/day, total bytes — the budget-fuse readout. D1 reads only.
 - `GET /v1/health` — unauthenticated `{version}`.
+- The admin surface (`/v1/admin/*`; worker half landed 2026-12-18),
+  authed by `OPERATOR_TOKEN`, a token admin, or a promoted device's
+  Ed25519 signature: `POST /v1/admin/codes` (count + TTL → the
+  codes, visible exactly once), `GET /v1/admin/codes` (hashes and
+  status, never the codes), `DELETE /v1/admin/codes/{codeHash}`
+  (unused codes only); `GET /v1/admin/enrollments?status=…` and
+  `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
+  `POST /v1/admin/admins` (token or promoted device),
+  `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`.
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -510,10 +532,11 @@ and remote usage only becomes corpus through the upload path.
       `PUT /v1/runs/{runId}/image`, hash-verified against the
       record's `photo.artifactHash`, streamed through the R2
       binding, behind the budget fuse; server-side EXIF strip
-      landed 2026-12-18. Remaining (app-side, #37): the opt-in
-      setting, consent text, and the upload queue — plus the
-      enrollment procedure and admin surface (#36) as the
-      pre-deployment gate.
+      landed 2026-12-18; the enrollment procedure's worker half —
+      two-door register, status polling, admin surface — landed
+      2026-12-18 (#36). Remaining (app-side, #37 + #35 + #36's app
+      half): the opt-in setting, consent text, upload queue,
+      enrollment UX, and the admin section.
 - [ ] **M3 — data rights** (#37). Signed `DELETE /v1/data`; R2
       lifecycle rules; revocation list.
 - [ ] **M4 — first refinement.** Export → local train → eval
