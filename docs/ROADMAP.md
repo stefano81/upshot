@@ -33,13 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#49 — admin entry visibility.** The operator surface shows
-      only on devices the service verifies as admins: a
-      `GET /v1/admin/me` actor echo on the worker (independent,
-      tiny) plus an app-side gate on the settings entry that
-      replaces #46's developer-mode placement for it. Token
-      credential works today; the promoted-device signature rides
-      #42's signing client.
 - [ ] **#50 — consent section un-gating.** The consent toggle —
       and #42's enrollment entry under it — still sits behind
       #46's developer-mode gate: a regular archer cannot opt in
@@ -283,3 +276,11 @@ durable design decisions in DESIGN.md "Decided".
   transport extracted and shared by both clients. The enrollment
   entry appears only with consent granted — no network call
   before the opt-in.
+- #49 — admin entry visibility: `GET /v1/admin/me` actor echo on
+  the worker (operator, token admin, or promoted device — the
+  deviceId when the signature opened the door), and the app's
+  settings entry re-gated on it: service-verified, so no stored
+  credentials means no entry and no request, last-known state
+  survives an offline cold start, and a 401 re-hides. Supersedes
+  #46's developer-mode placement for the entry; consent and
+  enrollment keep that placement until #50.

@@ -284,11 +284,16 @@ to codes and pending enrollments — no user-data read, no deletion:
 
 Admin endpoints accept either credential. The `OPERATOR_TOKEN`
 secret bootstraps the first admin and stays the stats credential.
-App side: an admin section for code generation + QR display
-(`qr_flutter`, the render side of #35's scan) and the
-pending-approval list — landed 2026-12-18, compile-gated to
-non-release builds (and behind developer mode) until the consent
-flow exists: a released app cannot administer the service.
+App side: the admin section (code generation + QR display,
+pending approvals, promotion) landed 2026-12-18. Its settings
+entry shows only on devices the service itself verifies as
+admins (#49): `GET /v1/admin/me` against the stored token or the
+device's own signature — no credentials means no entry and no
+request, last-known state persists across an offline cold start,
+and a 401 re-hides. Reachability, not a boundary: the Worker's
+own auth was always the gate; this replaces #46's developer-mode
+placement for the entry (consent and enrollment keep it until
+#50).
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -349,6 +354,10 @@ throwaway work.
   `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
   `POST /v1/admin/admins` (token or promoted device),
   `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`;
+  `GET /v1/admin/me` (#49 — the actor echo
+  `{kind:'operator'|'admin', adminId?, deviceId?}`: which
+  credential opened the door; the app's verified-admin gate polls
+  it, a 401 is the hidden answer);
   `POST /v1/admin/devices/{deviceId}/revoke` (#41 — the one device
   mutation, the kill switch, with an audit trail: revoked_at +
   revoked_by).
@@ -559,9 +568,10 @@ and remote usage only becomes corpus through the upload path.
       landed 2026-12-18 (#43 — the operator's wording, versioned;
       release builds gained the INTERNET permission, online by
       consent only). Placement since #46: the recognition-data
-      section and the admin entry are developer-mode-gated (a UI
-      gate only — stored consent is untouched), superseding #43's
-      release-reachable placement. Remaining
+      section is developer-mode-gated (a UI gate only — stored
+      consent is untouched); the admin entry moved to
+      service-verified gating 2026-12-18 (#49 — `me` against
+      stored credentials, no call without them). Remaining
       (app-side, #44): the upload queue — #37 split into
       #41–#44 on 2026-12-18; #42 (identity + enrollment, both
       doors, QR scan) landed 2026-12-18, so only the queue
