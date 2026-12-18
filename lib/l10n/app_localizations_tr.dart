@@ -991,6 +991,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get adminBadEndpoint => 'Uç nokta geçerli bir URL değil';
 
   @override
+  String get endpointInsecure =>
+      'Uç nokta https kullanmalı — düz http yalnızca localhost için';
+
+  @override
   String get adminCodesTitle => 'Kayıt kodları';
 
   @override

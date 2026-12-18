@@ -3,6 +3,8 @@
 /// client): uniform error parsing, non-JSON-body hardening, and
 /// request shaping. Extracted from AdminApi when the second client
 /// arrived (#42), so both speak exactly the same failure contract.
+/// The endpoint policy check (#57) lives here too — every surface
+/// that takes a service URL validates through [checkEndpoint].
 library;
 
 import 'dart:convert';
@@ -124,4 +126,54 @@ List<dynamic> expectList(Map<String, dynamic> body, String key) {
     throw ApiException(0, null, 'malformed response: no "$key" array');
   }
   return value;
+}
+
+/// Why a user-entered service endpoint was rejected.
+enum EndpointProblem {
+  /// Not an absolute http(s) URL — a typo, a bare `host:port`, or
+  /// a URL with another scheme.
+  notUrl,
+
+  /// Plain http to a non-loopback host: everything the device
+  /// sends — keypair registration, request signatures, bearer
+  /// token, run records, image artifacts — would travel in
+  /// cleartext. The signatures keep integrity and authenticity,
+  /// not confidentiality.
+  insecure,
+}
+
+/// Policy-checks a user-entered service endpoint (#57): an
+/// absolute http(s) URL, and plain http only for loopback hosts —
+/// `wrangler dev` from a desktop build (`localhost`, `127.0.0.1`,
+/// `::1`) or the Android emulator's alias for the host's loopback
+/// (`10.0.2.2`). Every other host must be https. `Uri.parse` is
+/// lenient — "not a url" parses as a relative URI, and
+/// "localhost:8787" as scheme "localhost" — so the scheme check
+/// is what actually rejects typos, before they become confusing
+/// transport failures.
+EndpointProblem? checkEndpoint(String raw) {
+  final Uri base;
+  try {
+    base = Uri.parse(raw);
+  } on FormatException {
+    return EndpointProblem.notUrl;
+  }
+  if (base.scheme != 'http' && base.scheme != 'https') {
+    return EndpointProblem.notUrl;
+  }
+  if (base.scheme == 'http' && !_isLoopback(base.host)) {
+    return EndpointProblem.insecure;
+  }
+  return null;
+}
+
+/// Uri.parse lowercases the host and strips IPv6 brackets, so the
+/// comparison set is exact strings.
+bool _isLoopback(String host) {
+  switch (host) {
+    case 'localhost' || '127.0.0.1' || '::1' || '10.0.2.2':
+      return true;
+    default:
+      return false;
+  }
 }

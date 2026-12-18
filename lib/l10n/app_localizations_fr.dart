@@ -995,6 +995,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le point de terminaison n\'est pas une URL valide';
 
   @override
+  String get endpointInsecure =>
+      'Le point de terminaison doit utiliser https — http simple uniquement pour localhost';
+
+  @override
   String get adminCodesTitle => 'Codes d\'inscription';
 
   @override

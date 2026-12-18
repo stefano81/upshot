@@ -189,6 +189,32 @@ void main() {
     );
   });
 
+  testWidgets('a plain-http remote endpoint is refused as insecure', (
+    tester,
+  ) async {
+    final api = _FakeApi();
+    await tester.pumpWidget(_harness(api: api, store: _FakeStore()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-endpoint')),
+      'http://svc.example',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-token')),
+      _testToken,
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-mint')));
+    await tester.pumpAndSettle();
+
+    // Refused before any call exists — and with the reason (#57).
+    expect(api.mintCounts, isEmpty);
+    expect(
+      find.text('The endpoint must use https — plain http only for localhost'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('mints codes, shows them as QR + text, persists credentials', (
     tester,
   ) async {

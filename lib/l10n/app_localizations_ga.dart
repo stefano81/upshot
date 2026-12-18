@@ -1004,6 +1004,10 @@ class AppLocalizationsGa extends AppLocalizations {
   String get adminBadEndpoint => 'Ní URL bailí é an críochphointe';
 
   @override
+  String get endpointInsecure =>
+      'Ní mór don chríochphointe https a úsáid — http simplí do localhost amháin';
+
+  @override
   String get adminCodesTitle => 'Códanna clárúcháin';
 
   @override

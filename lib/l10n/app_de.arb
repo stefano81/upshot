@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Legen Sie zuerst den Endpunkt und das Admin-Token fest",
   "adminBadEndpoint": "Der Endpunkt ist keine gültige URL",
+  "endpointInsecure": "Der Endpunkt muss https verwenden — unverschlüsseltes http nur für localhost",
   "adminCodesTitle": "Registrierungscodes",
   "adminMintCodes": "Codes erzeugen",
   "adminCodeExpires": "Gültig bis {date}",

@@ -652,6 +652,7 @@
   },
   "adminNotConfigured": "Définissez d'abord le point de terminaison et le jeton d'administrateur",
   "adminBadEndpoint": "Le point de terminaison n'est pas une URL valide",
+  "endpointInsecure": "Le point de terminaison doit utiliser https — http simple uniquement pour localhost",
   "adminCodesTitle": "Codes d'inscription",
   "adminMintCodes": "Générer des codes",
   "adminCodeExpires": "Valable jusqu'au {date}",

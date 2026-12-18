@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Először állítsd be a végpontot és az admin tokent",
   "adminBadEndpoint": "A végpont nem érvényes URL",
+  "endpointInsecure": "A végpontnak https-t kell használnia — sima http csak localhosthoz",
   "adminCodesTitle": "Regisztrációs kódok",
   "adminMintCodes": "Kódok létrehozása",
   "adminCodeExpires": "Érvényes: {date}",

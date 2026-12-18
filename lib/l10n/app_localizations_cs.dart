@@ -998,6 +998,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get adminBadEndpoint => 'Koncový bod není platná adresa URL';
 
   @override
+  String get endpointInsecure =>
+      'Koncový bod musí používat https — prosté http jen pro localhost';
+
+  @override
   String get adminCodesTitle => 'Registrační kódy';
 
   @override

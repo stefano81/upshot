@@ -652,6 +652,7 @@
   },
   "adminNotConfigured": "Imposta prima l'endpoint e il token amministratore",
   "adminBadEndpoint": "L'endpoint non è un URL valido",
+  "endpointInsecure": "L'endpoint deve usare https — http semplice solo per localhost",
   "adminCodesTitle": "Codici di registrazione",
   "adminMintCodes": "Genera codici",
   "adminCodeExpires": "Valido fino al {date}",

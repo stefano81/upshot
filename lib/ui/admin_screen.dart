@@ -24,6 +24,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
+import '../service/transport.dart';
 import 'settings_group.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
@@ -73,11 +74,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   }
 
   /// The endpoint + token every action needs, or null (with a
-  /// snackbar) when either is missing or the endpoint is not an
-  /// absolute http(s) URL. `Uri.parse` is lenient — "not a url"
-  /// parses as a relative URI, and "localhost:8787" as scheme
-  /// "localhost" — so the scheme check is what actually rejects
-  /// typos, before they become confusing transport failures.
+  /// snackbar) when either is missing or the endpoint fails
+  /// [checkEndpoint] — an absolute http(s) URL, plain http only
+  /// for loopback hosts (#57).
   ({Uri base, String token})? _configured() {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -87,18 +86,22 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       messenger.showSnackBar(SnackBar(content: Text(l10n.adminNotConfigured)));
       return null;
     }
-    final Uri base;
-    try {
-      base = Uri.parse(endpoint);
-    } on FormatException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
+    final problem = checkEndpoint(endpoint);
+    if (problem != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            problem == EndpointProblem.insecure
+                ? l10n.endpointInsecure
+                : l10n.adminBadEndpoint,
+          ),
+        ),
+      );
       return null;
     }
-    if (base.scheme != 'http' && base.scheme != 'https') {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
-      return null;
-    }
-    return (base: base, token: token);
+    // checkEndpoint already parsed this exact string — the second
+    // parse cannot throw.
+    return (base: Uri.parse(endpoint), token: token);
   }
 
   Future<void> _persistCredentials() async {

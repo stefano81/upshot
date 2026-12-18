@@ -286,6 +286,38 @@ void main() {
     );
   });
 
+  testWidgets('a plain-http endpoint is refused before anything is sent', (
+    tester,
+  ) async {
+    final client = _FakeClient();
+    // An http endpoint persisted before #57: the door must still
+    // refuse it locally, not discover the cleartext channel on
+    // the wire.
+    await tester.pumpWidget(
+      _harness(
+        client: client,
+        store: _FakeCredentialStore(
+          endpoint: 'http://svc.example',
+          appToken: 'app-token',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.registrations, isEmpty);
+    expect(
+      find.text('The endpoint must use https — plain http only for localhost'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an empty code is explained locally, never sent', (tester) async {
     final client = _FakeClient();
     await tester.pumpWidget(_harness(client: client, store: _configuredStore));

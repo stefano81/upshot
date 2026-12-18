@@ -987,6 +987,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminBadEndpoint => 'The endpoint is not a valid URL';
 
   @override
+  String get endpointInsecure =>
+      'The endpoint must use https — plain http only for localhost';
+
+  @override
   String get adminCodesTitle => 'Enrollment codes';
 
   @override

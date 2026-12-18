@@ -110,18 +110,22 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       );
       return null;
     }
-    final Uri base;
-    try {
-      base = Uri.parse(endpoint);
-    } on FormatException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
+    final problem = checkEndpoint(endpoint);
+    if (problem != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            problem == EndpointProblem.insecure
+                ? l10n.endpointInsecure
+                : l10n.adminBadEndpoint,
+          ),
+        ),
+      );
       return null;
     }
-    if (base.scheme != 'http' && base.scheme != 'https') {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
-      return null;
-    }
-    return (base: base, appToken: appToken);
+    // checkEndpoint already parsed this exact string — the second
+    // parse cannot throw.
+    return (base: Uri.parse(endpoint), appToken: appToken);
   }
 
   Future<void> _run(Future<void> Function() action) async {

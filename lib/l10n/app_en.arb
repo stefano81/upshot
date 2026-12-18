@@ -652,6 +652,7 @@
   },
   "adminNotConfigured": "Set the endpoint and the admin token first",
   "adminBadEndpoint": "The endpoint is not a valid URL",
+  "endpointInsecure": "The endpoint must use https — plain http only for localhost",
   "adminCodesTitle": "Enrollment codes",
   "adminMintCodes": "Mint codes",
   "adminCodeExpires": "Valid until {date}",

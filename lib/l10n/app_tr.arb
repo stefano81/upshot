@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Önce uç noktayı ve yönetici belirtecini ayarlayın",
   "adminBadEndpoint": "Uç nokta geçerli bir URL değil",
+  "endpointInsecure": "Uç nokta https kullanmalı — düz http yalnızca localhost için",
   "adminCodesTitle": "Kayıt kodları",
   "adminMintCodes": "Kod oluştur",
   "adminCodeExpires": "{date} tarihine kadar geçerli",

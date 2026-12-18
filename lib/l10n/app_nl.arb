@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Stel eerst het endpoint en de beheerderstoken in",
   "adminBadEndpoint": "Het endpoint is geen geldige URL",
+  "endpointInsecure": "Het endpoint moet https gebruiken — gewone http alleen voor localhost",
   "adminCodesTitle": "Inschrijfcodes",
   "adminMintCodes": "Codes aanmaken",
   "adminCodeExpires": "Geldig tot {date}",

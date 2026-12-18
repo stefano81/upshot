@@ -1583,6 +1583,12 @@ abstract class AppLocalizations {
   /// **'The endpoint is not a valid URL'**
   String get adminBadEndpoint;
 
+  /// No description provided for @endpointInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint must use https — plain http only for localhost'**
+  String get endpointInsecure;
+
   /// No description provided for @adminCodesTitle.
   ///
   /// In en, this message translates to:

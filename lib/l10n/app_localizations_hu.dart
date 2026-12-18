@@ -995,6 +995,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get adminBadEndpoint => 'A végpont nem érvényes URL';
 
   @override
+  String get endpointInsecure =>
+      'A végpontnak https-t kell használnia — sima http csak localhosthoz';
+
+  @override
   String get adminCodesTitle => 'Regisztrációs kódok';
 
   @override

@@ -995,6 +995,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get adminBadEndpoint => 'O endpoint não é um URL válido';
 
   @override
+  String get endpointInsecure =>
+      'O endpoint deve usar https — http simples apenas para localhost';
+
+  @override
   String get adminCodesTitle => 'Códigos de registo';
 
   @override
@@ -2130,6 +2134,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get adminBadEndpoint => 'O endpoint não é um URL válido';
+
+  @override
+  String get endpointInsecure =>
+      'O endpoint deve usar https — http simples apenas para localhost';
 
   @override
   String get adminCodesTitle => 'Códigos de registro';

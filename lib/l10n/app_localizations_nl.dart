@@ -995,6 +995,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get adminBadEndpoint => 'Het endpoint is geen geldige URL';
 
   @override
+  String get endpointInsecure =>
+      'Het endpoint moet https gebruiken — gewone http alleen voor localhost';
+
+  @override
   String get adminCodesTitle => 'Inschrijfcodes';
 
   @override

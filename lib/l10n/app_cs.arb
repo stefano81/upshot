@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Nejprve nastavte koncový bod a token správce",
   "adminBadEndpoint": "Koncový bod není platná adresa URL",
+  "endpointInsecure": "Koncový bod musí používat https — prosté http jen pro localhost",
   "adminCodesTitle": "Registrační kódy",
   "adminMintCodes": "Vygenerovat kódy",
   "adminCodeExpires": "Platný do {date}",

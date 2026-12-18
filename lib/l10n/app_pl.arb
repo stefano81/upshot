@@ -634,6 +634,7 @@
   },
   "adminNotConfigured": "Najpierw ustaw punkt końcowy i token administratora",
   "adminBadEndpoint": "Punkt końcowy nie jest prawidłowym adresem URL",
+  "endpointInsecure": "Punkt końcowy musi używać https — zwykły http tylko dla localhost",
   "adminCodesTitle": "Kody rejestracji",
   "adminMintCodes": "Wygeneruj kody",
   "adminCodeExpires": "Ważny do {date}",

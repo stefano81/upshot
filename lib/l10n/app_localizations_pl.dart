@@ -1000,6 +1000,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Punkt końcowy nie jest prawidłowym adresem URL';
 
   @override
+  String get endpointInsecure =>
+      'Punkt końcowy musi używać https — zwykły http tylko dla localhost';
+
+  @override
   String get adminCodesTitle => 'Kody rejestracji';
 
   @override

@@ -69,6 +69,10 @@ sent along, so records can be interpreted correctly.
   operated solely by the developer. Processing of the corpus
   (training, evaluation) happens on the developer's own machines —
   your photos are never sent to a third-party service.
+- Contributions travel over an encrypted connection: the app
+  connects to the service over https only — plain unencrypted
+  http is refused, except for development endpoints on your own
+  machine.
 - No raw IP addresses are stored; the service keeps only salted
   hashes for abuse limiting.
 - Published datasets contain only rectified crops of the target
