@@ -58,6 +58,12 @@ availability and convergence items by season.
       resolution order QR > manual/dev override > built-in
       official default (#53). Supersedes the no-URL decision
       (DATA_SERVICE.md, #35).
+- [ ] **#54 — release-baked APP_TOKEN.** Release builds carry the
+      service bearer via --dart-define from the release workflow's
+      secret (rotation = secret + release, the documented auth
+      model); dev builds keep the manual field; a missing define
+      fails CI, not at runtime. Paces with #50 — a reachable but
+      401ing enrollment is worse than a hidden one.
 - [ ] **#44 — upload queue.** Sidecars to the service: artifact
       re-encode, signed runs + image PUTs, backoff (idempotency
       makes retries free), the interesting-run/10%-clean policy.
@@ -75,6 +81,10 @@ availability and convergence items by season.
       machine-translated binding text is a compliance risk
       (DATA_SERVICE.md); the nine machine-translated locales' UI
       polish rides as native speakers are found.
+- [ ] **#55 — Play Data Safety declaration.** When #44 ships,
+      photos + telemetry + device IDs actually flow (consent-gated,
+      opt-in): the console form declares them, mirroring
+      PRIVACY.md. Rides #44's first Play release.
 - [ ] **M4 → LearnedLocalEngine → M5** (trigger-gated) — the
       training loop, learned engines, and dataset publication.
       Fires on the accuracy signal plus corpus size, and only if
@@ -112,6 +122,10 @@ availability and convergence items by season.
 - [ ] **#39 — descending-order end records.** Arrows recorded
       high-to-low per end, the paper-scorecard convention; where
       the sort happens is an open sub-decision (issue).
+- [ ] **#56 — per-spot grouping stats.** groupStats lumps an
+      end's arrows across spots — on 3-spot faces the cross-spot
+      spread is layout, not shooting. Groups per spot (per end +
+      overall, replay trails too); single-spot faces unchanged.
 - [ ] **#26 — field faces + field rounds.** Outdoor season;
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
