@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app goes online by consent (#43): the recognition-data
+         program's uploads and the operator admin surface are the
+         only network uses. Cleartext stays confined to the
+         debug/profile build-type manifests (local wrangler dev). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Upshot"
         android:name="${applicationName}"

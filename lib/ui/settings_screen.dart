@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -154,6 +153,40 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _importData(context, ref),
             ),
             const SizedBox(height: 24),
+            Text(l10n.recognitionDataTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            // The consent gate (#43): off until agreed through the
+            // consent screen, revocable anytime. Nothing uploads
+            // without it — the app goes online by consent, not by
+            // default.
+            SwitchListTile(
+              key: const ValueKey('recognition-data-toggle'),
+              title: Text(l10n.recognitionDataToggleTitle),
+              subtitle: Text(l10n.recognitionDataToggleDescription),
+              value: settings.recognitionDataConsent,
+              onChanged: (value) {
+                if (value) {
+                  _showConsent(context, ref);
+                } else {
+                  ref.read(settingsProvider.notifier).revokeRecognitionData();
+                }
+              },
+            ),
+            // The operator surface (#36), final placement: inside the
+            // recognition-data section, reachable in release builds
+            // through it — credentials still required before it does
+            // anything.
+            ListTile(
+              key: const ValueKey('admin-section'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: Text(l10n.adminTitle),
+              subtitle: Text(l10n.adminDescription),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AdminScreen()),
+              ),
+            ),
+            const SizedBox(height: 24),
             Text(l10n.developerModeTitle, style: theme.textTheme.titleMedium),
             SwitchListTile(
               key: const ValueKey('developer-mode-toggle'),
@@ -173,25 +206,6 @@ class SettingsScreen extends ConsumerWidget {
                     .read(settingsProvider.notifier)
                     .setRecordRecognitionRuns(value),
               ),
-              // The operator surface (#36): mint enrollment codes as
-              // QR, decide pending requests, promote devices.
-              // Compile-gated out of release builds until #37's
-              // consent flow opens the program — a released app must
-              // not be able to administer (and so open) the
-              // collection service.
-              if (!kReleaseMode)
-                ListTile(
-                  key: const ValueKey('admin-section'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.admin_panel_settings_outlined),
-                  title: Text(l10n.adminTitle),
-                  subtitle: Text(l10n.adminDescription),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AdminScreen(),
-                    ),
-                  ),
-                ),
               Text(
                 l10n.contrastThresholdLabel(settings.contrastThreshold.round()),
                 style: theme.textTheme.bodyMedium,
@@ -372,6 +386,57 @@ class SettingsScreen extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.importFailed('$error'))),
       );
+    }
+  }
+
+  /// The consent screen (#43): the program's terms before the
+  /// toggle flips. Shown on every switch-on — a fresh consent act,
+  /// never a stale one — with the full policy linked for the
+  /// detail the screen deliberately omits.
+  Future<void> _showConsent(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.consentTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.consentWhat),
+              const SizedBox(height: 12),
+              Text(l10n.consentRights),
+              const SizedBox(height: 12),
+              Text(l10n.consentNot),
+              const SizedBox(height: 12),
+              Text(l10n.consentClosing),
+              TextButton(
+                key: const ValueKey('consent-policy-link'),
+                onPressed: () => launchUrl(
+                  Uri.parse(privacyPolicyUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: Text(l10n.consentPolicyLink),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('consent-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('consent-agree'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.consentEnable),
+          ),
+        ],
+      ),
+    );
+    if (agreed ?? false) {
+      await ref.read(settingsProvider.notifier).agreeRecognitionData();
     }
   }
 

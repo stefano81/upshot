@@ -1036,6 +1036,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'A ação falhou: $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Dados de reconhecimento';
+
+  @override
+  String get recognitionDataToggleTitle => 'Partilhar dados de reconhecimento';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Opcional — o ecrã de consentimento mostra exatamente o que seria enviado';
+
+  @override
+  String get consentPolicyLink => 'Política de privacidade completa';
+
+  @override
+  String get consentEnable => 'Ativar';
+
+  @override
+  String get consentTitle =>
+      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+
+  @override
+  String get consentWhat =>
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+
+  @override
+  String get consentRights =>
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.';
+
+  @override
+  String get consentNot =>
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+
+  @override
+  String get consentClosing =>
+      'By enabling this setting, you consent to both uses described above.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -2068,4 +2104,21 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String adminActionFailed(String error) {
     return 'A ação falhou: $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Dados de reconhecimento';
+
+  @override
+  String get recognitionDataToggleTitle =>
+      'Compartilhar dados de reconhecimento';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Opcional — a tela de consentimento mostra exatamente o que seria enviado';
+
+  @override
+  String get consentPolicyLink => 'Política de privacidade completa';
+
+  @override
+  String get consentEnable => 'Ativar';
 }

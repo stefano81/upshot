@@ -679,4 +679,10 @@
       }
     }
   }
+,
+  "recognitionDataTitle": "Tanıma verileri",
+  "recognitionDataToggleTitle": "Tanıma verilerini paylaş",
+  "recognitionDataToggleDescription": "İsteğe bağlı — onay ekranında gönderilecekler tam olarak gösterilir",
+  "consentPolicyLink": "Tam gizlilik politikası",
+  "consentEnable": "Etkinleştir"
 }

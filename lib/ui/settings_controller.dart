@@ -67,9 +67,19 @@ class AppSettings {
     this.languageCode,
     this.developerMode = defaultDeveloperMode,
     this.recordRecognitionRuns = false,
+    this.recognitionDataConsent = false,
+    this.agreedConsentTextVersion = 0,
+    this.consentedAt,
     this.contrastThreshold = 24,
     this.scoreThreshold = 0.45,
   });
+
+  /// The consent text's material version (#43). Bump when the
+  /// consent wording changes materially; a consented device then
+  /// re-agrees before anything uploads under the new terms. The
+  /// version + timestamp ride the signed upload requests as the
+  /// controller's consent receipt (DESIGN.md "Decided").
+  static const int consentTextVersion = 1;
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;
@@ -99,6 +109,20 @@ class AppSettings {
   /// opt-in, never uploaded, share-sheet export only.
   final bool recordRecognitionRuns;
 
+  /// Whether the user consented to the recognition-data program
+  /// (#43): the opt-in behind the upload path. Off by default,
+  /// revocable, and only ever granted through the consent screen —
+  /// never a bare toggle flip.
+  final bool recognitionDataConsent;
+
+  /// The [AppSettings.consentTextVersion] the user last agreed to;
+  /// 0 = never. Kept across revocation as history.
+  final int agreedConsentTextVersion;
+
+  /// When consent was last granted (unix seconds), for the signed
+  /// consent receipt the upload path carries.
+  final int? consentedAt;
+
   /// Minimum inner-vs-outer luminance difference (0–255) for a hole
   /// candidate — every engine's contrast floor.
   final double contrastThreshold;
@@ -116,6 +140,9 @@ class AppSettings {
     UnitSystem? unitSystem,
     bool? developerMode,
     bool? recordRecognitionRuns,
+    bool? recognitionDataConsent,
+    int? agreedConsentTextVersion,
+    int? consentedAt,
     double? contrastThreshold,
     double? scoreThreshold,
   }) => AppSettings(
@@ -124,6 +151,11 @@ class AppSettings {
     unitSystem: unitSystem ?? this.unitSystem,
     developerMode: developerMode ?? this.developerMode,
     recordRecognitionRuns: recordRecognitionRuns ?? this.recordRecognitionRuns,
+    recognitionDataConsent:
+        recognitionDataConsent ?? this.recognitionDataConsent,
+    agreedConsentTextVersion:
+        agreedConsentTextVersion ?? this.agreedConsentTextVersion,
+    consentedAt: consentedAt ?? this.consentedAt,
     contrastThreshold: contrastThreshold ?? this.contrastThreshold,
     scoreThreshold: scoreThreshold ?? this.scoreThreshold,
   );
@@ -138,6 +170,9 @@ class AppSettings {
     languageCode: code,
     developerMode: developerMode,
     recordRecognitionRuns: recordRecognitionRuns,
+    recognitionDataConsent: recognitionDataConsent,
+    agreedConsentTextVersion: agreedConsentTextVersion,
+    consentedAt: consentedAt,
     contrastThreshold: contrastThreshold,
     scoreThreshold: scoreThreshold,
   );
@@ -189,6 +224,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _languageKey = 'app.language';
   static const _developerKey = 'debug.developerMode';
   static const _recordRunsKey = 'recognition.recordRuns';
+  static const _consentKey = 'recognition.dataConsent';
+  static const _consentVersionKey = 'recognition.consentTextVersion';
+  static const _consentedAtKey = 'recognition.consentedAt';
   static const _contrastKey = 'recognition.contrastThreshold';
   static const _scoreKey = 'recognition.scoreThreshold';
 
@@ -216,6 +254,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
       recordRecognitionRuns: prefs.getBool(_recordRunsKey) ?? false,
+      recognitionDataConsent: prefs.getBool(_consentKey) ?? false,
+      agreedConsentTextVersion: prefs.getInt(_consentVersionKey) ?? 0,
+      consentedAt: prefs.getInt(_consentedAtKey),
       contrastThreshold:
           prefs.getDouble(_contrastKey) ??
           const AppSettings().contrastThreshold,
@@ -258,6 +299,50 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setRecordRecognitionRuns(bool value) => _mutate(
     (settings) => settings.copyWith(recordRecognitionRuns: value),
     (prefs) => prefs.setBool(_recordRunsKey, value),
+  );
+
+  /// Grants consent — only the consent screen calls this, recording
+  /// the text version agreed to and when. The version + timestamp
+  /// are the local half of the consent receipt the signed upload
+  /// requests carry (#44); the server's D1 row is the controller's
+  /// proof.
+  ///
+  /// Write order is the fail-safe: the receipt lands before the
+  /// consent flag, so a crash between writes can leave a receipt
+  /// without consent (harmless) but never consent without a receipt
+  /// (#44 refuses to upload below the current text version). One
+  /// clock read — the in-memory state and the persisted receipt must
+  /// be the same instant.
+  ///
+  /// Android auto-backup can restore these prefs (consent included)
+  /// onto a new device without its screen ever showing there —
+  /// harmless by construction: the signing keypair never restores
+  /// (Keystore-backed secure storage), and enrollment is the upload
+  /// precondition, so a restored-consent device without a key does
+  /// nothing until it enrolls, and enrollment is a fresh consent
+  /// path anyway.
+  Future<void> agreeRecognitionData() {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return _mutate(
+      (settings) => settings.copyWith(
+        recognitionDataConsent: true,
+        agreedConsentTextVersion: AppSettings.consentTextVersion,
+        consentedAt: now,
+      ),
+      (prefs) async {
+        await prefs.setInt(_consentVersionKey, AppSettings.consentTextVersion);
+        await prefs.setInt(_consentedAtKey, now);
+        await prefs.setBool(_consentKey, true);
+      },
+    );
+  }
+
+  /// Revokes consent — immediate, no dialog, no friction. The
+  /// agreed-version history stays (a later re-enable re-shows the
+  /// screen: a fresh consent act, never a stale one).
+  Future<void> revokeRecognitionData() => _mutate(
+    (settings) => settings.copyWith(recognitionDataConsent: false),
+    (prefs) => prefs.setBool(_consentKey, false),
   );
 
   Future<void> setContrastThreshold(double value) => _mutate(

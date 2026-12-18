@@ -1036,4 +1036,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Azione non riuscita: $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Dati di riconoscimento';
+
+  @override
+  String get recognitionDataToggleTitle => 'Condividi i dati di riconoscimento';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Facoltativo — la schermata di consenso mostra esattamente cosa verrebbe inviato';
+
+  @override
+  String get consentPolicyLink => 'Informativa privacy completa';
+
+  @override
+  String get consentEnable => 'Attiva';
+
+  @override
+  String get consentTitle =>
+      'Aiuta a migliorare i motori di riconoscimento di Upshot e a pubblicare dataset di addestramento de-identificati.';
+
+  @override
+  String get consentWhat =>
+      'Se acconsenti, Upshot invierà i risultati del riconoscimento e le tue correzioni, le informazioni sul bersaglio e sulla calibrazione e una copia ridotta a 1024 pixel della foto (mai l’originale). Questi contributi sono collegati solo a un identificativo generato dal dispositivo: nessun account, indirizzo email o nome. I metadati di posizione e della fotocamera vengono rimossi. I dataset pubblicati contengono solo ritagli del bersaglio deformati geometricamente, senza sfondo né persone riprese.';
+
+  @override
+  String get consentRights =>
+      'La partecipazione è del tutto facoltativa e resta disattivata finché non la attivi. Puoi disattivarla in qualsiasi momento e chiedere la cancellazione permanente di tutto ciò che il tuo dispositivo ha contribuito; riaderire significa ripartire da zero. Le immagini vengono eliminate automaticamente dopo 12 mesi.';
+
+  @override
+  String get consentNot =>
+      'Nessuna analisi, pubblicità o tracciamento. Nulla altro lascia il tuo telefono.';
+
+  @override
+  String get consentClosing =>
+      'Attivando questa impostazione acconsenti a entrambi gli usi descritti sopra.';
 }

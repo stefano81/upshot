@@ -1672,6 +1672,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Action failed: {error}'**
   String adminActionFailed(String error);
+
+  /// No description provided for @recognitionDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition data'**
+  String get recognitionDataTitle;
+
+  /// No description provided for @recognitionDataToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recognition data'**
+  String get recognitionDataToggleTitle;
+
+  /// No description provided for @recognitionDataToggleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional — the consent screen shows exactly what would be sent'**
+  String get recognitionDataToggleDescription;
+
+  /// No description provided for @consentPolicyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Full privacy policy'**
+  String get consentPolicyLink;
+
+  /// No description provided for @consentEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get consentEnable;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help improve Upshot’s recognition engines and publish de-identified training datasets.'**
+  String get consentTitle;
+
+  /// No description provided for @consentWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.'**
+  String get consentWhat;
+
+  /// No description provided for @consentRights.
+  ///
+  /// In en, this message translates to:
+  /// **'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.'**
+  String get consentRights;
+
+  /// No description provided for @consentNot.
+  ///
+  /// In en, this message translates to:
+  /// **'No analytics, advertising or tracking. Nothing else leaves your phone.'**
+  String get consentNot;
+
+  /// No description provided for @consentClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'By enabling this setting, you consent to both uses described above.'**
+  String get consentClosing;
 }
 
 class _AppLocalizationsDelegate

@@ -679,4 +679,10 @@
       }
     }
   }
+,
+  "recognitionDataTitle": "Felismerési adatok",
+  "recognitionDataToggleTitle": "Felismerési adatok megosztása",
+  "recognitionDataToggleDescription": "Opcionális — a hozzájárulási képernyő pontosan mutatja, mit küldene el",
+  "consentPolicyLink": "Teljes adatvédelmi tájékoztató",
+  "consentEnable": "Engedélyezés"
 }

@@ -174,37 +174,30 @@ void main() {
     expect(launches, [sourceRepoUrl]);
   });
 
-  // The admin entry (#36) is compile-gated out of release builds
-  // (that is the "not enableable before #37" guarantee — tests run
-  // debug, so the gate is open here) and sits under developer mode,
-  // which also defaults on in debug builds.
-  testWidgets('the Admin section opens behind developer mode', (tester) async {
+  // The admin entry (#36) in its final placement (#43): inside the
+  // Recognition data section, reachable regardless of developer
+  // mode — release builds reach it through this section, and it
+  // still needs credentials before it does anything.
+  testWidgets('the Admin section lives in the Recognition data section', (
+    tester,
+  ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('admin-section')),
+      find.byKey(const ValueKey('recognition-data-toggle')),
       200,
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
 
-    // Tapping pushes the admin screen — its connection section
-    // renders (the credential store is the provider seam).
-    await tester.tap(find.byKey(const ValueKey('admin-section')));
-    await tester.pumpAndSettle();
-    expect(find.text('Service connection'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    // Developer mode off: the admin entry goes with it. The toggle
-    // sits above the fold after the trip down — scroll up (which
-    // also realizes it in the lazy list) before tapping.
+    // Developer mode off: the recognition-data section and the
+    // admin entry inside it stay.
+    // The developer-mode section sits below the recognition-data
+    // section — scroll down to it (the earlier negative delta only
+    // worked because the target was already in view).
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
-      -200,
+      200,
     );
     await tester.ensureVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
@@ -212,7 +205,138 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('record-recognition-toggle')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+    expect(find.text('Service connection'), findsOneWidget);
+  });
+
+  // The consent gate (#43): off by default, granted only through
+  // the consent screen, revocable, with the receipt recorded (text
+  // version + timestamp) for the signed upload path to carry.
+  testWidgets(
+    'the recognition-data consent toggle gates through the consent screen',
+    (tester) async {
+      await tester.pumpWidget(_harness());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('recognition-data-toggle')),
+        200,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('recognition-data-toggle')),
+            )
+            .value,
+        isFalse,
+      );
+
+      // Switching on shows the terms — the operator's exact wording.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('recognition-data-toggle')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Help improve Upshot’s recognition engines and publish de-identified training datasets.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('never the original'), findsOneWidget);
+      expect(find.textContaining('deleted after 12 months'), findsOneWidget);
+
+      // Cancel: no consent.
+      await tester.tap(find.byKey(const ValueKey('consent-cancel')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('recognition-data-toggle')),
+            )
+            .value,
+        isFalse,
+      );
+
+      // Agree: consent granted, the receipt persisted.
+      await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('consent-agree')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('recognition-data-toggle')),
+            )
+            .value,
+        isTrue,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('recognition.dataConsent'), isTrue);
+      expect(prefs.getInt('recognition.consentTextVersion'), 1);
+      expect(prefs.getInt('recognition.consentedAt'), isNotNull);
+
+      // Revocation is immediate — no dialog, no friction.
+      await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('recognition-data-toggle')),
+            )
+            .value,
+        isFalse,
+      );
+      expect(prefs.getBool('recognition.dataConsent'), isFalse);
+    },
+  );
+
+  testWidgets('the consent screen links the full privacy policy', (
+    tester,
+  ) async {
+    final launches = <String>[];
+    final realLauncher = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = _RecordingLauncher(launches);
+    addTearDown(() => UrlLauncherPlatform.instance = realLauncher);
+
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    // The link sits at the bottom of the dialog's own scroll view.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('consent-policy-link')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consent-policy-link')));
+    await tester.pumpAndSettle();
+    expect(launches, [privacyPolicyUrl]);
+
+    await tester.tap(find.byKey(const ValueKey('consent-cancel')));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the language choice persists and shows as current', (
@@ -337,9 +461,12 @@ void main() {
     // The dev-mode toggle sits above the fold here, and a lazy
     // ListView does not build what is above the cache extent —
     // scroll up to it (which realizes it) before tapping.
+    // The developer-mode section sits below the recognition-data
+    // section — scroll down to it (the earlier negative delta only
+    // worked because the target was already in view).
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
-      -200,
+      200,
     );
     await tester.ensureVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),

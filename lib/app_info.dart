@@ -29,3 +29,8 @@ String appVersionString(PackageInfo info) =>
 
 /// The project's public home, linked from the About section.
 const String sourceRepoUrl = 'https://github.com/stefano81/archery-scorer';
+
+/// The full privacy policy, linked from the consent screen — the
+/// screen is the gist; this is the detail.
+const String privacyPolicyUrl =
+    'https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md';

@@ -1038,4 +1038,40 @@ class AppLocalizationsDe extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Aktion fehlgeschlagen: $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Erkennungsdaten';
+
+  @override
+  String get recognitionDataToggleTitle => 'Erkennungsdaten teilen';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Optional — der Zustimmungsbildschirm zeigt genau, was gesendet würde';
+
+  @override
+  String get consentPolicyLink => 'Vollständige Datenschutzerklärung';
+
+  @override
+  String get consentEnable => 'Aktivieren';
+
+  @override
+  String get consentTitle =>
+      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+
+  @override
+  String get consentWhat =>
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+
+  @override
+  String get consentRights =>
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.';
+
+  @override
+  String get consentNot =>
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+
+  @override
+  String get consentClosing =>
+      'By enabling this setting, you consent to both uses described above.';
 }

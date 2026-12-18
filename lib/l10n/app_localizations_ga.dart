@@ -1045,4 +1045,40 @@ class AppLocalizationsGa extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Theip ar an ngníomh: $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Sonraí aithnithe';
+
+  @override
+  String get recognitionDataToggleTitle => 'Comhroinn sonraí na haithne';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Roghnach — taispeánann scáileán an chuidithe go díreach a seolfadh';
+
+  @override
+  String get consentPolicyLink => 'An polasaí príobháideachta iomlán';
+
+  @override
+  String get consentEnable => 'Cuir ar siúl';
+
+  @override
+  String get consentTitle =>
+      'Cabhraigh innill aithne Upshot a fheabhsú agus sonraí traenála dí-aithnithe a fhoilsiú.';
+
+  @override
+  String get consentWhat =>
+      'Má thugann tú cead, seolfaidh Upshot torthaí na haithne agus do cheartúcháin, eolas faoin sprioc agus faoin gcalabrú, agus cóip laghdaithe 1024 picteilín den grianghraf (ní sheoltar an bunmhír riamh). Níl na ranníocaíochtaí seo nasctha ach le haitheantóir a ghineann an gléas: níl aon chuntas, seoladh ríomhphoist ná ainm ann. Baintear meiteashonraí na suíomh agus an cheamara. Níl iontu i dtacair fhoilsithe ach barrghearrtha den sprioc atá cuartha go geoiméadrach, gan chúlra ná daoine eile.';
+
+  @override
+  String get consentRights =>
+      'Is cúis roghnach í seo go hiomlán agus fanann sí múchta go dtí go gcuirfidh tú ar siúl í. Is féidir í a mhúchadh ag am ar bith agus a iarraidh go scriosfar go buan gach rud a chuir do ghléas leis; tosóidh athpháirt ón tús. Scriostar íomhánna go huathoibríoch tar éis 12 mhí.';
+
+  @override
+  String get consentNot =>
+      'Gan anailísíocht, gan fhógraí, gan rianú. Ní fhágann aon rud eile do ghuthán póca.';
+
+  @override
+  String get consentClosing =>
+      'Trí an socrú seo a chur ar siúl, tugann tú cead don dá úsáid a luadh thuas.';
 }

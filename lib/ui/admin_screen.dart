@@ -3,12 +3,12 @@
 /// door), and promote devices to admin. docs/DATA_SERVICE.md
 /// "Enrollment procedure" → "Admins" is the spec.
 ///
-/// Compile-gated out of release builds until #37 opens the program:
-/// the only entry is the developer-mode section of the settings
-/// screen, itself wrapped in `!kReleaseMode` — release builds ship
-/// with no path to this screen, so the collection service cannot be
-/// administered (and therefore cannot be opened to enrollment) from
-/// a released app before the consent flow exists.
+/// Final placement (#43): the only entry is the Recognition data
+/// section of the settings screen — release builds reach it through
+/// the consent-gated settings, and credentials (endpoint + admin
+/// token) are still required before anything happens. The data
+/// program itself is a separate consent (#43's screen); this screen
+/// administers the service, it never uploads user data.
 ///
 /// Errors always surface the technical reason (AdminApiException
 /// carries the Worker's uniform error body) — operator tooling

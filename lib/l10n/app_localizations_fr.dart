@@ -1036,4 +1036,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Échec de l\'action : $error';
   }
+
+  @override
+  String get recognitionDataTitle => 'Données de reconnaissance';
+
+  @override
+  String get recognitionDataToggleTitle =>
+      'Partager les données de reconnaissance';
+
+  @override
+  String get recognitionDataToggleDescription =>
+      'Facultatif — l\'écran de consentement montre exactement ce qui serait envoyé';
+
+  @override
+  String get consentPolicyLink => 'Politique de confidentialité complète';
+
+  @override
+  String get consentEnable => 'Activer';
+
+  @override
+  String get consentTitle =>
+      'Aidez à améliorer les moteurs de reconnaissance d’Upshot et à publier des jeux de données d’entraînement dé-identifiés.';
+
+  @override
+  String get consentWhat =>
+      'Si vous acceptez, Upshot enverra les résultats de reconnaissance et vos corrections, les informations sur la cible et l’étalonnage, ainsi qu’une copie réduite à 1024 pixels de la photo (jamais l’original). Ces contributions sont liées uniquement à un identifiant généré par l’appareil : aucun compte, aucune adresse e-mail, aucun nom. Les métadonnées de localisation et d’appareil photo sont supprimées. Les jeux de données publiés ne contiennent que des recadrages de cible déformés géométriquement, sans arrière-plan ni personnes présentes.';
+
+  @override
+  String get consentRights =>
+      'La participation est entièrement facultative et reste désactivée tant que vous ne l’activez pas. Vous pouvez la désactiver à tout moment et demander la suppression définitive de tout ce que votre appareil a contribué ; rejoindre le programme repart de zéro. Les images sont automatiquement supprimées après 12 mois.';
+
+  @override
+  String get consentNot =>
+      'Pas d’analytique, de publicité ni de traçage. Rien d’autre ne quitte votre téléphone.';
+
+  @override
+  String get consentClosing =>
+      'En activant ce réglage, vous consentez aux deux usages décrits ci-dessus.';
 }
