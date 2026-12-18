@@ -39,3 +39,9 @@ const String privacyPolicyUrl =
 /// the operator's to create; the URL is stable and goes live with
 /// it (#47).
 const String sponsorsUrl = 'https://github.com/sponsors/stefano81';
+
+/// The official collection service (#53) — the built-in default,
+/// prefilled wherever a service URL is entered; a stored or
+/// QR-carried (#52) endpoint overrides it.
+const String defaultServiceEndpoint =
+    'https://archery-scorer-collect.stefanob.workers.dev';

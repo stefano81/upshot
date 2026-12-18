@@ -6,7 +6,8 @@
 /// Reachable only from the Recognition data section (developer-mode
 /// gated per #46) and only when consent is granted — no network
 /// call happens before the user has opted in. The connection needs
-/// the service endpoint (shared with the admin screen's setting)
+/// the service endpoint (shared with the admin screen's setting;
+/// the official instance's URL is the built-in default, #53)
 /// and the app bearer token (a developer setting until the queue
 /// bakes it per build).
 ///
@@ -79,7 +80,13 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     final store = ref.read(adminCredentialStoreProvider);
     final identities = ref.read(deviceIdentityProvider);
     try {
-      _endpoint = (await store.readEndpoint()) ?? '';
+      // Unset (or cleared) means the official default (#53) —
+      // prefilled in the field, not silently resolved, so a
+      // self-hoster sees and edits what they connect to.
+      final stored = await store.readEndpoint();
+      _endpoint = (stored == null || stored.isEmpty)
+          ? defaultServiceEndpoint
+          : stored;
       final appToken = await store.readAppToken();
       if (!mounted) return;
       if (appToken != null) _appTokenController.text = appToken;

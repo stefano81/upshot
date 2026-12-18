@@ -5,6 +5,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +13,18 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'package:upshot/app_info.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/ui/admin_screen.dart';
+
+/// Belt-and-braces (#53): the prefill tests assert the built-in
+/// default as a constant against fakes — nothing dials the
+/// endpoint — but they are skipped on CI anyway, so the suite
+/// can never come to depend on the official instance while it is
+/// dev-mode infrastructure.
+final bool _onCi = Platform.environment['CI'] == 'true';
 
 /// Records every call and answers from canned state — immediate
 /// futures, per the suite's fake-async constraint.
@@ -188,6 +197,21 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a fresh install prefills the official endpoint', (tester) async {
+    await tester.pumpWidget(_harness(api: _FakeApi(), store: _FakeStore()));
+    await tester.pumpAndSettle();
+
+    // The built-in default (#53), visible and editable — not a
+    // silent fallback.
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('admin-endpoint')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.controller.text, defaultServiceEndpoint);
+  }, skip: _onCi);
 
   testWidgets('a plain-http remote endpoint is refused as insecure', (
     tester,

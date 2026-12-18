@@ -1,10 +1,11 @@
 /// Where the operator's admin credentials live (#36): the admin
 /// bearer token in platform secure storage (it may be the operator
 /// token itself — never plaintext on disk), and the service endpoint
-/// in SharedPreferences (a URL is not a secret, and the endpoint is
-/// a developer setting until #37 makes the official instance the
-/// built-in default — docs/DATA_SERVICE.md "Open decisions" defers
-/// user-facing endpoint configuration).
+/// in SharedPreferences (a URL is not a secret). The official
+/// instance's URL is the built-in default (#53); a stored endpoint
+/// — a dev `wrangler dev` URL or a self-host — overrides it, and
+/// docs/DATA_SERVICE.md "Open decisions" defers any first-class
+/// user-facing endpoint configuration beyond that.
 ///
 /// The store is an interface so widget tests run without the
 /// secure-storage plugin, the same seam the repository uses for
@@ -37,8 +38,9 @@ abstract class AdminCredentialStore {
 
   Future<void> writeAppToken(String? token);
 
-  /// The collection service endpoint (developer setting; e.g. a
-  /// local `wrangler dev` URL), or null when unset.
+  /// The collection service endpoint (a dev `wrangler dev` URL or
+  /// a self-host), or null when unset — the official default (#53)
+  /// applies then.
   Future<String?> readEndpoint();
 
   Future<void> writeEndpoint(String? endpoint);

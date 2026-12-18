@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
@@ -63,9 +64,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     final store = ref.read(adminCredentialStoreProvider);
     // Platform-channel reads (secure storage especially) can
     // outlive the screen — never touch disposed controllers.
-    final endpoint = await store.readEndpoint();
+    final stored = await store.readEndpoint();
     if (!mounted) return;
-    _endpointController.text = endpoint ?? '';
+    // Unset (or cleared) means the official default (#53) —
+    // prefilled in the field, not silently resolved, so a
+    // self-hoster sees and edits what they connect to.
+    _endpointController.text = (stored == null || stored.isEmpty)
+        ? defaultServiceEndpoint
+        : stored;
     final token = await store.readToken();
     if (!mounted) return;
     if (token != null) {

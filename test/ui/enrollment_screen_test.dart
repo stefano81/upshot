@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,13 @@ import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/enrollment_screen.dart';
+
+/// Belt-and-braces (#53): the prefill tests assert the built-in
+/// default as a constant against fakes — nothing dials the
+/// endpoint — but they are skipped on CI anyway, so the suite
+/// can never come to depend on the official instance while it is
+/// dev-mode infrastructure.
+final bool _onCi = Platform.environment['CI'] == 'true';
 
 class _FakeClient extends CollectionClient {
   _FakeClient() : super(client: _NoClient());
@@ -285,6 +293,23 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a fresh install prefills the official endpoint', (tester) async {
+    await tester.pumpWidget(
+      _harness(client: _FakeClient(), store: _FakeCredentialStore()),
+    );
+    await tester.pumpAndSettle();
+
+    // The built-in default (#53), visible and editable — not a
+    // silent fallback.
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('enrollment-endpoint')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.controller.text, defaultServiceEndpoint);
+  }, skip: _onCi);
 
   testWidgets('a plain-http endpoint is refused before anything is sent', (
     tester,
