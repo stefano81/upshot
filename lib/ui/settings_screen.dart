@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
 import 'about_screen.dart';
 import 'admin_screen.dart';
+import 'enrollment_screen.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
 import 'session_controller.dart';
@@ -234,6 +235,23 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  // The archer's half (#42): both enrollment doors,
+                  // reachable only once consent is granted — no
+                  // network call before the opt-in.
+                  if (settings.recognitionDataConsent) ...[
+                    const SettingsDivider(),
+                    ListTile(
+                      key: const ValueKey('enrollment-entry'),
+                      leading: const Icon(Icons.qr_code),
+                      title: Text(l10n.enrollmentTitle),
+                      subtitle: Text(l10n.enrollmentDescription),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EnrollmentScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             SettingsSection(

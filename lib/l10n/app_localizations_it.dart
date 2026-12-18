@@ -1081,4 +1081,68 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aboutSupportTitle => 'Sostieni il progetto';
+
+  @override
+  String get enrollmentTitle => 'Registrazione';
+
+  @override
+  String get enrollmentDescription =>
+      'Registra questo dispositivo nel programma dati di riconoscimento';
+
+  @override
+  String get enrollmentAppTokenLabel => 'Token dell\'app';
+
+  @override
+  String get enrollmentStatusTitle => 'Stato';
+
+  @override
+  String get enrollmentUnknown => 'Non ancora registrato';
+
+  @override
+  String get enrollmentEnrolled =>
+      'Registrato — questo dispositivo può contribuire';
+
+  @override
+  String get enrollmentPending =>
+      'In attesa di approvazione — decide l\'operatore';
+
+  @override
+  String get enrollmentRejected =>
+      'Rifiutata — richiedi di nuovo o usa un codice';
+
+  @override
+  String get enrollmentExpired => 'Richiesta scaduta — riprova';
+
+  @override
+  String get enrollmentDead =>
+      'Questa identità è stata eliminata dal servizio. L\'eliminazione è permanente: una nuova identità è l\'unica via d\'uscita.';
+
+  @override
+  String get enrollmentStartFresh => 'Ricomincia da zero';
+
+  @override
+  String get enrollmentCodeLabel => 'Codice di registrazione';
+
+  @override
+  String get enrollmentEnroll => 'Registra';
+
+  @override
+  String get enrollmentScan => 'Scansiona codice';
+
+  @override
+  String get enrollmentRequest => 'Richiedi accesso';
+
+  @override
+  String get enrollmentCheck => 'Verifica stato';
+
+  @override
+  String get enrollmentNotConfigured =>
+      'Imposta prima l\'endpoint (schermata admin) e il token dell\'app';
+
+  @override
+  String get enrollmentCodeRequired =>
+      'Inserisci prima un codice di registrazione';
+
+  @override
+  String get qrScanTitle => 'Scansiona il codice di registrazione';
 }

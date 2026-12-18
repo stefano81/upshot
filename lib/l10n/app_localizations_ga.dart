@@ -1090,4 +1090,68 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get aboutSupportTitle => 'Tacaigh leis an tionscadal';
+
+  @override
+  String get enrollmentTitle => 'Clárú';
+
+  @override
+  String get enrollmentDescription =>
+      'Cláraigh an gléas seo i gclár sonraí na haithnithe';
+
+  @override
+  String get enrollmentAppTokenLabel => 'Tógan na haipe';
+
+  @override
+  String get enrollmentStatusTitle => 'Stádas';
+
+  @override
+  String get enrollmentUnknown => 'Gan clárú fós';
+
+  @override
+  String get enrollmentEnrolled =>
+      'Cláraithe — is féidir leis an ngléas seo ranníoc';
+
+  @override
+  String get enrollmentPending =>
+      'Ag fanacht le ceadú — cinneann an t-oibreoir';
+
+  @override
+  String get enrollmentRejected =>
+      'Diúltaithe — iarr arís nó bain úsáid as cód';
+
+  @override
+  String get enrollmentExpired =>
+      'Chuaigh an iarratas in éag — bain triail eile as';
+
+  @override
+  String get enrollmentDead =>
+      'Scriosadh an aitheantas seo ar an tseirbhís. Tá an scriosadh buan: níl aon bhealach ar ais ach aitheantas nua.';
+
+  @override
+  String get enrollmentStartFresh => 'Tosaigh as an nua';
+
+  @override
+  String get enrollmentCodeLabel => 'Cód clárúcháin';
+
+  @override
+  String get enrollmentEnroll => 'Cláraigh';
+
+  @override
+  String get enrollmentScan => 'Scan an cód';
+
+  @override
+  String get enrollmentRequest => 'Iarr rochtain';
+
+  @override
+  String get enrollmentCheck => 'Seiceáil an stádas';
+
+  @override
+  String get enrollmentNotConfigured =>
+      'Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús';
+
+  @override
+  String get enrollmentCodeRequired => 'Cuir isteach cód clárúcháin ar dtús';
+
+  @override
+  String get qrScanTitle => 'Scan cód an chlárúcháin';
 }

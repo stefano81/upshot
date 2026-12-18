@@ -1081,4 +1081,64 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get aboutSupportTitle => 'Support the project';
+
+  @override
+  String get enrollmentTitle => 'Enrollment';
+
+  @override
+  String get enrollmentDescription =>
+      'Enroll this device in the recognition-data program';
+
+  @override
+  String get enrollmentAppTokenLabel => 'App token';
+
+  @override
+  String get enrollmentStatusTitle => 'Status';
+
+  @override
+  String get enrollmentUnknown => 'Not enrolled yet';
+
+  @override
+  String get enrollmentEnrolled => 'Enrolled — this device can contribute';
+
+  @override
+  String get enrollmentPending => 'Awaiting approval — the operator decides';
+
+  @override
+  String get enrollmentRejected => 'Rejected — request again or use a code';
+
+  @override
+  String get enrollmentExpired => 'Request expired — try again';
+
+  @override
+  String get enrollmentDead =>
+      'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.';
+
+  @override
+  String get enrollmentStartFresh => 'Start fresh';
+
+  @override
+  String get enrollmentCodeLabel => 'Enrollment code';
+
+  @override
+  String get enrollmentEnroll => 'Enroll';
+
+  @override
+  String get enrollmentScan => 'Scan code';
+
+  @override
+  String get enrollmentRequest => 'Request access';
+
+  @override
+  String get enrollmentCheck => 'Check status';
+
+  @override
+  String get enrollmentNotConfigured =>
+      'Set the endpoint (admin screen) and the app token first';
+
+  @override
+  String get enrollmentCodeRequired => 'Enter an enrollment code first';
+
+  @override
+  String get qrScanTitle => 'Scan enrollment code';
 }

@@ -1,0 +1,428 @@
+/// The enrollment screen (#42): the archer's half of the enrollment
+/// procedure — both doors of POST /v1/register and the request
+/// door's status polling, over the device identity minted on entry.
+/// docs/DATA_SERVICE.md "Enrollment procedure" is the spec.
+///
+/// Reachable only from the Recognition data section (developer-mode
+/// gated per #46) and only when consent is granted — no network
+/// call happens before the user has opted in. The connection needs
+/// the service endpoint (shared with the admin screen's setting)
+/// and the app bearer token (a developer setting until the queue
+/// bakes it per build).
+///
+/// A dead identity (the service's 403 `forbidden`, sticky deletion)
+/// is explained and recoverable in-app: the fresh start forgets the
+/// keypair and mints a new one — the only way back in by design.
+/// Register's other 403 (`invalid_enrollment_code`) is a normal
+/// failure, not deletion, and must never read as dead — the fresh
+/// start would needlessly destroy a live keypair.
+///
+/// Every action captures its refs before the first await and
+/// guards `mounted` before setState: the 15 s transport window is
+/// plenty of time to back out of the screen. The doors resolve
+/// their identity from the service at action time — ensure()
+/// retries a failed mint and always returns the device's current
+/// identity, where a screen snapshot can go stale (enrollment
+/// screens stack on a double-tapped tile); the device-id tile is
+/// display-only.
+library;
+
+import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app_info.dart';
+import '../l10n/app_localizations.dart';
+import '../service/admin_credentials.dart';
+import '../service/collection_client.dart';
+import '../service/device_identity.dart';
+import '../service/transport.dart';
+import 'qr_scan_screen.dart';
+import 'settings_group.dart';
+
+class EnrollmentScreen extends ConsumerStatefulWidget {
+  const EnrollmentScreen({super.key});
+
+  @override
+  ConsumerState<EnrollmentScreen> createState() => _EnrollmentScreenState();
+}
+
+enum _EnrollmentState { unknown, enrolled, pending, rejected, expired, dead }
+
+class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
+  final _codeController = TextEditingController();
+  final _appTokenController = TextEditingController();
+  final _endpointController = TextEditingController();
+
+  DeviceIdentity? _identity;
+  _EnrollmentState _state = _EnrollmentState.unknown;
+  bool _working = false;
+  String? _endpoint;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    _appTokenController.dispose();
+    _endpointController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    // Captured before the first await: a back-out mid-load must not
+    // touch ref on the defunct State.
+    final store = ref.read(adminCredentialStoreProvider);
+    final identities = ref.read(deviceIdentityProvider);
+    try {
+      _endpoint = (await store.readEndpoint()) ?? '';
+      final appToken = await store.readAppToken();
+      if (!mounted) return;
+      if (appToken != null) _appTokenController.text = appToken;
+      _endpointController.text = _endpoint!;
+      // The identity is minted here — nothing to sign before this
+      // screen, so nothing exists before it. Display-only: the
+      // doors resolve their identity from the service at action
+      // time.
+      final identity = await identities.ensure();
+      if (!mounted) return;
+      setState(() => _identity = identity);
+    } catch (error) {
+      // Secure storage does fail (keychain/keystore errors after
+      // restores or OS migrations). The doors keep working — they
+      // retry the mint themselves and surface its reason.
+      debugPrint('enrollment state unavailable: $error');
+    }
+  }
+
+  ({Uri base, String appToken})? _configured() {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final endpoint = _endpointController.text.trim();
+    final appToken = _appTokenController.text.trim();
+    if (endpoint.isEmpty || appToken.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.enrollmentNotConfigured)),
+      );
+      return null;
+    }
+    final Uri base;
+    try {
+      base = Uri.parse(endpoint);
+    } on FormatException {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
+      return null;
+    }
+    if (base.scheme != 'http' && base.scheme != 'https') {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.adminBadEndpoint)));
+      return null;
+    }
+    return (base: base, appToken: appToken);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_working) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _working = true);
+    try {
+      await action();
+    } on Object catch (error) {
+      // The admin screen's house pattern: everything the doors can
+      // throw — the transport's ApiException, but also secure-
+      // storage and package-info failures — surfaces as words, not
+      // an unhandled async error with a silently re-enabled button.
+      if (!mounted) return;
+      // 403 `forbidden` is sticky deletion. Register's other 403 —
+      // an invalid enrollment code — is an ordinary failure and
+      // must not read as dead: the fresh start would destroy a
+      // live keypair over a typo'd code.
+      if (error is ApiException &&
+          error.status == 403 &&
+          error.code == 'forbidden') {
+        setState(() => _state = _EnrollmentState.dead);
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.adminActionFailed('$error'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  CollectionClient get _client => ref.read(collectionClientProvider);
+
+  String get _platform => switch (defaultTargetPlatform) {
+    TargetPlatform.android => 'android',
+    TargetPlatform.iOS => 'ios',
+    TargetPlatform.macOS => 'macos',
+    TargetPlatform.windows => 'windows',
+    TargetPlatform.linux => 'linux',
+    _ => 'unknown',
+  };
+
+  Future<String?> _appVersion() async {
+    final info = await ref.read(packageInfoProvider.future);
+    return appVersionString(info);
+  }
+
+  Future<void> _enroll({String? code}) => _run(() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    // The code door needs a code: the Worker validates the body
+    // only after consuming one of the day's 20 per-IP register
+    // attempts, so an empty field must fail here, not there.
+    if (code != null && code.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.enrollmentCodeRequired)),
+      );
+      return;
+    }
+    final config = _configured();
+    if (config == null) return;
+    // Everything ref/context-shaped is captured before the first
+    // await; past this point only the guarded setState below runs.
+    final identities = ref.read(deviceIdentityProvider);
+    final client = _client;
+    final persisting = _persistAppToken();
+    final version = _appVersion();
+    await persisting;
+    // The service is the identity's source of truth: ensure()
+    // retries a failed mint (making "try again" real) and returns
+    // the device's current identity where this screen's snapshot
+    // could be stale.
+    final identity = await identities.ensure();
+    final outcome = await client.register(
+      base: config.base,
+      identity: identity,
+      appToken: config.appToken,
+      enrollmentCode: code,
+      platform: _platform,
+      appVersion: await version,
+    );
+    if (!mounted) return;
+    setState(() {
+      _identity = identity;
+      _state = outcome == EnrollmentOutcome.approved
+          ? _EnrollmentState.enrolled
+          : _EnrollmentState.pending;
+    });
+  });
+
+  Future<void> _checkStatus() => _run(() async {
+    final config = _configured();
+    if (config == null) return;
+    final identities = ref.read(deviceIdentityProvider);
+    final client = _client;
+    final identity = await identities.ensure();
+    final status = await client.enrollmentStatus(
+      base: config.base,
+      identity: identity,
+      appToken: config.appToken,
+    );
+    if (!mounted) return;
+    setState(() {
+      _identity = identity;
+      _state = switch (status) {
+        EnrollmentStatus.approved => _EnrollmentState.enrolled,
+        EnrollmentStatus.rejected => _EnrollmentState.rejected,
+        EnrollmentStatus.expired => _EnrollmentState.expired,
+        EnrollmentStatus.pending => _EnrollmentState.pending,
+      };
+    });
+  });
+
+  Future<void> _scanCode() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const QrScanScreen()),
+    );
+    if (code == null || code.isEmpty) return;
+    if (!mounted) return;
+    _codeController.text = code;
+    await _enroll(code: code);
+  }
+
+  Future<void> _startFresh() => _run(() async {
+    final service = ref.read(deviceIdentityProvider);
+    await service.forget();
+    final identity = await service.ensure();
+    if (!mounted) return;
+    setState(() {
+      _identity = identity;
+      _state = _EnrollmentState.unknown;
+    });
+  });
+
+  Future<void> _persistAppToken() async {
+    final store = ref.read(adminCredentialStoreProvider);
+    final token = _appTokenController.text.trim();
+    await store.writeAppToken(token.isEmpty ? null : token);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.enrollmentTitle)),
+      body: Column(
+        children: [
+          if (_working) const LinearProgressIndicator(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                // ---- connection ----
+                SettingsSection(
+                  label: l10n.adminConnectionTitle,
+                  children: [
+                    Padding(
+                      padding: SettingsSection.blockPadding,
+                      child: Column(
+                        children: [
+                          TextField(
+                            key: const ValueKey('enrollment-endpoint'),
+                            controller: _endpointController,
+                            readOnly: true,
+                            decoration: InputDecoration(
+                              labelText: l10n.adminEndpointLabel,
+                              hintText: 'http://10.0.2.2:8787',
+                            ),
+                          ),
+                          TextField(
+                            key: const ValueKey('enrollment-app-token'),
+                            controller: _appTokenController,
+                            decoration: InputDecoration(
+                              labelText: l10n.enrollmentAppTokenLabel,
+                            ),
+                            obscureText: true,
+                            autocorrect: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                // ---- this device ----
+                SettingsSection(
+                  label: l10n.enrollmentTitle,
+                  children: [
+                    ListTile(
+                      key: const ValueKey('enrollment-device-id'),
+                      title: Text(l10n.adminPromoteDeviceIdLabel),
+                      subtitle: SelectableText(
+                        _identity?.deviceId ?? '…',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const SettingsDivider(),
+                    ListTile(
+                      key: const ValueKey('enrollment-status'),
+                      title: Text(l10n.enrollmentStatusTitle),
+                      subtitle: Text(_statusText(l10n)),
+                    ),
+                  ],
+                ),
+                // ---- the doors ----
+                if (_state != _EnrollmentState.enrolled &&
+                    _state != _EnrollmentState.dead)
+                  SettingsSection(
+                    children: [
+                      if (_state != _EnrollmentState.pending)
+                        Padding(
+                          padding: SettingsSection.blockPadding,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextField(
+                                key: const ValueKey('enrollment-code'),
+                                controller: _codeController,
+                                decoration: InputDecoration(
+                                  labelText: l10n.enrollmentCodeLabel,
+                                ),
+                                autocorrect: false,
+                              ),
+                              const SizedBox(height: 8),
+                              FilledButton(
+                                key: const ValueKey('enrollment-submit'),
+                                onPressed: _working
+                                    ? null
+                                    : () => _enroll(
+                                        code: _codeController.text.trim(),
+                                      ),
+                                child: Text(l10n.enrollmentEnroll),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                key: const ValueKey('enrollment-scan'),
+                                onPressed: _working ? null : _scanCode,
+                                icon: const Icon(Icons.qr_code_scanner),
+                                label: Text(l10n.enrollmentScan),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                key: const ValueKey('enrollment-request'),
+                                onPressed: _working ? null : () => _enroll(),
+                                child: Text(l10n.enrollmentRequest),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: SettingsSection.blockPadding,
+                          child: OutlinedButton(
+                            key: const ValueKey('enrollment-check'),
+                            onPressed: _working ? null : _checkStatus,
+                            child: Text(l10n.enrollmentCheck),
+                          ),
+                        ),
+                    ],
+                  ),
+                // ---- the fresh start ----
+                if (_state == _EnrollmentState.dead)
+                  SettingsSection(
+                    children: [
+                      Padding(
+                        padding: SettingsSection.blockPadding,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.enrollmentDead,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton(
+                              key: const ValueKey('enrollment-fresh'),
+                              onPressed: _working ? null : _startFresh,
+                              child: Text(l10n.enrollmentStartFresh),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _statusText(AppLocalizations l10n) => switch (_state) {
+    _EnrollmentState.enrolled => l10n.enrollmentEnrolled,
+    _EnrollmentState.pending => l10n.enrollmentPending,
+    _EnrollmentState.rejected => l10n.enrollmentRejected,
+    _EnrollmentState.expired => l10n.enrollmentExpired,
+    _EnrollmentState.dead => l10n.enrollmentDead,
+    _EnrollmentState.unknown => l10n.enrollmentUnknown,
+  };
+}

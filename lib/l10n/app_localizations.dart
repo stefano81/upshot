@@ -1750,6 +1750,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Support the project'**
   String get aboutSupportTitle;
+
+  /// No description provided for @enrollmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment'**
+  String get enrollmentTitle;
+
+  /// No description provided for @enrollmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enroll this device in the recognition-data program'**
+  String get enrollmentDescription;
+
+  /// No description provided for @enrollmentAppTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App token'**
+  String get enrollmentAppTokenLabel;
+
+  /// No description provided for @enrollmentStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get enrollmentStatusTitle;
+
+  /// No description provided for @enrollmentUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enrolled yet'**
+  String get enrollmentUnknown;
+
+  /// No description provided for @enrollmentEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled — this device can contribute'**
+  String get enrollmentEnrolled;
+
+  /// No description provided for @enrollmentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting approval — the operator decides'**
+  String get enrollmentPending;
+
+  /// No description provided for @enrollmentRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected — request again or use a code'**
+  String get enrollmentRejected;
+
+  /// No description provided for @enrollmentExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Request expired — try again'**
+  String get enrollmentExpired;
+
+  /// No description provided for @enrollmentDead.
+  ///
+  /// In en, this message translates to:
+  /// **'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.'**
+  String get enrollmentDead;
+
+  /// No description provided for @enrollmentStartFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh'**
+  String get enrollmentStartFresh;
+
+  /// No description provided for @enrollmentCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment code'**
+  String get enrollmentCodeLabel;
+
+  /// No description provided for @enrollmentEnroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Enroll'**
+  String get enrollmentEnroll;
+
+  /// No description provided for @enrollmentScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan code'**
+  String get enrollmentScan;
+
+  /// No description provided for @enrollmentRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request access'**
+  String get enrollmentRequest;
+
+  /// No description provided for @enrollmentCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get enrollmentCheck;
+
+  /// No description provided for @enrollmentNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the endpoint (admin screen) and the app token first'**
+  String get enrollmentNotConfigured;
+
+  /// No description provided for @enrollmentCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an enrollment code first'**
+  String get enrollmentCodeRequired;
+
+  /// No description provided for @qrScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan enrollment code'**
+  String get qrScanTitle;
 }
 
 class _AppLocalizationsDelegate

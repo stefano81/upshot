@@ -44,6 +44,12 @@ class _NullAdminStore implements AdminCredentialStore {
   Future<String?> readToken() async => null;
 
   @override
+  Future<String?> readAppToken() async => null;
+
+  @override
+  Future<void> writeAppToken(String? token) async {}
+
+  @override
   Future<void> writeToken(String? token) async {}
 
   @override
@@ -237,6 +243,45 @@ void main() {
     );
     expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
     expect(find.byKey(const ValueKey('admin-section')), findsNothing);
+  });
+
+  // The enrollment entry (#42) appears only once consent is
+  // granted — no network call before the opt-in.
+  testWidgets('the enrollment entry follows consent', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('enrollment-entry')), findsNothing);
+
+    // Consent through the screen, then the entry appears.
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consent-agree')));
+    await tester.pumpAndSettle();
+    // The dialog is gone and consent is granted.
+    expect(find.byKey(const ValueKey('consent-agree')), findsNothing);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('recognition-data-toggle')),
+          )
+          .value,
+      isTrue,
+    );
+    // The section just grew by the entry — scroll to it.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('enrollment-entry')),
+      200,
+    );
+    expect(find.byKey(const ValueKey('enrollment-entry')), findsOneWidget);
   });
 
   // The consent gate (#43): off by default, granted only through

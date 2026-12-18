@@ -1,0 +1,614 @@
+/// The enrollment screen (#42) against fakes: the client and the
+/// credential store are provider seams, the identity service runs
+/// real Ed25519 over a fake store (pure Dart, no platform
+/// channels). The QR scanner's camera is never pumped — the scan
+/// wiring is covered by pushing and popping the scanner route
+/// without building it, which is the part the enrollment screen
+/// owns.
+library;
+
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import 'package:upshot/app_info.dart';
+import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/service/admin_credentials.dart';
+import 'package:upshot/service/collection_client.dart';
+import 'package:upshot/service/device_identity.dart';
+import 'package:upshot/service/transport.dart';
+import 'package:upshot/ui/enrollment_screen.dart';
+
+class _FakeClient extends CollectionClient {
+  _FakeClient() : super(client: _NoClient());
+
+  final List<(String? code, String deviceId)> registrations = [];
+  int statusChecks = 0;
+  EnrollmentOutcome outcome = EnrollmentOutcome.approved;
+  EnrollmentStatus status = EnrollmentStatus.approved;
+  Object? failure;
+
+  /// When set, register() waits for it — the mid-flight back-out
+  /// tests complete it after the screen is gone.
+  Completer<EnrollmentOutcome>? gate;
+
+  @override
+  Future<EnrollmentOutcome> register({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+    String? enrollmentCode,
+    String? platform,
+    String? appVersion,
+  }) async {
+    if (failure != null) throw failure!;
+    final pending = gate;
+    if (pending != null) await pending.future;
+    registrations.add((enrollmentCode, identity.deviceId));
+    return outcome;
+  }
+
+  @override
+  Future<EnrollmentStatus> enrollmentStatus({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+  }) async {
+    if (failure != null) throw failure!;
+    statusChecks++;
+    return status;
+  }
+}
+
+/// Never used — every method is overridden; the real transport must
+/// not exist in tests.
+class _NoClient implements http.Client {
+  @override
+  Object noSuchMethod(Invocation invocation) =>
+      throw StateError('the fake client must not hit a transport');
+}
+
+class _FakeCredentialStore implements AdminCredentialStore {
+  _FakeCredentialStore({this.endpoint, this.appToken});
+
+  final String? endpoint;
+  final String? appToken;
+  final List<String?> appTokenWrites = [];
+
+  @override
+  Future<String?> readAppToken() async => appToken;
+
+  @override
+  Future<void> writeAppToken(String? token) async {
+    appTokenWrites.add(token);
+  }
+
+  @override
+  Future<String?> readToken() async => null;
+
+  @override
+  Future<void> writeToken(String? token) async {}
+
+  @override
+  Future<String?> readEndpoint() async => endpoint;
+
+  @override
+  Future<void> writeEndpoint(String? endpoint) async {}
+}
+
+class _FakeIdentityStore implements DeviceIdentityStore {
+  Uint8List? seed;
+
+  /// When set, readSeed() throws — the failed-mint scenario.
+  Object? failure;
+
+  @override
+  Future<Uint8List?> readSeed() async {
+    if (failure != null) throw failure!;
+    return seed;
+  }
+
+  @override
+  Future<void> writeSeed(Uint8List seed) async => this.seed = seed;
+
+  @override
+  Future<void> clear() async => seed = null;
+}
+
+Widget _harness({
+  required CollectionClient client,
+  required AdminCredentialStore store,
+  DeviceIdentityStore? identities,
+}) => ProviderScope(
+  overrides: [
+    collectionClientProvider.overrideWithValue(client),
+    adminCredentialStoreProvider.overrideWithValue(store),
+    deviceIdentityStoreProvider.overrideWithValue(
+      identities ?? _FakeIdentityStore(),
+    ),
+    packageInfoProvider.overrideWith(
+      (ref) => PackageInfo(
+        appName: 'upshot',
+        packageName: 'com.github.stefano81.upshot',
+        version: '1.2.3',
+        buildNumber: '42',
+      ),
+    ),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: appLocalizationDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const EnrollmentScreen(),
+  ),
+);
+
+final _configuredStore = _FakeCredentialStore(
+  endpoint: 'https://svc.example',
+  appToken: 'app-token',
+);
+
+void main() {
+  testWidgets('the code door enrolls with the entered code', (tester) async {
+    final client = _FakeClient()..outcome = EnrollmentOutcome.approved;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    // The device identity was minted on entry.
+    expect(find.byKey(const ValueKey('enrollment-device-id')), findsOneWidget);
+    expect(find.text('Not enrolled yet'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.registrations.single.$1, 'AB1CD2EFGH');
+    expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+    // Enrolled: the doors are gone.
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsNothing);
+  });
+
+  testWidgets('the request door polls to approval', (tester) async {
+    final client = _FakeClient()
+      ..outcome = EnrollmentOutcome.pending
+      ..status = EnrollmentStatus.pending;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+    // No code in the registration — the request door.
+    expect(client.registrations.single.$1, isNull);
+    expect(
+      find.text('Awaiting approval — the operator decides'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('enrollment-check')), findsOneWidget);
+
+    // The operator approves; the next check clears the pending state.
+    client.status = EnrollmentStatus.approved;
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+    expect(client.statusChecks, 1);
+    expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+  });
+
+  testWidgets('a dead identity is explained and recoverable in-app', (
+    tester,
+  ) async {
+    final client = _FakeClient()
+      ..failure = ApiException(
+        403,
+        'forbidden',
+        'device is revoked or deleted',
+      );
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    final oldId = tester.widget<ListTile>(
+      find.byKey(const ValueKey('enrollment-device-id')),
+    );
+    final oldSubtitle = (oldId.subtitle as SelectableText).data!;
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    // Sticky deletion, explained — with the way back.
+    expect(find.byKey(const ValueKey('enrollment-fresh')), findsOneWidget);
+    // The dead state shows twice by design: the status row and the
+    // fresh-start explanation.
+    expect(find.textContaining('only way back'), findsWidgets);
+
+    // The fresh start mints a new identity (a new deviceId).
+    client.failure = null;
+    client.outcome = EnrollmentOutcome.approved;
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-fresh')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-fresh')));
+    await tester.pumpAndSettle();
+    final newSubtitle =
+        (tester
+                    .widget<ListTile>(
+                      find.byKey(const ValueKey('enrollment-device-id')),
+                    )
+                    .subtitle
+                as SelectableText)
+            .data!;
+    expect(newSubtitle, isNot(oldSubtitle));
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsOneWidget);
+  });
+
+  testWidgets('a missing app token explains itself', (tester) async {
+    final client = _FakeClient();
+    await tester.pumpWidget(
+      _harness(
+        client: client,
+        store: _FakeCredentialStore(endpoint: 'https://svc.example'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A code is entered so the empty-code guard does not fire first:
+    // this is the connection check's failure.
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+    expect(client.registrations, isEmpty);
+    expect(
+      find.text('Set the endpoint (admin screen) and the app token first'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an empty code is explained locally, never sent', (tester) async {
+    final client = _FakeClient();
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    // The Worker validates the body only after consuming one of the
+    // day's 20 per-IP register attempts — the empty field must fail
+    // here, not there.
+    expect(client.registrations, isEmpty);
+    expect(find.text('Enter an enrollment code first'), findsOneWidget);
+    // An ordinary failure, not the dead state.
+    expect(find.byKey(const ValueKey('enrollment-fresh')), findsNothing);
+  });
+
+  testWidgets('an invalid enrollment code is not read as sticky deletion', (
+    tester,
+  ) async {
+    final client = _FakeClient()
+      ..failure = ApiException(
+        403,
+        'invalid_enrollment_code',
+        'code is unknown, used, revoked, or expired',
+      );
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'TYPOEDCODE',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    // The server's reason is surfaced and the doors stay: a typo
+    // must not offer the fresh start that destroys the keypair.
+    expect(find.byKey(const ValueKey('enrollment-fresh')), findsNothing);
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsOneWidget);
+    expect(
+      find.textContaining('unknown, used, revoked, or expired'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a register resolving after back-out is dropped', (tester) async {
+    final client = _FakeClient()
+      ..gate = Completer<EnrollmentOutcome>()
+      ..outcome = EnrollmentOutcome.approved;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pump();
+
+    // Back out while the request is in flight, then let it land.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    client.gate!.complete(EnrollmentOutcome.approved);
+    await tester.pumpAndSettle();
+
+    // Without the mounted guards this fails with "setState()
+    // called after dispose()" on its own.
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a 403 landing after back-out is dropped the same way', (
+    tester,
+  ) async {
+    final client = _FakeClient()
+      ..gate = Completer<EnrollmentOutcome>()
+      ..outcome = EnrollmentOutcome.approved;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pump();
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    client.gate!.completeError(
+      ApiException(403, 'forbidden', 'device is deleted'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a scanned code lands in the field and enrolls', (tester) async {
+    final client = _FakeClient()
+      ..gate = Completer<EnrollmentOutcome>()
+      ..outcome = EnrollmentOutcome.approved;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    // The scanner route is pushed but never built (no camera in
+    // tests); popping it with the string covers the enrollment
+    // screen's popped-string handling.
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pop('SCANNED-CODE');
+    await tester.pump();
+
+    // Mid-flight: the doors (and the code field) are still mounted,
+    // and the scanned code is visible in it for correction.
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('enrollment-code')))
+          .controller!
+          .text,
+      'SCANNED-CODE',
+    );
+
+    client.gate!.complete(EnrollmentOutcome.approved);
+    await tester.pumpAndSettle();
+
+    expect(client.registrations.single.$1, 'SCANNED-CODE');
+    expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled scan changes nothing', (tester) async {
+    final client = _FakeClient();
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    expect(client.registrations, isEmpty);
+    expect(find.text('Not enrolled yet'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('enrollment-code')))
+          .controller!
+          .text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('a rejected request surfaces its state and reopens the doors', (
+    tester,
+  ) async {
+    final client = _FakeClient()
+      ..outcome = EnrollmentOutcome.pending
+      ..status = EnrollmentStatus.rejected;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rejected — request again or use a code'), findsOneWidget);
+    // Rejection is not deletion: the doors come back.
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('enrollment-fresh')), findsNothing);
+  });
+
+  testWidgets('an expired request surfaces its state', (tester) async {
+    final client = _FakeClient()
+      ..outcome = EnrollmentOutcome.pending
+      ..status = EnrollmentStatus.expired;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-check')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Request expired — try again'), findsOneWidget);
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsOneWidget);
+  });
+
+  testWidgets('the entered app token is persisted on enroll', (tester) async {
+    final client = _FakeClient()..outcome = EnrollmentOutcome.approved;
+    final store = _FakeCredentialStore(
+      endpoint: 'https://svc.example',
+      appToken: 'app-token',
+    );
+    await tester.pumpWidget(_harness(client: client, store: store));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-app-token')),
+      'new-token',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    // The token field survives restarts via this write — nothing
+    // else in the app persists it.
+    expect(store.appTokenWrites, ['new-token']);
+    expect(client.registrations.single.$1, 'AB1CD2EFGH');
+  });
+
+  testWidgets('a failed identity mint is retried and surfaces its reason', (
+    tester,
+  ) async {
+    final client = _FakeClient();
+    final identities = _FakeIdentityStore()
+      ..failure = StateError('keychain unavailable');
+    await tester.pumpWidget(
+      _harness(client: client, store: _configuredStore, identities: identities),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    // The tap re-attempted the mint (the doors' "try again" is
+    // real) and the failure surfaced with its technical reason
+    // instead of an unhandled async error.
+    expect(client.registrations, isEmpty);
+    expect(find.textContaining('keychain unavailable'), findsOneWidget);
+  });
+
+  testWidgets('stacked screens act on the current identity, not a snapshot', (
+    tester,
+  ) async {
+    // A double-tapped tile stacks two enrollment screens. The top
+    // one goes dead and fresh-starts (minting a new identity); the
+    // lower one's snapshot is now stale — its door action must
+    // resolve the current identity from the service, not destroy
+    // it by acting (or fresh-starting) on the stale one.
+    final client = _FakeClient()
+      ..failure = ApiException(403, 'forbidden', 'device is deleted');
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    String bottomDeviceId() =>
+        (tester
+                    .widget<ListTile>(
+                      find.byKey(const ValueKey('enrollment-device-id')).first,
+                    )
+                    .subtitle
+                as SelectableText)
+            .data!;
+    final oldId = bottomDeviceId();
+
+    // Stack the second screen (the double-tap).
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(builder: (_) => const EnrollmentScreen()),
+        );
+    await tester.pumpAndSettle();
+
+    // Top screen: dead identity, then the fresh start mints a new one.
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')).last,
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')).last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('enrollment-fresh')), findsOneWidget);
+
+    client
+      ..failure = null
+      ..outcome = EnrollmentOutcome.approved;
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-fresh')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-fresh')));
+    await tester.pumpAndSettle();
+    final newId =
+        (tester
+                    .widget<ListTile>(
+                      find.byKey(const ValueKey('enrollment-device-id')).last,
+                    )
+                    .subtitle
+                as SelectableText)
+            .data!;
+    expect(newId, isNot(oldId));
+
+    // Back to the bottom screen: its snapshot still shows the dead
+    // identity, but its door resolves the live one from the service.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(bottomDeviceId(), oldId); // the stale display…
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')).first,
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')).first);
+    await tester.pumpAndSettle();
+
+    // …but the registration used the current identity, and the
+    // display syncs to it.
+    expect(client.registrations.single.$2, newId);
+    expect(bottomDeviceId(), newId);
+    expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+  });
+}

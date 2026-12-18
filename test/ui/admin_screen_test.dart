@@ -97,6 +97,12 @@ class _FakeStore implements AdminCredentialStore {
   Future<String?> readToken() async => token;
 
   @override
+  Future<String?> readAppToken() async => null;
+
+  @override
+  Future<void> writeAppToken(String? token) async {}
+
+  @override
   Future<void> writeToken(String? token) async => this.token = token;
 
   @override
@@ -137,6 +143,12 @@ class _CompleterStore implements AdminCredentialStore {
   _CompleterStore({required this.endpoint});
 
   final Future<String?> endpoint;
+
+  @override
+  Future<String?> readAppToken() async => null;
+
+  @override
+  Future<void> writeAppToken(String? token) async {}
 
   @override
   Future<String?> readEndpoint() => endpoint;

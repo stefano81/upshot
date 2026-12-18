@@ -1082,4 +1082,66 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutSupportTitle => 'Soutenir le projet';
+
+  @override
+  String get enrollmentTitle => 'Inscription';
+
+  @override
+  String get enrollmentDescription =>
+      'Inscrire cet appareil au programme de données de reconnaissance';
+
+  @override
+  String get enrollmentAppTokenLabel => 'Jeton de l\'application';
+
+  @override
+  String get enrollmentStatusTitle => 'État';
+
+  @override
+  String get enrollmentUnknown => 'Pas encore inscrit';
+
+  @override
+  String get enrollmentEnrolled => 'Inscrit — cet appareil peut contribuer';
+
+  @override
+  String get enrollmentPending =>
+      'En attente d\'approbation — l\'opérateur décide';
+
+  @override
+  String get enrollmentRejected => 'Refusée — redemandez ou utilisez un code';
+
+  @override
+  String get enrollmentExpired => 'Demande expirée — réessayez';
+
+  @override
+  String get enrollmentDead =>
+      'Cette identité a été supprimée du service. La suppression est définitive : une nouvelle identité est la seule issue.';
+
+  @override
+  String get enrollmentStartFresh => 'Repartir de zéro';
+
+  @override
+  String get enrollmentCodeLabel => 'Code d\'inscription';
+
+  @override
+  String get enrollmentEnroll => 'S\'inscrire';
+
+  @override
+  String get enrollmentScan => 'Scanner le code';
+
+  @override
+  String get enrollmentRequest => 'Demander l\'accès';
+
+  @override
+  String get enrollmentCheck => 'Vérifier l\'état';
+
+  @override
+  String get enrollmentNotConfigured =>
+      'Définissez d\'abord le point de terminaison (écran admin) et le jeton de l\'application';
+
+  @override
+  String get enrollmentCodeRequired =>
+      'Saisissez d\'abord un code d\'inscription';
+
+  @override
+  String get qrScanTitle => 'Scanner le code d\'inscription';
 }
