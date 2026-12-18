@@ -59,6 +59,72 @@ export async function deviceHeaders(
 export const APP_AUTH = { authorization: 'Bearer test-app-token' };
 export const badJson = (s: string) => new TextEncoder().encode(s);
 
+/// ---- structural JPEG builders (src/jpeg.ts tests + image fixtures) ----
+
+export const SOI = new Uint8Array([0xff, 0xd8]);
+export const EOI = new Uint8Array([0xff, 0xd9]);
+
+export function concat(...parts: Uint8Array[]): Uint8Array {
+  let total = 0;
+  for (const p of parts) total += p.length;
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/** A length-bearing segment: `FF <marker> <len> <payload>`. */
+export function segment(marker: number, payload: Uint8Array): Uint8Array {
+  const out = new Uint8Array(payload.length + 4);
+  out[0] = 0xff;
+  out[1] = marker;
+  const len = payload.length + 2;
+  out[2] = len >> 8;
+  out[3] = len & 0xff;
+  out.set(payload, 4);
+  return out;
+}
+
+/** Does `bytes` contain the marker `FF <marker>`? (Fixture-scale check.) */
+export function containsMarker(bytes: Uint8Array, marker: number): boolean {
+  for (let i = 0; i + 1 < bytes.length; i++) {
+    if (bytes[i] === 0xff && bytes[i + 1] === marker) return true;
+  }
+  return false;
+}
+
+/**
+ * A structurally valid JPEG shaped like an app artifact: JFIF
+ * APP0, quantization, frame, Huffman, one scan with a stuffed
+ * byte in the entropy data. No APP1/COM — the sanitizer's no-op
+ * case, matching what a re-encode emits.
+ */
+export function cleanJpeg(): Uint8Array {
+  return concat(
+    SOI,
+    segment(0xe0, new TextEncoder().encode('JFIF\0')),
+    segment(0xdb, new Uint8Array(65)),
+    segment(0xc0, new Uint8Array(15)),
+    segment(0xc4, new Uint8Array(27)),
+    segment(0xda, new Uint8Array(6)),
+    new Uint8Array([0x12, 0x34, 0xff, 0x00, 0x56]),
+    EOI,
+  );
+}
+
+/** The same JPEG with EXIF (APP1) and a comment (COM) after SOI. */
+export function exifJpeg(): Uint8Array {
+  const clean = cleanJpeg();
+  const extras = concat(
+    segment(0xe1, concat(new TextEncoder().encode('Exif\0\0'), new Uint8Array(40))),
+    segment(0xfe, new TextEncoder().encode('shot at the club hall')),
+  );
+  return concat(clean.subarray(0, 2), extras, clean.subarray(2));
+}
+
 /** Registers `device` through the real endpoint (idempotent upsert). */
 export async function registerDevice(device: TestDevice): Promise<void> {
   const response = await SELF.fetch('https://example.com/v1/register', {

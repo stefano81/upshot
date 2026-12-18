@@ -7,8 +7,9 @@
 ///
 /// Image flow (M2): read body (≤ 512 KiB) → same auth → head-first
 /// idempotency → fetch the record, verify sha256(body) against its
-/// photo.artifactHash → quota (fuse first, then daily bytes) →
-/// R2 put → 201 {runId}.
+/// photo.artifactHash → sanitize (APP1/COM marker drop, 422 when
+/// unparseable) → quota (fuse first, then daily bytes, on the
+/// sanitized length) → R2 put → 201 {runId}.
 ///
 /// Idempotency: the R2 key is `runs/<deviceId>/<runId>.json`, so a
 /// retried upload overwrites the same object. The put carries the
@@ -27,6 +28,7 @@ import {
 import { getDevice } from './devices';
 import type { Env } from './env';
 import { MAX_IMAGE_BYTES, MAX_RUN_BYTES } from './env';
+import { stripJpegMetadata } from './jpeg';
 import {
   badRequest,
   budgetExceeded,
@@ -174,11 +176,25 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
     return unprocessable('image sha256 does not match the record photo.artifactHash');
   }
 
-  const quota = await consumeImageQuota(env, headers.deviceId, body.byteLength);
+  // Sanitize before storage (decided 2026-12-18): the artifactHash
+  // above binds the RECEIVED bytes, and the strip is a no-op for
+  // app-re-encoded artifacts — so stored === artifactHash bytes for
+  // every legit client. Unparseable = out of contract (422), the
+  // loud canary if the app's encoder ever regresses.
+  const sanitized = stripJpegMetadata(body);
+  if (!sanitized.ok) {
+    return unprocessable('image is not a parseable JPEG');
+  }
+
+  const quota = await consumeImageQuota(env, headers.deviceId, sanitized.bytes.byteLength);
   if (!quota.ok) {
     return quota.kind === 'fuse' ? budgetExceeded() : quotaExceeded(quota.retryAfterSeconds);
   }
 
-  await env.BUCKET.put(key, body, { customMetadata: { sha256: bodyHash } });
+  await env.BUCKET.put(key, sanitized.bytes, {
+    customMetadata: sanitized.stripped
+      ? { sha256: bodyHash, stripped: 'true' }
+      : { sha256: bodyHash },
+  });
   return jsonResponse({ runId }, 201);
 }

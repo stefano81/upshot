@@ -14,17 +14,20 @@ import { contractRecord, recordWith } from './fixtures';
 import {
   APP_AUTH,
   badJson,
+  cleanJpeg,
+  containsMarker,
   deviceHeaders,
+  exifJpeg,
   newTestDevice,
   postRun,
   registerDevice,
   type TestDevice,
 } from './helpers';
 
-/** Fake artifact bytes plus the record carrying their hash. */
+/** A clean artifact (no APP1/COM — the sanitizer's no-op case)
+ * plus the record carrying its hash. */
 async function artifactFixture(device: TestDevice, overrides: Record<string, unknown> = {}) {
-  const bytes = new Uint8Array(2048);
-  crypto.getRandomValues(bytes);
+  const bytes = cleanJpeg();
   const artifactHash = await sha256Hex(bytes);
   const record = recordWith({
     deviceId: device.deviceId,
@@ -213,6 +216,56 @@ test('a daily-quota rejection does not grow the fuse (no pump)', async () => {
     expect((await putImage(device, record.runId, bytes)).status).toBe(429);
   }
   expect(await totalBytes(env)).toBe(fuseBefore);
+});
+
+test('strips EXIF/COM before storing; quota counts the sanitized length', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const bytes = exifJpeg();
+  const artifactHash = await sha256Hex(bytes);
+  const record = recordWith({
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash },
+  });
+  await postRun(record, device);
+  const recordBytes = badJson(JSON.stringify(record)).byteLength;
+
+  const response = await putImage(device, record.runId, bytes);
+  expect(response.status).toBe(201);
+
+  const object = await env.BUCKET.get(imageKey(device.deviceId, record.runId));
+  expect(object).not.toBeNull();
+  const stored = new Uint8Array(await object!.arrayBuffer());
+  expect(stored.length).toBeLessThan(bytes.byteLength);
+  expect(containsMarker(stored, 0xe1)).toBe(false); // APP1 (EXIF/XMP) gone
+  expect(containsMarker(stored, 0xfe)).toBe(false); // COM gone
+  expect(containsMarker(stored, 0xe0)).toBe(true); // JFIF kept
+  // The received-bytes hash is preserved; the divergence is flagged.
+  expect(object!.customMetadata?.sha256).toBe(artifactHash);
+  expect(object!.customMetadata?.stripped).toBe('true');
+
+  // The fuse and the daily quota count stored bytes, not received.
+  const row = await quotaRow(device.deviceId);
+  expect(row?.bytes).toBe(recordBytes + stored.byteLength);
+});
+
+test('rejects hash-valid but unparseable bytes with 422 (out of contract)', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const bytes = new Uint8Array(2048);
+  crypto.getRandomValues(bytes);
+  const artifactHash = await sha256Hex(bytes);
+  const record = recordWith({
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash },
+  });
+  await postRun(record, device);
+
+  const response = await putImage(device, record.runId, bytes);
+  expect(response.status).toBe(422);
+  expect(await env.BUCKET.head(imageKey(device.deviceId, record.runId))).toBeNull();
+  const row = await quotaRow(device.deviceId);
+  expect(row?.bytes).toBe(badJson(JSON.stringify(record)).byteLength);
 });
 
 test('rejects a forged signature and a stale timestamp: 401', async () => {
