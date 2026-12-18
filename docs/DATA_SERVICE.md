@@ -452,6 +452,10 @@ images cannot exist (the record is written first).
   them as such (parse in sandboxes, never execute).
 - D1 leak → public keys and counters; no content, no PII.
 - Replay → 5-minute timestamp window + idempotent keys.
+- Cleartext channel → plain http refused client-side beyond
+  loopback hosts (#57); the official endpoint is TLS-by-default
+  `workers.dev` anyway, and signatures protect integrity, not
+  confidentiality.
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
   server-derived.
 

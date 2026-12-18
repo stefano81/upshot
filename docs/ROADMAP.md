@@ -293,3 +293,13 @@ durable design decisions in DESIGN.md "Decided".
   the old first-spot approximation), reads the current end's
   per-spot medians, and trends one series per spot with a legend.
   Single-spot faces render exactly as before.
+- #57 — https-only service endpoints: the enrollment and admin
+  endpoint fields refuse plain http to non-loopback hosts — over
+  cleartext the keypair registration, signatures, bearer token,
+  run records, and image artifacts are all readable (signatures
+  keep integrity, not confidentiality). Plain http survives for
+  loopback only (`localhost`, `127.0.0.1`, `::1`, `10.0.2.2` —
+  the wrangler dev flow), as one shared `checkEndpoint` policy in
+  the transport library that the #52 QR endpoint will validate
+  through too; a distinct message says why an http endpoint is
+  refused. PRIVACY.md now states the encrypted connection.
