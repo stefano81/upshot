@@ -265,9 +265,29 @@ polling already solves notification.
 at rest, so a D1 leak reveals no live codes. Single-use, expiring
 (default ~14 days, operator chooses TTL), revocable while unused;
 `used_by` records the deviceId for audit. Codes are pure
-transport: the app reads them from a QR (#35) or types them; the
-QR payload is the code string only — no URL, nothing about the
-endpoint.
+transport: the app reads them from a QR (#35) or types them.
+
+**QR payload** (2026-12-18, #52 — supersedes the no-URL decision
+above and #35's "code string only"): the QR carries a versioned
+JSON envelope `{"v":1,"code":"…","url":"https://…"}` — the scan is
+the full bootstrap, endpoint + code, nothing typed. Bare codes
+and typed codes remain accepted. The endpoint is public
+information; the APP_TOKEN never rides a QR (release-baked or
+dev-pasted — a long-lived token in a distributable QR is a leak by
+construction; a codec test pins its absence). Trust: the target
+domain is shown at enrollment and any non-official domain is
+confirmed once before anything is consumed — a swapped QR would
+otherwise point the device's contributions at an attacker's
+endpoint, and the APP_TOKEN does not defend (the fake endpoint
+simply receives). In-person handoff at club scale is the same
+hostile-but-acceptable channel call as admin-token distribution.
+Endpoint resolution: the QR's endpoint, else the stored
+manual/dev override (the admin screen's field), else the official
+default (#53). Minting composes the envelope at mint time from
+{code, the endpoint the mint ran against} — a code minted on
+service A does not exist on service B, so the QR must keep naming
+A. The self-hosting UX this enables (a club's QR pointing at
+their worker) stays noted under "Open decisions".
 
 ### Caps
 

@@ -33,13 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#52 — enrollment QR carries the endpoint.** The scan
-      becomes the full bootstrap: a versioned {code, endpoint}
-      payload (the APP_TOKEN never rides a QR), the domain shown
-      at enrollment with one confirm for non-official ones, and
-      resolution order QR > manual/dev override > built-in
-      official default (#53). Supersedes the no-URL decision
-      (DATA_SERVICE.md, #35).
 - [ ] **#54 — release-baked APP_TOKEN.** Release builds carry the
       service bearer via --dart-define from the release workflow's
       secret (rotation = secret + release, the documented auth
@@ -318,3 +311,16 @@ durable design decisions in DESIGN.md "Decided".
   never dials it, and the two prefill tests are CI-skipped as
   belt-and-braces; any future live smoke test is opt-in, not CI.
   Unblocks #52's minting.
+- #52 — the enrollment QR carries the endpoint: a versioned JSON
+  envelope ({"v":1,"code","url"}) makes the scan the full
+  bootstrap — endpoint + code, zero typing — with bare codes and
+  typed codes still accepted and future versions asking for an app
+  update instead of failing as a bad code. The APP_TOKEN never
+  rides a QR (codec-pinned); the QR's endpoint passes #57's
+  https policy, non-official domains are confirmed once with the
+  host named, and on confirm it becomes the device's stored
+  endpoint so polling and the future queue talk to the service
+  the code lives on. Minting composes the envelope at mint time
+  from {code, the endpoint the mint ran against}; the QR view is
+  a widget of our own so tests can read the payload. Supersedes
+  the no-URL decision (DATA_SERVICE.md "Enrollment codes").
