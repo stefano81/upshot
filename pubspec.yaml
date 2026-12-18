@@ -64,6 +64,8 @@ dependencies:
   qr_flutter: ^4.1.0
   # Admin section: the admin bearer token at rest (Keystore/Keychain).
   flutter_secure_storage: ^11.2.0
+  cryptography: ^2.9.0
+  mobile_scanner: ^7.5.1
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
