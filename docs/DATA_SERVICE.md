@@ -65,6 +65,16 @@ content hash, appended when the same photo is re-run), uploaded
 verbatim later for opted-in devices; there is no separate upload
 format.
 
+The **consent receipt** (`consent: {version, consentedAt}`) is
+required on ingress (#44, #43's decision): the consent text's
+material version and the timestamp of the consent act, filled by
+the upload queue at upload time — the legally relevant moment for
+the transfer — riding inside the signed body, so the stored record
+itself is the controller's proof (GDPR art. 7(1)). The queue-local
+markers (uploaded-at, attempts, backoff-not-before) never leave
+the device: the queue builds the upload copy without them so
+retries are byte-identical and idempotency holds.
+
 Two coordinate frames, both explicit:
 - **face-normalized** (`x, y` ∈ face-radius units, spot-local,
   y down — same as the domain model) for candidates and arrows;
@@ -128,7 +138,9 @@ re-rectify into the exact `RecognitionImage` frame.
     "sessionId": "…", "endId": "…", "isPractice": false,
     "isNewFace": false, "knownHoleCoverage": 0.33,
     "degradedToManual": false
-  }
+  },
+
+  "consent": { "version": 1, "consentedAt": "2026-12-16T18:00:00Z" }
 }
 ```
 
@@ -628,12 +640,14 @@ and remote usage only becomes corpus through the upload path.
 - [x] **M0 — capture (no service), 2026-12-17.** PhotoStore sidecars with the
       run-record schema; the outcome taxonomy distinguishes
       moved/dismissed/missed; coverage flag; share-sheet export.
-      Pure-local; landed before any cloud existed. Recording is
-      opt-in (developer mode + a record switch, default off).
+      Pure-local; landed before any cloud existed. Recording was
+      opt-in (developer mode + a record switch, default off) until
+      #44 retired the switch — recording follows consent alone.
 - [x] **M1 — Worker skeleton**, 2026-12-17. `POST /v1/register` +
       `POST /v1/runs` JSON-only; D1 registry + quotas; bearer auth.
       No images yet.
-- [ ] **M2 — consented upload.** Worker side landed 2026-12-17:
+- [x] **M2 — consented upload**, 2026-12-19 (#44). Worker side
+      landed 2026-12-17:
       `PUT /v1/runs/{runId}/image`, hash-verified against the
       record's `photo.artifactHash`, streamed through the R2
       binding, behind the budget fuse; server-side EXIF strip
@@ -649,11 +663,19 @@ and remote usage only becomes corpus through the upload path.
       2026-12-18 (#49 — `me` against stored credentials, no call
       without them) and the consent/enrollment section went
       first-class the same day (#50, placement only — a regular
-      archer can opt in without developer mode). Remaining
-      (app-side, #44): the upload queue — #37 split into
-      #41–#44 on 2026-12-18; #42 (identity + enrollment, both
-      doors, QR scan) landed 2026-12-18, so only the queue
-      remains.
+      archer can opt in without developer mode). The upload queue
+      landed 2026-12-19 (#44): the M0 record switch retired —
+      recording follows consent alone, so consented devices
+      produce sidecars; the queue enumerates them, applies the
+      upload policy (interesting runs always, clean runs a
+      deterministic ~10% subsample), fills deviceId/appVersion/
+      the consent receipt and the 1024-px artifact, and sends the
+      signed record + hash-verified image — checkpointed per
+      record on the sidecar (kill-and-resume without duplicates,
+      idempotency making even un-checkpointed retries free),
+      429s rescheduled to UTC midnight, revocation dropping
+      pending entries. The in-app delete-my-data button rides
+      #41's endpoint.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
       `DELETE /v1/data` (both prefixes wiped with a stamp-first,
       converging sweep — a 200 means gone; dead identities may

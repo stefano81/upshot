@@ -33,12 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#44 — upload queue** (now unblocked: #42's signing and
-      #43's consent gate both landed). Sidecars to the service:
-      artifact re-encode, signed runs + image PUTs, backoff
-      (idempotency makes retries free), the interesting-run/10%-
-      clean policy, the consent receipt in signed requests, and the
-      in-app delete-my-data button riding the #41 endpoint.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -333,3 +327,17 @@ durable design decisions in DESIGN.md "Decided".
   is too old", and a signature-authenticated refresh is the
   designed, trigger-gated escalation (DATA_SERVICE.md "Auth
   model"). RELEASE.md carries the runbook.
+- #44 — the upload queue: the flywheel's engine. Recording
+  follows consent alone (the M0 record switch retired — consented
+  devices produce sidecars); the queue enumerates them, applies
+  the upload policy (interesting runs always — moved/dismissed/
+  missed, calibration failure or re-do — clean runs a
+  deterministic ~10% subsample), fills deviceId, appVersion, the
+  consent receipt, and the 1024-px artifact, and sends the signed
+  record followed by the hash-verified image PUT. Checkpointed
+  per record on the sidecar: kill-and-resume without duplicates,
+  idempotency making even un-checkpointed retries free; 429s
+  reschedule to UTC midnight; consent revocation drops pending
+  entries. The consent receipt rides inside the signed body
+  (required on ingress — GDPR art. 7(1)); the in-app
+  delete-my-data button rides #41's endpoint. M2 complete.
