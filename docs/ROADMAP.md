@@ -72,12 +72,6 @@ availability and convergence items by season.
 
 **Track D — photo quality (paced by photo availability):**
 
-- [ ] **#21 — auto-calibration port.** The zone-color
-      radial-profile estimator — now the inner-ring refinement of
-      the one estimator family #32's gradient-voting stage
-      anchored (both converged on the zone-color direction).
-      Days-sized; lands while the service work runs, because tap
-      friction suppresses the corpus.
 - [ ] **#29 — real-photo rounds** (recurring). Validate the port,
       build the 3-spot regression set, and collect the
       consecutive same-face pairs #33 needs; harness numbers +
@@ -288,6 +282,20 @@ durable design decisions in DESIGN.md "Decided".
   the old first-spot approximation), reads the current end's
   per-spot medians, and trends one series per spot with a legend.
   Single-spot faces render exactly as before.
+- #21 — zone-color radial-profile calibration, the chain's third
+  stage: measures the inner zone boundaries directly (ring-share
+  ink annulus → windowed per-ray crossings → the shared harmonic
+  ring fit), deriving the rim as boundary ÷ 0.6 — no rim needed,
+  so the clipped close-up and the blended rim calibrate where
+  both rim-measuring stages refuse (live on the first unprocessed
+  debug photo: contour and voting both reject, stage 3 accepts).
+  The harmonic fit and the ink palette extracted into shared
+  libraries (ring_fit.dart, wa_ink.dart); the run-start gate
+  rejects washed-out faces whose classified "ink" is background
+  structure (the framed photo's wall read 0.62 and produced a
+  confident wrong calibration before the gate). Stage numbers in
+  the debug harness (CALIB=zone); overlay verdicts pending with
+  #32's.
 - #57 — https-only service endpoints: the enrollment and admin
   endpoint fields refuse plain http to non-loopback hosts — over
   cleartext the keypair registration, signatures, bearer token,
