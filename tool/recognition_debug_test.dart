@@ -20,12 +20,12 @@
 /// Config, all via --dart-define:
 /// - PHOTO  (required) path to the photo, relative to the repo root;
 /// - FACE   40 | 60 | 80 | 122 (default 40) — the face being shot;
-/// - CALIB  auto (default) | vote | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
+/// - CALIB  auto (default) | vote | zone | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
 ///          (rim/manual coordinates are PROCESSED-photo pixels; the manual
 ///          order is top, right, bottom, left of the outer ring; `auto` runs
-///          the chain — contour estimator first, gradient voting when the
-///          contour fails; `vote` forces the gradient-voting estimator
-///          alone, trace printed either way);
+///          the chain — contour estimator first, gradient voting second,
+///          zone-color radial profile third; `vote`/`zone` force one
+///          estimator alone, trace printed either way);
 /// - ENGINE dart | opencv | both (default both);
 /// - RAW    1 = skip processPhoto (analyze the file as-is);
 /// - THRESH override the engines' contrastThreshold;
@@ -63,6 +63,7 @@ import 'package:upshot/recognition/gradient_voting.dart';
 import 'package:upshot/recognition/open_cv_engine.dart';
 import 'package:upshot/recognition/peak_engine.dart';
 import 'package:upshot/recognition/ring_homography.dart';
+import 'package:upshot/recognition/zone_profile.dart';
 
 const _photoPath = String.fromEnvironment('PHOTO');
 const _faceArg = String.fromEnvironment('FACE', defaultValue: '40');
@@ -314,11 +315,28 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
           );
           return voted.homography!;
         }
+        print('falling through to the zone-color profile (chain stage 3)');
+        final zoned = const ZoneProfileEstimator().estimateDetailed(photo);
+        _printZoneTrace(zoned);
+        if (zoned.homography != null) {
+          files.add(
+            _save(
+              outDir,
+              '11_calib.png',
+              _encodeCalibOverlay(
+                photo,
+                zoned.homography!,
+                voteEllipse: zoned.ellipse,
+              ),
+            ),
+          );
+          return zoned.homography!;
+        }
         if (replay == null) {
           throw StateError(
-            'automatic calibration found nothing usable (contour and '
-            'voting both rejected) — rerun with CALIB=rim:cx,cy,r or '
-            'CALIB=manual:px,py;px,py;px,py;px,py',
+            'automatic calibration found nothing usable (contour, voting '
+            'and zone profile all rejected) — rerun with CALIB=rim:cx,cy,r '
+            'or CALIB=manual:px,py;px,py;px,py;px,py',
           );
         }
         print(
@@ -341,7 +359,8 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
       if (voted.homography == null) {
         throw StateError(
           'gradient voting rejected the photo — rerun with CALIB=auto, '
-          'CALIB=rim:cx,cy,r or CALIB=manual:px,py;px,py;px,py;px,py',
+          'CALIB=zone, CALIB=rim:cx,cy,r or '
+          'CALIB=manual:px,py;px,py;px,py;px,py',
         );
       }
       files.add(
@@ -356,6 +375,28 @@ Homography _calibrate(img.Image photo, Directory outDir, List<String> files) {
         ),
       );
       return voted.homography!;
+    case 'zone':
+      final zoned = const ZoneProfileEstimator().estimateDetailed(photo);
+      _printZoneTrace(zoned);
+      if (zoned.homography == null) {
+        throw StateError(
+          'the zone-color profile rejected the photo — rerun with '
+          'CALIB=auto, CALIB=vote, CALIB=rim:cx,cy,r or '
+          'CALIB=manual:px,py;px,py;px,py;px,py',
+        );
+      }
+      files.add(
+        _save(
+          outDir,
+          '11_calib.png',
+          _encodeCalibOverlay(
+            photo,
+            zoned.homography!,
+            voteEllipse: zoned.ellipse,
+          ),
+        ),
+      );
+      return zoned.homography!;
     case 'none':
       print('identity transform: the photo is treated as rectified');
       return Homography.identity();
@@ -449,6 +490,49 @@ void _printVoteTrace(GradientVotingResult result) {
     result.homography != null
         ? 'vote: homography accepted'
         : 'vote: REJECTED — ${result.rejection}',
+  );
+}
+
+/// The zone-profile estimator's stage numbers — same protocol as
+/// the vote trace: harness numbers out, overlay verdicts back.
+void _printZoneTrace(ZoneProfileResult result) {
+  print(
+    'zone: working ${result.workingWidth}x${result.workingHeight}, '
+    '${result.inkSampleCount} ink samples '
+    '(${(100 * result.inkShare).toStringAsFixed(2)}% of the photo)',
+  );
+  final center = result.center;
+  if (center != null) {
+    print(
+      'zone: center (${center.$1.toStringAsFixed(1)}, '
+      '${center.$2.toStringAsFixed(1)}) working px'
+      '${result.centerRefined == true ? ' (refined by the first fit)' : ''}',
+    );
+  }
+  if (result.runEnd != null) {
+    print(
+      'zone: ink annulus [${result.runStart!.toStringAsFixed(1)}, '
+      '${result.runEnd!.toStringAsFixed(1)}] working px (ring-share run)',
+    );
+  }
+  if (result.boundaryMedian != null) {
+    print(
+      'zone: ink-run end median ${result.boundaryMedian!.toStringAsFixed(1)} '
+      'working px from ${result.rayCount} rays',
+    );
+  }
+  if (result.inlierCount != null) {
+    print(
+      'zone: fit ${result.inlierCount} inliers, arc '
+      '${(100 * result.arcFraction!).round()}% of bins / '
+      '${result.arcSpanDeg!.round()}° span, mean |residual| '
+      '${result.fitMeanAbsResidual?.toStringAsFixed(4) ?? '-'} boundary radii',
+    );
+  }
+  print(
+    result.homography != null
+        ? 'zone: homography accepted (rim derived as boundary ÷ 0.6)'
+        : 'zone: REJECTED — ${result.rejection}',
   );
 }
 

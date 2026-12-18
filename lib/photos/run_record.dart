@@ -166,9 +166,10 @@ class RunCalibration {
   final bool redone;
 
   /// Which auto-calibration chain stage produced the transform
-  /// ('rimContour' | 'gradientVote'), when automatic succeeded —
-  /// the field stats that decide the chain order (#32 step 3).
-  /// Null for manual calibrations and pre-chain records.
+  /// ('rimContour' | 'gradientVote' | 'zoneProfile'), when
+  /// automatic succeeded — the field stats that decide the chain
+  /// order (#32 step 3). Null for manual calibrations and
+  /// pre-chain records.
   final String? estimator;
 
   Map<String, Object?> toJson() => {
