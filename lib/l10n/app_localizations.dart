@@ -1516,6 +1516,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End the running session before importing'**
   String get importSessionActive;
+
+  /// No description provided for @adminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get adminTitle;
+
+  /// No description provided for @adminDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator tools for the collection service: enrollment codes, pending requests, device promotion'**
+  String get adminDescription;
+
+  /// No description provided for @adminConnectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service connection'**
+  String get adminConnectionTitle;
+
+  /// No description provided for @adminEndpointLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Service endpoint'**
+  String get adminEndpointLabel;
+
+  /// No description provided for @adminTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin token'**
+  String get adminTokenLabel;
+
+  /// No description provided for @adminCheckConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Check connection'**
+  String get adminCheckConnection;
+
+  /// No description provided for @adminServiceVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Service version: {version}'**
+  String adminServiceVersion(String version);
+
+  /// No description provided for @adminNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the endpoint and the admin token first'**
+  String get adminNotConfigured;
+
+  /// No description provided for @adminBadEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint is not a valid URL'**
+  String get adminBadEndpoint;
+
+  /// No description provided for @adminCodesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment codes'**
+  String get adminCodesTitle;
+
+  /// No description provided for @adminMintCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint codes'**
+  String get adminMintCodes;
+
+  /// No description provided for @adminCodeExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until {date}'**
+  String adminCodeExpires(String date);
+
+  /// No description provided for @adminCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get adminCopyCode;
+
+  /// No description provided for @adminCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get adminCodeCopied;
+
+  /// No description provided for @adminPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending enrollments'**
+  String get adminPendingTitle;
+
+  /// No description provided for @adminPendingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending enrollment requests. Refresh to check again.'**
+  String get adminPendingEmpty;
+
+  /// No description provided for @adminPendingSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested {date}'**
+  String adminPendingSince(String date);
+
+  /// No description provided for @adminRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get adminRefresh;
+
+  /// No description provided for @adminApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get adminApprove;
+
+  /// No description provided for @adminReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get adminReject;
+
+  /// No description provided for @adminPromoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote a device'**
+  String get adminPromoteTitle;
+
+  /// No description provided for @adminPromoteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a registered device admin rights by its device id'**
+  String get adminPromoteDescription;
+
+  /// No description provided for @adminPromoteDeviceIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device id'**
+  String get adminPromoteDeviceIdLabel;
+
+  /// No description provided for @adminPromoteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote'**
+  String get adminPromoteAction;
+
+  /// No description provided for @adminPromoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Promoted; admin id {adminId}'**
+  String adminPromoted(String adminId);
+
+  /// No description provided for @adminActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Action failed: {error}'**
+  String adminActionFailed(String error);
 }
 
 class _AppLocalizationsDelegate

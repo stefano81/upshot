@@ -4,4 +4,12 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Cleartext is for the debug-gated admin section only: a local
+         `wrangler dev` collection service on http://10.0.2.2:8787
+         (emulator) or the host LAN IP (physical device). Merged into
+         debug builds only — release keeps the API-28+ cleartext ban,
+         and its manifest stays offline (no INTERNET permission)
+         until #37 lifts the admin gate.
+    -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

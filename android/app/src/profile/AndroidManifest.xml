@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Same dev-only cleartext allowance as the debug manifest: the
+         admin section is reachable in profile builds too (gated on
+         !kReleaseMode), against a local `wrangler dev` service.
+    -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

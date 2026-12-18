@@ -947,4 +947,96 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get importSessionActive => 'Před importem ukončete probíhající relaci';
+
+  @override
+  String get adminTitle => 'Správa';
+
+  @override
+  String get adminDescription =>
+      'Nástroje operátora služby: registrační kódy, čekající žádosti, povyšování zařízení';
+
+  @override
+  String get adminConnectionTitle => 'Připojení ke službě';
+
+  @override
+  String get adminEndpointLabel => 'Koncový bod služby';
+
+  @override
+  String get adminTokenLabel => 'Token správce';
+
+  @override
+  String get adminCheckConnection => 'Ověřit připojení';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Verze služby: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Nejprve nastavte koncový bod a token správce';
+
+  @override
+  String get adminBadEndpoint => 'Koncový bod není platná adresa URL';
+
+  @override
+  String get adminCodesTitle => 'Registrační kódy';
+
+  @override
+  String get adminMintCodes => 'Vygenerovat kódy';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Platný do $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Zkopírovat kód';
+
+  @override
+  String get adminCodeCopied => 'Kód zkopírován';
+
+  @override
+  String get adminPendingTitle => 'Čekající žádosti';
+
+  @override
+  String get adminPendingEmpty =>
+      'Žádné čekající žádosti. Obnovte a ověřte znovu.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Podáno $date';
+  }
+
+  @override
+  String get adminRefresh => 'Obnovit';
+
+  @override
+  String get adminApprove => 'Schválit';
+
+  @override
+  String get adminReject => 'Zamítnout';
+
+  @override
+  String get adminPromoteTitle => 'Povýšit zařízení';
+
+  @override
+  String get adminPromoteDescription =>
+      'Dat registrovanému zařízení práva správce podle jeho id zařízení';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Id zařízení';
+
+  @override
+  String get adminPromoteAction => 'Povýšit';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Povýšeno; id správce $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Akce se nezdařila: $error';
+  }
 }

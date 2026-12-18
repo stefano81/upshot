@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Administração",
+  "adminDescription": "Ferramentas do operador do serviço: códigos de registro, pedidos pendentes, promoção de dispositivos",
+  "adminConnectionTitle": "Conexão ao serviço",
+  "adminEndpointLabel": "Endpoint do serviço",
+  "adminTokenLabel": "Token de administrador",
+  "adminCheckConnection": "Verificar conexão",
+  "adminServiceVersion": "Versão do serviço: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Defina primeiro o endpoint e o token de administrador",
+  "adminBadEndpoint": "O endpoint não é um URL válido",
+  "adminCodesTitle": "Códigos de registro",
+  "adminMintCodes": "Gerar códigos",
+  "adminCodeExpires": "Válido até {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copiar código",
+  "adminCodeCopied": "Código copiado",
+  "adminPendingTitle": "Pedidos pendentes",
+  "adminPendingEmpty": "Sem pedidos pendentes. Atualize para verificar novamente.",
+  "adminPendingSince": "Pedido em {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Atualizar",
+  "adminApprove": "Aprovar",
+  "adminReject": "Rejeitar",
+  "adminPromoteTitle": "Promover um dispositivo",
+  "adminPromoteDescription": "Dar direitos de administrador a um dispositivo registrado pelo seu id de dispositivo",
+  "adminPromoteDeviceIdLabel": "Id do dispositivo",
+  "adminPromoteAction": "Promover",
+  "adminPromoted": "Promovido; id de administrador {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "A ação falhou: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

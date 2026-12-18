@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Správa",
+  "adminDescription": "Nástroje operátora služby: registrační kódy, čekající žádosti, povyšování zařízení",
+  "adminConnectionTitle": "Připojení ke službě",
+  "adminEndpointLabel": "Koncový bod služby",
+  "adminTokenLabel": "Token správce",
+  "adminCheckConnection": "Ověřit připojení",
+  "adminServiceVersion": "Verze služby: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Nejprve nastavte koncový bod a token správce",
+  "adminBadEndpoint": "Koncový bod není platná adresa URL",
+  "adminCodesTitle": "Registrační kódy",
+  "adminMintCodes": "Vygenerovat kódy",
+  "adminCodeExpires": "Platný do {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Zkopírovat kód",
+  "adminCodeCopied": "Kód zkopírován",
+  "adminPendingTitle": "Čekající žádosti",
+  "adminPendingEmpty": "Žádné čekající žádosti. Obnovte a ověřte znovu.",
+  "adminPendingSince": "Podáno {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Obnovit",
+  "adminApprove": "Schválit",
+  "adminReject": "Zamítnout",
+  "adminPromoteTitle": "Povýšit zařízení",
+  "adminPromoteDescription": "Dat registrovanému zařízení práva správce podle jeho id zařízení",
+  "adminPromoteDeviceIdLabel": "Id zařízení",
+  "adminPromoteAction": "Povýšit",
+  "adminPromoted": "Povýšeno; id správce {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Akce se nezdařila: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Verwaltung",
+  "adminDescription": "Werkzeuge des Dienstbetreibers: Registrierungscodes, ausstehende Anfragen, Gerätebeförderung",
+  "adminConnectionTitle": "Dienstverbindung",
+  "adminEndpointLabel": "Dienst-Endpunkt",
+  "adminTokenLabel": "Admin-Token",
+  "adminCheckConnection": "Verbindung prüfen",
+  "adminServiceVersion": "Dienstversion: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Legen Sie zuerst den Endpunkt und das Admin-Token fest",
+  "adminBadEndpoint": "Der Endpunkt ist keine gültige URL",
+  "adminCodesTitle": "Registrierungscodes",
+  "adminMintCodes": "Codes erzeugen",
+  "adminCodeExpires": "Gültig bis {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Code kopieren",
+  "adminCodeCopied": "Code kopiert",
+  "adminPendingTitle": "Ausstehende Anfragen",
+  "adminPendingEmpty": "Keine ausstehenden Anfragen. Zum erneuten Prüfen aktualisieren.",
+  "adminPendingSince": "Angefragt am {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Aktualisieren",
+  "adminApprove": "Genehmigen",
+  "adminReject": "Ablehnen",
+  "adminPromoteTitle": "Gerät befördern",
+  "adminPromoteDescription": "Einem registrierten Gerät über seine Geräte-ID Admin-Rechte geben",
+  "adminPromoteDeviceIdLabel": "Geräte-ID",
+  "adminPromoteAction": "Befördern",
+  "adminPromoted": "Befördert; Admin-ID {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Aktion fehlgeschlagen: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

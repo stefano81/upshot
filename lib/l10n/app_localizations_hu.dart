@@ -944,4 +944,96 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get importSessionActive =>
       'Zárd be a folyamatban lévő munkamenetet az importálás előtt';
+
+  @override
+  String get adminTitle => 'Adminisztráció';
+
+  @override
+  String get adminDescription =>
+      'A szolgáltatás kezelőjének eszközei: regisztrációs kódok, függőben lévő kérések, eszközök előléptetése';
+
+  @override
+  String get adminConnectionTitle => 'Kapcsolat a szolgáltatással';
+
+  @override
+  String get adminEndpointLabel => 'A szolgáltatás végpontja';
+
+  @override
+  String get adminTokenLabel => 'Admin token';
+
+  @override
+  String get adminCheckConnection => 'Kapcsolat ellenőrzése';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Szolgáltatás verziója: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Először állítsd be a végpontot és az admin tokent';
+
+  @override
+  String get adminBadEndpoint => 'A végpont nem érvényes URL';
+
+  @override
+  String get adminCodesTitle => 'Regisztrációs kódok';
+
+  @override
+  String get adminMintCodes => 'Kódok létrehozása';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Érvényes: $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Kód másolása';
+
+  @override
+  String get adminCodeCopied => 'Kód kimásolva';
+
+  @override
+  String get adminPendingTitle => 'Függőben lévő kérések';
+
+  @override
+  String get adminPendingEmpty =>
+      'Nincs függőben lévő kérés. Frissíts az ellenőrzéshez.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Kérve: $date';
+  }
+
+  @override
+  String get adminRefresh => 'Frissítés';
+
+  @override
+  String get adminApprove => 'Jóváhagy';
+
+  @override
+  String get adminReject => 'Elutasít';
+
+  @override
+  String get adminPromoteTitle => 'Eszköz előléptetése';
+
+  @override
+  String get adminPromoteDescription =>
+      'Admin jogok adása egy regisztrált eszköznek az eszközazonosítója alapján';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Eszközazonosító';
+
+  @override
+  String get adminPromoteAction => 'Előléptetés';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Előléptetve; admin azonosító $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'A művelet nem sikerült: $error';
+  }
 }

@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Administración",
+  "adminDescription": "Herramientas del operador del servicio: códigos de registro, solicitudes pendientes, promoción de dispositivos",
+  "adminConnectionTitle": "Conexión al servicio",
+  "adminEndpointLabel": "Endpoint del servicio",
+  "adminTokenLabel": "Token de administrador",
+  "adminCheckConnection": "Comprobar conexión",
+  "adminServiceVersion": "Versión del servicio: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Configura primero el endpoint y el token de administrador",
+  "adminBadEndpoint": "El endpoint no es una URL válida",
+  "adminCodesTitle": "Códigos de registro",
+  "adminMintCodes": "Generar códigos",
+  "adminCodeExpires": "Válido hasta {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copiar código",
+  "adminCodeCopied": "Código copiado",
+  "adminPendingTitle": "Solicitudes pendientes",
+  "adminPendingEmpty": "No hay solicitudes pendientes. Actualiza para comprobar de nuevo.",
+  "adminPendingSince": "Solicitada el {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Actualizar",
+  "adminApprove": "Aprobar",
+  "adminReject": "Rechazar",
+  "adminPromoteTitle": "Promover un dispositivo",
+  "adminPromoteDescription": "Dar derechos de administrador a un dispositivo registrado por su id de dispositivo",
+  "adminPromoteDeviceIdLabel": "Id de dispositivo",
+  "adminPromoteAction": "Promover",
+  "adminPromoted": "Promovido; id de administrador {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "La acción falló: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Yönetim",
+  "adminDescription": "Hizmet operatörünün araçları: kayıt kodları, bekleyen istekler, cihaz yükseltme",
+  "adminConnectionTitle": "Hizmet bağlantısı",
+  "adminEndpointLabel": "Hizmet uç noktası",
+  "adminTokenLabel": "Yönetici belirteci",
+  "adminCheckConnection": "Bağlantıyı denetle",
+  "adminServiceVersion": "Hizmet sürümü: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Önce uç noktayı ve yönetici belirtecini ayarlayın",
+  "adminBadEndpoint": "Uç nokta geçerli bir URL değil",
+  "adminCodesTitle": "Kayıt kodları",
+  "adminMintCodes": "Kod oluştur",
+  "adminCodeExpires": "{date} tarihine kadar geçerli",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Kodu kopyala",
+  "adminCodeCopied": "Kod kopyalandı",
+  "adminPendingTitle": "Bekleyen istekler",
+  "adminPendingEmpty": "Bekleyen istek yok. Yeniden kontrol etmek için yenileyin.",
+  "adminPendingSince": "İstek tarihi: {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Yenile",
+  "adminApprove": "Onayla",
+  "adminReject": "Reddet",
+  "adminPromoteTitle": "Bir cihazı yükselt",
+  "adminPromoteDescription": "Kayıtlı bir cihaza cihaz kimliği üzerinden yönetici hakları ver",
+  "adminPromoteDeviceIdLabel": "Cihaz kimliği",
+  "adminPromoteAction": "Yükselt",
+  "adminPromoted": "Yükseltildi; yönetici kimliği {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "İşlem başarısız: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

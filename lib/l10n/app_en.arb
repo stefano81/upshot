@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Admin",
+  "adminDescription": "Operator tools for the collection service: enrollment codes, pending requests, device promotion",
+  "adminConnectionTitle": "Service connection",
+  "adminEndpointLabel": "Service endpoint",
+  "adminTokenLabel": "Admin token",
+  "adminCheckConnection": "Check connection",
+  "adminServiceVersion": "Service version: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Set the endpoint and the admin token first",
+  "adminBadEndpoint": "The endpoint is not a valid URL",
+  "adminCodesTitle": "Enrollment codes",
+  "adminMintCodes": "Mint codes",
+  "adminCodeExpires": "Valid until {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copy code",
+  "adminCodeCopied": "Code copied",
+  "adminPendingTitle": "Pending enrollments",
+  "adminPendingEmpty": "No pending enrollment requests. Refresh to check again.",
+  "adminPendingSince": "Requested {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Refresh",
+  "adminApprove": "Approve",
+  "adminReject": "Reject",
+  "adminPromoteTitle": "Promote a device",
+  "adminPromoteDescription": "Give a registered device admin rights by its device id",
+  "adminPromoteDeviceIdLabel": "Device id",
+  "adminPromoteAction": "Promote",
+  "adminPromoted": "Promoted; admin id {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Action failed: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

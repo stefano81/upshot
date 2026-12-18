@@ -944,4 +944,96 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get importSessionActive =>
       'Termina la sessione in corso prima di importare';
+
+  @override
+  String get adminTitle => 'Amministrazione';
+
+  @override
+  String get adminDescription =>
+      'Strumenti dell\'operatore del servizio di raccolta: codici di registrazione, richieste in attesa, promozione dei dispositivi';
+
+  @override
+  String get adminConnectionTitle => 'Connessione al servizio';
+
+  @override
+  String get adminEndpointLabel => 'Endpoint del servizio';
+
+  @override
+  String get adminTokenLabel => 'Token amministratore';
+
+  @override
+  String get adminCheckConnection => 'Verifica connessione';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Versione del servizio: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Imposta prima l\'endpoint e il token amministratore';
+
+  @override
+  String get adminBadEndpoint => 'L\'endpoint non è un URL valido';
+
+  @override
+  String get adminCodesTitle => 'Codici di registrazione';
+
+  @override
+  String get adminMintCodes => 'Genera codici';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Valido fino al $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Copia codice';
+
+  @override
+  String get adminCodeCopied => 'Codice copiato';
+
+  @override
+  String get adminPendingTitle => 'Richieste in attesa';
+
+  @override
+  String get adminPendingEmpty =>
+      'Nessuna richiesta in attesa. Aggiorna per ricontrollare.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Richiesta il $date';
+  }
+
+  @override
+  String get adminRefresh => 'Aggiorna';
+
+  @override
+  String get adminApprove => 'Approva';
+
+  @override
+  String get adminReject => 'Rifiuta';
+
+  @override
+  String get adminPromoteTitle => 'Promuovi un dispositivo';
+
+  @override
+  String get adminPromoteDescription =>
+      'Dai i diritti di amministratore a un dispositivo registrato tramite il suo device id';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Device id';
+
+  @override
+  String get adminPromoteAction => 'Promuovi';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Promosso; id amministratore $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Azione non riuscita: $error';
+  }
 }

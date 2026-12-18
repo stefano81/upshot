@@ -946,4 +946,96 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get importSessionActive =>
       'Beende die laufende Session, bevor du importierst';
+
+  @override
+  String get adminTitle => 'Verwaltung';
+
+  @override
+  String get adminDescription =>
+      'Werkzeuge des Dienstbetreibers: Registrierungscodes, ausstehende Anfragen, Gerätebeförderung';
+
+  @override
+  String get adminConnectionTitle => 'Dienstverbindung';
+
+  @override
+  String get adminEndpointLabel => 'Dienst-Endpunkt';
+
+  @override
+  String get adminTokenLabel => 'Admin-Token';
+
+  @override
+  String get adminCheckConnection => 'Verbindung prüfen';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Dienstversion: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Legen Sie zuerst den Endpunkt und das Admin-Token fest';
+
+  @override
+  String get adminBadEndpoint => 'Der Endpunkt ist keine gültige URL';
+
+  @override
+  String get adminCodesTitle => 'Registrierungscodes';
+
+  @override
+  String get adminMintCodes => 'Codes erzeugen';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Gültig bis $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Code kopieren';
+
+  @override
+  String get adminCodeCopied => 'Code kopiert';
+
+  @override
+  String get adminPendingTitle => 'Ausstehende Anfragen';
+
+  @override
+  String get adminPendingEmpty =>
+      'Keine ausstehenden Anfragen. Zum erneuten Prüfen aktualisieren.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Angefragt am $date';
+  }
+
+  @override
+  String get adminRefresh => 'Aktualisieren';
+
+  @override
+  String get adminApprove => 'Genehmigen';
+
+  @override
+  String get adminReject => 'Ablehnen';
+
+  @override
+  String get adminPromoteTitle => 'Gerät befördern';
+
+  @override
+  String get adminPromoteDescription =>
+      'Einem registrierten Gerät über seine Geräte-ID Admin-Rechte geben';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Geräte-ID';
+
+  @override
+  String get adminPromoteAction => 'Befördern';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Befördert; Admin-ID $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Aktion fehlgeschlagen: $error';
+  }
 }

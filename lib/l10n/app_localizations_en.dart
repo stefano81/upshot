@@ -937,4 +937,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importSessionActive => 'End the running session before importing';
+
+  @override
+  String get adminTitle => 'Admin';
+
+  @override
+  String get adminDescription =>
+      'Operator tools for the collection service: enrollment codes, pending requests, device promotion';
+
+  @override
+  String get adminConnectionTitle => 'Service connection';
+
+  @override
+  String get adminEndpointLabel => 'Service endpoint';
+
+  @override
+  String get adminTokenLabel => 'Admin token';
+
+  @override
+  String get adminCheckConnection => 'Check connection';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Service version: $version';
+  }
+
+  @override
+  String get adminNotConfigured => 'Set the endpoint and the admin token first';
+
+  @override
+  String get adminBadEndpoint => 'The endpoint is not a valid URL';
+
+  @override
+  String get adminCodesTitle => 'Enrollment codes';
+
+  @override
+  String get adminMintCodes => 'Mint codes';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Copy code';
+
+  @override
+  String get adminCodeCopied => 'Code copied';
+
+  @override
+  String get adminPendingTitle => 'Pending enrollments';
+
+  @override
+  String get adminPendingEmpty =>
+      'No pending enrollment requests. Refresh to check again.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Requested $date';
+  }
+
+  @override
+  String get adminRefresh => 'Refresh';
+
+  @override
+  String get adminApprove => 'Approve';
+
+  @override
+  String get adminReject => 'Reject';
+
+  @override
+  String get adminPromoteTitle => 'Promote a device';
+
+  @override
+  String get adminPromoteDescription =>
+      'Give a registered device admin rights by its device id';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Device id';
+
+  @override
+  String get adminPromoteAction => 'Promote';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Promoted; admin id $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Action failed: $error';
+  }
 }

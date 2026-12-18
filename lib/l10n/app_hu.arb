@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Adminisztráció",
+  "adminDescription": "A szolgáltatás kezelőjének eszközei: regisztrációs kódok, függőben lévő kérések, eszközök előléptetése",
+  "adminConnectionTitle": "Kapcsolat a szolgáltatással",
+  "adminEndpointLabel": "A szolgáltatás végpontja",
+  "adminTokenLabel": "Admin token",
+  "adminCheckConnection": "Kapcsolat ellenőrzése",
+  "adminServiceVersion": "Szolgáltatás verziója: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Először állítsd be a végpontot és az admin tokent",
+  "adminBadEndpoint": "A végpont nem érvényes URL",
+  "adminCodesTitle": "Regisztrációs kódok",
+  "adminMintCodes": "Kódok létrehozása",
+  "adminCodeExpires": "Érvényes: {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Kód másolása",
+  "adminCodeCopied": "Kód kimásolva",
+  "adminPendingTitle": "Függőben lévő kérések",
+  "adminPendingEmpty": "Nincs függőben lévő kérés. Frissíts az ellenőrzéshez.",
+  "adminPendingSince": "Kérve: {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Frissítés",
+  "adminApprove": "Jóváhagy",
+  "adminReject": "Elutasít",
+  "adminPromoteTitle": "Eszköz előléptetése",
+  "adminPromoteDescription": "Admin jogok adása egy regisztrált eszköznek az eszközazonosítója alapján",
+  "adminPromoteDeviceIdLabel": "Eszközazonosító",
+  "adminPromoteAction": "Előléptetés",
+  "adminPromoted": "Előléptetve; admin azonosító {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "A művelet nem sikerült: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

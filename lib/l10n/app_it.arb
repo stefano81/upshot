@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Amministrazione",
+  "adminDescription": "Strumenti dell'operatore del servizio di raccolta: codici di registrazione, richieste in attesa, promozione dei dispositivi",
+  "adminConnectionTitle": "Connessione al servizio",
+  "adminEndpointLabel": "Endpoint del servizio",
+  "adminTokenLabel": "Token amministratore",
+  "adminCheckConnection": "Verifica connessione",
+  "adminServiceVersion": "Versione del servizio: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Imposta prima l'endpoint e il token amministratore",
+  "adminBadEndpoint": "L'endpoint non è un URL valido",
+  "adminCodesTitle": "Codici di registrazione",
+  "adminMintCodes": "Genera codici",
+  "adminCodeExpires": "Valido fino al {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copia codice",
+  "adminCodeCopied": "Codice copiato",
+  "adminPendingTitle": "Richieste in attesa",
+  "adminPendingEmpty": "Nessuna richiesta in attesa. Aggiorna per ricontrollare.",
+  "adminPendingSince": "Richiesta il {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Aggiorna",
+  "adminApprove": "Approva",
+  "adminReject": "Rifiuta",
+  "adminPromoteTitle": "Promuovi un dispositivo",
+  "adminPromoteDescription": "Dai i diritti di amministratore a un dispositivo registrato tramite il suo device id",
+  "adminPromoteDeviceIdLabel": "Device id",
+  "adminPromoteAction": "Promuovi",
+  "adminPromoted": "Promosso; id amministratore {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Azione non riuscita: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

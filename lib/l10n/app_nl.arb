@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Beheer",
+  "adminDescription": "Hulpmiddelen van de servicebeheerder: inschrijfcodes, openstaande verzoeken, apparaatbevordering",
+  "adminConnectionTitle": "Serviceverbinding",
+  "adminEndpointLabel": "Service-endpoint",
+  "adminTokenLabel": "Beheerderstoken",
+  "adminCheckConnection": "Verbinding controleren",
+  "adminServiceVersion": "Serviceversie: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Stel eerst het endpoint en de beheerderstoken in",
+  "adminBadEndpoint": "Het endpoint is geen geldige URL",
+  "adminCodesTitle": "Inschrijfcodes",
+  "adminMintCodes": "Codes aanmaken",
+  "adminCodeExpires": "Geldig tot {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copieer code",
+  "adminCodeCopied": "Code gekopieerd",
+  "adminPendingTitle": "Openstaande verzoeken",
+  "adminPendingEmpty": "Geen openstaande verzoeken. Ververs om opnieuw te controleren.",
+  "adminPendingSince": "Aangevraagd op {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Verversen",
+  "adminApprove": "Goedkeuren",
+  "adminReject": "Afwijzen",
+  "adminPromoteTitle": "Apparaat bevorderen",
+  "adminPromoteDescription": "Een geregistreerd apparaat via zijn apparaat-id beheerdersrechten geven",
+  "adminPromoteDeviceIdLabel": "Apparaat-id",
+  "adminPromoteAction": "Bevorderen",
+  "adminPromoted": "Bevorderd; beheerders-id {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Actie mislukt: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

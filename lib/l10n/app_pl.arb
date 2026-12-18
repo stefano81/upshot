@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Administracja",
+  "adminDescription": "Narzędzia operatora usługi: kody rejestracji, oczekujące zgłoszenia, awansowanie urządzeń",
+  "adminConnectionTitle": "Połączenie z usługą",
+  "adminEndpointLabel": "Punkt końcowy usługi",
+  "adminTokenLabel": "Token administratora",
+  "adminCheckConnection": "Sprawdź połączenie",
+  "adminServiceVersion": "Wersja usługi: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Najpierw ustaw punkt końcowy i token administratora",
+  "adminBadEndpoint": "Punkt końcowy nie jest prawidłowym adresem URL",
+  "adminCodesTitle": "Kody rejestracji",
+  "adminMintCodes": "Wygeneruj kody",
+  "adminCodeExpires": "Ważny do {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Kopiuj kod",
+  "adminCodeCopied": "Kod skopiowany",
+  "adminPendingTitle": "Oczekujące zgłoszenia",
+  "adminPendingEmpty": "Brak oczekujących zgłoszeń. Odśwież, aby sprawdzić ponownie.",
+  "adminPendingSince": "Zgłoszono {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Odśwież",
+  "adminApprove": "Zatwierdź",
+  "adminReject": "Odrzuć",
+  "adminPromoteTitle": "Awansuj urządzenie",
+  "adminPromoteDescription": "Nadaj uprawnienia administratora zarejestrowanemu urządzeniu przez jego identyfikator",
+  "adminPromoteDeviceIdLabel": "Identyfikator urządzenia",
+  "adminPromoteAction": "Awansuj",
+  "adminPromoted": "Awansowano; identyfikator administratora {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Działanie nie powiodło się: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

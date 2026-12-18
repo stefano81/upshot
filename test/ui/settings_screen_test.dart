@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/app_info.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
 import 'package:url_launcher_platform_interface/link.dart';
@@ -33,6 +34,23 @@ class _RecordingLauncher extends UrlLauncherPlatform {
   }
 }
 
+/// The admin screen loads its credentials on entry; the secure
+/// storage plugin has no test implementation, so navigating into it
+/// from settings needs the store seam too.
+class _NullAdminStore implements AdminCredentialStore {
+  @override
+  Future<String?> readToken() async => null;
+
+  @override
+  Future<void> writeToken(String? token) async {}
+
+  @override
+  Future<String?> readEndpoint() async => null;
+
+  @override
+  Future<void> writeEndpoint(String? endpoint) async {}
+}
+
 Widget _harness() => ProviderScope(
   // A fixed build identity: the footer must name the build exactly,
   // deterministically in tests.
@@ -45,6 +63,7 @@ Widget _harness() => ProviderScope(
         buildNumber: '42',
       ),
     ),
+    adminCredentialStoreProvider.overrideWithValue(_NullAdminStore()),
   ],
   child: MaterialApp(
     localizationsDelegates: appLocalizationDelegates,
@@ -146,9 +165,54 @@ void main() {
       find.byKey(const ValueKey('source-code-row')),
       200,
     );
+    // The admin tile (#36) lengthened the list again — the same
+    // few-pixels-short lesson as the Data section before it.
+    await tester.ensureVisible(find.byKey(const ValueKey('source-code-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('source-code-row')));
     await tester.pumpAndSettle();
     expect(launches, [sourceRepoUrl]);
+  });
+
+  // The admin entry (#36) is compile-gated out of release builds
+  // (that is the "not enableable before #37" guarantee — tests run
+  // debug, so the gate is open here) and sits under developer mode,
+  // which also defaults on in debug builds.
+  testWidgets('the Admin section opens behind developer mode', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('admin-section')),
+      200,
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+
+    // Tapping pushes the admin screen — its connection section
+    // renders (the credential store is the provider seam).
+    await tester.tap(find.byKey(const ValueKey('admin-section')));
+    await tester.pumpAndSettle();
+    expect(find.text('Service connection'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Developer mode off: the admin entry goes with it. The toggle
+    // sits above the fold after the trip down — scroll up (which
+    // also realizes it in the lazy list) before tapping.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      -200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
   });
 
   testWidgets('the language choice persists and shows as current', (
@@ -270,6 +334,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('record-recognition-toggle')));
     await tester.pumpAndSettle();
+    // The dev-mode toggle sits above the fold here, and a lazy
+    // ListView does not build what is above the cache extent —
+    // scroll up to it (which realizes it) before tapping.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      -200,
+    );
     await tester.ensureVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
     );

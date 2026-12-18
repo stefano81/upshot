@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +13,7 @@ import '../db/backup.dart';
 import '../db/database.dart';
 import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
+import 'admin_screen.dart';
 import 'settings_controller.dart';
 import 'session_controller.dart';
 
@@ -171,6 +173,25 @@ class SettingsScreen extends ConsumerWidget {
                     .read(settingsProvider.notifier)
                     .setRecordRecognitionRuns(value),
               ),
+              // The operator surface (#36): mint enrollment codes as
+              // QR, decide pending requests, promote devices.
+              // Compile-gated out of release builds until #37's
+              // consent flow opens the program — a released app must
+              // not be able to administer (and so open) the
+              // collection service.
+              if (!kReleaseMode)
+                ListTile(
+                  key: const ValueKey('admin-section'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.admin_panel_settings_outlined),
+                  title: Text(l10n.adminTitle),
+                  subtitle: Text(l10n.adminDescription),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AdminScreen(),
+                    ),
+                  ),
+                ),
               Text(
                 l10n.contrastThresholdLabel(settings.contrastThreshold.round()),
                 style: theme.textTheme.bodyMedium,

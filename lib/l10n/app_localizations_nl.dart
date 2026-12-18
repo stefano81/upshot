@@ -944,4 +944,96 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get importSessionActive =>
       'Beëindig de lopende sessie voordat je importeert';
+
+  @override
+  String get adminTitle => 'Beheer';
+
+  @override
+  String get adminDescription =>
+      'Hulpmiddelen van de servicebeheerder: inschrijfcodes, openstaande verzoeken, apparaatbevordering';
+
+  @override
+  String get adminConnectionTitle => 'Serviceverbinding';
+
+  @override
+  String get adminEndpointLabel => 'Service-endpoint';
+
+  @override
+  String get adminTokenLabel => 'Beheerderstoken';
+
+  @override
+  String get adminCheckConnection => 'Verbinding controleren';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Serviceversie: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Stel eerst het endpoint en de beheerderstoken in';
+
+  @override
+  String get adminBadEndpoint => 'Het endpoint is geen geldige URL';
+
+  @override
+  String get adminCodesTitle => 'Inschrijfcodes';
+
+  @override
+  String get adminMintCodes => 'Codes aanmaken';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Geldig tot $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Copieer code';
+
+  @override
+  String get adminCodeCopied => 'Code gekopieerd';
+
+  @override
+  String get adminPendingTitle => 'Openstaande verzoeken';
+
+  @override
+  String get adminPendingEmpty =>
+      'Geen openstaande verzoeken. Ververs om opnieuw te controleren.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Aangevraagd op $date';
+  }
+
+  @override
+  String get adminRefresh => 'Verversen';
+
+  @override
+  String get adminApprove => 'Goedkeuren';
+
+  @override
+  String get adminReject => 'Afwijzen';
+
+  @override
+  String get adminPromoteTitle => 'Apparaat bevorderen';
+
+  @override
+  String get adminPromoteDescription =>
+      'Een geregistreerd apparaat via zijn apparaat-id beheerdersrechten geven';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Apparaat-id';
+
+  @override
+  String get adminPromoteAction => 'Bevorderen';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Bevorderd; beheerders-id $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Actie mislukt: $error';
+  }
 }

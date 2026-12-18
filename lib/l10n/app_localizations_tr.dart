@@ -940,4 +940,96 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get importSessionActive =>
       'İçe aktarmadan önce geçerli seansı bitirin';
+
+  @override
+  String get adminTitle => 'Yönetim';
+
+  @override
+  String get adminDescription =>
+      'Hizmet operatörünün araçları: kayıt kodları, bekleyen istekler, cihaz yükseltme';
+
+  @override
+  String get adminConnectionTitle => 'Hizmet bağlantısı';
+
+  @override
+  String get adminEndpointLabel => 'Hizmet uç noktası';
+
+  @override
+  String get adminTokenLabel => 'Yönetici belirteci';
+
+  @override
+  String get adminCheckConnection => 'Bağlantıyı denetle';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Hizmet sürümü: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Önce uç noktayı ve yönetici belirtecini ayarlayın';
+
+  @override
+  String get adminBadEndpoint => 'Uç nokta geçerli bir URL değil';
+
+  @override
+  String get adminCodesTitle => 'Kayıt kodları';
+
+  @override
+  String get adminMintCodes => 'Kod oluştur';
+
+  @override
+  String adminCodeExpires(String date) {
+    return '$date tarihine kadar geçerli';
+  }
+
+  @override
+  String get adminCopyCode => 'Kodu kopyala';
+
+  @override
+  String get adminCodeCopied => 'Kod kopyalandı';
+
+  @override
+  String get adminPendingTitle => 'Bekleyen istekler';
+
+  @override
+  String get adminPendingEmpty =>
+      'Bekleyen istek yok. Yeniden kontrol etmek için yenileyin.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'İstek tarihi: $date';
+  }
+
+  @override
+  String get adminRefresh => 'Yenile';
+
+  @override
+  String get adminApprove => 'Onayla';
+
+  @override
+  String get adminReject => 'Reddet';
+
+  @override
+  String get adminPromoteTitle => 'Bir cihazı yükselt';
+
+  @override
+  String get adminPromoteDescription =>
+      'Kayıtlı bir cihaza cihaz kimliği üzerinden yönetici hakları ver';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Cihaz kimliği';
+
+  @override
+  String get adminPromoteAction => 'Yükselt';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Yükseltildi; yönetici kimliği $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'İşlem başarısız: $error';
+  }
 }

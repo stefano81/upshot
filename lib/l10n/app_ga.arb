@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Riarachán",
+  "adminDescription": "Uirlisí oibreora na seirbhíse: códanna clárúcháin, iarratais ar feitheamh, gléasanna a chun cinn",
+  "adminConnectionTitle": "Nasc leis an seirbhís",
+  "adminEndpointLabel": "Críochphointe na seirbhíse",
+  "adminTokenLabel": "Tógan riarthóra",
+  "adminCheckConnection": "Deimhnigh an nasc",
+  "adminServiceVersion": "Leagan na seirbhíse: {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Socraigh an críochphointe agus an tógan riarthóra ar dtús",
+  "adminBadEndpoint": "Ní URL bailí é an críochphointe",
+  "adminCodesTitle": "Códanna clárúcháin",
+  "adminMintCodes": "Cruthaigh códanna",
+  "adminCodeExpires": "Bailí go dtí {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Cóipeáil an cód",
+  "adminCodeCopied": "Cóipeáladh an cód",
+  "adminPendingTitle": "Iarratais ar feitheamh",
+  "adminPendingEmpty": "Níl aon iarratas ar feitheamh. Athnuaigh chun seiceáil arís.",
+  "adminPendingSince": "Iarrtha ar {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Athnuaigh",
+  "adminApprove": "Faomh",
+  "adminReject": "Diúlt",
+  "adminPromoteTitle": "Déan riarthóir de ghléas",
+  "adminPromoteDescription": "Tabhair cearta riarthóra do ghléas cláraithe trí a aitheantas gléis",
+  "adminPromoteDeviceIdLabel": "Aitheantas an ghléis",
+  "adminPromoteAction": "Déan riarthóir de",
+  "adminPromoted": "Déanta; aitheantas riarthóra {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Theip ar an ngníomh: {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -617,5 +617,66 @@
         "type": "String"
       }
     }
+  },
+  "adminTitle": "Administration",
+  "adminDescription": "Outils de l'opérateur du service de collecte : codes d'inscription, demandes en attente, promotion des appareils",
+  "adminConnectionTitle": "Connexion au service",
+  "adminEndpointLabel": "Point de terminaison du service",
+  "adminTokenLabel": "Jeton d'administrateur",
+  "adminCheckConnection": "Vérifier la connexion",
+  "adminServiceVersion": "Version du service : {version}",
+  "@adminServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotConfigured": "Définissez d'abord le point de terminaison et le jeton d'administrateur",
+  "adminBadEndpoint": "Le point de terminaison n'est pas une URL valide",
+  "adminCodesTitle": "Codes d'inscription",
+  "adminMintCodes": "Générer des codes",
+  "adminCodeExpires": "Valable jusqu'au {date}",
+  "@adminCodeExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCopyCode": "Copier le code",
+  "adminCodeCopied": "Code copié",
+  "adminPendingTitle": "Demandes en attente",
+  "adminPendingEmpty": "Aucune demande en attente. Actualisez pour revérifier.",
+  "adminPendingSince": "Demandée le {date}",
+  "@adminPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRefresh": "Actualiser",
+  "adminApprove": "Approuver",
+  "adminReject": "Rejeter",
+  "adminPromoteTitle": "Promouvoir un appareil",
+  "adminPromoteDescription": "Donner les droits d'administrateur à un appareil enregistré via son identifiant",
+  "adminPromoteDeviceIdLabel": "Identifiant de l'appareil",
+  "adminPromoteAction": "Promouvoir",
+  "adminPromoted": "Promu ; identifiant d'administrateur {adminId}",
+  "@adminPromoted": {
+    "placeholders": {
+      "adminId": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActionFailed": "Échec de l'action : {error}",
+  "@adminActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

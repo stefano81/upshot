@@ -953,4 +953,96 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get importSessionActive =>
       'Cuir deireadh leis an seisiún reatha sula n-iompórtálann tú';
+
+  @override
+  String get adminTitle => 'Riarachán';
+
+  @override
+  String get adminDescription =>
+      'Uirlisí oibreora na seirbhíse: códanna clárúcháin, iarratais ar feitheamh, gléasanna a chun cinn';
+
+  @override
+  String get adminConnectionTitle => 'Nasc leis an seirbhís';
+
+  @override
+  String get adminEndpointLabel => 'Críochphointe na seirbhíse';
+
+  @override
+  String get adminTokenLabel => 'Tógan riarthóra';
+
+  @override
+  String get adminCheckConnection => 'Deimhnigh an nasc';
+
+  @override
+  String adminServiceVersion(String version) {
+    return 'Leagan na seirbhíse: $version';
+  }
+
+  @override
+  String get adminNotConfigured =>
+      'Socraigh an críochphointe agus an tógan riarthóra ar dtús';
+
+  @override
+  String get adminBadEndpoint => 'Ní URL bailí é an críochphointe';
+
+  @override
+  String get adminCodesTitle => 'Códanna clárúcháin';
+
+  @override
+  String get adminMintCodes => 'Cruthaigh códanna';
+
+  @override
+  String adminCodeExpires(String date) {
+    return 'Bailí go dtí $date';
+  }
+
+  @override
+  String get adminCopyCode => 'Cóipeáil an cód';
+
+  @override
+  String get adminCodeCopied => 'Cóipeáladh an cód';
+
+  @override
+  String get adminPendingTitle => 'Iarratais ar feitheamh';
+
+  @override
+  String get adminPendingEmpty =>
+      'Níl aon iarratas ar feitheamh. Athnuaigh chun seiceáil arís.';
+
+  @override
+  String adminPendingSince(String date) {
+    return 'Iarrtha ar $date';
+  }
+
+  @override
+  String get adminRefresh => 'Athnuaigh';
+
+  @override
+  String get adminApprove => 'Faomh';
+
+  @override
+  String get adminReject => 'Diúlt';
+
+  @override
+  String get adminPromoteTitle => 'Déan riarthóir de ghléas';
+
+  @override
+  String get adminPromoteDescription =>
+      'Tabhair cearta riarthóra do ghléas cláraithe trí a aitheantas gléis';
+
+  @override
+  String get adminPromoteDeviceIdLabel => 'Aitheantas an ghléis';
+
+  @override
+  String get adminPromoteAction => 'Déan riarthóir de';
+
+  @override
+  String adminPromoted(String adminId) {
+    return 'Déanta; aitheantas riarthóra $adminId';
+  }
+
+  @override
+  String adminActionFailed(String error) {
+    return 'Theip ar an ngníomh: $error';
+  }
 }
