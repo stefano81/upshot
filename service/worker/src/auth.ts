@@ -22,7 +22,7 @@
 /// `deviceId` is `hex(sha256(SPKI bytes))[0:32]` — derived from the
 /// registered public key, never trusted from the client alone.
 
-const TEXT = new TextEncoder();
+export const TEXT = new TextEncoder();
 const MAX_SKEW_MS = 5 * 60 * 1000;
 
 /** Bearer check; constant-time on the token value. */

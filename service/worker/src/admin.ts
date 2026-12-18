@@ -1,0 +1,385 @@
+/// The operator surface (#36, docs/DATA_SERVICE.md "Enrollment
+/// procedure" → "Admins"): enrollment codes, pending approvals, and
+/// admin credentials. Three credentials open it, all revocable —
+/// OPERATOR_TOKEN (the bootstrap), per-admin tokens (hashed at
+/// rest), and promoted devices (their own Ed25519 signature — no
+/// secret ever transits any channel). Admins are bounded to codes
+/// and pending enrollments: no user-data read, no deletion.
+///
+/// Codes are 10 Crockford-base32 chars (~50 bits) from
+/// crypto.getRandomValues, stored as hex(sha256(code)) — a D1 leak
+/// reveals no live codes. Rejection sampling keeps the alphabet
+/// mapping unbiased (160 = 32 × 5 accepted byte values).
+
+import { z } from 'zod';
+import {
+  parseDeviceAuthHeaders,
+  sha256Hex,
+  TEXT,
+  timestampWithinSkew,
+  verifyDeviceSignature,
+} from './auth';
+import { getDevice, upsertDevice } from './devices';
+import { getEnrollmentByDevice, markEnrollment, consumeApproval } from './enrollment';
+import type { Env } from './env';
+import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
+import {
+  codeAlreadyUsed,
+  errorResponse,
+  identityDead,
+  jsonResponse,
+  methodNotAllowed,
+  notFound,
+  unprocessable,
+} from './http';
+import { deviceIdSchema } from './record';
+
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** One unbiased Crockford-base32 alphabet index. */
+function crockfordIndex(): number {
+  for (;;) {
+    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (byte < 160) return byte % 32;
+  }
+}
+
+/** A fresh enrollment code — pure transport, never stored raw. */
+export function generateEnrollmentCode(): string {
+  let code = '';
+  for (let i = 0; i < 10; i++) code += CODE_ALPHABET[crockfordIndex()];
+  return code;
+}
+
+/** A fresh admin token — base64url(32 bytes), shown exactly once. */
+export function generateAdminToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function codeHash(code: string): Promise<string> {
+  return sha256Hex(TEXT.encode(code));
+}
+
+// ---- auth ----
+
+export type AdminActor = { kind: 'operator' } | { kind: 'admin'; adminId: string; label: string };
+
+async function timingSafeEqual(a: string, b: string): Promise<boolean> {
+  const ab = TEXT.encode(a);
+  const bb = TEXT.encode(b);
+  if (ab.byteLength !== bb.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(ab, bb);
+}
+
+/**
+ * The three-door admin gate. Bearer first (operator, then
+ * token-admin by hash), then the promoted-device path: an Ed25519
+ * signature verified against the device's *registered* key — a
+ * promoted admin that is revoked, deleted, or unregistered fails.
+ * `body` is the already-read request body (Workers bodies read
+ * once); GET/DELETE pass an empty array.
+ */
+export async function requireAdmin(
+  request: Request,
+  env: Env,
+  body: Uint8Array,
+): Promise<AdminActor | null> {
+  const header = request.headers.get('authorization');
+  if (header !== null && header.startsWith('Bearer ')) {
+    const token = header.slice('Bearer '.length);
+    if (await timingSafeEqual(token, env.OPERATOR_TOKEN)) return { kind: 'operator' };
+    const hash = await sha256Hex(TEXT.encode(token));
+    const row = await env.DB.prepare(
+      `SELECT admin_id FROM admins
+       WHERE kind = 'token' AND token_hash = ? AND revoked_at IS NULL`,
+    )
+      .bind(hash)
+      .first<{ admin_id: string }>();
+    if (row === null) return null;
+    return { kind: 'admin', adminId: row.admin_id, label: `admin:${row.admin_id}` };
+  }
+
+  const headers = parseDeviceAuthHeaders(request);
+  if (headers === null) return null;
+  const row = await env.DB.prepare(
+    `SELECT admin_id FROM admins
+     WHERE kind = 'device' AND device_id = ? AND revoked_at IS NULL`,
+  )
+    .bind(headers.deviceId)
+    .first<{ admin_id: string }>();
+  if (row === null) return null;
+
+  const device = await getDevice(env.DB, headers.deviceId);
+  if (device === null || device.revoked === 1 || device.deleted_at !== null) return null;
+  if (!timestampWithinSkew(headers.timestamp)) return null;
+
+  const validSignature = await verifyDeviceSignature({
+    method: request.method,
+    path: new URL(request.url).pathname,
+    body,
+    timestamp: headers.timestamp,
+    signatureBase64: headers.signature,
+    publicKeySpkiBase64: device.public_key,
+  });
+  if (!validSignature) return null;
+  return { kind: 'admin', adminId: row.admin_id, label: `admin:${row.admin_id}` };
+}
+
+// ---- request schemas ----
+
+const createCodesSchema = z.object({
+  count: z.number().int().min(1).max(MAX_CODES_PER_CALL).default(1),
+  ttlSeconds: z.number().int().min(60).max(MAX_CODE_TTL_SECONDS).default(ENROLLMENT_TTL_SECONDS),
+});
+
+const createAdminSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('token') }),
+  z.object({ kind: z.literal('device'), deviceId: deviceIdSchema }),
+]);
+
+// ---- routing ----
+
+const CODES_PATH = /^\/v1\/admin\/codes\/([0-9a-f]{64})$/;
+const ENROLLMENT_ACTION_PATH = /^\/v1\/admin\/enrollments\/([0-9a-f]{32})\/(approve|reject)$/;
+const ADMIN_PATH = /^\/v1\/admin\/admins\/([0-9a-f-]{36})$/;
+
+/** Dispatch under /v1/admin/* — the router has already authed. */
+export async function handleAdmin(
+  request: Request,
+  env: Env,
+  path: string,
+  body: Uint8Array,
+  actor: AdminActor,
+): Promise<Response> {
+  const method = request.method;
+  const actorLabel = actor.kind === 'operator' ? 'operator' : actor.label;
+
+  if (path === '/v1/admin/codes') {
+    if (method === 'POST') return createCodes(env, body, actorLabel);
+    if (method === 'GET') return listCodes(env);
+    return methodNotAllowed();
+  }
+
+  const codeMatch = CODES_PATH.exec(path);
+  if (codeMatch) {
+    if (method !== 'DELETE') return methodNotAllowed();
+    return revokeCode(env, codeMatch[1]);
+  }
+
+  if (path === '/v1/admin/enrollments') {
+    if (method !== 'GET') return methodNotAllowed();
+    return listEnrollments(env, new URL(request.url).searchParams.get('status') ?? 'pending');
+  }
+
+  const enrollmentMatch = ENROLLMENT_ACTION_PATH.exec(path);
+  if (enrollmentMatch) {
+    if (method !== 'POST') return methodNotAllowed();
+    return decideEnrollment(env, enrollmentMatch[1], enrollmentMatch[2] as 'approve' | 'reject');
+  }
+
+  if (path === '/v1/admin/admins') {
+    if (method === 'POST') return createAdmin(env, body);
+    if (method === 'GET') return listAdmins(env);
+    return methodNotAllowed();
+  }
+
+  const adminMatch = ADMIN_PATH.exec(path);
+  if (adminMatch) {
+    if (method !== 'DELETE') return methodNotAllowed();
+    return revokeAdmin(env, adminMatch[1]);
+  }
+
+  return notFound();
+}
+
+// ---- handlers ----
+
+async function createCodes(env: Env, body: Uint8Array, actorLabel: string): Promise<Response> {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return unprocessable('body is not valid JSON');
+  }
+  const parsed = createCodesSchema.safeParse(value);
+  if (!parsed.success) {
+    return unprocessable('code generation body failed validation', parsed.error.issues);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + parsed.data.ttlSeconds;
+  const codes: { code: string; expiresAt: number }[] = [];
+  for (let i = 0; i < parsed.data.count; i++) {
+    const code = generateEnrollmentCode();
+    await env.DB.prepare(
+      `INSERT INTO enrollment_codes (code_hash, created_at, expires_at, created_by)
+       VALUES (?, ?, ?, ?)`,
+    )
+      .bind(await codeHash(code), now, expiresAt, actorLabel)
+      .run();
+    codes.push({ code, expiresAt });
+  }
+  return jsonResponse({ codes }, 201);
+}
+
+async function listCodes(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    `SELECT code_hash, created_at, expires_at, used_by, used_at, revoked, created_by
+     FROM enrollment_codes ORDER BY created_at DESC LIMIT 500`,
+  ).run();
+  return jsonResponse({ codes: results });
+}
+
+async function revokeCode(env: Env, hash: string): Promise<Response> {
+  const res = await env.DB.prepare(
+    `UPDATE enrollment_codes SET revoked = 1
+     WHERE code_hash = ? AND used_at IS NULL AND revoked = 0`,
+  )
+    .bind(hash)
+    .run();
+  if (res.meta.rows_written === 0) {
+    // Unknown, already revoked — or already redeemed, which must not
+    // silently succeed: a used code did enroll someone.
+    const row = await env.DB.prepare('SELECT used_at FROM enrollment_codes WHERE code_hash = ?')
+      .bind(hash)
+      .first<{ used_at: number | null }>();
+    if (row === null) return notFound();
+    if (row.used_at !== null) return codeAlreadyUsed();
+    return new Response(null, { status: 204 }); // idempotent re-revoke
+  }
+  return new Response(null, { status: 204 });
+}
+
+async function listEnrollments(env: Env, status: string): Promise<Response> {
+  if (!['pending', 'approved', 'rejected', 'expired', 'all'].includes(status)) {
+    return unprocessable('status must be pending|approved|rejected|expired|all');
+  }
+  const filter = status === 'all' ? '' : 'WHERE status = ?';
+  const stmt = env.DB.prepare(
+    `SELECT device_id, public_key, status, platform, app_version,
+            created_at, expires_at, decided_at, code_hash
+     FROM enrollments ${filter} ORDER BY created_at DESC LIMIT 500`,
+  );
+  const { results } = status === 'all' ? await stmt.bind().run() : await stmt.bind(status).run();
+  return jsonResponse({ enrollments: results });
+}
+
+async function decideEnrollment(
+  env: Env,
+  deviceId: string,
+  action: 'approve' | 'reject',
+): Promise<Response> {
+  const enrollment = await getEnrollmentByDevice(env.DB, deviceId);
+  if (enrollment === null) return notFound();
+
+  if (action === 'reject') {
+    const now = Math.floor(Date.now() / 1000);
+    await markEnrollment(env.DB, enrollment.public_key, 'pending', 'rejected', now);
+    return new Response(null, { status: 204 }); // re-reject is idempotent
+  }
+
+  if (enrollment.status !== 'pending') {
+    return errorResponse(409, 'already_decided', `enrollment is ${enrollment.status}, not pending`);
+  }
+
+  // Sticky deletion: approving a dead identity would revive it.
+  const device = await getDevice(env.DB, deviceId);
+  if (device !== null && (device.revoked === 1 || device.deleted_at !== null)) {
+    return identityDead();
+  }
+
+  const cap = await consumeApproval(env);
+  if (!cap.ok) {
+    return errorResponse(
+      429,
+      'enrollment_cap_reached',
+      'global daily enrollment cap reached; retries at next UTC midnight',
+      {},
+      { 'retry-after': String(cap.retryAfterSeconds) },
+    );
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const flipped = await markEnrollment(env.DB, enrollment.public_key, 'pending', 'approved', now);
+  if (flipped) {
+    await upsertDevice(
+      env.DB,
+      {
+        deviceId: enrollment.device_id,
+        publicKey: enrollment.public_key,
+        platform: enrollment.platform,
+        appVersion: enrollment.app_version,
+      },
+      now,
+    );
+  }
+  // rows_written === 0: a concurrent decision won the flip — the
+  // outcome (an approved enrollment + devices row) already holds.
+  return new Response(null, { status: 204 });
+}
+
+async function createAdmin(env: Env, body: Uint8Array): Promise<Response> {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return unprocessable('body is not valid JSON');
+  }
+  const parsed = createAdminSchema.safeParse(value);
+  if (!parsed.success) {
+    return unprocessable('admin creation body failed validation', parsed.error.issues);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const adminId = crypto.randomUUID();
+
+  if (parsed.data.kind === 'token') {
+    const token = generateAdminToken();
+    await env.DB.prepare(
+      `INSERT INTO admins (admin_id, kind, token_hash, created_at) VALUES (?, 'token', ?, ?)`,
+    )
+      .bind(adminId, await sha256Hex(TEXT.encode(token)), now)
+      .run();
+    // The token is shown exactly once — only its hash is stored.
+    return jsonResponse({ adminId, token }, 201);
+  }
+
+  const device = await getDevice(env.DB, parsed.data.deviceId);
+  if (device === null || device.revoked === 1 || device.deleted_at !== null) {
+    return unprocessable('deviceId is not a live registered device');
+  }
+  await env.DB.prepare(
+    `INSERT INTO admins (admin_id, kind, device_id, created_at) VALUES (?, 'device', ?, ?)`,
+  )
+    .bind(adminId, parsed.data.deviceId, now)
+    .run();
+  return jsonResponse({ adminId }, 201);
+}
+
+async function listAdmins(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    `SELECT admin_id, kind, device_id, created_at, revoked_at
+     FROM admins ORDER BY created_at DESC LIMIT 500`,
+  ).run();
+  return jsonResponse({ admins: results });
+}
+
+async function revokeAdmin(env: Env, adminId: string): Promise<Response> {
+  const res = await env.DB.prepare(
+    `UPDATE admins SET revoked_at = ? WHERE admin_id = ? AND revoked_at IS NULL`,
+  )
+    .bind(Math.floor(Date.now() / 1000), adminId)
+    .run();
+  if (res.meta.rows_written === 0) {
+    const row = await env.DB.prepare('SELECT admin_id FROM admins WHERE admin_id = ?')
+      .bind(adminId)
+      .first();
+    if (row === null) return notFound();
+    return new Response(null, { status: 204 }); // idempotent re-revoke
+  }
+  return new Response(null, { status: 204 });
+}

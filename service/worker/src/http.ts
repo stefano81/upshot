@@ -47,6 +47,32 @@ export const quotaExceeded = (retryAfterSeconds: number) =>
     {},
     { 'retry-after': String(retryAfterSeconds) },
   );
+export const ipRateLimited = (retryAfterSeconds: number) =>
+  errorResponse(
+    429,
+    'rate_limited',
+    'too many enrollment attempts from this address today',
+    {},
+    { 'retry-after': String(retryAfterSeconds) },
+  );
+export const enrollmentCapReached = (retryAfterSeconds: number) =>
+  errorResponse(
+    429,
+    'enrollment_cap_reached',
+    'global daily enrollment cap reached; retries at next UTC midnight',
+    {},
+    { 'retry-after': String(retryAfterSeconds) },
+  );
+export const invalidEnrollmentCode = () =>
+  errorResponse(403, 'invalid_enrollment_code', 'code is unknown, used, revoked, or expired');
+export const identityDead = () =>
+  errorResponse(
+    409,
+    'identity_dead',
+    'deviceId is revoked or deleted; approval is refused (sticky deletion)',
+  );
+export const codeAlreadyUsed = () =>
+  errorResponse(409, 'code_already_used', 'enrollment code has been redeemed; cannot revoke');
 
 /** Reads and parses a JSON body, bounded by `max` bytes. */
 export async function readJsonBody(

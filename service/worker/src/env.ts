@@ -30,5 +30,18 @@ export const MAX_RUN_BYTES = 64 * 1024;
 export const MAX_IMAGE_BYTES = 512 * 1024;
 /** POST /v1/register body cap. */
 export const MAX_REGISTER_BYTES = 8 * 1024;
+/** Admin endpoint body cap (requests are small JSON or empty). */
+export const MAX_ADMIN_BYTES = 8 * 1024;
 /** Default budget fuse. */
 export const DEFAULT_MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024;
+/** Per-IP daily register attempts — bounds code brute-force and
+ * codeless pending-request flooding alike (enrollment procedure). */
+export const ENROLLMENT_ATTEMPTS_PER_IP = 20;
+/** Global successful enrollments (approvals, both doors) per UTC day. */
+export const APPROVALS_PER_DAY = 100;
+/** Default TTL for enrollment codes and pending enrollments (~14 days). */
+export const ENROLLMENT_TTL_SECONDS = 14 * 24 * 3600;
+/** Enrollment codes per generate call (10 chars ≈ 50 bits each). */
+export const MAX_CODES_PER_CALL = 100;
+/** Longest allowed enrollment-code TTL (90 days). */
+export const MAX_CODE_TTL_SECONDS = 90 * 24 * 3600;

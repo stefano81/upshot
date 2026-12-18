@@ -1,0 +1,180 @@
+/// Enrollment procedure (#36, docs/DATA_SERVICE.md "Enrollment
+/// procedure"): the enrollments table (two doors, one table), the
+/// per-IP attempt bucket, the global daily approvals cap, and the
+/// request path's polling endpoint.
+///
+/// The per-IP counter keys on `hex(sha256('<day>:<ip>'))` — the day
+/// is the salt, so no raw IP is stored and pseudonyms do not link
+/// across days. Both caps are guarded upserts (check and write are
+/// one atomic statement, the quota pattern in quotas.ts): a capped
+/// attempt increments nothing and writes no registry rows.
+
+import {
+  parseDeviceAuthHeaders,
+  sha256Hex,
+  TEXT,
+  timestampWithinSkew,
+  verifyDeviceSignature,
+} from './auth';
+import type { Env } from './env';
+import { APPROVALS_PER_DAY, ENROLLMENT_ATTEMPTS_PER_IP } from './env';
+import { jsonResponse, notFound, unauthorized } from './http';
+import { secondsUntilUtcMidnight, utcDay } from './quotas';
+
+export interface EnrollmentRow {
+  public_key: string;
+  device_id: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  platform: string | null;
+  app_version: string | null;
+  created_at: number;
+  expires_at: number;
+  decided_at: number | null;
+  code_hash: string | null;
+}
+
+export async function getEnrollmentByDevice(
+  db: D1Database,
+  deviceId: string,
+): Promise<EnrollmentRow | null> {
+  const row = await db
+    .prepare('SELECT * FROM enrollments WHERE device_id = ?')
+    .bind(deviceId)
+    .first<EnrollmentRow>();
+  return row ?? null;
+}
+
+/**
+ * The request door: insert-or-refresh a pending enrollment. A
+ * re-attempt by the same keypair (still not approved) refreshes its
+ * platform/appVersion and re-arms expiry — rejection is not sticky,
+ * only deletion is.
+ */
+export async function upsertPendingEnrollment(
+  db: D1Database,
+  row: {
+    publicKey: string;
+    deviceId: string;
+    platform: string | null;
+    appVersion: string | null;
+    expiresAt: number;
+  },
+  now: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO enrollments
+         (public_key, device_id, status, platform, app_version, created_at, expires_at)
+       VALUES (?, ?, 'pending', ?, ?, ?, ?)
+       ON CONFLICT (public_key) DO UPDATE SET
+         platform    = excluded.platform,
+         app_version = excluded.app_version,
+         expires_at  = excluded.expires_at
+       WHERE enrollments.status = 'pending'`,
+    )
+    .bind(row.publicKey, row.deviceId, row.platform, row.appVersion, now, row.expiresAt)
+    .run();
+}
+
+/**
+ * Guarded status flip: `rows_written === 0` means the row was not in
+ * `from` (already decided, or absent) — the caller treats that as
+ * idempotent success or not-found by context.
+ */
+export async function markEnrollment(
+  db: D1Database,
+  publicKey: string,
+  from: EnrollmentRow['status'],
+  to: EnrollmentRow['status'],
+  now: number,
+): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `UPDATE enrollments SET status = ?, decided_at = ?
+       WHERE public_key = ? AND status = ?`,
+    )
+    .bind(to, now, publicKey, from)
+    .run();
+  return res.meta.rows_written > 0;
+}
+
+/** Global daily cap on successful enrollments (both doors). */
+export async function consumeApproval(
+  env: Env,
+  now: Date = new Date(),
+): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
+  const res = await env.DB.prepare(
+    `INSERT INTO rate_counters (bucket, day, count) VALUES ('approvals', ?, 1)
+     ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1
+     WHERE count + 1 <= ?`,
+  )
+    .bind(utcDay(now), APPROVALS_PER_DAY)
+    .run();
+  if (res.meta.rows_written === 0) {
+    return { ok: false, retryAfterSeconds: secondsUntilUtcMidnight(now) };
+  }
+  return { ok: true };
+}
+
+/** Day-salted pseudonym for the connecting IP — no raw IPs stored. */
+export async function attemptBucket(ip: string, now: Date = new Date()): Promise<string> {
+  const digest = await sha256Hex(TEXT.encode(`${utcDay(now)}:${ip}`));
+  return `ip:${digest}`;
+}
+
+/** Per-IP daily register attempts; capped attempts increment nothing. */
+export async function consumeAttempt(
+  env: Env,
+  ip: string,
+  now: Date = new Date(),
+): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
+  const bucket = await attemptBucket(ip, now);
+  const res = await env.DB.prepare(
+    `INSERT INTO rate_counters (bucket, day, count) VALUES (?, ?, 1)
+     ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1
+     WHERE count + 1 <= ?`,
+  )
+    .bind(bucket, utcDay(now), ENROLLMENT_ATTEMPTS_PER_IP)
+    .run();
+  if (res.meta.rows_written === 0) {
+    return { ok: false, retryAfterSeconds: secondsUntilUtcMidnight(now) };
+  }
+  return { ok: true };
+}
+
+/**
+ * GET /v1/enrollment/status — the request path's polling endpoint.
+ * Signed with the *pending* key: the same Ed25519 header scheme as
+ * /v1/runs, but the key is looked up against `enrollments` — an
+ * unapproved identity has no devices row yet, and this is exactly
+ * how it learns whether it now has one. Pending rows past their
+ * expires_at report (and become) 'expired', lazily.
+ */
+export async function handleEnrollmentStatus(request: Request, env: Env): Promise<Response> {
+  const headers = parseDeviceAuthHeaders(request);
+  if (headers === null) return unauthorized();
+
+  const enrollment = await getEnrollmentByDevice(env.DB, headers.deviceId);
+  if (enrollment === null) return notFound();
+
+  if (!timestampWithinSkew(headers.timestamp)) return unauthorized();
+
+  const validSignature = await verifyDeviceSignature({
+    method: request.method,
+    path: new URL(request.url).pathname,
+    body: new Uint8Array(0),
+    timestamp: headers.timestamp,
+    signatureBase64: headers.signature,
+    publicKeySpkiBase64: enrollment.public_key,
+  });
+  if (!validSignature) return unauthorized();
+
+  let status = enrollment.status;
+  if (status === 'pending' && enrollment.expires_at <= Math.floor(Date.now() / 1000)) {
+    const now = Math.floor(Date.now() / 1000);
+    if (await markEnrollment(env.DB, enrollment.public_key, 'pending', 'expired', now)) {
+      status = 'expired';
+    }
+  }
+  return jsonResponse({ status, deviceId: enrollment.device_id });
+}

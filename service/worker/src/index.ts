@@ -1,14 +1,24 @@
 /// Router (docs/DATA_SERVICE.md, "Endpoints").
 ///
-/// M1: health, register, runs. M2: image PUT. M3: delete-my-data,
-/// stats.
+/// M1: health, register, runs. M2: image PUT. Enrollment procedure
+/// (#36): two-door register, enrollment-status polling, the admin
+/// surface. M3 (pending): delete-my-data, stats.
 
 import { requireBearer } from './auth';
+import { handleAdmin, requireAdmin } from './admin';
+import { handleEnrollmentStatus } from './enrollment';
 import type { Env } from './env';
-import { SERVICE_VERSION } from './env';
+import { MAX_ADMIN_BYTES, SERVICE_VERSION } from './env';
 import { handleRegister } from './register';
 import { handleImagePut, handleRuns } from './runs';
-import { jsonResponse, methodNotAllowed, notFound, serviceDisabled, unauthorized } from './http';
+import {
+  jsonResponse,
+  methodNotAllowed,
+  notFound,
+  serviceDisabled,
+  tooLarge,
+  unauthorized,
+} from './http';
 
 function isDisabled(env: Env): boolean {
   return env.DISABLED === 'true' || env.DISABLED === '1';
@@ -35,6 +45,22 @@ export default {
         if (request.method !== 'POST') return methodNotAllowed();
         if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
         return handleRegister(request, env);
+      }
+
+      if (path === '/v1/enrollment/status') {
+        if (request.method !== 'GET') return methodNotAllowed();
+        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        return handleEnrollmentStatus(request, env);
+      }
+
+      if (path.startsWith('/v1/admin/')) {
+        // Bodies are read once here and threaded through: requireAdmin
+        // verifies device signatures over exactly these bytes.
+        const body = new Uint8Array(await request.arrayBuffer());
+        if (body.byteLength > MAX_ADMIN_BYTES) return tooLarge(MAX_ADMIN_BYTES);
+        const actor = await requireAdmin(request, env, body);
+        if (actor === null) return unauthorized();
+        return handleAdmin(request, env, path, body, actor);
       }
 
       const imageMatch = RUN_IMAGE_PATH.exec(path);

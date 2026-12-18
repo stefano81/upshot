@@ -1,0 +1,304 @@
+/// The admin surface (#36, docs/DATA_SERVICE.md "Enrollment
+/// procedure" → "Admins"): three credentials (operator token, token
+/// admins, promoted devices), enrollment-code lifecycle,
+/// pending-enrollment decisions, admin management, and the global
+/// approvals cap.
+
+import { env, SELF } from 'cloudflare:test';
+import { expect, test } from 'vitest';
+import { codeHash } from '../src/admin';
+import { utcDay } from '../src/quotas';
+import { deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice } from './helpers';
+
+const now = () => Math.floor(Date.now() / 1000);
+const PENDING_TTL = 14 * 24 * 3600;
+
+async function createCodes(count = 1, ttlSeconds?: number) {
+  const response = await SELF.fetch('https://example.com/v1/admin/codes', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ count, ...(ttlSeconds === undefined ? {} : { ttlSeconds }) }),
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as { codes: { code: string; expiresAt: number }[] };
+}
+
+async function seedPending(device: {
+  deviceId: string;
+  publicKeySpkiBase64: string;
+  platform?: string;
+}) {
+  await env.DB.prepare(
+    `INSERT INTO enrollments (public_key, device_id, status, platform, created_at, expires_at)
+     VALUES (?, ?, 'pending', ?, ?, ?)`,
+  )
+    .bind(
+      device.publicKeySpkiBase64,
+      device.deviceId,
+      device.platform ?? 'test',
+      now(),
+      now() + PENDING_TTL,
+    )
+    .run();
+}
+
+async function decide(deviceId: string, action: 'approve' | 'reject') {
+  return SELF.fetch(`https://example.com/v1/admin/enrollments/${deviceId}/${action}`, {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+  });
+}
+
+test('operator token generates codes; a code is visible exactly once', async () => {
+  const { codes } = await createCodes(2);
+  expect(codes).toHaveLength(2);
+  for (const { code } of codes) {
+    expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{10}$/); // Crockford base32
+  }
+
+  const list = await SELF.fetch('https://example.com/v1/admin/codes', { headers: OPERATOR_AUTH });
+  expect(list.status).toBe(200);
+  const body = (await list.json()) as { codes: { code?: string; code_hash: string }[] };
+  expect(body.codes).toHaveLength(2);
+  for (const row of body.codes) {
+    expect(row.code).toBeUndefined(); // never the code itself
+    expect(row.code_hash).toMatch(/^[0-9a-f]{64}$/);
+  }
+});
+
+test('code generation honors the requested TTL', async () => {
+  const { codes } = await createCodes(1, 3600);
+  expect(codes[0].expiresAt).toBeGreaterThan(now() + 3500);
+  expect(codes[0].expiresAt).toBeLessThanOrEqual(now() + 3600);
+});
+
+test('admin endpoints reject missing, app-token, and wrong credentials', async () => {
+  const noAuth = await SELF.fetch('https://example.com/v1/admin/codes');
+  expect(noAuth.status).toBe(401);
+
+  // The app bearer token is not an admin credential.
+  const appAuth = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: { authorization: 'Bearer test-app-token' },
+  });
+  expect(appAuth.status).toBe(401);
+
+  const wrong = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: { authorization: 'Bearer not-an-admin' },
+  });
+  expect(wrong.status).toBe(401);
+});
+
+test('wrong method on an admin endpoint is 405', async () => {
+  const response = await SELF.fetch('https://example.com/v1/admin/codes', {
+    method: 'PUT',
+    headers: OPERATOR_AUTH,
+    body: '{}',
+  });
+  expect(response.status).toBe(405);
+});
+
+test('token admin: issued once (hash at rest), revoked kills it', async () => {
+  const created = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(created.status).toBe(201);
+  const { adminId, token } = (await created.json()) as { adminId: string; token: string };
+  expect(adminId).toMatch(/^[0-9a-f-]{36}$/);
+
+  const works = await SELF.fetch('https://example.com/v1/admin/codes', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    body: JSON.stringify({ count: 1 }),
+  });
+  expect(works.status).toBe(201);
+
+  const row = await env.DB.prepare('SELECT token_hash FROM admins WHERE admin_id = ?')
+    .bind(adminId)
+    .first<any>();
+  expect(row.token_hash).toMatch(/^[0-9a-f]{64}$/);
+
+  const revoked = await SELF.fetch(`https://example.com/v1/admin/admins/${adminId}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(revoked.status).toBe(204);
+
+  const fails = await SELF.fetch('https://example.com/v1/admin/codes', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    body: JSON.stringify({ count: 1 }),
+  });
+  expect(fails.status).toBe(401);
+});
+
+test('promoted device admin signs with its own key; revoking the device kills the rights', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+
+  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
+  });
+  expect(promoted.status).toBe(201);
+
+  const headers = await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0));
+  const works = await SELF.fetch('https://example.com/v1/admin/codes', { headers });
+  expect(works.status).toBe(200);
+
+  // A tampered signature fails closed.
+  const badSig = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: { ...headers, 'x-signature': 'AAAA' },
+  });
+  expect(badSig.status).toBe(401);
+
+  // Revoking the device kills its admin rights through the one
+  // existing mechanism — no separate admin revocation needed.
+  await env.DB.prepare('UPDATE devices SET revoked = 1 WHERE device_id = ?')
+    .bind(device.deviceId)
+    .run();
+  const after = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0)),
+  });
+  expect(after.status).toBe(401);
+});
+
+test('promoting an unknown device is refused', async () => {
+  const response = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: '0123456789abcdef0123456789abcdef' }),
+  });
+  expect(response.status).toBe(422);
+});
+
+test('approve: pending → approved, devices row created', async () => {
+  const device = await newTestDevice();
+  await seedPending(device);
+
+  const approve = await decide(device.deviceId, 'approve');
+  expect(approve.status).toBe(204);
+
+  const deviceRow = await env.DB.prepare('SELECT * FROM devices WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<any>();
+  expect(deviceRow.public_key).toBe(device.publicKeySpkiBase64);
+  expect(deviceRow.platform).toBe('test');
+
+  const enrollment = await env.DB.prepare(
+    'SELECT status, decided_at FROM enrollments WHERE device_id = ?',
+  )
+    .bind(device.deviceId)
+    .first<any>();
+  expect(enrollment.status).toBe('approved');
+  expect(enrollment.decided_at).not.toBeNull();
+
+  // Re-approve: already decided, not pending → 409.
+  const again = await decide(device.deviceId, 'approve');
+  expect(again.status).toBe(409);
+});
+
+test('reject: pending → rejected, no devices row, idempotent', async () => {
+  const device = await newTestDevice();
+  await seedPending(device);
+
+  const reject = await decide(device.deviceId, 'reject');
+  expect(reject.status).toBe(204);
+
+  const enrollment = await env.DB.prepare('SELECT status FROM enrollments WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<any>();
+  expect(enrollment.status).toBe('rejected');
+
+  const deviceRow = await env.DB.prepare('SELECT device_id FROM devices WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first();
+  expect(deviceRow).toBeNull();
+
+  const again = await decide(device.deviceId, 'reject');
+  expect(again.status).toBe(204); // re-reject is idempotent
+});
+
+test('approving a dead identity is refused — sticky deletion', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  await env.DB.prepare('UPDATE devices SET deleted_at = ? WHERE device_id = ?')
+    .bind(now(), device.deviceId)
+    .run();
+  await seedPending(device);
+
+  const response = await decide(device.deviceId, 'approve');
+  expect(response.status).toBe(409);
+  const body = (await response.json()) as { error: { code: string } };
+  expect(body.error.code).toBe('identity_dead');
+});
+
+test('deciding an unknown enrollment is 404', async () => {
+  const response = await decide('0123456789abcdef0123456789abcdef', 'approve');
+  expect(response.status).toBe(404);
+});
+
+test('enrollments list filters by status', async () => {
+  const pending = await newTestDevice();
+  await seedPending(pending);
+  const rejectedDevice = await newTestDevice();
+  await seedPending(rejectedDevice);
+  await decide(rejectedDevice.deviceId, 'reject');
+
+  const list = await SELF.fetch('https://example.com/v1/admin/enrollments?status=pending', {
+    headers: OPERATOR_AUTH,
+  });
+  expect(list.status).toBe(200);
+  const body = (await list.json()) as { enrollments: { device_id: string }[] };
+  expect(body.enrollments.map((e) => e.device_id)).toContain(pending.deviceId);
+  expect(body.enrollments.map((e) => e.device_id)).not.toContain(rejectedDevice.deviceId);
+});
+
+test('the global approvals cap trips at 100/day', async () => {
+  await env.DB.prepare(`INSERT INTO rate_counters (bucket, day, count) VALUES ('approvals', ?, ?)`)
+    .bind(utcDay(), 100)
+    .run();
+
+  const device = await newTestDevice();
+  await seedPending(device);
+  const response = await decide(device.deviceId, 'approve');
+  expect(response.status).toBe(429);
+  expect(response.headers.get('retry-after')).not.toBeNull();
+
+  // And the enrollment is still pending — the cap refuses before any flip.
+  const enrollment = await env.DB.prepare('SELECT status FROM enrollments WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<any>();
+  expect(enrollment.status).toBe('pending');
+});
+
+test('revoking an unused code succeeds; a used or unknown code does not', async () => {
+  const { codes } = await createCodes(1);
+  const hash = await codeHash(codes[0].code);
+
+  const revoke = await SELF.fetch(`https://example.com/v1/admin/codes/${hash}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(revoke.status).toBe(204);
+
+  // Mark a second code used, then try to revoke it.
+  const { codes: more } = await createCodes(1);
+  const usedHash = await codeHash(more[0].code);
+  await env.DB.prepare('UPDATE enrollment_codes SET used_at = ? WHERE code_hash = ?')
+    .bind(now(), usedHash)
+    .run();
+  const used = await SELF.fetch(`https://example.com/v1/admin/codes/${usedHash}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(used.status).toBe(409);
+
+  const unknown = await SELF.fetch(`https://example.com/v1/admin/codes/${'0'.repeat(64)}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(unknown.status).toBe(404);
+});

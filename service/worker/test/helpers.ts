@@ -57,6 +57,7 @@ export async function deviceHeaders(
 }
 
 export const APP_AUTH = { authorization: 'Bearer test-app-token' };
+export const OPERATOR_AUTH = { authorization: 'Bearer test-operator-token' };
 export const badJson = (s: string) => new TextEncoder().encode(s);
 
 /// ---- structural JPEG builders (src/jpeg.ts tests + image fixtures) ----
