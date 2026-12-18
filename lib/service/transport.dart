@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -47,6 +48,7 @@ Future<Map<String, dynamic>> sendJson({
   Map<String, String> extraHeaders = const {},
   Map<String, dynamic>? body,
   String? rawBody,
+  Uint8List? rawBodyBytes,
   Duration timeout = const Duration(seconds: 15),
 }) async {
   // Endpoint without a trailing slash, so `base + path` joins.
@@ -59,7 +61,13 @@ Future<Map<String, dynamic>> sendJson({
     request.headers['authorization'] = 'Bearer $bearerToken';
   }
   request.headers.addAll(extraHeaders);
-  if (rawBody != null) {
+  if (rawBodyBytes != null) {
+    // Pre-encoded binary (the image PUT): signed requests sign
+    // exactly these bytes, so the wire body must be the same byte
+    // sequence that was hashed.
+    request.headers['content-type'] = 'application/octet-stream';
+    request.bodyBytes = rawBodyBytes;
+  } else if (rawBody != null) {
     // Pre-encoded: signed requests sign exactly these bytes, so the
     // wire body must be the same string that was hashed.
     request.headers['content-type'] = 'application/json';

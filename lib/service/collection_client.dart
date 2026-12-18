@@ -149,6 +149,94 @@ class CollectionClient {
     return AdminActorEcho.fromJson(response);
   }
 
+  /// POST /v1/runs — the signed run record (#44). [recordJson] is
+  /// the exact JSON string that was hashed for the signature
+  /// (idempotency keys off these bytes; the queue builds them
+  /// deterministically so retries are verbatim). The Worker
+  /// answers `201 {runId}` — a verbatim retry is a free 201.
+  Future<void> uploadRun({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+    required String recordJson,
+  }) async {
+    final bytes = utf8.encode(recordJson);
+    final headers = await _signedHeaders(
+      identity,
+      method: 'POST',
+      path: '/v1/runs',
+      body: bytes,
+    );
+    await sendJson(
+      base: base,
+      path: '/v1/runs',
+      method: 'POST',
+      client: _client,
+      bearerToken: appToken,
+      extraHeaders: headers,
+      rawBody: recordJson,
+      timeout: timeout,
+    );
+  }
+
+  /// PUT /v1/runs/{runId}/image — the artifact bytes (#44),
+  /// signed over the exact bytes. The Worker verifies
+  /// `sha256(body)` against the record's `photo.artifactHash`
+  /// before storing: end-to-end integrity, and a verbatim retry
+  /// is a free 201.
+  Future<void> uploadImage({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+    required String runId,
+    required Uint8List bytes,
+  }) async {
+    final headers = await _signedHeaders(
+      identity,
+      method: 'PUT',
+      path: '/v1/runs/$runId/image',
+      body: bytes,
+    );
+    await sendJson(
+      base: base,
+      path: '/v1/runs/$runId/image',
+      method: 'PUT',
+      client: _client,
+      bearerToken: appToken,
+      extraHeaders: headers,
+      rawBodyBytes: bytes,
+      timeout: timeout,
+    );
+  }
+
+  /// DELETE /v1/data — the GDPR right (#41), signed with the
+  /// strong proof-of-key request. Wipes both prefixes on the
+  /// service; returns the object count so the button can report
+  /// what left. The right outlives revocation: a dead identity may
+  /// still delete.
+  Future<int> deleteMyData({
+    required Uri base,
+    required DeviceIdentity identity,
+    required String appToken,
+  }) async {
+    final headers = await _signedHeaders(
+      identity,
+      method: 'DELETE',
+      path: '/v1/data',
+      body: Uint8List(0),
+    );
+    final response = await sendJson(
+      base: base,
+      path: '/v1/data',
+      method: 'DELETE',
+      client: _client,
+      bearerToken: appToken,
+      extraHeaders: headers,
+      timeout: timeout,
+    );
+    return (response['objectsDeleted'] as num?)?.toInt() ?? 0;
+  }
+
   /// The three signature headers, over the exact contract bytes.
   Future<Map<String, String>> _signedHeaders(
     DeviceIdentity identity, {
