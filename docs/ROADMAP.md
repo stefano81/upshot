@@ -38,13 +38,15 @@ availability and convergence items by season.
       PhotoStore sidecars, enrollment UX) and worker M3
       (delete-my-data, R2 lifecycle). The consent text gates the
       app-side half. Spec: [DATA_SERVICE.md](DATA_SERVICE.md).
-- [ ] **#36 — admin surface.** Worker half landed 2026-12-18 — the
-      enrollment procedure end-to-end: two-door register, status
-      polling, enrollment codes, pending approvals, admin
-      credentials. The app half remains: the admin section (code
-      generation + QR display, pending-approval list, device
-      promotion) behind the consent-gated settings. With #37 this
-      is the pre-deployment security gate.
+- [ ] **#36 — admin surface.** Both halves landed 2026-12-18: the
+      worker-side enrollment procedure (two-door register, status
+      polling, codes, approvals, admins) and the app-side admin
+      section (token entry, code minting + QR, pending approvals,
+      device promotion). The app section is compile-gated to
+      non-release builds and hidden behind developer mode — a
+      released app cannot administer (and so cannot open) the
+      collection service; #37's consent flow moves it to its final
+      consent-gated placement and lifts the gate.
 - [ ] **#35 — enroll by QR scan.** Rides #36 (its render side is
       the same screen).
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s

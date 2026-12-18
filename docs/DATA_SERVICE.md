@@ -277,7 +277,9 @@ Admin endpoints accept either credential. The `OPERATOR_TOKEN`
 secret bootstraps the first admin and stays the stats credential.
 App side: an admin section for code generation + QR display
 (`qr_flutter`, the render side of #35's scan) and the
-pending-approval list (#36).
+pending-approval list — landed 2026-12-18, compile-gated to
+non-release builds (and behind developer mode) until the consent
+flow exists: a released app cannot administer the service.
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -534,9 +536,10 @@ and remote usage only becomes corpus through the upload path.
       binding, behind the budget fuse; server-side EXIF strip
       landed 2026-12-18; the enrollment procedure's worker half —
       two-door register, status polling, admin surface — landed
-      2026-12-18 (#36). Remaining (app-side, #37 + #35 + #36's app
-      half): the opt-in setting, consent text, upload queue,
-      enrollment UX, and the admin section.
+      2026-12-18 (#36), and the app-side admin section the same
+      day, compile-gated out of release builds until the consent
+      flow exists. Remaining (app-side, #37 + #35): the opt-in
+      setting, consent text, upload queue, and enrollment UX.
 - [ ] **M3 — data rights** (#37). Signed `DELETE /v1/data`; R2
       lifecycle rules; revocation list.
 - [ ] **M4 — first refinement.** Export → local train → eval
