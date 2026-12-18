@@ -3,12 +3,13 @@
 /// door), and promote devices to admin. docs/DATA_SERVICE.md
 /// "Enrollment procedure" → "Admins" is the spec.
 ///
-/// Final placement (#43): the only entry is the Recognition data
-/// section of the settings screen — release builds reach it through
-/// the consent-gated settings, and credentials (endpoint + admin
-/// token) are still required before anything happens. The data
-/// program itself is a separate consent (#43's screen); this screen
-/// administers the service, it never uploads user data.
+/// Reachability (#46, superseding #43's placement): the only entry
+/// is the Recognition data section of the settings screen, which
+/// appears only in developer mode — a regular user's panel stays
+/// clean. Credentials (endpoint + admin token) are still required
+/// before anything happens. The data program itself is a separate
+/// consent (#43's screen); this screen administers the service, it
+/// never uploads user data.
 ///
 /// Errors always surface the technical reason (AdminApiException
 /// carries the Worker's uniform error body) — operator tooling
@@ -23,6 +24,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
+import 'settings_group.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
@@ -215,179 +217,210 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           if (_working) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.only(bottom: 16),
               children: [
                 // ---- connection ----
-                Text(
-                  l10n.adminConnectionTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  key: const ValueKey('admin-endpoint'),
-                  controller: _endpointController,
-                  decoration: InputDecoration(
-                    labelText: l10n.adminEndpointLabel,
-                    hintText: 'http://10.0.2.2:8787',
-                  ),
-                  keyboardType: TextInputType.url,
-                  autocorrect: false,
-                ),
-                TextField(
-                  key: const ValueKey('admin-token'),
-                  controller: _tokenController,
-                  decoration: InputDecoration(labelText: l10n.adminTokenLabel),
-                  obscureText: true,
-                  autocorrect: false,
-                ),
-                const SizedBox(height: 8),
-                Row(
+                SettingsSection(
+                  label: l10n.adminConnectionTitle,
                   children: [
-                    OutlinedButton(
-                      key: const ValueKey('admin-check'),
-                      onPressed: _working ? null : _checkConnection,
-                      child: Text(l10n.adminCheckConnection),
+                    Padding(
+                      padding: SettingsSection.blockPadding,
+                      child: Column(
+                        children: [
+                          TextField(
+                            key: const ValueKey('admin-endpoint'),
+                            controller: _endpointController,
+                            decoration: InputDecoration(
+                              labelText: l10n.adminEndpointLabel,
+                              hintText: 'http://10.0.2.2:8787',
+                            ),
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                          ),
+                          TextField(
+                            key: const ValueKey('admin-token'),
+                            controller: _tokenController,
+                            decoration: InputDecoration(
+                              labelText: l10n.adminTokenLabel,
+                            ),
+                            obscureText: true,
+                            autocorrect: false,
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              OutlinedButton(
+                                key: const ValueKey('admin-check'),
+                                onPressed: _working ? null : _checkConnection,
+                                child: Text(l10n.adminCheckConnection),
+                              ),
+                              if (_serviceVersion != null) ...[
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    l10n.adminServiceVersion(_serviceVersion!),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    if (_serviceVersion != null) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          l10n.adminServiceVersion(_serviceVersion!),
-                          style: theme.textTheme.bodySmall,
+                  ],
+                ),
+                // ---- enrollment codes ----
+                SettingsSection(
+                  label: l10n.adminCodesTitle,
+                  children: [
+                    Padding(
+                      padding: SettingsSection.blockPadding,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SegmentedButton<int>(
+                            key: const ValueKey('admin-mint-count'),
+                            segments: [
+                              for (final count in const [1, 5, 10, 25])
+                                ButtonSegment(
+                                  value: count,
+                                  label: Text('$count'),
+                                ),
+                            ],
+                            selected: {_mintCount},
+                            onSelectionChanged: (selection) =>
+                                setState(() => _mintCount = selection.first),
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton(
+                            key: const ValueKey('admin-mint'),
+                            onPressed: _working ? null : _mint,
+                            child: Text(l10n.adminMintCodes),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (final minted in _minted) ...[
+                      const SettingsDivider(),
+                      Padding(
+                        key: ValueKey('admin-code-${minted.code}'),
+                        padding: SettingsSection.blockPadding,
+                        child: Row(
+                          children: [
+                            QrImageView(
+                              data: minted.code,
+                              semanticsLabel: minted.code,
+                              size: 140,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SelectableText(
+                                    minted.code,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    l10n.adminCodeExpires(
+                                      _formatDate(minted.expiresAt),
+                                    ),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton.icon(
+                                    key: ValueKey('admin-copy-${minted.code}'),
+                                    onPressed: () => _copyCode(minted.code),
+                                    icon: const Icon(Icons.content_copy),
+                                    label: Text(l10n.adminCopyCode),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ],
                 ),
-                const SizedBox(height: 24),
-
-                // ---- enrollment codes ----
-                Text(l10n.adminCodesTitle, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  key: const ValueKey('admin-mint-count'),
-                  segments: [
-                    for (final count in const [1, 5, 10, 25])
-                      ButtonSegment(value: count, label: Text('$count')),
-                  ],
-                  selected: {_mintCount},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _mintCount = selection.first),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  key: const ValueKey('admin-mint'),
-                  onPressed: _working ? null : _mint,
-                  child: Text(l10n.adminMintCodes),
-                ),
-                for (final minted in _minted)
-                  Card(
-                    key: ValueKey('admin-code-${minted.code}'),
-                    margin: const EdgeInsets.only(top: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          QrImageView(
-                            data: minted.code,
-                            semanticsLabel: minted.code,
-                            size: 140,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SelectableText(
-                                  minted.code,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  l10n.adminCodeExpires(
-                                    _formatDate(minted.expiresAt),
-                                  ),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 8),
-                                OutlinedButton.icon(
-                                  key: ValueKey('admin-copy-${minted.code}'),
-                                  onPressed: () => _copyCode(minted.code),
-                                  icon: const Icon(Icons.content_copy),
-                                  label: Text(l10n.adminCopyCode),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-
                 // ---- pending enrollments ----
-                Text(
-                  l10n.adminPendingTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (_pending.isEmpty)
-                  Text(l10n.adminPendingEmpty, style: theme.textTheme.bodySmall)
-                else
-                  for (final enrollment in _pending)
-                    ListTile(
-                      key: ValueKey('admin-enrollment-${enrollment.deviceId}'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${enrollment.platform ?? '?'} · ${enrollment.deviceId.substring(0, 8)}',
-                      ),
-                      subtitle: Text(
-                        l10n.adminPendingSince(
-                          _formatDate(enrollment.createdAt),
+                SettingsSection(
+                  label: l10n.adminPendingTitle,
+                  children: [
+                    if (_pending.isEmpty)
+                      Padding(
+                        padding: SettingsSection.blockPadding,
+                        child: Text(
+                          l10n.adminPendingEmpty,
+                          style: theme.textTheme.bodySmall,
                         ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: ValueKey(
-                              'admin-approve-${enrollment.deviceId}',
-                            ),
-                            tooltip: l10n.adminApprove,
-                            icon: const Icon(Icons.check),
-                            onPressed: _working
-                                ? null
-                                : () => _decide(enrollment, true),
+                      )
+                    else
+                      for (final (i, enrollment) in _pending.indexed) ...[
+                        if (i > 0) const SettingsDivider(),
+                        ListTile(
+                          key: ValueKey(
+                            'admin-enrollment-${enrollment.deviceId}',
                           ),
-                          IconButton(
-                            key: ValueKey(
-                              'admin-reject-${enrollment.deviceId}',
-                            ),
-                            tooltip: l10n.adminReject,
-                            icon: const Icon(Icons.close),
-                            onPressed: _working
-                                ? null
-                                : () => _decide(enrollment, false),
+                          title: Text(
+                            '${enrollment.platform ?? '?'} · ${enrollment.deviceId.substring(0, 8)}',
                           ),
-                        ],
+                          subtitle: Text(
+                            l10n.adminPendingSince(
+                              _formatDate(enrollment.createdAt),
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                key: ValueKey(
+                                  'admin-approve-${enrollment.deviceId}',
+                                ),
+                                tooltip: l10n.adminApprove,
+                                icon: const Icon(Icons.check),
+                                onPressed: _working
+                                    ? null
+                                    : () => _decide(enrollment, true),
+                              ),
+                              IconButton(
+                                key: ValueKey(
+                                  'admin-reject-${enrollment.deviceId}',
+                                ),
+                                tooltip: l10n.adminReject,
+                                icon: const Icon(Icons.close),
+                                onPressed: _working
+                                    ? null
+                                    : () => _decide(enrollment, false),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    const SettingsDivider(),
+                    Padding(
+                      padding: SettingsSection.blockPadding,
+                      child: OutlinedButton(
+                        key: const ValueKey('admin-refresh'),
+                        onPressed: _working ? null : _refreshPending,
+                        child: Text(l10n.adminRefresh),
                       ),
                     ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  key: const ValueKey('admin-refresh'),
-                  onPressed: _working ? null : _refreshPending,
-                  child: Text(l10n.adminRefresh),
+                  ],
                 ),
-                const SizedBox(height: 24),
-
                 // ---- promote a device ----
-                ListTile(
-                  key: const ValueKey('admin-promote'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.admin_panel_settings_outlined),
-                  title: Text(l10n.adminPromoteTitle),
-                  subtitle: Text(l10n.adminPromoteDescription),
-                  onTap: _working ? null : _promoteDialog,
+                SettingsSection(
+                  children: [
+                    ListTile(
+                      key: const ValueKey('admin-promote'),
+                      leading: const Icon(Icons.admin_panel_settings_outlined),
+                      title: Text(l10n.adminPromoteTitle),
+                      subtitle: Text(l10n.adminPromoteDescription),
+                      onTap: _working ? null : _promoteDialog,
+                    ),
+                  ],
                 ),
               ],
             ),
