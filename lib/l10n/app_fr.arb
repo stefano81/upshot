@@ -226,7 +226,7 @@
       }
     }
   },
-    "spotLabel": "Spot {index}",
+  "spotLabel": "Spot {index}",
   "@spotLabel": {
     "placeholders": {
       "index": {
@@ -697,8 +697,7 @@
         "type": "String"
       }
     }
-  }
-,
+  },
   "recognitionDataTitle": "Données de reconnaissance",
   "recognitionDataToggleTitle": "Partager les données de reconnaissance",
   "recognitionDataToggleDescription": "Facultatif — l'écran de consentement montre exactement ce qui serait envoyé",
@@ -730,5 +729,23 @@
   "enrollmentCheck": "Vérifier l'état",
   "enrollmentNotConfigured": "Définissez d'abord le point de terminaison (écran admin) et le jeton de l'application",
   "enrollmentCodeRequired": "Saisissez d'abord un code d'inscription",
-  "qrScanTitle": "Scanner le code d'inscription"
+  "qrScanTitle": "Scanner le code d'inscription",
+  "enrollmentConfirmTitle": "Se connecter à {host} ?",
+  "@enrollmentConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmBody": "Ce code d'inscription provient de {host}. Les records de volées et les photos que vous contribuez y seront envoyés.",
+  "@enrollmentConfirmBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmAction": "Se connecter",
+  "enrollmentQrUnsupported": "Ce code QR nécessite une version plus récente de l'application."
 }

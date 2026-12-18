@@ -226,7 +226,7 @@
       }
     }
   },
-    "spotLabel": "Spot {index}",
+  "spotLabel": "Spot {index}",
   "@spotLabel": {
     "placeholders": {
       "index": {
@@ -697,8 +697,7 @@
         "type": "String"
       }
     }
-  }
-,
+  },
   "recognitionDataTitle": "Dati di riconoscimento",
   "recognitionDataToggleTitle": "Condividi i dati di riconoscimento",
   "recognitionDataToggleDescription": "Facoltativo — la schermata di consenso mostra esattamente cosa verrebbe inviato",
@@ -730,5 +729,23 @@
   "enrollmentCheck": "Verifica stato",
   "enrollmentNotConfigured": "Imposta prima l'endpoint (schermata admin) e il token dell'app",
   "enrollmentCodeRequired": "Inserisci prima un codice di registrazione",
-  "qrScanTitle": "Scansiona il codice di registrazione"
+  "qrScanTitle": "Scansiona il codice di registrazione",
+  "enrollmentConfirmTitle": "Connettersi a {host}?",
+  "@enrollmentConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmBody": "Questo codice di registrazione proviene da {host}. I dati di tiro e le foto che contribuirai verranno inviati lì.",
+  "@enrollmentConfirmBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmAction": "Connetti",
+  "enrollmentQrUnsupported": "Questo codice QR richiede una versione più recente dell'app."
 }

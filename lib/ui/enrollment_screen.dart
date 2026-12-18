@@ -6,10 +6,12 @@
 /// Reachable only from the Recognition data section (developer-mode
 /// gated per #46) and only when consent is granted — no network
 /// call happens before the user has opted in. The connection needs
-/// the service endpoint (shared with the admin screen's setting;
-/// the official instance's URL is the built-in default, #53)
+/// the service endpoint (the QR carries it per enrollment, #52 —
+/// otherwise the stored override, else the official default, #53)
 /// and the app bearer token (a developer setting until the queue
-/// bakes it per build).
+/// bakes it per build). The scan is the full bootstrap: endpoint +
+/// code from one gesture, the domain confirmed once when it is not
+/// the official one.
 ///
 /// A dead identity (the service's 403 `forbidden`, sticky deletion)
 /// is explained and recoverable in-app: the fresh start forgets the
@@ -37,6 +39,7 @@ import '../l10n/app_localizations.dart';
 import '../service/admin_credentials.dart';
 import '../service/collection_client.dart';
 import '../service/device_identity.dart';
+import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'qr_scan_screen.dart';
 import 'settings_group.dart';
@@ -249,13 +252,94 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
   });
 
   Future<void> _scanCode() async {
-    final code = await Navigator.of(context).push<String>(
+    final scanned = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(builder: (_) => const QrScanScreen()),
     );
-    if (code == null || code.isEmpty) return;
+    if (scanned == null || scanned.isEmpty) return;
     if (!mounted) return;
-    _codeController.text = code;
-    await _enroll(code: code);
+    switch (scanEnrollmentCode(scanned)) {
+      // The pre-#52 shape and typed codes: the code lands in the
+      // field and the doors use the resolved endpoint.
+      case BareEnrollmentCode(:final code):
+        _codeController.text = code;
+        await _enroll(code: code);
+      case EnvelopeEnrollmentCode(:final payload):
+        await _enrollFromPayload(payload);
+      case FutureEnrollmentCode():
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.enrollmentQrUnsupported,
+            ),
+          ),
+        );
+    }
+  }
+
+  /// The v1 envelope (#52): the scan is the full bootstrap —
+  /// endpoint + code, zero typing. The QR's endpoint is validated
+  /// (#57's policy) and, when its domain is not the official one,
+  /// confirmed once before anything is consumed; on confirm it
+  /// becomes this device's stored endpoint, so the status polling
+  /// and the later upload queue talk to the service the code
+  /// actually lives on.
+  Future<void> _enrollFromPayload(EnrollmentQrPayload payload) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final endpoint = payload.endpoint;
+    if (endpoint == null) {
+      // A code-only envelope: behaves as the bare code — endpoint
+      // resolution (stored override → official default) stands.
+      _codeController.text = payload.code;
+      await _enroll(code: payload.code);
+      return;
+    }
+    final problem = checkEndpoint(endpoint);
+    if (problem != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            problem == EndpointProblem.insecure
+                ? l10n.endpointInsecure
+                : l10n.adminBadEndpoint,
+          ),
+        ),
+      );
+      return;
+    }
+    final host = Uri.parse(endpoint).host;
+    final officialHost = Uri.parse(defaultServiceEndpoint).host;
+    if (host != officialHost) {
+      // The trust call (#52, superseding the no-URL decision): a
+      // swapped QR would point this device's contributions at
+      // someone else's endpoint — one explicit confirmation, the
+      // domain named, before anything is consumed.
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.enrollmentConfirmTitle(host)),
+          content: Text(l10n.enrollmentConfirmBody(host)),
+          actions: [
+            TextButton(
+              key: const ValueKey('enrollment-confirm-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              key: const ValueKey('enrollment-confirm-connect'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.enrollmentConfirmAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    if (!mounted) return;
+    _endpointController.text = endpoint;
+    _codeController.text = payload.code;
+    await ref.read(adminCredentialStoreProvider).writeEndpoint(endpoint);
+    await _enroll(code: payload.code);
   }
 
   Future<void> _startFresh() => _run(() async {
@@ -303,7 +387,6 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                             readOnly: true,
                             decoration: InputDecoration(
                               labelText: l10n.adminEndpointLabel,
-                              hintText: 'http://10.0.2.2:8787',
                             ),
                           ),
                           TextField(

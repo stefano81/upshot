@@ -22,6 +22,7 @@ import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
+import 'package:upshot/service/enrollment_qr.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/enrollment_screen.dart';
 
@@ -36,6 +37,7 @@ class _FakeClient extends CollectionClient {
   _FakeClient() : super(client: _NoClient());
 
   final List<(String? code, String deviceId)> registrations = [];
+  final List<Uri> bases = [];
   int statusChecks = 0;
   EnrollmentOutcome outcome = EnrollmentOutcome.approved;
   EnrollmentStatus status = EnrollmentStatus.approved;
@@ -55,6 +57,7 @@ class _FakeClient extends CollectionClient {
     String? appVersion,
   }) async {
     if (failure != null) throw failure!;
+    bases.add(base);
     final pending = gate;
     if (pending != null) await pending.future;
     registrations.add((enrollmentCode, identity.deviceId));
@@ -87,6 +90,7 @@ class _FakeCredentialStore implements AdminCredentialStore {
   final String? endpoint;
   final String? appToken;
   final List<String?> appTokenWrites = [];
+  final List<String?> endpointWrites = [];
 
   @override
   Future<String?> readAppToken() async => appToken;
@@ -106,7 +110,9 @@ class _FakeCredentialStore implements AdminCredentialStore {
   Future<String?> readEndpoint() async => endpoint;
 
   @override
-  Future<void> writeEndpoint(String? endpoint) async {}
+  Future<void> writeEndpoint(String? endpoint) async {
+    endpointWrites.add(endpoint);
+  }
 
   @override
   Future<bool> readAdminVerified() async => false;
@@ -474,6 +480,180 @@ void main() {
     expect(client.registrations.single.$1, 'SCANNED-CODE');
     expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
   });
+
+  // #52: the scan is the full bootstrap. A v1 envelope carries the
+  // endpoint; a non-official domain is confirmed once, then the
+  // endpoint is consumed and persisted — the code door enrolls
+  // against it with zero typing.
+  testWidgets(
+    'a v1 QR with a non-official domain is confirmed once, then enrolls',
+    (tester) async {
+      final client = _FakeClient()..outcome = EnrollmentOutcome.approved;
+      final store = _FakeCredentialStore(
+        endpoint: 'https://svc.example',
+        appToken: 'app-token',
+      );
+      await tester.pumpWidget(_harness(client: client, store: store));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pop('{"v":1,"code":"QR1CODE23","url":"https://club.example"}');
+      await tester.pumpAndSettle();
+
+      // The confirm names the domain before anything is consumed.
+      expect(find.text('Connect to club.example?'), findsOneWidget);
+      expect(client.registrations, isEmpty);
+      expect(store.endpointWrites, isEmpty);
+
+      await tester.tap(
+        find.byKey(const ValueKey('enrollment-confirm-connect')),
+      );
+      await tester.pumpAndSettle();
+
+      // Consumed: endpoint + code from the payload, the QR's endpoint
+      // persisted as this device's service, enrollment against it.
+      expect(client.registrations.single.$1, 'QR1CODE23');
+      expect(client.bases.single, Uri.parse('https://club.example'));
+      expect(store.endpointWrites, ['https://club.example']);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('enrollment-endpoint')),
+            )
+            .controller!
+            .text,
+        'https://club.example',
+      );
+      expect(
+        find.text('Enrolled — this device can contribute'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('a declined non-official QR changes nothing', (tester) async {
+    final client = _FakeClient();
+    final store = _FakeCredentialStore(
+      endpoint: 'https://svc.example',
+      appToken: 'app-token',
+    );
+    await tester.pumpWidget(_harness(client: client, store: store));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pop('{"v":1,"code":"QR1CODE23","url":"https://club.example"}');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-confirm-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(client.registrations, isEmpty);
+    expect(store.endpointWrites, isEmpty);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('enrollment-endpoint')))
+          .controller!
+          .text,
+      'https://svc.example', // the stored override stands
+    );
+    expect(find.text('Not enrolled yet'), findsOneWidget);
+  });
+
+  testWidgets('an official-domain QR skips the confirm and enrolls', (
+    tester,
+  ) async {
+    final client = _FakeClient()..outcome = EnrollmentOutcome.approved;
+    final store = _FakeCredentialStore(
+      endpoint: 'https://svc.example',
+      appToken: 'app-token',
+    );
+    await tester.pumpWidget(_harness(client: client, store: store));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pop(
+          const EnrollmentQrPayload(
+            code: 'QR1CODE23',
+            endpoint: defaultServiceEndpoint,
+          ).encode(),
+        );
+    await tester.pumpAndSettle();
+
+    // No dialog — the official domain needs no confirmation — and
+    // the enrollment went to the official endpoint.
+    expect(
+      find.byKey(const ValueKey('enrollment-confirm-connect')),
+      findsNothing,
+    );
+    expect(client.registrations.single.$1, 'QR1CODE23');
+    expect(client.bases.single, Uri.parse(defaultServiceEndpoint));
+    expect(store.endpointWrites, [defaultServiceEndpoint]);
+  });
+
+  testWidgets('a QR with an insecure endpoint is refused with the reason', (
+    tester,
+  ) async {
+    final client = _FakeClient();
+    final store = _FakeCredentialStore(
+      endpoint: 'https://svc.example',
+      appToken: 'app-token',
+    );
+    await tester.pumpWidget(_harness(client: client, store: store));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pop('{"v":1,"code":"QR1CODE23","url":"http://club.example"}');
+    await tester.pumpAndSettle();
+
+    // #57's policy holds for QR-carried endpoints too: cleartext to
+    // a non-loopback host is refused before any confirm.
+    expect(
+      find.text('The endpoint must use https — plain http only for localhost'),
+      findsOneWidget,
+    );
+    expect(client.registrations, isEmpty);
+    expect(store.endpointWrites, isEmpty);
+  });
+
+  testWidgets(
+    'a future-version QR asks for an app update instead of failing as a bad code',
+    (tester) async {
+      final client = _FakeClient();
+      await tester.pumpWidget(
+        _harness(client: client, store: _configuredStore),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pop('{"v":2,"code":"QR1CODE23","url":"https://club.example"}');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This QR code needs a newer version of the app.'),
+        findsOneWidget,
+      );
+      expect(client.registrations, isEmpty);
+    },
+  );
 
   testWidgets('a cancelled scan changes nothing', (tester) async {
     final client = _FakeClient();

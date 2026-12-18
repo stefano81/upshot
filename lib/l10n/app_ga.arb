@@ -226,7 +226,7 @@
       }
     }
   },
-    "spotLabel": "Spóta {index}",
+  "spotLabel": "Spóta {index}",
   "@spotLabel": {
     "placeholders": {
       "index": {
@@ -697,8 +697,7 @@
         "type": "String"
       }
     }
-  }
-,
+  },
   "recognitionDataTitle": "Sonraí aithnithe",
   "recognitionDataToggleTitle": "Comhroinn sonraí na haithne",
   "recognitionDataToggleDescription": "Roghnach — taispeánann scáileán an chuidithe go díreach a seolfadh",
@@ -730,5 +729,23 @@
   "enrollmentCheck": "Seiceáil an stádas",
   "enrollmentNotConfigured": "Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús",
   "enrollmentCodeRequired": "Cuir isteach cód clárúcháin ar dtús",
-  "qrScanTitle": "Scan cód an chlárúcháin"
+  "qrScanTitle": "Scan cód an chlárúcháin",
+  "enrollmentConfirmTitle": "Ceangal le {host}?",
+  "@enrollmentConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmBody": "Is ó {host} a tháinig an cód clárúcháin seo. Seolfar na taifed imeartha agus na grianghraif a rannóidh tú ansin.",
+  "@enrollmentConfirmBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmAction": "Ceangail",
+  "enrollmentQrUnsupported": "Teastaíonn leagan níos nuaí den aip ón gcód QR seo."
 }

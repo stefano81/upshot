@@ -1176,4 +1176,21 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get qrScanTitle => 'Scan cód an chlárúcháin';
+
+  @override
+  String enrollmentConfirmTitle(String host) {
+    return 'Ceangal le $host?';
+  }
+
+  @override
+  String enrollmentConfirmBody(String host) {
+    return 'Is ó $host a tháinig an cód clárúcháin seo. Seolfar na taifed imeartha agus na grianghraif a rannóidh tú ansin.';
+  }
+
+  @override
+  String get enrollmentConfirmAction => 'Ceangail';
+
+  @override
+  String get enrollmentQrUnsupported =>
+      'Teastaíonn leagan níos nuaí den aip ón gcód QR seo.';
 }

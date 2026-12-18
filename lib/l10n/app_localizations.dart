@@ -1882,6 +1882,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan enrollment code'**
   String get qrScanTitle;
+
+  /// No description provided for @enrollmentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to {host}?'**
+  String enrollmentConfirmTitle(String host);
+
+  /// No description provided for @enrollmentConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This enrollment code comes from {host}. The run records and photos you contribute will be sent there.'**
+  String enrollmentConfirmBody(String host);
+
+  /// No description provided for @enrollmentConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get enrollmentConfirmAction;
+
+  /// No description provided for @enrollmentQrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code needs a newer version of the app.'**
+  String get enrollmentQrUnsupported;
 }
 
 class _AppLocalizationsDelegate

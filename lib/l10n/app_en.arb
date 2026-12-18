@@ -697,8 +697,7 @@
         "type": "String"
       }
     }
-  }
-,
+  },
   "recognitionDataTitle": "Recognition data",
   "recognitionDataToggleTitle": "Share recognition data",
   "recognitionDataToggleDescription": "Optional — the consent screen shows exactly what would be sent",
@@ -730,5 +729,23 @@
   "enrollmentCheck": "Check status",
   "enrollmentNotConfigured": "Set the endpoint (admin screen) and the app token first",
   "enrollmentCodeRequired": "Enter an enrollment code first",
-  "qrScanTitle": "Scan enrollment code"
+  "qrScanTitle": "Scan enrollment code",
+  "enrollmentConfirmTitle": "Connect to {host}?",
+  "@enrollmentConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmBody": "This enrollment code comes from {host}. The run records and photos you contribute will be sent there.",
+  "@enrollmentConfirmBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "enrollmentConfirmAction": "Connect",
+  "enrollmentQrUnsupported": "This QR code needs a newer version of the app."
 }

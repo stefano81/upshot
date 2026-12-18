@@ -1159,4 +1159,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get qrScanTitle => 'Scan enrollment code';
+
+  @override
+  String enrollmentConfirmTitle(String host) {
+    return 'Connect to $host?';
+  }
+
+  @override
+  String enrollmentConfirmBody(String host) {
+    return 'This enrollment code comes from $host. The run records and photos you contribute will be sent there.';
+  }
+
+  @override
+  String get enrollmentConfirmAction => 'Connect';
+
+  @override
+  String get enrollmentQrUnsupported =>
+      'This QR code needs a newer version of the app.';
 }

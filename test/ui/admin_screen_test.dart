@@ -11,13 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:upshot/app_info.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/ui/admin_screen.dart';
+import 'package:upshot/ui/enrollment_qr_view.dart';
 
 /// Belt-and-braces (#53): the prefill tests assert the built-in
 /// default as a constant against fakes — nothing dials the
@@ -252,14 +252,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('admin-mint')));
     await tester.pumpAndSettle();
 
-    // The QR carries exactly the code string.
-    final qr = tester.widget<QrImageView>(
+    // The QR carries the v1 envelope — the code plus the endpoint
+    // this mint ran against (#52) — and nothing else: no token key
+    // anywhere in the payload (the codec test pins the shape; this
+    // pins what the screen actually renders).
+    final qr = tester.widget<EnrollmentQrView>(
       find.descendant(
         of: find.byKey(const ValueKey('admin-code-AB1CD2EFGH')),
-        matching: find.byType(QrImageView),
+        matching: find.byType(EnrollmentQrView),
       ),
     );
-    expect(qr.semanticsLabel, 'AB1CD2EFGH');
+    expect(qr.payload.code, 'AB1CD2EFGH');
+    expect(qr.payload.endpoint, _testEndpoint);
+    expect(qr.payload.encode().contains('token'), isFalse);
     expect(find.text('AB1CD2EFGH'), findsOneWidget);
 
     // Credentials persisted through the store seam.

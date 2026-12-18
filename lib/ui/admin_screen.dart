@@ -19,13 +19,14 @@ library;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
+import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
+import 'enrollment_qr_view.dart';
 import 'settings_group.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
@@ -44,7 +45,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   String? _serviceVersion;
   bool _working = false;
   int _mintCount = 1;
-  List<MintedCode> _minted = const [];
+
+  /// Minted codes with the QR each renders — the v1 envelope
+  /// composed at mint time (code + the endpoint it was minted
+  /// against, #52).
+  List<(MintedCode, EnrollmentQrPayload)> _minted = const [];
   List<EnrollmentInfo> _pending = const [];
 
   @override
@@ -156,7 +161,20 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       token: config.token,
       count: _mintCount,
     );
-    if (mounted) setState(() => _minted = codes);
+    if (mounted) {
+      // The QR carries the v1 envelope — code + the endpoint this
+      // mint ran against (#52). Composed at mint time, not render
+      // time: a code minted on service A does not exist on service
+      // B, so the QR must keep naming A even if the operator later
+      // retargets the field.
+      final endpoint = _endpointController.text.trim();
+      setState(
+        () => _minted = [
+          for (final code in codes)
+            (code, EnrollmentQrPayload(code: code.code, endpoint: endpoint)),
+        ],
+      );
+    }
   });
 
   Future<void> _loadPending(Uri base, String token) async {
@@ -310,18 +328,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                         ],
                       ),
                     ),
-                    for (final minted in _minted) ...[
+                    for (final (minted, qrPayload) in _minted) ...[
                       const SettingsDivider(),
                       Padding(
                         key: ValueKey('admin-code-${minted.code}'),
                         padding: SettingsSection.blockPadding,
                         child: Row(
                           children: [
-                            QrImageView(
-                              data: minted.code,
-                              semanticsLabel: minted.code,
-                              size: 140,
-                            ),
+                            EnrollmentQrView(payload: qrPayload),
                             const SizedBox(width: 16),
                             Expanded(
                               child: Column(

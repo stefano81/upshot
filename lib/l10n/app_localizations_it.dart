@@ -1167,4 +1167,21 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get qrScanTitle => 'Scansiona il codice di registrazione';
+
+  @override
+  String enrollmentConfirmTitle(String host) {
+    return 'Connettersi a $host?';
+  }
+
+  @override
+  String enrollmentConfirmBody(String host) {
+    return 'Questo codice di registrazione proviene da $host. I dati di tiro e le foto che contribuirai verranno inviati lì.';
+  }
+
+  @override
+  String get enrollmentConfirmAction => 'Connetti';
+
+  @override
+  String get enrollmentQrUnsupported =>
+      'Questo codice QR richiede una versione più recente dell\'app.';
 }
