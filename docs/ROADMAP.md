@@ -72,7 +72,12 @@ availability and convergence items by season.
 - [ ] **#24 — 3-spot recognition.** Multi-face detection on top
       of the landed scoring-side triangular layout;
       sheet-level calibration (decided — DESIGN.md "Decided");
-      needs 3-spot photos from the rounds.
+      first photos in (2026-12-18 round — per-spot rims
+      profiled, chain baseline and eyes-on verdicts in
+      debug_out/: the biggest-spot contour lock works when one
+      spot dominates the frame, else wrong-or-loudly-rejected;
+      face-aware zone-profile geometry and matching the face to
+      the lock are the open work).
 - [ ] **#26 — field faces + field rounds.** Outdoor season;
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
@@ -341,3 +346,25 @@ durable design decisions in DESIGN.md "Decided".
   entries. The consent receipt rides inside the signed body
   (required on ingress — GDPR art. 7(1)); the in-app
   delete-my-data button rides #41's endpoint. M2 complete.
+- #29 round — first 3-spot and multi-target photos (four
+  triangular sheets, one two-target shot, one dim single face):
+  stats + per-spot radial profiles + 15 harness runs in
+  debug_out/, the baseline #24 builds on. The chain on 3-spot
+  sheets today: the contour stage locks a spot rim only when one
+  spot dominates the photo (photo 3's apex — exact fit), else a
+  between-spots contour fragment (photo 2 — confidently wrong,
+  the worst outcome) or all three stages reject loudly (photo 1,
+  dim gold — the app falls back to manual taps); the
+  zone-profile stage's rim = boundary ÷ 0.6 is 10-zone geometry
+  and would misread a 5-zone spot's ink-to-rim run. Rim-calibrated
+  per-spot runs with the new FACE=3spot harness knob: engines
+  return 3–14 candidates per spot, all instrumented/engine
+  cross-checks green. Eyes-on verdicts (same day): photo 3's
+  auto apex lock confirmed exact; photo 2's between-spots lock
+  confirmed wrong; the reference spot's peak candidates 2-of-8
+  real (false positives: arrow nocks and paper creases — nocks
+  are a new false-positive source); kgqx's rim calibration
+  confirmed; the mixed photo's auto lock confirmed on the left
+  stack's bottom spot, and the FACE=3spot rerun (5 rings, right
+  hole scale) cuts candidates 12/12/4 → 3/3/3 — matching the
+  face to whatever the calibration locked is #24's to own.
