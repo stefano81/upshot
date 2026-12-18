@@ -292,8 +292,8 @@ device's own signature — no credentials means no entry and no
 request, last-known state persists across an offline cold start,
 and a 401 re-hides. Reachability, not a boundary: the Worker's
 own auth was always the gate; this replaces #46's developer-mode
-placement for the entry (consent and enrollment keep it until
-#50).
+placement for the entry, and #50 then took the consent half
+first-class — dissolving that section.
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -567,11 +567,12 @@ and remote usage only becomes corpus through the upload path.
       flow exists. The consent setting + screen
       landed 2026-12-18 (#43 — the operator's wording, versioned;
       release builds gained the INTERNET permission, online by
-      consent only). Placement since #46: the recognition-data
-      section is developer-mode-gated (a UI gate only — stored
-      consent is untouched); the admin entry moved to
-      service-verified gating 2026-12-18 (#49 — `me` against
-      stored credentials, no call without them). Remaining
+      consent only). Placement: #46's developer-mode section is
+      dissolved — the admin entry went to service-verified gating
+      2026-12-18 (#49 — `me` against stored credentials, no call
+      without them) and the consent/enrollment section went
+      first-class the same day (#50, placement only — a regular
+      archer can opt in without developer mode). Remaining
       (app-side, #44): the upload queue — #37 split into
       #41–#44 on 2026-12-18; #42 (identity + enrollment, both
       doors, QR scan) landed 2026-12-18, so only the queue

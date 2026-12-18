@@ -33,13 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#50 — consent section un-gating.** The consent toggle —
-      and #42's enrollment entry under it — still sits behind
-      #46's developer-mode gate: a regular archer cannot opt in
-      without it, so the flywheel stays unreachable. The toggle
-      becomes a first-class settings section; with #49 this
-      dissolves the section #46 created. Placement only, stored
-      consent untouched.
 - [ ] **#52 — enrollment QR carries the endpoint.** The scan
       becomes the full bootstrap: a versioned {code, endpoint}
       payload (the APP_TOKEN never rides a QR), the domain shown
@@ -284,3 +277,9 @@ durable design decisions in DESIGN.md "Decided".
   survives an offline cold start, and a 401 re-hides. Supersedes
   #46's developer-mode placement for the entry; consent and
   enrollment keep that placement until #50.
+- #50 — consent section un-gating: the recognition-data section
+  (the consent toggle, and the enrollment entry under it) is
+  first-class — no developer-mode involvement, so a regular archer
+  can opt in; with #49 this dissolves the section #46 created.
+  Placement only: stored consent and the consent-gated network
+  behavior unchanged.
