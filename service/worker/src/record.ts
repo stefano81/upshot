@@ -11,6 +11,13 @@
 ///   path. A record lacking them is still valid — but a record
 ///   carrying a `deviceId` must agree with the authenticating one
 ///   (checked in runs.ts, not here).
+/// - `consent` is REQUIRED on ingress (#44): the consent receipt —
+///   the consent text's material version plus the timestamp of the
+///   consent act — riding inside the signed body, so the stored
+///   record itself is the controller's proof (GDPR art. 7(1),
+///   "demonstrate consent"). The upload queue fills it from the
+///   consent setting at upload time: the legally relevant moment
+///   for the transfer is when it leaves the device.
 /// - `pending` is an M0-local candidate outcome (run replaced or
 ///   view left before the end completed); the analysis side must
 ///   not read it as acceptance.
@@ -122,6 +129,15 @@ export const runRecordSchema = z.object({
     /** Fraction of candidates matching known holes, 0..1. */
     knownHoleCoverage: z.number().min(0).max(1),
     degradedToManual: z.boolean(),
+  }),
+
+  /** The consent receipt (#44, #43's decision): the consent text's
+   * material version and the timestamp of the consent act — inside
+   * the signed body, so the stored record demonstrates the terms
+   * under which it was contributed. Required on ingress. */
+  consent: z.object({
+    version: z.number().int().positive(),
+    consentedAt: isoUtc,
   }),
 });
 

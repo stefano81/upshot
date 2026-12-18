@@ -51,6 +51,7 @@ export const contractRecord = {
     knownHoleCoverage: 0.33,
     degradedToManual: false,
   },
+  consent: { version: 1, consentedAt: '2026-12-16T18:00:00Z' },
 } as const;
 
 /** Deep clone with overrides applied at any depth. */

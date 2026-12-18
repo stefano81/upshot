@@ -183,3 +183,15 @@ test('the DISABLED kill switch 503s everything but health', async () => {
   );
   expect(health.status).toBe(200);
 });
+
+// #44: the consent receipt is required on ingress — the stored
+// record itself is the controller's proof (GDPR art. 7(1)), riding
+// inside the signed body.
+test('a record without the consent receipt is refused', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const record = recordWith({ deviceId: device.deviceId });
+  delete record.consent;
+  const response = await postRun(record, device);
+  expect(response.status).toBe(422);
+});
