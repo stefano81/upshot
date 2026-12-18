@@ -66,6 +66,13 @@ class FreePracticeSpec {
 /// hole subtraction once photo scoring exists) but excluded from
 /// [stats] and round completion.
 ///
+/// The scorecard order (#39): completed ends present and persist
+/// their arrows high-to-low (see [scorecardOrder]) — everything
+/// derived from them reads like the paper scorecard — while the
+/// raw flat lists keep entry order, because that is what undo
+/// pops (the last-*entered* arrow) and what the in-progress end's
+/// slot-filling rhythm follows.
+///
 /// Multi-segment rounds (distance changes mid-round) are not supported
 /// yet; single-segment rounds only.
 class ScoringSession {
@@ -265,13 +272,17 @@ class ScoringSession {
   /// Practice ends keep the default spot count (1) on purpose:
   /// the duplicate-spot miss rule is a scoring rule, and practice
   /// arrows are never scored (see `ShootingEnd.spotCount`).
+  /// Completed ends read in scorecard order (#39) — uniform with
+  /// scoring ends; the end still being shot keeps entry order.
   List<ShootingEnd> get practiceEnds => List.generate(
     completedPracticeEndCount,
     (i) => ShootingEnd(
       index: i,
-      arrows: practiceArrows.sublist(
-        i * practiceArrowsPerEnd,
-        (i + 1) * practiceArrowsPerEnd,
+      arrows: scorecardOrder(
+        practiceArrows.sublist(
+          i * practiceArrowsPerEnd,
+          (i + 1) * practiceArrowsPerEnd,
+        ),
       ),
     ),
   );
@@ -288,12 +299,18 @@ class ScoringSession {
   List<ScoredArrow> get currentEndArrows =>
       arrows.sublist(completedEndCount * arrowsPerEnd);
 
-  /// Completed scoring ends, in shooting order.
+  /// Completed scoring ends, in shooting order. Each end's arrows
+  /// read high-to-low (#39, [scorecardOrder]) — the paper-scorecard
+  /// convention — from the moment the end completes, so the strip,
+  /// the hold panel, the summary, the stats and the persisted rows
+  /// all read like a scorecard.
   List<ShootingEnd> get completedEnds => List.generate(
     completedEndCount,
     (i) => ShootingEnd(
       index: i,
-      arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+      arrows: scorecardOrder(
+        arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+      ),
       spotCount: face.spotCount,
     ),
   );
@@ -354,9 +371,14 @@ class ScoringSession {
         EndRecord(
           // The ShootingEnd carries the flag too: endsForHoleTracking
           // maps straight to the end, where knownHoles reads it.
+          // Completed ends persist in scorecard order (#39); the
+          // partial end below keeps entry order — it is still being
+          // shot, and undo pops its last-entered arrow.
           end: ShootingEnd(
             index: i,
-            arrows: arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+            arrows: scorecardOrder(
+              arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
+            ),
             isNewFace: isNewFace,
             spotCount: face.spotCount,
           ),

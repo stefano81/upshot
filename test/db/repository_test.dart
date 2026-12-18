@@ -152,6 +152,37 @@ void main() {
     expect(session.currentEndIsNewFace, isTrue);
   });
 
+  test(
+    'completed ends persist in scorecard order and reload descending',
+    () async {
+      // Entered 9, 10, X, 7 (the issue's example): the stored rows and
+      // the reloaded session must both read X, 10, 9, 7.
+      var session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 4),
+        id: 'sc1',
+      );
+      session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      session = session.addArrow(const ScoredArrow(value: 7));
+      await repo.syncSession(session);
+
+      // The rows themselves are the scorecard.
+      final rows = await (db.select(
+        db.arrows,
+      )..where((t) => t.endId.equals('sc1:s0'))).get();
+      expect([for (final row in rows) row.position], [0, 1, 2, 3]);
+      expect([for (final row in rows) row.value], [10, 10, 9, 7]);
+      expect([for (final row in rows) row.isX], [true, false, false, false]);
+
+      final loaded = await repo.loadSession('sc1');
+      expect(
+        [for (final a in loaded!.completedEnds.single.arrows) a.notation],
+        ['X', '10', '9', '7'],
+      );
+    },
+  );
+
   test('free practice session round-trips', () async {
     var session = ScoringSession.forFreePractice(
       const FreePracticeSpec(

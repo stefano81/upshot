@@ -75,15 +75,13 @@ List<ScoredArrow> applyDuplicateSpotRule(
 }) {
   if (spotCount <= 1) return arrows;
   // Index of the arrow that keeps its score, per spot: the lowest
-  // rank wins, ties keep the earliest arrow. Rank doubles the
-  // value with the X bit on top, so an X outranks a plain 10.
-  int rank(ScoredArrow arrow) => arrow.value * 2 + (arrow.isX ? 1 : 0);
+  // rank wins, ties keep the earliest arrow.
   final keeperPerSpot = <int, int>{};
   for (var i = 0; i < arrows.length; i++) {
     final arrow = arrows[i];
     if (!arrow.hasPosition) continue;
     final keeper = keeperPerSpot[arrow.spot];
-    if (keeper == null || rank(arrow) < rank(arrows[keeper])) {
+    if (keeper == null || _scoreRank(arrow) < _scoreRank(arrows[keeper])) {
       keeperPerSpot[arrow.spot] = i;
     }
   }
@@ -102,6 +100,37 @@ List<ScoredArrow> applyDuplicateSpotRule(
         ),
   ];
 }
+
+/// The paper-scorecard convention (#39): an end's arrows in
+/// descending order — value high-to-low, an X above a plain 10,
+/// equal values keeping entry order (stable). The whole record
+/// moves with the sort — position, spot, provenance, engine id —
+/// only the order changes. The duplicate-spot penalty is derived
+/// at read time, so sorting by raw value is correct: a penalized
+/// arrow keeps its recorded value in the order and renders as M
+/// wherever it lands.
+///
+/// Completed ends are presented and persisted through this order
+/// (see `ScoringSession.completedEnds`); ends still in progress
+/// keep entry order — the slot-filling rhythm and undo follow the
+/// archer's experience, and undo must remove the last-*entered*
+/// arrow, which a reordered raw list could not identify.
+List<ScoredArrow> scorecardOrder(List<ScoredArrow> arrows) {
+  if (arrows.length < 2) return arrows;
+  // Dart's List.sort is not stable — carry the entry index so
+  // equal ranks keep their original order.
+  final ranked = [for (var i = 0; i < arrows.length; i++) (i, arrows[i])]
+    ..sort((a, b) {
+      final byRank = _scoreRank(b.$2).compareTo(_scoreRank(a.$2));
+      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+    });
+  return [for (final entry in ranked) entry.$2];
+}
+
+/// Rank for ordering arrows by score: the value doubled with the X
+/// bit on top, so an X outranks a plain 10 without ever colliding
+/// with a value step.
+int _scoreRank(ScoredArrow arrow) => arrow.value * 2 + (arrow.isX ? 1 : 0);
 
 /// One end: a fixed number of arrows shot from the same spot.
 class ShootingEnd {

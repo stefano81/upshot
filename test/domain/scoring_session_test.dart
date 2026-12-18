@@ -357,4 +357,80 @@ void main() {
       expect(holes.single.value, 9);
     });
   });
+
+  group('scorecard order (#39)', () {
+    test('a completed end reads high-to-low; the end in progress keeps entry order', () {
+      var session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 3),
+        id: 'sc-1',
+      );
+      session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      session = session.addArrow(const ScoredArrow(value: 10));
+      // The end completed: it reads like the scorecard.
+      expect(
+        [for (final a in session.completedEnds.single.arrows) a.notation],
+        ['X', '10', '9'],
+      );
+      // The raw list and the end in progress keep entry order —
+      // that is what undo pops and what the slot rhythm follows.
+      expect([for (final a in session.arrows) a.value], [9, 10, 10]);
+
+      session = session.addArrow(const ScoredArrow(value: 7));
+      session = session.addArrow(const ScoredArrow(value: 8));
+      expect([for (final a in session.currentEndArrows) a.value], [7, 8]);
+    });
+
+    test('undo after an end completes removes the last-entered arrow, not the lowest', () {
+      var session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 3),
+        id: 'sc-2',
+      );
+      session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.addArrow(const ScoredArrow(value: 7));
+      expect(
+        [for (final a in session.completedEnds.single.arrows) a.value],
+        [10, 9, 7],
+      );
+      // The completed end *displays* 10, 9, 7 — but undo (the
+      // hold's mis-tap fix) pops the last-entered 7, which sorts
+      // last here anyway...
+      session = session.undo();
+      expect(session.completedEnds, isEmpty);
+      expect([for (final a in session.currentEndArrows) a.value], [9, 10]);
+
+      // ...and when the mis-tap sorted high, undo still removes
+      // the arrow that was actually entered last. Finish the
+      // interrupted end (8), then a fresh end: 7, 8, mis-tapped X.
+      // That end displays X, 8, 7 — undo removes the X, not the 7
+      // it now sorts above.
+      session = session.addArrow(const ScoredArrow(value: 8));
+      session = session.addArrow(const ScoredArrow(value: 7));
+      session = session.addArrow(const ScoredArrow(value: 8));
+      session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      expect(
+        [for (final a in session.completedEnds.last.arrows) a.notation],
+        ['X', '8', '7'],
+      );
+      session = session.undo();
+      expect([for (final a in session.currentEndArrows) a.value], [7, 8]);
+    });
+
+    test('practice ends read scorecard order too', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'sc-3',
+        practiceEnds: 1,
+        practiceArrowsPerEnd: 3,
+      );
+      session = session.addArrow(const ScoredArrow(value: 8));
+      session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.addArrow(const ScoredArrow(value: 9));
+      expect(
+        [for (final a in session.practiceEnds.single.arrows) a.value],
+        [10, 9, 8],
+      );
+    });
+  });
 }

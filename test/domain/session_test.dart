@@ -197,4 +197,52 @@ void main() {
       expect(const ScoredArrow(value: 9).source, ArrowSource.manual);
     });
   });
+
+  group('scorecard order (#39)', () {
+    test('descending, X above a plain 10, equal values stable', () {
+      // 9, 10, X, 7 → X, 10, 9, 7 (the issue's example).
+      final sorted = scorecardOrder([
+        arrow(9),
+        arrow(10),
+        arrow(10, isX: true),
+        arrow(7),
+      ]);
+      expect([for (final a in sorted) a.notation], ['X', '10', '9', '7']);
+    });
+
+    test('equal values keep entry order and the record rides along', () {
+      // Two 9s distinguished by position: the first-entered stays
+      // first. Position, spot and provenance move with the sort.
+      final sorted = scorecardOrder([
+        const ScoredArrow(value: 9, x: 0.1, y: 0, spot: 2),
+        const ScoredArrow(value: 9, x: 0.2, y: 0, spot: 1),
+        const ScoredArrow(value: 10, x: 0.3, y: 0),
+      ]);
+      expect(sorted[0].value, 10);
+      expect(sorted[1].x, 0.1); // entry order among the equal 9s
+      expect(sorted[1].spot, 2);
+      expect(sorted[2].x, 0.2);
+      expect(sorted[2].spot, 1);
+    });
+
+    test('a penalized arrow keeps its recorded value in the order', () {
+      // The duplicate-spot rule is applied at read time; the sort
+      // sees raw values, so a to-be-penalized 10 ranks with the 10s
+      // and renders as M wherever it lands.
+      final sorted = scorecardOrder([arrow(9), arrow(10), arrow(7)]);
+      expect([for (final a in sorted) a.value], [10, 9, 7]);
+    });
+
+    test('misses sort last; short lists pass through', () {
+      expect(
+        [
+          for (final a in scorecardOrder([arrow(0), arrow(9)])) a.notation,
+        ],
+        ['9', 'M'],
+      );
+      final single = [arrow(9)];
+      expect(scorecardOrder(single), same(single));
+      expect(scorecardOrder(const []), isEmpty);
+    });
+  });
 }
