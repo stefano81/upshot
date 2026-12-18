@@ -8,7 +8,7 @@ import { env, SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';
 import { codeHash } from '../src/enrollment';
 import { utcDay } from '../src/quotas';
-import { deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice } from './helpers';
+import { APP_AUTH, deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice } from './helpers';
 
 const now = () => Math.floor(Date.now() / 1000);
 const PENDING_TTL = 14 * 24 * 3600;
@@ -164,6 +164,146 @@ test('promoted device admin signs with its own key; revoking the device kills th
     headers: await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0)),
   });
   expect(after.status).toBe(401);
+});
+
+// The actor echo (#49): the app's verified-admin gate polls `me`
+// to decide whether its settings entry renders. These pin the
+// response shape exactly — toEqual, not property checks, so an
+// extra field leaking in fails the test.
+
+test('me echoes the operator token', async () => {
+  const response = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: OPERATOR_AUTH,
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ kind: 'operator' });
+});
+
+test('me echoes a token admin', async () => {
+  const created = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(created.status).toBe(201);
+  const { adminId, token } = (await created.json()) as {
+    adminId: string;
+    token: string;
+  };
+
+  const response = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ kind: 'admin', adminId });
+});
+
+test('me echoes a promoted device with its deviceId', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
+  });
+  expect(promoted.status).toBe(201);
+  const { adminId } = (await promoted.json()) as { adminId: string };
+
+  const response = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0)),
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    kind: 'admin',
+    adminId,
+    deviceId: device.deviceId,
+  });
+});
+
+test('me refuses every non-admin credential', async () => {
+  // A live promoted device and a live token admin, then each way of
+  // dying — the gate must hide on all of them, not just "no auth".
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
+  });
+  expect(promoted.status).toBe(201);
+  const { adminId } = (await promoted.json()) as { adminId: string };
+
+  const stranger = await newTestDevice();
+  const strangerHeaders = await deviceHeaders(stranger, 'GET', '/v1/admin/me', new Uint8Array(0));
+  const liveHeaders = await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0));
+
+  const cases: [string, RequestInit][] = [
+    ['no auth', {}],
+    ['wrong bearer', { headers: { authorization: 'Bearer not-an-admin' } }],
+    ['app bearer', { headers: APP_AUTH }],
+    ['unregistered device signature', { headers: strangerHeaders }],
+  ];
+  for (const [name, init] of cases) {
+    const response = await SELF.fetch('https://example.com/v1/admin/me', init);
+    expect(response.status, name).toBe(401);
+  }
+
+  // The device dies first (revoked) — its admins row survives, but
+  // requireAdmin checks the device's own liveness.
+  await env.DB.prepare('UPDATE devices SET revoked = 1 WHERE device_id = ?')
+    .bind(device.deviceId)
+    .run();
+  const revokedDevice = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: liveHeaders,
+  });
+  expect(revokedDevice.status).toBe(401);
+
+  // Sticky deletion: same shape, deleted_at instead of revoked.
+  await env.DB.prepare('UPDATE devices SET revoked = 0, deleted_at = ? WHERE device_id = ?')
+    .bind(now(), device.deviceId)
+    .run();
+  const deletedDevice = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: liveHeaders,
+  });
+  expect(deletedDevice.status).toBe(401);
+
+  // The admins row itself dies — the token-admin path, through the
+  // real revocation endpoint.
+  const tokenAdmin = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(tokenAdmin.status).toBe(201);
+  const tokenBody = (await tokenAdmin.json()) as { adminId: string; token: string };
+  const revoked = await SELF.fetch(`https://example.com/v1/admin/admins/${tokenBody.adminId}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(revoked.status).toBe(204);
+  const revokedTokenAdmin = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: { authorization: `Bearer ${tokenBody.token}` },
+  });
+  expect(revokedTokenAdmin.status).toBe(401);
+
+  // Sanity: the promoted device's admin row revoked (not the
+  // device) also refuses — the credential is the pair.
+  await env.DB.prepare('UPDATE admins SET revoked_at = ? WHERE admin_id = ?')
+    .bind(now(), adminId)
+    .run();
+  const revokedAdminRow = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0)),
+  });
+  expect(revokedAdminRow.status).toBe(401);
+});
+
+test('me is GET-only', async () => {
+  const response = await SELF.fetch('https://example.com/v1/admin/me', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: '{}',
+  });
+  expect(response.status).toBe(405);
 });
 
 test('promoting an unknown device is refused', async () => {

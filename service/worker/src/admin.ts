@@ -8,6 +8,11 @@
 /// revocation kill switch (#41): one flag, with an audit trail,
 /// and no un-revoke (undoing it is a deliberate row edit).
 ///
+/// `GET /v1/admin/me` (#49) is the surface's one read-only probe:
+/// it echoes which credential opened the door, so the app can gate
+/// its admin entry on service-verified status instead of a local
+/// developer-mode flag.
+///
 /// Code generation and hashing live in enrollment.ts (shared with
 /// the register door).
 
@@ -51,7 +56,8 @@ export function generateAdminToken(): string {
 
 // ---- auth ----
 
-export type AdminActor = { kind: 'operator' } | { kind: 'admin'; adminId: string; label: string };
+export type AdminActor =
+  { kind: 'operator' } | { kind: 'admin'; adminId: string; label: string; deviceId?: string };
 
 async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const ab = TEXT.encode(a);
@@ -111,7 +117,12 @@ export async function requireAdmin(
     publicKeySpkiBase64: device.public_key,
   });
   if (!validSignature) return null;
-  return { kind: 'admin', adminId: row.admin_id, label: `admin:${row.admin_id}` };
+  return {
+    kind: 'admin',
+    adminId: row.admin_id,
+    label: `admin:${row.admin_id}`,
+    deviceId: headers.deviceId,
+  };
 }
 
 // ---- request schemas ----
@@ -143,6 +154,11 @@ export async function handleAdmin(
 ): Promise<Response> {
   const method = request.method;
   const actorLabel = actor.kind === 'operator' ? 'operator' : actor.label;
+
+  if (path === '/v1/admin/me') {
+    if (method !== 'GET') return methodNotAllowed();
+    return me(actor);
+  }
 
   if (path === '/v1/admin/codes') {
     if (method === 'POST') return createCodes(env, body, actorLabel);
@@ -189,6 +205,20 @@ export async function handleAdmin(
 }
 
 // ---- handlers ----
+
+/// GET /v1/admin/me — the actor echo (#49): which credential opened
+/// the door. The app's verified-admin gate polls this when its
+/// settings screen opens; a 401 from the router (requireAdmin
+/// refused) is the "no". Side-effect free, quota free.
+function me(actor: AdminActor): Response {
+  if (actor.kind === 'operator') return jsonResponse({ kind: 'operator' });
+  const body: { kind: 'admin'; adminId: string; deviceId?: string } = {
+    kind: 'admin',
+    adminId: actor.adminId,
+  };
+  if (actor.deviceId !== undefined) body.deviceId = actor.deviceId;
+  return jsonResponse(body);
+}
 
 async function createCodes(env: Env, body: Uint8Array, actorLabel: string): Promise<Response> {
   let value: unknown;
