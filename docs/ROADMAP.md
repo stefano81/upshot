@@ -51,6 +51,13 @@ availability and convergence items by season.
       becomes a first-class settings section; with #49 this
       dissolves the section #46 created. Placement only, stored
       consent untouched.
+- [ ] **#52 — enrollment QR carries the endpoint.** The scan
+      becomes the full bootstrap: a versioned {code, endpoint}
+      payload (the APP_TOKEN never rides a QR), the domain shown
+      at enrollment with one confirm for non-official ones, and
+      resolution order QR > manual/dev override > built-in
+      official default (#53). Supersedes the no-URL decision
+      (DATA_SERVICE.md, #35).
 - [ ] **#44 — upload queue.** Sidecars to the service: artifact
       re-encode, signed runs + image PUTs, backoff (idempotency
       makes retries free), the interesting-run/10%-clean policy.
@@ -58,6 +65,11 @@ availability and convergence items by season.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
+- [ ] **#53 — the official service domain.** Pick and configure
+      the stable URL the QRs bake in — workers.dev subdomain vs a
+      custom domain (exit optionality); DNS + wrangler route.
+      Prerequisite for #52's minting and the built-in default;
+      rides #38's first deploy.
 - [ ] **#51 — native translation passes.** it/fr/ga consent-string
       reviews before those locales see consented traffic —
       machine-translated binding text is a compliance risk
