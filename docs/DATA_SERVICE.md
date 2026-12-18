@@ -348,7 +348,10 @@ throwaway work.
   (unused codes only); `GET /v1/admin/enrollments?status=…` and
   `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
   `POST /v1/admin/admins` (token or promoted device),
-  `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`.
+  `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`;
+  `POST /v1/admin/devices/{deviceId}/revoke` (#41 — the one device
+  mutation, the kill switch, with an audit trail: revoked_at +
+  revoked_by).
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -398,7 +401,11 @@ imgs/<deviceId>/<runId>.jpg      -- image artifact
 Two top-level prefixes for one reason: R2 lifecycle rules are
 prefix-scoped, and only `imgs/` expires — 12 months, decided
 2026-12-18 (keep the corpus small) — while `runs/` (KBs of labels)
-is kept. Deletion wipes
+is kept. The rule's desired state is checked in as
+`service/worker/lifecycle.json` (assert it with `wrangler r2 bucket
+lifecycle set … --file lifecycle.json --force` — deploy does not
+apply lifecycle rules); note `maxAge` is SECONDS in the raw API —
+a contract test pins 365 days as 31536000. Deletion wipes
 both prefixes for the device; export lists `runs/` and joins
 `imgs/` on `(deviceId, runId)`.
 
@@ -555,9 +562,13 @@ and remote usage only becomes corpus through the upload path.
       INTERNET permission, online by consent only). Remaining
       (app-side, #42 + #44 + #35): enrollment UX and the upload
       queue — #37 split into those on 2026-12-18.
-- [ ] **M3 — data rights** (#41). Signed `DELETE /v1/data`; R2
-      lifecycle rules (12 months, decided); the device-revocation
-      admin endpoint.
+- [x] **M3 — data rights**, 2026-12-18 (#41). Signed
+      `DELETE /v1/data` (both prefixes wiped with a stamp-first,
+      converging sweep — a 200 means gone; dead identities may
+      still delete, the right outlives revocation); the
+      device-revocation admin endpoint with its audit trail
+      (revoked_at/revoked_by); the 12-month `imgs/` lifecycle as
+      checked-in desired state.
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
       corpus exercises the loop end-to-end.

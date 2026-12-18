@@ -33,10 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#41 — worker M3: data rights.** Signed delete-my-data,
-      the device-revocation admin endpoint, and the 12-month
-      `imgs/` lifecycle (retention decided 2026-12-18 — keep the
-      corpus small). Independent of the app side; parallel-safe.
 - [ ] **#42 — device identity and enrollment.** The Ed25519
       keypair, the signature contract, both enrollment doors with
       #35's QR scan and status polling. Independent of #41;
@@ -226,3 +222,8 @@ durable design decisions in DESIGN.md "Decided".
   compile gate, release INTERNET permission (online by consent);
   consent tracked as signed receipts, no third-party CMP. it/fr/ga
   translations pending review.
+- #41 — worker M3 data rights: signed delete-my-data (stamp-first
+  converging wipe; the right outlives revocation), device
+  revocation with audit trail, 12-month imgs/ lifecycle as
+  checked-in desired state (maxAge in seconds — the review caught
+  a 365-vs-31536000 near-miss; a contract test pins it).
