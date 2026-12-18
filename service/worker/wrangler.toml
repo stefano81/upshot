@@ -21,6 +21,16 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "archery-scorer-collect"
+# Lifecycle (12-month imgs/ expiry, #41) is NOT applied by
+# `wrangler deploy` — lifecycle rules live on the bucket, not the
+# Worker. The desired state is lifecycle.json next to this file;
+# assert it with (from service/worker):
+#   npx wrangler r2 bucket lifecycle set archery-scorer-collect --file lifecycle.json --force
+# `set` REPLACES every lifecycle rule on the bucket — this bucket's
+# only rule is ours, so that is exactly the assert-semantics wanted.
+# NOTE the unit footgun the contract test pins: maxAge is SECONDS
+# (365 days = 31536000), not days — wrangler's --expire-days flag
+# multiplies by 86400 for you, the raw JSON does not.
 
 [observability]
 enabled = true

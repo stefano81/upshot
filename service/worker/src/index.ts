@@ -2,13 +2,15 @@
 ///
 /// M1: health, register, runs. M2: image PUT. Enrollment procedure
 /// (#36): two-door register, enrollment-status polling, the admin
-/// surface. M3 (pending): delete-my-data, stats.
+/// surface. M3: delete-my-data, device revocation (admin). Stats:
+/// pending.
 
 import { requireBearer } from './auth';
 import { handleAdmin, requireAdmin } from './admin';
 import { handleEnrollmentStatus } from './enrollment';
 import type { Env } from './env';
 import { MAX_ADMIN_BYTES, SERVICE_VERSION } from './env';
+import { handleDeleteData } from './delete';
 import { handleRegister } from './register';
 import { handleImagePut, handleRuns } from './runs';
 import {
@@ -68,6 +70,12 @@ export default {
         if (request.method !== 'PUT') return methodNotAllowed();
         if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
         return handleImagePut(request, env, imageMatch[1]);
+      }
+
+      if (path === '/v1/data') {
+        if (request.method !== 'DELETE') return methodNotAllowed();
+        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        return handleDeleteData(request, env);
       }
 
       if (path === '/v1/runs') {

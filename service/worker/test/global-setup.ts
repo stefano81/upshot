@@ -15,4 +15,8 @@ export default async function globalSetup({ provide }: GlobalSetupContext): Prom
     'CHECKED_IN_SCHEMA',
     JSON.parse(readFileSync(path.join(here, '..', '..', 'schema', 'run-record.v1.json'), 'utf8')),
   );
+  provide(
+    'LIFECYCLE_JSON',
+    JSON.parse(readFileSync(path.join(here, '..', 'lifecycle.json'), 'utf8')),
+  );
 }

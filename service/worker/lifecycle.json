@@ -1,0 +1,17 @@
+{
+  "rules": [
+    {
+      "id": "imgs-12-months",
+      "enabled": true,
+      "conditions": {
+        "prefix": "imgs/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "maxAge": 31536000,
+          "type": "Age"
+        }
+      }
+    }
+  ]
+}

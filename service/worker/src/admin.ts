@@ -4,7 +4,9 @@
 /// OPERATOR_TOKEN (the bootstrap), per-admin tokens (hashed at
 /// rest), and promoted devices (their own Ed25519 signature — no
 /// secret ever transits any channel). Admins are bounded to codes
-/// and pending enrollments: no user-data read, no deletion.
+/// and pending enrollments, plus one device mutation — the
+/// revocation kill switch (#41): one flag, with an audit trail,
+/// and no un-revoke (undoing it is a deliberate row edit).
 ///
 /// Code generation and hashing live in enrollment.ts (shared with
 /// the register door).
@@ -128,6 +130,7 @@ const createAdminSchema = z.discriminatedUnion('kind', [
 
 const CODES_PATH = /^\/v1\/admin\/codes\/([0-9a-f]{64})$/;
 const ENROLLMENT_ACTION_PATH = /^\/v1\/admin\/enrollments\/([0-9a-f]{32})\/(approve|reject)$/;
+const DEVICE_REVOKE_PATH = /^\/v1\/admin\/devices\/([0-9a-f]{32})\/revoke$/;
 const ADMIN_PATH = /^\/v1\/admin\/admins\/([0-9a-f-]{36})$/;
 
 /** Dispatch under /v1/admin/* — the router has already authed. */
@@ -168,6 +171,12 @@ export async function handleAdmin(
     if (method === 'POST') return createAdmin(env, body);
     if (method === 'GET') return listAdmins(env);
     return methodNotAllowed();
+  }
+
+  const deviceMatch = DEVICE_REVOKE_PATH.exec(path);
+  if (deviceMatch) {
+    if (method !== 'POST') return methodNotAllowed();
+    return revokeDevice(env, deviceMatch[1], actorLabel);
   }
 
   const adminMatch = ADMIN_PATH.exec(path);
@@ -349,6 +358,28 @@ async function listAdmins(env: Env): Promise<Response> {
      FROM admins ORDER BY created_at DESC LIMIT 500`,
   ).run();
   return jsonResponse({ admins: results });
+}
+
+/// POST /v1/admin/devices/{deviceId}/revoke — the operator's kill
+/// switch for one device (M3): the devices.revoked flag exists but
+/// nothing set it until now. Bounded like every admin action — it
+/// flips one flag; the auth checks on /v1/runs and the image PUT
+/// do the refusing. Idempotent; revoking a deleted device is
+/// allowed (both flags set, harmless). No un-revoke: revocation is
+/// the emergency brake, and undoing it is a deliberate row edit if
+/// it is ever truly needed.
+async function revokeDevice(env: Env, deviceId: string, actorLabel: string): Promise<Response> {
+  const device = await getDevice(env.DB, deviceId);
+  if (device === null) return notFound();
+  // The audit trail every other admin mutation carries (codes have
+  // created_by, admins and enrollments their timestamps): who
+  // flipped the switch, when.
+  await env.DB.prepare(
+    `UPDATE devices SET revoked = 1, revoked_at = ?, revoked_by = ? WHERE device_id = ?`,
+  )
+    .bind(Math.floor(Date.now() / 1000), actorLabel, deviceId)
+    .run();
+  return new Response(null, { status: 204 });
 }
 
 async function revokeAdmin(env: Env, adminId: string): Promise<Response> {
