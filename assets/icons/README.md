@@ -18,6 +18,9 @@ GitHub Sponsors marks, path data from
 [simple-icons](https://simpleicons.org) (CC0). The marks
 themselves are GitHub, Inc. trademarks; this use — the About
 screen's links to the repository and the sponsor campaign —
-follows GitHub's logo guidelines. Rendered by
+follows GitHub's logo guidelines. `logo_gnu.svg` is the GNU head
+(also simple-icons, CC0 shape), a Free Software Foundation
+trademark, used to identify the license the app ships under —
+its sanctioned identification use. Rendered by
 `lib/ui/about_screen.dart` via `flutter_svg`, tinted by the
 surrounding `IconTheme`.

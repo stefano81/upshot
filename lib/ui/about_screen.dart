@@ -164,6 +164,10 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
               const SettingsDivider(),
               ListTile(
                 key: const ValueKey('about-license'),
+                leading: const _BrandIcon(
+                  'assets/icons/logo_gnu.svg',
+                  key: ValueKey('logo-gnu'),
+                ),
                 title: Text(l10n.aboutLicenseTitle),
                 subtitle: const Text('GNU GPL v3'),
               ),

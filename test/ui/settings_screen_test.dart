@@ -324,9 +324,11 @@ void main() {
     expect(find.text('Version'), findsOneWidget);
     expect(find.text('1.2.3+42'), findsOneWidget);
 
-    // The brand marks: the GitHub mark on the repo row, the
-    // Sponsors heart on support (assets/icons/).
+    // The brand marks: the GitHub mark on the repo row, the GNU
+    // head on the license row, the Sponsors heart on support
+    // (assets/icons/).
     expect(find.byKey(const ValueKey('logo-github')), findsOneWidget);
+    expect(find.byKey(const ValueKey('logo-gnu')), findsOneWidget);
     expect(find.byKey(const ValueKey('logo-sponsors')), findsOneWidget);
 
     // The source row opens the project's public home.
