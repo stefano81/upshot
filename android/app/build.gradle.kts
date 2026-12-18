@@ -29,11 +29,43 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release signing: the upload keystore from the environment
+    // (CI secrets — see docs/RELEASE.md), falling back to the debug
+    // key when the variables are absent so local `flutter run
+    // --release` keeps working. All four variables must be set
+    // together.
+    val ksFile = System.getenv("UPSHOT_KEYSTORE_FILE")
+    val ksStorePassword = System.getenv("UPSHOT_KEYSTORE_PASSWORD")
+    val ksAlias = System.getenv("UPSHOT_KEY_ALIAS")
+    val ksKeyPassword = System.getenv("UPSHOT_KEY_PASSWORD")
+    if (ksFile != null &&
+        (ksStorePassword == null || ksAlias == null || ksKeyPassword == null)
+    ) {
+        throw GradleException(
+            "UPSHOT_KEYSTORE_FILE is set but the other signing variables are not. " +
+                "Set all four (docs/RELEASE.md) or none to use debug signing.",
+        )
+    }
+    signingConfigs {
+        if (ksFile != null) {
+            create("release") {
+                storeFile = file(ksFile)
+                storePassword = ksStorePassword
+                keyAlias = ksAlias
+                keyPassword = ksKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (ksFile != null) {
+                signingConfigs.getByName("release")
+            } else {
+                // Signing with the debug keys, so `flutter run
+                // --release` works without the upload keystore.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
