@@ -109,6 +109,15 @@ availability and convergence items by season.
 - [ ] **`RemoteRecognitionEngine`** — a `/recognize` proxy on the
       same Worker; only if on-device accuracy disappoints.
 
+**Maintenance (rides):**
+
+- [ ] **#45 — built-in Kotlin: off the KGP shim.** Upgrade
+      file_picker / package_info_plus / share_plus (win32-6
+      coupled — they move together) and flip
+      `android.builtInKotlin`; soft deadline: a future Flutter
+      removes the shim and reddens the android build. Includes
+      the file_picker 13 API migration deferred from 54cf251.
+
 ## Open decisions
 
 - **#28 cross-session face continuity** — hole tracking resets
