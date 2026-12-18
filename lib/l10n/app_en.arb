@@ -198,6 +198,24 @@
       }
     }
   },
+  "spotLabel": "Spot {index}",
+  "@spotLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "spotShort": "S{index}",
+  "@spotShort": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "trendSemantics": "End-by-end median grouping. Tap to jump to an end.",
   "pause": "Pause",
   "play": "Play",
@@ -687,7 +705,7 @@
   "consentEnable": "Enable",
   "consentTitle": "Help improve Upshot’s recognition engines and publish de-identified training datasets.",
   "consentWhat": "If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.",
-  "consentRights": "This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.",
+  "consentRights": "This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.",
   "consentNot": "No analytics, advertising or tracking. Nothing else leaves your phone.",
   "consentClosing": "By enabling this setting, you consent to both uses described above.",
   "aboutAuthorsTitle": "Authors",

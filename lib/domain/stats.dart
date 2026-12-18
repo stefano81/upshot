@@ -93,26 +93,61 @@ GroupStats? groupStats(List<ScoredArrow> arrows) {
   );
 }
 
-/// One session's grouping, sliced two ways: per scoring end (null
-/// where an end has fewer than two positioned arrows) and across
-/// every positioned scoring arrow.
+/// One end's grouping, split by spot (#56): on a multi-spot face
+/// arrows are deliberately distributed across spots, so the
+/// cross-spot spread measures the face layout, not the shooting —
+/// each spot's arrows form their own group. One entry per spot in
+/// face order, null where that spot has fewer than two positioned
+/// arrows in this end. A single-spot face yields exactly one entry,
+/// the familiar whole-end group.
+class EndGroupStats {
+  const EndGroupStats({required this.bySpot});
+
+  final List<GroupStats?> bySpot;
+
+  /// The one group on a single-spot face; null on multi-spot faces,
+  /// where the groups are per spot and callers pick [bySpot].
+  GroupStats? get single => bySpot.length == 1 ? bySpot.first : null;
+}
+
+/// One session's grouping, sliced per spot (#56): per scoring end
+/// and across every positioned scoring arrow. On single-spot faces
+/// each slice's [EndGroupStats.single] / [overall] is the familiar
+/// one-group answer.
 class SessionGroupStats {
-  const SessionGroupStats({required this.perEnd, required this.overall});
+  const SessionGroupStats({required this.perEnd, required this.overallBySpot});
 
   /// One entry per scoring end, in shooting order.
-  final List<GroupStats?> perEnd;
+  final List<EndGroupStats> perEnd;
 
-  /// Across all positioned scoring arrows.
-  final GroupStats? overall;
+  /// Across all positioned scoring arrows, one entry per spot in
+  /// face order.
+  final List<GroupStats?> overallBySpot;
+
+  /// The whole-session group on a single-spot face; null on
+  /// multi-spot faces.
+  GroupStats? get overall =>
+      overallBySpot.length == 1 ? overallBySpot.first : null;
 }
 
 /// Grouping stats for [session]'s scoring ends and its scoring
-/// arrows as a whole. Practice arrows are excluded (they are not
-/// part of the scored record).
+/// arrows as a whole, per spot. Practice arrows are excluded (they
+/// are not part of the scored record).
 SessionGroupStats sessionGroupStats(ScoringSession session) {
+  final spotCount = session.face.spotCount;
+  List<GroupStats?> bySpot(List<ScoredArrow> arrows) => [
+    for (var spot = 0; spot < spotCount; spot++)
+      groupStats([
+        for (final arrow in arrows)
+          if (arrow.spot == spot) arrow,
+      ]),
+  ];
   return SessionGroupStats(
-    perEnd: [for (final end in session.completedEnds) groupStats(end.arrows)],
-    overall: groupStats(session.arrows),
+    perEnd: [
+      for (final end in session.completedEnds)
+        EndGroupStats(bySpot: bySpot(end.arrows)),
+    ],
+    overallBySpot: bySpot(session.arrows),
   );
 }
 

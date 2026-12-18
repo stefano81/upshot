@@ -63,10 +63,14 @@ void main() {
     final view = faceView(tester);
     expect(view.knownHoles, hasLength(3));
     expect(view.currentArrows, hasLength(3));
-    // Cumulative centroid over all six arrows: (0.05, 1/300).
+    // Cumulative centroid over all six arrows: (0.05, 1/300). One
+    // spot on this face, so the overlay is the single group.
     expect(view.groupOverlay, isNotNull);
-    expect(view.groupOverlay!.centroidX, closeTo(0.05, 1e-9));
-    expect(view.groupOverlay!.endCentroidX, closeTo(0.0, 1e-9));
+    expect(view.groupOverlay!.single, isNotNull);
+    expect(view.groupOverlay!.single!.centroidX, closeTo(0.05, 1e-9));
+    expect(view.groupOverlay!.single!.endCentroidX, closeTo(0.0, 1e-9));
+    // Single-spot: one trend line, no legend.
+    expect(find.text('S1'), findsNothing);
   });
 
   testWidgets('playing advances the timeline arrow by arrow', (tester) async {
@@ -95,5 +99,58 @@ void main() {
     // The center of a two-end chart is the second end: all six
     // arrows shown.
     expect(find.textContaining('Arrow 6 of 6'), findsOneWidget);
+  });
+
+  // #56: on a multi-spot face the groups split per spot — the
+  // overlay carries one circle per spot (drawn relative to its own
+  // spot), the readout names each spot's median, and the trend
+  // shows one series per spot with a legend.
+  testWidgets('a 3-spot session replays with per-spot groups', (tester) async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+      id: 'replay-3',
+      startedAt: DateTime(2026, 1, 1),
+    );
+    // End 1: one on spot 0, a wide pair on spot 1. End 2: a tight
+    // pair on spot 0, one on spot 2 — so the final end (where the
+    // scrub lands) carries a per-spot group to read.
+    for (final arrow in const [
+      ScoredArrow(value: 10, spot: 0, x: 0.08, y: 0.0),
+      ScoredArrow(value: 9, spot: 1, x: -0.2, y: -0.2),
+      ScoredArrow(value: 9, spot: 1, x: 0.2, y: 0.2),
+      ScoredArrow(value: 10, spot: 0, x: 0.12, y: 0.0),
+      ScoredArrow(value: 9, spot: 0, x: 0.10, y: 0.02),
+      ScoredArrow(value: 8, spot: 2, x: 0.1, y: -0.1),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionReplayScreen(session: session),
+      ),
+    );
+    await tester.pump();
+
+    // The legend names the three series.
+    expect(find.text('S1'), findsOneWidget);
+    expect(find.text('S2'), findsOneWidget);
+    expect(find.text('S3'), findsOneWidget);
+
+    // Scrub to the end: the overlay has per-spot groups. Spot 0
+    // has three arrows cumulative, spot 1 two, spot 2 one (no
+    // group — a single arrow has no spread).
+    await tester.drag(find.byType(Slider), const Offset(1000, 0));
+    await tester.pump();
+    final overlay = faceView(tester).groupOverlay!;
+    expect(overlay.single, isNull); // multi-spot: never one group
+    expect(overlay.spots, hasLength(2));
+    expect(overlay.spots.map((group) => group.spot), [0, 1]);
+
+    // The readout names the current end's per-spot medians: end 2
+    // groups only on spot 0 ("S1 0.1 cm" — hand-computed).
+    expect(find.textContaining('S1 0.1'), findsOneWidget);
+    expect(find.textContaining('cm'), findsWidgets);
   });
 }

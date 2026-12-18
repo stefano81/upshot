@@ -314,6 +314,24 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String spotLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Spot $indexString';
+  }
+
+  @override
+  String spotShort(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'S$indexString';
+  }
+
+  @override
   String get trendSemantics =>
       'Mediana skupień na serię. Dotknij, aby przejść do serii.';
 
@@ -1068,7 +1086,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get consentRights =>
-      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.';
 
   @override
   String get consentNot =>

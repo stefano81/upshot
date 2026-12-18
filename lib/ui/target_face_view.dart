@@ -9,22 +9,22 @@ import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import 'wa_colors.dart';
 
-/// The evolving group overlay for the replay view: the cumulative
+/// One spot's evolving group in the replay overlay: the cumulative
 /// centroid with its median-radius "grouping circle" and the
-/// current end's centroid. Face-normalized, spot-local — drawn
-/// relative to the first spot, which is exact for single-spot
-/// faces and an approximation when arrows spread across spots.
-class GroupOverlay {
-  const GroupOverlay({
+/// current end's centroid dot. Face-normalized, spot-local — drawn
+/// relative to [spot]'s own center (#56: on multi-spot faces the
+/// cross-spot group is face layout, not shooting).
+class GroupSpotOverlay {
+  const GroupSpotOverlay({
+    required this.spot,
     required this.centroidX,
     required this.centroidY,
     required this.radius,
     this.endCentroidX,
     this.endCentroidY,
-    required this.color,
-    required this.endColor,
   });
 
+  final int spot;
   final double centroidX;
   final double centroidY;
 
@@ -33,6 +33,22 @@ class GroupOverlay {
 
   final double? endCentroidX;
   final double? endCentroidY;
+}
+
+/// The evolving group overlay for the replay view: one entry per
+/// spot that has a group. A single-spot face carries one entry —
+/// the familiar whole-face group.
+class GroupOverlay {
+  const GroupOverlay({
+    required this.spots,
+    required this.color,
+    required this.endColor,
+  });
+
+  final List<GroupSpotOverlay> spots;
+
+  /// The single-spot face's one group; null on multi-spot faces.
+  GroupSpotOverlay? get single => spots.length == 1 ? spots.first : null;
 
   final Color color;
   final Color endColor;
@@ -210,43 +226,48 @@ class _FacePainter extends CustomPainter {
     }
   }
 
-  /// Cumulative centroid cross + median-radius circle, plus the
-  /// current end's centroid dot — drawn relative to the first spot
-  /// (spot-local coordinates).
+  /// Per-spot group circles (#56): each spot's cumulative centroid
+  /// cross + median-radius circle and the current end's centroid
+  /// dot, drawn relative to that spot's own center (spot-local
+  /// coordinates — never the first spot's, which used to smear
+  /// multi-spot groups across the face).
   void _paintGroupOverlay(Canvas canvas, GroupOverlay overlay) {
-    final origin = layout.centers.first;
-    final centroid =
-        origin +
-        Offset(
-          overlay.centroidX * layout.radius,
-          overlay.centroidY * layout.radius,
-        );
     final circle = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = overlay.color;
-    canvas.drawCircle(centroid, overlay.radius * layout.radius, circle);
-    const arm = 5.0;
     final cross = Paint()
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..color = overlay.color;
-    canvas.drawLine(
-      centroid - const Offset(arm, 0),
-      centroid + const Offset(arm, 0),
-      cross,
-    );
-    canvas.drawLine(
-      centroid - const Offset(0, arm),
-      centroid + const Offset(0, arm),
-      cross,
-    );
+    const arm = 5.0;
+    for (final group in overlay.spots) {
+      if (group.spot < 0 || group.spot >= layout.centers.length) continue;
+      final origin = layout.centers[group.spot];
+      final centroid =
+          origin +
+          Offset(
+            group.centroidX * layout.radius,
+            group.centroidY * layout.radius,
+          );
+      canvas.drawCircle(centroid, group.radius * layout.radius, circle);
+      canvas.drawLine(
+        centroid - const Offset(arm, 0),
+        centroid + const Offset(arm, 0),
+        cross,
+      );
+      canvas.drawLine(
+        centroid - const Offset(0, arm),
+        centroid + const Offset(0, arm),
+        cross,
+      );
 
-    final endX = overlay.endCentroidX;
-    final endY = overlay.endCentroidY;
-    if (endX != null && endY != null) {
-      final end = origin + Offset(endX * layout.radius, endY * layout.radius);
-      canvas.drawCircle(end, 4, Paint()..color = overlay.endColor);
+      final endX = group.endCentroidX;
+      final endY = group.endCentroidY;
+      if (endX != null && endY != null) {
+        final end = origin + Offset(endX * layout.radius, endY * layout.radius);
+        canvas.drawCircle(end, 4, Paint()..color = overlay.endColor);
+      }
     }
   }
 

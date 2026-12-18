@@ -116,19 +116,19 @@ void main() {
   });
 
   group('sessionGroupStats', () {
-    test('per end and overall; ends without positions are null', () {
+    test('single-spot faces keep the one whole-end group per slice', () {
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
-        id: 'sg-1',
+        FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+        id: 'sg-0',
         startedAt: DateTime(2026, 1, 1),
       );
-      // End 1: three positioned arrows. End 2: one positioned and
-      // two manual — too few positions for end stats, but its
-      // positioned arrow still counts overall.
       for (final arrow in const [
         ScoredArrow(value: 10, x: 0.0, y: 0.0),
         ScoredArrow(value: 9, x: 0.3, y: 0.0),
         ScoredArrow(value: 9, x: 0.0, y: 0.3),
+        // End 2: one positioned and two manual — too few positions
+        // for end stats, but its positioned arrow still counts
+        // overall.
         ScoredArrow(value: 8),
         ScoredArrow(value: 8),
         ScoredArrow(value: 9, x: -0.3, y: -0.3),
@@ -138,9 +138,58 @@ void main() {
 
       final group = sessionGroupStats(session);
       expect(group.perEnd, hasLength(2));
-      expect(group.perEnd[0]!.arrowCount, 3);
-      expect(group.perEnd[1], isNull);
+      expect(group.perEnd[0].single!.arrowCount, 3);
+      expect(group.perEnd[1].single, isNull);
+      expect(group.overallBySpot, hasLength(1));
       expect(group.overall!.arrowCount, 4);
+    });
+
+    test('multi-spot faces group per spot, per end and overall (#56)', () {
+      var session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+        id: 'sg-1',
+        startedAt: DateTime(2026, 1, 1),
+      );
+      // One arrow per spot, as a 3-spot end is actually shot. End 1:
+      // spot 0 pair-like tight (0.0, 0.0) and (0.1, 0.0); spot 1 at
+      // (0.2, 0.2); spot 2 unpositioned. End 2: spot 0 at (−0.1, 0).
+      for (final arrow in const [
+        ScoredArrow(value: 10, spot: 0, x: 0.0, y: 0.0),
+        ScoredArrow(value: 10, spot: 1, x: 0.2, y: 0.2),
+        ScoredArrow(value: 8, spot: 2),
+        ScoredArrow(value: 9, spot: 0, x: -0.1, y: 0.0),
+      ]) {
+        session = session.addArrow(arrow);
+      }
+
+      final group = sessionGroupStats(session);
+      // Per end: three spots, groups only where a spot has two
+      // positioned arrows — end 1 has none (one arrow per spot),
+      // end 2 is partial and only counts overall.
+      expect(group.perEnd, hasLength(1));
+      expect(group.perEnd[0].bySpot, hasLength(3));
+      expect(group.perEnd[0].single, isNull); // multi-spot: no single
+      for (final spotGroup in group.perEnd[0].bySpot) {
+        expect(spotGroup, isNull);
+      }
+
+      // Overall per spot: spot 0 has the two positioned arrows
+      // (0,0) and (−0.1,0) — hand-computed: centroid (−0.05, 0),
+      // radii 0.05 each, extreme spread 0.1. Spots 1 and 2 have
+      // one and zero positioned arrows: no group.
+      expect(group.overallBySpot, hasLength(3));
+      final spot0 = group.overallBySpot[0]!;
+      expect(spot0.arrowCount, 2);
+      expect(spot0.centroidX, closeTo(-0.05, 1e-9));
+      expect(spot0.centroidY, closeTo(0.0, 1e-9));
+      expect(spot0.meanRadius, closeTo(0.05, 1e-9));
+      expect(spot0.medianRadius, closeTo(0.05, 1e-9));
+      expect(spot0.extremeSpread, closeTo(0.1, 1e-9));
+      expect(group.overallBySpot[1], isNull);
+      expect(group.overallBySpot[2], isNull);
+      // The cross-spot convenience is absent on multi-spot faces —
+      // that group would be face layout, not shooting.
+      expect(group.overall, isNull);
     });
 
     test('practice arrows are excluded', () {
@@ -165,8 +214,9 @@ void main() {
 
       final group = sessionGroupStats(session);
       expect(group.perEnd, hasLength(1));
-      expect(group.perEnd[0]!.arrowCount, 2);
-      expect(group.overall!.arrowCount, 2);
+      // The 18 m recurve face is a 3-spot: the group is spot 0's.
+      expect(group.perEnd[0].bySpot[0]!.arrowCount, 2);
+      expect(group.overallBySpot[0]!.arrowCount, 2);
     });
   });
 

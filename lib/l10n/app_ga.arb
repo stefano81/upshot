@@ -226,6 +226,24 @@
       }
     }
   },
+    "spotLabel": "Spóta {index}",
+  "@spotLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "spotShort": "S{index}",
+  "@spotShort": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "trendSemantics": "Grúpáil mheánach in aghaidh an deiridh. Tapáil chun léim go deireadh.",
   "pause": "Stad",
   "play": "Seinn",

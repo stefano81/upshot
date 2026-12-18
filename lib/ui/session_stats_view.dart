@@ -24,7 +24,13 @@ class SessionStatsScreen extends ConsumerWidget {
     final face = session.face;
     final stats = session.stats;
     final group = sessionGroupStats(session);
+    final multiSpot = face.spotCount > 1;
+    // On multi-spot faces the whole-session group is per spot (#56):
+    // the cross-spot spread is face layout, not shooting.
     final overall = group.overall;
+    final anyOverallGroup = multiSpot
+        ? group.overallBySpot.any((spotGroup) => spotGroup != null)
+        : overall != null;
 
     return Scaffold(
       appBar: AppBar(title: Text(session.title)),
@@ -64,36 +70,33 @@ class SessionStatsScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(l10n.groupingWholeSession, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
-            if (overall == null)
+            if (!anyOverallGroup)
               Text(
                 l10n.needPositions,
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.outline,
                 ),
               )
-            else ...[
-              _StatRow(
-                label: l10n.medianRadius,
-                value: '${_cm(overall.medianRadius * face.radiusCm)} cm',
-              ),
-              _StatRow(
-                label: l10n.meanRadius,
-                value: '${_cm(overall.meanRadius * face.radiusCm)} cm',
-              ),
-              _StatRow(
-                label: l10n.extremeSpread,
-                value: '${_cm(overall.extremeSpread * face.radiusCm)} cm',
-              ),
-              _StatRow(
-                label: l10n.groupCenter,
-                value: _describeOffset(
-                  l10n,
-                  overall.centroidX * face.radiusCm,
-                  overall.centroidY * face.radiusCm,
-                ),
-              ),
+            else if (!multiSpot) ...[
+              _OverallStatRows(stats: overall!, radiusCm: face.radiusCm),
+            ] else ...[
+              // One block per spot, in face order.
+              for (var spot = 0; spot < group.overallBySpot.length; spot++)
+                if (group.overallBySpot[spot] != null) ...[
+                  Text(
+                    l10n.spotLabel(spot + 1),
+                    style: theme.textTheme.bodyMedium?.apply(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  _OverallStatRows(
+                    stats: group.overallBySpot[spot]!,
+                    radiusCm: face.radiusCm,
+                  ),
+                  const SizedBox(height: 8),
+                ],
             ],
-            if (overall != null) ...[
+            if (anyOverallGroup) ...[
               const SizedBox(height: 8),
               FilledButton.tonal(
                 key: const ValueKey('open-replay'),
@@ -108,16 +111,54 @@ class SessionStatsScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(l10n.perEnd, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
-            for (final (index, endStats) in group.perEnd.indexed)
+            for (final (index, endGroups) in group.perEnd.indexed)
               _EndStatRow(
                 endIndex: index,
                 score: session.completedEnds[index].total,
-                stats: endStats,
+                groups: endGroups,
                 radiusCm: face.radiusCm,
+                multiSpot: multiSpot,
               ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The four grouping facts for one group, in centimeters.
+class _OverallStatRows extends StatelessWidget {
+  const _OverallStatRows({required this.stats, required this.radiusCm});
+
+  final GroupStats stats;
+  final double radiusCm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      children: [
+        _StatRow(
+          label: l10n.medianRadius,
+          value: '${_cm(stats.medianRadius * radiusCm)} cm',
+        ),
+        _StatRow(
+          label: l10n.meanRadius,
+          value: '${_cm(stats.meanRadius * radiusCm)} cm',
+        ),
+        _StatRow(
+          label: l10n.extremeSpread,
+          value: '${_cm(stats.extremeSpread * radiusCm)} cm',
+        ),
+        _StatRow(
+          label: l10n.groupCenter,
+          value: _describeOffset(
+            l10n,
+            stats.centroidX * radiusCm,
+            stats.centroidY * radiusCm,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -166,24 +207,35 @@ class _StatRow extends StatelessWidget {
 
 /// One end's entry: number and score on the first line, the
 /// grouping facts on the second — a quiet dash when the end lacks
-/// positions (manual-only ends stay visible).
+/// positions (manual-only ends stay visible). On multi-spot faces
+/// (#56) the second line fans out to one line per spot that has a
+/// group, each labeled with its spot.
 class _EndStatRow extends StatelessWidget {
   const _EndStatRow({
     required this.endIndex,
     required this.score,
-    required this.stats,
+    required this.groups,
     required this.radiusCm,
+    required this.multiSpot,
   });
 
   final int endIndex;
   final int score;
-  final GroupStats? stats;
+  final EndGroupStats groups;
   final double radiusCm;
+  final bool multiSpot;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final endStats = stats;
+    final l10n = AppLocalizations.of(context)!;
+    final outline = theme.textTheme.bodySmall?.apply(
+      color: theme.colorScheme.outline,
+    );
+    String lineFor(GroupStats stats) => l10n.endMedianSpread(
+      _cm(stats.medianRadius * radiusCm),
+      _cm(stats.extremeSpread * radiusCm),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -192,29 +244,36 @@ class _EndStatRow extends StatelessWidget {
           Row(
             children: [
               Text(
-                AppLocalizations.of(context)!.endLabel(endIndex + 1),
+                l10n.endLabel(endIndex + 1),
                 style: theme.textTheme.bodySmall,
               ),
               const Spacer(),
               Text(
-                AppLocalizations.of(context)!.pointsShort(score),
+                l10n.pointsShort(score),
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          Text(
-            endStats == null
-                ? '—'
-                : AppLocalizations.of(context)!.endMedianSpread(
-                    _cm(endStats.medianRadius * radiusCm),
-                    _cm(endStats.extremeSpread * radiusCm),
+          if (!multiSpot)
+            Text(
+              groups.single == null ? '—' : lineFor(groups.single!),
+              style: outline,
+            )
+          else ...[
+            // One line per spot with a group; a manual-only end
+            // keeps the quiet dash.
+            if (!groups.bySpot.any((spotGroup) => spotGroup != null))
+              Text('—', style: outline)
+            else
+              for (var spot = 0; spot < groups.bySpot.length; spot++)
+                if (groups.bySpot[spot] != null)
+                  Text(
+                    '${l10n.spotLabel(spot + 1)} · ${lineFor(groups.bySpot[spot]!)}',
+                    style: outline,
                   ),
-            style: theme.textTheme.bodySmall?.apply(
-              color: theme.colorScheme.outline,
-            ),
-          ),
+          ],
         ],
       ),
     );

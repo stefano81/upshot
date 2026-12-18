@@ -316,6 +316,24 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
+  String spotLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Spóta $indexString';
+  }
+
+  @override
+  String spotShort(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'S$indexString';
+  }
+
+  @override
   String get trendSemantics =>
       'Grúpáil mheánach in aghaidh an deiridh. Tapáil chun léim go deireadh.';
 

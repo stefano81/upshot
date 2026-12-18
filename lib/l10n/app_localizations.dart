@@ -521,6 +521,18 @@ abstract class AppLocalizations {
   /// **'median {value} cm'**
   String replayMedian(String value);
 
+  /// No description provided for @spotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spot {index}'**
+  String spotLabel(int index);
+
+  /// No description provided for @spotShort.
+  ///
+  /// In en, this message translates to:
+  /// **'S{index}'**
+  String spotShort(int index);
+
   /// No description provided for @trendSemantics.
   ///
   /// In en, this message translates to:
@@ -1718,7 +1730,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRights.
   ///
   /// In en, this message translates to:
-  /// **'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are automatically deleted after 12 months.'**
+  /// **'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.'**
   String get consentRights;
 
   /// No description provided for @consentNot.

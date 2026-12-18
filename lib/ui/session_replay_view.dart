@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/holes.dart';
 import '../domain/scoring_session.dart';
+import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
 import 'target_face_view.dart';
@@ -90,6 +91,9 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     final arrows = _session.arrows;
     final shown = _shownArrows;
     final endStart = _endIndex * _arrowsPerEnd;
+    final face = _session.face;
+    final spotCount = face.spotCount;
+    final multiSpot = spotCount > 1;
 
     // The same reading as live scoring: earlier ends dim, the end
     // in progress bright.
@@ -105,21 +109,36 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
           ),
     ];
     final currentEnd = arrows.skip(endStart).take(shown - endStart).toList();
-    final cumulative = groupStats([
-      for (final arrow in arrows.take(shown))
-        if (arrow.hasPosition) arrow,
-    ]);
-    final endStats = groupStats(currentEnd);
-    final face = _session.face;
+
+    // Per-spot groups (#56): on a multi-spot face the cross-spot
+    // group is face layout, not shooting. Single-spot faces get
+    // exactly the one group they always had.
+    List<GroupStats?> groupsBySpot(List<ScoredArrow> of) => [
+      for (var spot = 0; spot < spotCount; spot++)
+        groupStats([
+          for (final arrow in of)
+            if (arrow.spot == spot) arrow,
+        ]),
+    ];
+    final cumulativeBySpot = groupsBySpot(arrows.take(shown).toList());
+    final endBySpot = groupsBySpot(currentEnd);
 
     GroupOverlay? overlay;
-    if (cumulative != null) {
+    final spotOverlays = [
+      for (var spot = 0; spot < spotCount; spot++)
+        if (cumulativeBySpot[spot] != null)
+          GroupSpotOverlay(
+            spot: spot,
+            centroidX: cumulativeBySpot[spot]!.centroidX,
+            centroidY: cumulativeBySpot[spot]!.centroidY,
+            radius: cumulativeBySpot[spot]!.medianRadius,
+            endCentroidX: endBySpot[spot]?.centroidX,
+            endCentroidY: endBySpot[spot]?.centroidY,
+          ),
+    ];
+    if (spotOverlays.isNotEmpty) {
       overlay = GroupOverlay(
-        centroidX: cumulative.centroidX,
-        centroidY: cumulative.centroidY,
-        radius: cumulative.medianRadius,
-        endCentroidX: endStats?.centroidX,
-        endCentroidY: endStats?.centroidY,
+        spots: spotOverlays,
         color: theme.colorScheme.primary,
         endColor: theme.colorScheme.tertiary,
       );
@@ -130,19 +149,54 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
       1,
       (_arrowCount + _arrowsPerEnd - 1) ~/ _arrowsPerEnd,
     );
-    final medianCm = <double?>[
-      for (var i = 0; i < endCount; i++)
-        groupStats(
-          arrows.sublist(
-            i * _arrowsPerEnd,
-            math.min((i + 1) * _arrowsPerEnd, _arrowCount),
-          ),
-        )?.medianRadius,
+    List<double?> medianOfEnd(int end) => groupsBySpot(
+      arrows.sublist(
+        end * _arrowsPerEnd,
+        math.min((end + 1) * _arrowsPerEnd, _arrowCount),
+      ),
+    ).map((group) => group?.medianRadius).toList();
+
+    // One trend series per spot: distinct M3 roles, spots in face
+    // order. Single-spot faces keep the one primary line.
+    final spotColors = [
+      theme.colorScheme.primary,
+      theme.colorScheme.tertiary,
+      theme.colorScheme.secondary,
     ];
+    final series = [
+      for (var spot = 0; spot < spotCount; spot++)
+        _TrendSeries(
+          label: l10n.spotShort(spot + 1),
+          color: spotColors[spot % spotColors.length],
+          values: [
+            for (var end = 0; end < endCount; end++) medianOfEnd(end)[spot],
+          ],
+        ),
+    ];
+
     final currentEndScore = currentEnd.fold(
       0,
       (sum, arrow) => sum + arrow.value,
     );
+
+    // The readout's grouping number: one median on single-spot
+    // faces; per-spot medians ("S1 2.1 · S2 1.8 cm") on multi-spot.
+    final String? medianText;
+    if (!multiSpot) {
+      final endStats = endBySpot.first;
+      medianText = endStats == null
+          ? null
+          : l10n.replayMedian(
+              (endStats.medianRadius * face.radiusCm).toStringAsFixed(1),
+            );
+    } else {
+      final parts = [
+        for (var spot = 0; spot < spotCount; spot++)
+          if (endBySpot[spot] != null)
+            '${l10n.spotShort(spot + 1)} ${(endBySpot[spot]!.medianRadius * face.radiusCm).toStringAsFixed(1)}',
+      ];
+      medianText = parts.isEmpty ? null : '${parts.join(' · ')} cm';
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(_session.title)),
@@ -168,12 +222,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
                   l10n.replayArrows(shown, _arrowCount),
                   l10n.endLabel(_endIndex + 1),
                   if (currentEnd.isNotEmpty) l10n.pointsShort(currentEndScore),
-                  if (endStats != null)
-                    l10n.replayMedian(
-                      (endStats.medianRadius * face.radiusCm).toStringAsFixed(
-                        1,
-                      ),
-                    ),
+                  ?medianText,
                 ].join(' · '),
                 style: theme.textTheme.bodySmall?.apply(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -185,9 +234,8 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
               child: Semantics(
                 label: l10n.trendSemantics,
                 child: _TrendChart(
-                  values: medianCm,
+                  series: series,
                   currentEnd: _endIndex,
-                  color: theme.colorScheme.primary,
                   surface: theme.colorScheme.surface,
                   onSeekEnd: _seekToEnd,
                 ),
@@ -229,136 +277,189 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
   }
 }
 
-/// End-by-end median grouping (cm), one series, one axis (dataviz):
-/// 2px line through consecutive ends that have positions, 8px dots,
-/// the current end emphasized with a surface ring; tapping seeks.
+/// One trend line: per-end median radii (face-normalized, null for
+/// ends without positions on this series' spot) in its color.
+class _TrendSeries {
+  const _TrendSeries({required this.values, required this.color, this.label});
+
+  final List<double?> values;
+  final Color color;
+
+  /// Legend label (the spot's short name); null hides it from the
+  /// legend — single-spot faces have nothing to distinguish.
+  final String? label;
+}
+
+/// End-by-end median grouping (cm), one axis (dataviz): 2px lines
+/// through consecutive ends that have positions, 8px dots, the
+/// current end emphasized with a surface ring; tapping seeks. One
+/// series per spot (#56) — distinct colors and a small legend on
+/// multi-spot faces, the single primary line on single-spot ones.
 /// Ends without positions stay as gaps — their dot is simply
 /// missing, the line breaks.
 class _TrendChart extends StatelessWidget {
   const _TrendChart({
-    required this.values,
+    required this.series,
     required this.currentEnd,
-    required this.color,
     required this.surface,
     required this.onSeekEnd,
   });
 
-  /// One entry per end: the median radius in face-normalized units
-  /// (the caller converts to cm for labels), null for ends without
-  /// positions.
-  final List<double?> values;
-
+  final List<_TrendSeries> series;
   final int currentEnd;
-  final Color color;
   final Color surface;
   final void Function(int endIndex) onSeekEnd;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      key: const ValueKey('replay-trend'),
-      height: 56,
-      width: double.infinity,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (details) {
-          final count = values.length;
-          if (count < 2) {
-            onSeekEnd(0);
-            return;
-          }
-          const padding = 8.0;
-          final usable = (context.size?.width ?? 0) - 2 * padding;
-          if (usable <= 0) return;
-          final fraction = ((details.localPosition.dx - padding) / usable)
-              .clamp(0.0, 1.0);
-          onSeekEnd((fraction * (count - 1)).round());
-        },
-        child: CustomPaint(
-          painter: _TrendPainter(
-            values: values,
-            currentEnd: currentEnd,
-            color: color,
-            surface: surface,
+    final theme = Theme.of(context);
+    final legend = [
+      for (final entry in series)
+        if (entry.label != null && series.length > 1) entry,
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (legend.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < legend.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: legend[i].color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        legend[i].label!,
+                        style: theme.textTheme.labelSmall?.apply(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        SizedBox(
+          key: const ValueKey('replay-trend'),
+          height: 56,
+          width: double.infinity,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) {
+              final count = series.first.values.length;
+              if (count < 2) {
+                onSeekEnd(0);
+                return;
+              }
+              const padding = 8.0;
+              final usable = (context.size?.width ?? 0) - 2 * padding;
+              if (usable <= 0) return;
+              final fraction = ((details.localPosition.dx - padding) / usable)
+                  .clamp(0.0, 1.0);
+              onSeekEnd((fraction * (count - 1)).round());
+            },
+            child: CustomPaint(
+              painter: _TrendPainter(
+                series: series,
+                currentEnd: currentEnd,
+                surface: surface,
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
 class _TrendPainter extends CustomPainter {
   const _TrendPainter({
-    required this.values,
+    required this.series,
     required this.currentEnd,
-    required this.color,
     required this.surface,
   });
 
-  final List<double?> values;
+  final List<_TrendSeries> series;
   final int currentEnd;
-  final Color color;
   final Color surface;
 
   static const _padding = 8.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final present = [for (final value in values) ?value];
+    final present = [
+      for (final entry in series)
+        for (final value in entry.values) ?value,
+    ];
     if (present.isEmpty) return;
     final maxValue = present.reduce(math.max);
     final usable = Size(size.width - 2 * _padding, size.height - 2 * _padding);
 
-    Offset? pointAt(int index) {
-      final value = values[index];
-      if (value == null) return null;
-      final t = values.length == 1 ? 0.5 : index / (values.length - 1);
-      return Offset(
-        _padding + t * usable.width,
-        _padding + (1 - value / maxValue) * usable.height,
-      );
-    }
-
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = color;
-    Offset? previous;
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final point = pointAt(i);
-      if (point == null) {
-        previous = null;
-        continue;
+    for (final entry in series) {
+      final values = entry.values;
+      Offset? pointAt(int index) {
+        final value = values[index];
+        if (value == null) return null;
+        final t = values.length == 1 ? 0.5 : index / (values.length - 1);
+        return Offset(
+          _padding + t * usable.width,
+          _padding + (1 - value / maxValue) * usable.height,
+        );
       }
-      if (previous != null) {
-        path.lineTo(point.dx, point.dy);
-      } else {
-        path.moveTo(point.dx, point.dy);
-      }
-      previous = point;
-    }
-    canvas.drawPath(path, line);
 
-    for (var i = 0; i < values.length; i++) {
-      final point = pointAt(i);
-      if (point == null) continue;
-      if (i == currentEnd) {
-        // Emphasized: 8px marker with a 2px surface ring.
-        canvas.drawCircle(point, 6, Paint()..color = surface);
-        canvas.drawCircle(point, 4, Paint()..color = color);
-      } else {
-        canvas.drawCircle(point, 3, Paint()..color = color);
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = entry.color;
+      Offset? previous;
+      final path = Path();
+      for (var i = 0; i < values.length; i++) {
+        final point = pointAt(i);
+        if (point == null) {
+          previous = null;
+          continue;
+        }
+        if (previous != null) {
+          path.lineTo(point.dx, point.dy);
+        } else {
+          path.moveTo(point.dx, point.dy);
+        }
+        previous = point;
+      }
+      canvas.drawPath(path, line);
+
+      for (var i = 0; i < values.length; i++) {
+        final point = pointAt(i);
+        if (point == null) continue;
+        if (i == currentEnd) {
+          // Emphasized: 8px marker with a 2px surface ring.
+          canvas.drawCircle(point, 6, Paint()..color = surface);
+          canvas.drawCircle(point, 4, Paint()..color = entry.color);
+        } else {
+          canvas.drawCircle(point, 3, Paint()..color = entry.color);
+        }
       }
     }
   }
 
   @override
   bool shouldRepaint(_TrendPainter oldDelegate) =>
-      oldDelegate.values != values ||
+      oldDelegate.series != series ||
       oldDelegate.currentEnd != currentEnd ||
-      oldDelegate.color != color ||
       oldDelegate.surface != surface;
 }

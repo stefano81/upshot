@@ -310,6 +310,24 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String spotLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Spot $indexString';
+  }
+
+  @override
+  String spotShort(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'S$indexString';
+  }
+
+  @override
   String get trendSemantics =>
       'Raggruppamento mediano per volée. Tocca per saltare a una volée.';
 
@@ -1063,7 +1081,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get consentRights =>
-      'La partecipazione è del tutto facoltativa e resta disattivata finché non la attivi. Puoi disattivarla in qualsiasi momento e chiedere la cancellazione permanente di tutto ciò che il tuo dispositivo ha contribuito; riaderire significa ripartire da zero. Le immagini vengono eliminate automaticamente dopo 12 mesi.';
+      'La partecipazione è del tutto facoltativa e resta disattivata finché non la attivi. Puoi disattivarla in qualsiasi momento e chiedere la cancellazione permanente di tutto ciò che il tuo dispositivo ha contribuito; riaderire significa ripartire da zero. Le immagini vengono conservate al massimo 90 giorni, poi eliminate automaticamente.';
 
   @override
   String get consentNot =>
