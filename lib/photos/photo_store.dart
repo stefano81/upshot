@@ -44,6 +44,11 @@ abstract class PhotoStore {
   /// something external touched it, and failing loudly beats
   /// silently dropping labels).
   Future<List<RunRecord>> runRecords(String contentHash);
+
+  /// Removes every stored photo and sidecar — the replace-all
+  /// restore path (#40). A remote implementation later answers to
+  /// the same contract.
+  Future<void> clear();
 }
 
 class LocalPhotoStore implements PhotoStore {
@@ -118,6 +123,16 @@ class LocalPhotoStore implements PhotoStore {
   @override
   Future<List<RunRecord>> runRecords(String contentHash) async =>
       await _readSidecar(await _sidecarFor(contentHash));
+
+  @override
+  Future<void> clear() async {
+    // The whole photos directory is ours — nothing else writes
+    // there. Recreated lazily on the next put().
+    final directory = await _photosDirectory;
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+  }
 
   /// Parses [sidecar] as the JSON array of run records; an absent
   /// file is an empty list.

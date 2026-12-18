@@ -54,6 +54,12 @@ class _FakePhotoStore implements PhotoStore {
   }
 
   @override
+  Future<void> clear() async {
+    stored.clear();
+    runRecordsByHash.clear();
+  }
+
+  @override
   Future<bool> exists(String contentHash) async =>
       stored.containsKey(contentHash);
 

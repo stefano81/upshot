@@ -55,10 +55,16 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+  /// The database file in the app documents directory — the
+  /// backup/restore seam (#40). One definition, shared with
+  /// [_openConnection], so a restore replaces exactly what the app
+  /// opens.
+  static Future<File> defaultFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(p.join(dir.path, 'archery_scorer.sqlite'));
+  }
+
   static LazyDatabase _openConnection() {
-    return LazyDatabase(() async {
-      final dir = await getApplicationDocumentsDirectory();
-      return NativeDatabase(File(p.join(dir.path, 'archery_scorer.sqlite')));
-    });
+    return LazyDatabase(() async => NativeDatabase(await defaultFile()));
   }
 }
