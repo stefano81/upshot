@@ -33,10 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#42 — device identity and enrollment.** The Ed25519
-      keypair, the signature contract, both enrollment doors with
-      #35's QR scan and status polling. Independent of #41;
-      parallel-safe. Spec: DATA_SERVICE.md "Enrollment procedure".
 - [ ] **#49 — admin entry visibility.** The operator surface shows
       only on devices the service verifies as admins: a
       `GET /v1/admin/me` actor echo on the worker (independent,
@@ -64,10 +60,12 @@ availability and convergence items by season.
       model); dev builds keep the manual field; a missing define
       fails CI, not at runtime. Paces with #50 — a reachable but
       401ing enrollment is worse than a hidden one.
-- [ ] **#44 — upload queue.** Sidecars to the service: artifact
-      re-encode, signed runs + image PUTs, backoff (idempotency
-      makes retries free), the interesting-run/10%-clean policy.
-      Depends on #42 (signing) + #43 (the consent gate).
+- [ ] **#44 — upload queue** (now unblocked: #42's signing and
+      #43's consent gate both landed). Sidecars to the service:
+      artifact re-encode, signed runs + image PUTs, backoff
+      (idempotency makes retries free), the interesting-run/10%-
+      clean policy, the consent receipt in signed requests, and the
+      in-app delete-my-data button riding the #41 endpoint.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -278,3 +276,10 @@ durable design decisions in DESIGN.md "Decided".
   row, GitHub Sponsors support entry (URL live when the campaign
   is created).
 - #48 — admin screen restyle on the same section grouping.
+- #42 / #35 — device identity and enrollment: Ed25519 keypair
+  (seed in secure storage, SPKI-derived deviceId), the exact
+  Worker signature contract, both doors with QR scan and status
+  polling, dead-identity recovery via in-app fresh start; the HTTP
+  transport extracted and shared by both clients. The enrollment
+  entry appears only with consent granted — no network call
+  before the opt-in.

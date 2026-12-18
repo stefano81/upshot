@@ -562,8 +562,10 @@ and remote usage only becomes corpus through the upload path.
       section and the admin entry are developer-mode-gated (a UI
       gate only — stored consent is untouched), superseding #43's
       release-reachable placement. Remaining
-      (app-side, #42 + #44 + #35): enrollment UX and the upload
-      queue — #37 split into those on 2026-12-18.
+      (app-side, #44): the upload queue — #37 split into
+      #41–#44 on 2026-12-18; #42 (identity + enrollment, both
+      doors, QR scan) landed 2026-12-18, so only the queue
+      remains.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
       `DELETE /v1/data` (both prefixes wiped with a stamp-first,
       converging sweep — a 200 means gone; dead identities may
