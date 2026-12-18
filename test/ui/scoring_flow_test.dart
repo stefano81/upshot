@@ -730,6 +730,40 @@ void main() {
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
   });
 
+  // #39: a completed end reads like the paper scorecard — the hold
+  // shows the arrows high-to-low even though they were entered
+  // 9, 10, 7. Undo still pops the arrow that was entered last (the
+  // domain test pins that; this pins what the archer sees).
+  testWidgets('the held end shows its arrows in scorecard order', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-7')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
+
+    // The chips row sits above the value pad, so the topmost match
+    // per notation is the chip; left-to-right must read 10, 9, 7.
+    Offset chipTopLeft(String notation) {
+      final finder = find.text(notation);
+      var best = tester.getTopLeft(finder.at(0));
+      for (var i = 1; i < finder.evaluate().length; i++) {
+        final candidate = tester.getTopLeft(finder.at(i));
+        if (candidate.dy < best.dy) best = candidate;
+      }
+      return best;
+    }
+
+    expect(chipTopLeft('10').dx, lessThan(chipTopLeft('9').dx));
+    expect(chipTopLeft('9').dx, lessThan(chipTopLeft('7').dx));
+  });
+
   testWidgets('the round summary shows the setup it was shot with', (
     tester,
   ) async {
