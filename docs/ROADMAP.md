@@ -44,6 +44,13 @@ availability and convergence items by season.
       replaces #46's developer-mode placement for it. Token
       credential works today; the promoted-device signature rides
       #42's signing client.
+- [ ] **#50 — consent section un-gating.** The consent toggle —
+      and #42's enrollment entry under it — still sits behind
+      #46's developer-mode gate: a regular archer cannot opt in
+      without it, so the flywheel stays unreachable. The toggle
+      becomes a first-class settings section; with #49 this
+      dissolves the section #46 created. Placement only, stored
+      consent untouched.
 - [ ] **#44 — upload queue.** Sidecars to the service: artifact
       re-encode, signed runs + image PUTs, backoff (idempotency
       makes retries free), the interesting-run/10%-clean policy.
@@ -51,6 +58,11 @@ availability and convergence items by season.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
+- [ ] **#51 — native translation passes.** it/fr/ga consent-string
+      reviews before those locales see consented traffic —
+      machine-translated binding text is a compliance risk
+      (DATA_SERVICE.md); the nine machine-translated locales' UI
+      polish rides as native speakers are found.
 - [ ] **M4 → LearnedLocalEngine → M5** (trigger-gated) — the
       training loop, learned engines, and dataset publication.
       Fires on the accuracy signal plus corpus size, and only if
