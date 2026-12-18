@@ -9,6 +9,10 @@
 # Secrets are not in this file; local values live in .dev.vars.
 
 name = "archery-scorer-collect"
+# The official instance (#53): workers.dev routing (default-on,
+# TLS automatic) — https://archery-scorer-collect.stefanob.workers.dev
+# — chosen over a custom domain; reasoning in docs/DATA_SERVICE.md
+# "Principles". Deployed and health-checked 2026-12-18.
 main = "src/index.ts"
 compatibility_date = "2025-06-01"
 

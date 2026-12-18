@@ -44,6 +44,18 @@ nowhere else. Companion to [ROADMAP.md](ROADMAP.md) (Track C) and
   construction (a configurable endpoint in the app is deliberately
   deferred — see Open decisions).
 
+The official instance (**#53, decided 2026-12-18**):
+`https://archery-scorer-collect.stefanob.workers.dev` — the
+workers.dev subdomain, not a custom domain. Free, zero extra
+moving parts (routing default-on, TLS automatic), rename-stable
+while script and account subdomain stay put; the custom domain's
+exit optionality was weighed and deferred, not rejected — a domain
+can layer on later while the workers.dev route keeps answering,
+so outstanding QRs never strand. The URL is the app's built-in
+default: prefilled wherever a service URL is entered, overridden
+by any stored or QR-carried (#52) endpoint. `GET /v1/health`
+answered 200 at it on 2026-12-18.
+
 ## What is collected: the run record
 
 One JSON object per recognition run (an engine executing on one
@@ -543,6 +555,14 @@ service/
   suite on PRs touching `service/`; deploy via `wrangler-action`
   on version tags (#38). Secrets: `APP_TOKEN`, `OPERATOR_TOKEN`.
   Bindings: `DB` (D1), `BUCKET` (R2).
+- No test depends on the official instance's availability: the
+  app suite is fake-backed end to end (the built-in default is
+  asserted as a constant, never dialed — the two prefill tests
+  are CI-skipped as belt-and-braces), and the worker suite
+  runs on local workerd. Any future live smoke test against the
+  official endpoint must be opt-in (env-gated), never a CI
+  dependency — the instance is dev infrastructure until the
+  first tagged service release (#38).
 - Local dev: `wrangler dev` against local D1/R2, seeded from
   `debug_photos/` fixtures.
 

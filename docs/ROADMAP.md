@@ -55,11 +55,6 @@ availability and convergence items by season.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
-- [ ] **#53 — the official service domain.** Pick and configure
-      the stable URL the QRs bake in — workers.dev subdomain vs a
-      custom domain (exit optionality); DNS + wrangler route.
-      Prerequisite for #52's minting and the built-in default;
-      rides #38's first deploy.
 - [ ] **#51 — native translation passes.** it/fr/ga consent-string
       reviews before those locales see consented traffic —
       machine-translated binding text is a compliance risk
@@ -303,3 +298,15 @@ durable design decisions in DESIGN.md "Decided".
   the transport library that the #52 QR endpoint will validate
   through too; a distinct message says why an http endpoint is
   refused. PRIVACY.md now states the encrypted connection.
+- #53 — the official service domain:
+  `https://archery-scorer-collect.stefanob.workers.dev` — the
+  workers.dev fork: free, default-on routing, automatic TLS,
+  rename-stable; custom-domain exit optionality deferred, not
+  rejected (a domain can layer on later without stranding QRs).
+  Deployed and health-checked; now the app's built-in default,
+  prefilled in the endpoint fields and overridden by any stored
+  or QR-carried endpoint. CI stays independent of the instance —
+  the suite is fake-backed and asserts the default as a constant,
+  never dials it, and the two prefill tests are CI-skipped as
+  belt-and-braces; any future live smoke test is opt-in, not CI.
+  Unblocks #52's minting.
