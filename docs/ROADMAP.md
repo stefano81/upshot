@@ -47,6 +47,24 @@ Working list, ordered roughly by priority. Design context lives in
       so failures explain themselves in the chips and console; the
       emulator pass (`flutter_dev` AVD, adb taps + screenshots) can
       ride along as CI-visible evidence.
+- [x] **Release pipeline: Play internal testing + a real About
+      section** (2026-12-18). A tag now ships two ways: the signed
+      APK on the GitHub release (sideloading, as before but with
+      the upload keystore instead of the debug key) and a signed
+      AAB on the Play Store's **internal testing** track — chosen
+      over closed/production because sharing with authorized
+      people should need no review (see
+      [RELEASE.md](RELEASE.md) for the one-time console setup,
+      which is the remaining manual half). Decisions recorded
+      there: Play App Signing via export-and-upload from the same
+      keystore (Play and sideload builds share a signature), build
+      number = workflow run + 100 (Play's strictly-increasing
+      version codes vs. the run counter's rename fragility). The
+      settings screen gained an About section — version + build
+      number and the repo link — from the same source
+      (`lib/app_info.dart`) the M2 upload will use for the run
+      record's `appVersion`, so a tester's report and an uploaded
+      record name the same build.
 
 ## Execution order — full-board re-rank (2026-12-17)
 
@@ -151,7 +169,10 @@ work.
       Landed so far (both 2026-12-17): M1 (register + runs)
       and the worker-side M2 image PUT — hash-verified
       artifacts behind the budget fuse. What remains of M2 is
-      app-side: opt-in, consent text, upload queue.
+      app-side: opt-in, consent text, upload queue — and the
+      envelope's `appVersion`/`deviceId` fill, using
+      `lib/app_info.dart`'s version string so records name the
+      build the About section shows.
       **Pre-deployment security gate** (decided 2026-12-17; the
       service takes no real traffic until these land — procedure
       design discussion follows the M2 security review):
