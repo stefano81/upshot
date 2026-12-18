@@ -207,6 +207,11 @@ durable design decisions in DESIGN.md "Decided".
   while its flutter_plugin_android_lifecycle dependency demands 36
   (Flutter 3.50.1), redding every android build since #40; bumped
   to 10.3.10, same pickFiles API, compileSdk follows the toolchain.
+- CI disk fix — the compileSdk bump fixed the build but the runner
+  still died: ubuntu-26.04 ships three unused NDKs plus .NET/GHC/
+  CodeQL, and the full build no longer fits (even the last green
+  run ended at 67 MB free, so the NDK cache never once saved).
+  Both APK workflows now strip the unused preinstalls first.
 - #36 — admin surface, both halves: the worker enrollment
   procedure (two-door register, status polling, codes, approvals,
   admins, caps) and the app admin section (token entry, minting +
