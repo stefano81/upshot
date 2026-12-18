@@ -402,6 +402,22 @@ Entities:
   signing keypair never restores and enrollment (the upload
   precondition) requires a fresh key, so a restored-consent device
   without one does nothing until it enrolls.
+- **End records → descending order at derivation, raw lists keep
+  entry order** (2026-12-18, #39). The WA paper-scorecard
+  convention: an end's arrows read high-to-low (X above a plain
+  10, stable for equals) once the end completes. The sort lives in
+  `ScoringSession`'s completed-end views (`completedEnds`,
+  `practiceEnds`, `endRecords`) — so presentation and persistence
+  (rows are written from `endRecords`) read like a scorecard —
+  while the flat `arrows`/`practiceArrows` lists stay in entry
+  order. Deciding fact: undo must remove the last-*entered* arrow,
+  and the end-hold's mis-tap fix reaches into the just-completed
+  end — a reordered raw list could no longer identify it. The end
+  in progress keeps entry order too (the slot-filling rhythm);
+  rejected live sorting for the same reason the issue did ("the
+  slot-filling rhythm and undo follow entry order"). Old sessions
+  need no migration: every read path derives through the sorted
+  views, and any re-sync rewrites the rows sorted.
 
 ## Open decisions
 

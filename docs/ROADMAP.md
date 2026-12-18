@@ -103,13 +103,6 @@ availability and convergence items by season.
       of the landed scoring-side triangular layout;
       sheet-level calibration (decided — DESIGN.md "Decided");
       needs 3-spot photos from the rounds.
-- [ ] **#39 — descending-order end records.** Arrows recorded
-      high-to-low per end, the paper-scorecard convention; where
-      the sort happens is an open sub-decision (issue).
-- [ ] **#56 — per-spot grouping stats.** groupStats lumps an
-      end's arrows across spots — on 3-spot faces the cross-spot
-      spread is layout, not shooting. Groups per spot (per end +
-      overall, replay trails too); single-spot faces unchanged.
 - [ ] **#26 — field faces + field rounds.** Outdoor season;
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
@@ -283,3 +276,20 @@ durable design decisions in DESIGN.md "Decided".
   can opt in; with #49 this dissolves the section #46 created.
   Placement only: stored consent and the consent-gated network
   behavior unchanged.
+- #39 — descending-order end records: completed ends read like
+  the paper scorecard, high-to-low with X above a plain 10 (stable
+  for equals), from the moment the end completes — strip, hold,
+  summary, stats, and the persisted rows alike. The sort lives at
+  derivation (`completedEnds`/`practiceEnds`/`endRecords`); the
+  raw flat lists keep entry order, so undo still pops the
+  last-entered arrow and the end in progress keeps the slot rhythm.
+  Old sessions display sorted with no migration (decision:
+  DESIGN.md "Decided").
+- #56 — per-spot grouping stats: on multi-spot faces the groups
+  split per spot, per end and whole-session alike — the cross-spot
+  spread was face layout, not shooting. The stats view shows one
+  block per spot (per-end lines fan out per spot too), the replay
+  draws each spot's group circle relative to its own spot (fixing
+  the old first-spot approximation), reads the current end's
+  per-spot medians, and trends one series per spot with a legend.
+  Single-spot faces render exactly as before.
