@@ -33,6 +33,10 @@ jobs:
       UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
       UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
       UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
+      # Secrets can't be read directly in a step `if:` — that fails
+      # workflow-file validation and every push goes red with a 0s
+      # "workflow file issue" run. Route through env instead.
+      HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -89,7 +93,7 @@ jobs:
       # Skipped until PLAY_SERVICE_ACCOUNT_JSON exists, so the
       # keystore can be set up first and Play wired up later.
       - name: Upload AAB to Play (internal testing)
-        if: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        if: ${{ env.HAS_PLAY_SERVICE_ACCOUNT == 'true' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

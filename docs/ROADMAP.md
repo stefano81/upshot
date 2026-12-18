@@ -187,6 +187,10 @@ durable design decisions in DESIGN.md "Decided".
   builds ship a signed APK + AAB to Play internal testing; About
   section (version, build, repo link). One-time console setup:
   RELEASE.md.
+- Release workflow fix — the tag workflow was invalid on arrival
+  (`secrets` in a step `if:` fails file validation; every main push
+  went red with a 0s workflow-file run), routed through job env.
+  Its first real run still awaits the first tag.
 - #40 — backup archive: export/validate/replace-all engine, plus
   data export & import in settings.
 - Privacy policy drafted for the Play listing (PRIVACY.md).
