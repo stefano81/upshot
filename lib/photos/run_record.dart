@@ -382,8 +382,39 @@ class RunContext {
   );
 }
 
+/// The consent receipt (#43's decision, riding since #44): the
+/// consent text's material version and the timestamp of the consent
+/// act. The upload queue fills it at upload time — the legally
+/// relevant moment for the transfer is when the data leaves the
+/// device — and it rides inside the signed body, so the stored
+/// record itself is the controller's proof. The service requires it
+/// on ingress; local sidecars carry it null until upload.
+class RunConsentReceipt {
+  const RunConsentReceipt({required this.version, required this.consentedAt});
+
+  /// [AppSettings.consentTextVersion] at upload time.
+  final int version;
+
+  final DateTime consentedAt;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'consentedAt': consentedAt.toIso8601String(),
+  };
+
+  factory RunConsentReceipt.fromJson(Map<String, Object?> json) =>
+      RunConsentReceipt(
+        version: _required<num>(json, 'version').toInt(),
+        consentedAt: DateTime.parse(_required<String>(json, 'consentedAt')),
+      );
+}
+
 /// One recognition run on one photo. The M0 sidecar stores a list
-/// of these; the M2 upload sends them verbatim.
+/// of these; the M2 upload sends them verbatim — minus the
+/// queue-local [uploadedAt]/[uploadAttempts]/[uploadNotBefore],
+/// which never leave the device (the queue builds the upload copy
+/// without them so retries are byte-identical and idempotency
+/// holds).
 class RunRecord {
   const RunRecord({
     required this.runId,
@@ -396,6 +427,10 @@ class RunRecord {
     required this.context,
     this.deviceId,
     this.appVersion,
+    this.consent,
+    this.uploadedAt,
+    this.uploadAttempts = 0,
+    this.uploadNotBefore,
   });
 
   static const schemaVersion = 1;
@@ -410,6 +445,22 @@ class RunRecord {
   final String? deviceId;
   final String? appVersion;
 
+  /// The consent receipt — filled by the upload queue (#44); null
+  /// in fresh sidecars.
+  final RunConsentReceipt? consent;
+
+  /// Queue-local (#44): when this record's record+image both
+  /// reached the service. A set marker never resets — a later
+  /// delete-my-data on the service does not license re-upload.
+  final DateTime? uploadedAt;
+
+  /// Queue-local: failed upload attempts, the backoff exponent.
+  final int uploadAttempts;
+
+  /// Queue-local: earliest next attempt (backoff or a 429's
+  /// Retry-After); null = immediately eligible.
+  final DateTime? uploadNotBefore;
+
   final RunEngine engine;
   final RunPhoto photo;
   final RunCalibration calibration;
@@ -423,6 +474,11 @@ class RunRecord {
     'recordedAt': recordedAt.toIso8601String(),
     if (deviceId != null) 'deviceId': deviceId,
     if (appVersion != null) 'appVersion': appVersion,
+    if (consent != null) 'consent': consent!.toJson(),
+    if (uploadedAt != null) 'uploadedAt': uploadedAt!.toIso8601String(),
+    if (uploadAttempts > 0) 'uploadAttempts': uploadAttempts,
+    if (uploadNotBefore != null)
+      'uploadNotBefore': uploadNotBefore!.toIso8601String(),
     'engine': engine.toJson(),
     'photo': photo.toJson(),
     'calibration': calibration.toJson(),
@@ -441,6 +497,18 @@ class RunRecord {
       recordedAt: DateTime.parse(_required<String>(json, 'recordedAt')),
       deviceId: json['deviceId'] as String?,
       appVersion: json['appVersion'] as String?,
+      consent: json['consent'] == null
+          ? null
+          : RunConsentReceipt.fromJson(
+              Map<String, Object?>.from(json['consent']! as Map),
+            ),
+      uploadedAt: json['uploadedAt'] == null
+          ? null
+          : DateTime.parse(json['uploadedAt']! as String),
+      uploadAttempts: (json['uploadAttempts'] as num?)?.toInt() ?? 0,
+      uploadNotBefore: json['uploadNotBefore'] == null
+          ? null
+          : DateTime.parse(json['uploadNotBefore']! as String),
       engine: RunEngine.fromJson(_requiredMap(json, 'engine')),
       photo: RunPhoto.fromJson(_requiredMap(json, 'photo')),
       calibration: RunCalibration.fromJson(_requiredMap(json, 'calibration')),

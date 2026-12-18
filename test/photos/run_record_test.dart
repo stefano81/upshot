@@ -130,6 +130,8 @@ void main() {
     // them.
     expect(json.containsKey('deviceId'), isFalse);
     expect(json.containsKey('appVersion'), isFalse);
+    expect(json.containsKey('consent'), isFalse);
+    expect(json.containsKey('uploadedAt'), isFalse);
   });
 
   test('parses the DATA_SERVICE contract example', () {
@@ -234,10 +236,13 @@ void main() {
         'knownHoleCoverage': 0.33,
         'degradedToManual': false,
       },
+      'consent': {'version': 1, 'consentedAt': '2026-12-16T18:00:00Z'},
     });
 
     expect(record.deviceId, '9a8b7c6d5e4f3a2b1c0d9e9f7a6b5c4d');
     expect(record.appVersion, '0.4.0+42');
+    expect(record.consent!.version, 1);
+    expect(record.consent!.consentedAt, DateTime.parse('2026-12-16T18:00:00Z'));
     expect(record.photo.artifactBytes, 283114);
     expect(record.calibration.mode, RunCalibrationMode.automatic);
     expect(record.calibration.taps, isEmpty);
@@ -248,6 +253,53 @@ void main() {
 
     // And it survives its own round trip.
     expect(RunRecord.fromJson(record.toJson()).toJson(), record.toJson());
+  });
+
+  test('the queue-local upload state round-trips but stays local', () {
+    // The consent receipt and the queue markers ride the sidecar —
+    // and the markers must round-trip so the queue resumes across
+    // restarts.
+    final record = RunRecord.fromJson(const {
+      'schemaVersion': 1,
+      'runId': '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+      'recordedAt': '2026-12-16T18:03:11Z',
+      'engine': {'id': 'peak', 'paramsVersion': 1},
+      'photo': {
+        'contentHash':
+            'a3f5d1e0b2c445f6789a0123456789abcdef0123456789abcdef0123456789ab',
+        'width': 2048,
+        'height': 1536,
+      },
+      'calibration': {
+        'mode': 'manual',
+        'taps': [],
+        'homography': [1, 0, 0, 0, 1, 0, 0, 0, 1],
+        'autoAttempted': false,
+        'autoFailed': false,
+        'failureReason': null,
+        'redone': false,
+      },
+      'candidates': [],
+      'arrows': [],
+      'context': {
+        'faceId': 'wa-40cm-10zone',
+        'discipline': 'indoor',
+        'distanceM': 18,
+        'arrowsPerEnd': 3,
+        'lineBreaker': true,
+        'knownHoleCoverage': 0,
+        'degradedToManual': false,
+      },
+      'uploadAttempts': 2,
+      'uploadedAt': '2026-12-16T19:00:00Z',
+      'uploadNotBefore': '2026-12-16T19:05:00Z',
+    });
+    expect(record.uploadAttempts, 2);
+    expect(record.uploadedAt, DateTime.parse('2026-12-16T19:00:00Z'));
+    expect(record.uploadNotBefore, DateTime.parse('2026-12-16T19:05:00Z'));
+    final json = record.toJson();
+    expect(json['uploadAttempts'], 2);
+    expect(RunRecord.fromJson(Map<String, Object?>.from(json)).toJson(), json);
   });
 
   test('rejects unknown schema versions', () {

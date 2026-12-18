@@ -41,3 +41,42 @@ Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
   }
   return encodeJpg(result, quality: 85);
 }
+
+/// The upload artifact (#44): the same re-encode pipeline at the
+/// artifact's smaller cap, returning the dimensions alongside the
+/// bytes — the run record's `photo.artifact*` fields must describe
+/// exactly what the image PUT sends.
+///
+/// Deterministic: the same stored photo re-encodes to the same
+/// bytes, so retried uploads stay verbatim and idempotent.
+({Uint8List bytes, int width, int height}) processArtifact(
+  Uint8List bytes, {
+  int maxDimension = 1024,
+}) {
+  final decoder = findDecoderForData(bytes);
+  if (decoder == null) {
+    throw ArgumentError('unsupported image format');
+  }
+  final decoded = decoder.decode(bytes);
+  if (decoded == null) {
+    throw ArgumentError('undecodable image');
+  }
+
+  var result = decoded;
+  final longestSide = decoded.width > decoded.height
+      ? decoded.width
+      : decoded.height;
+  if (longestSide > maxDimension) {
+    final scale = maxDimension / longestSide;
+    result = copyResize(
+      decoded,
+      width: (decoded.width * scale).round(),
+      height: (decoded.height * scale).round(),
+    );
+  }
+  return (
+    bytes: encodeJpg(result, quality: 85),
+    width: result.width,
+    height: result.height,
+  );
+}
