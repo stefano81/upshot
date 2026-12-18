@@ -107,6 +107,20 @@ test('requires the app bearer token', async () => {
   expect(response.status).toBe(401);
 });
 
+// #54: the rotation window — app versions baked with the previous
+// token generation keep passing the gate. The test environment
+// keeps APP_TOKEN_PREVIOUS set (vitest.config.ts), so this pins
+// the wired path end to end: the gate passes (the body fails on
+// its own merits, 422 — not the gate's 401).
+test('the previous token generation still passes during the rotation window', async () => {
+  const response = await SELF.fetch('https://example.com/v1/register', {
+    method: 'POST',
+    headers: { authorization: 'Bearer test-previous-app-token' },
+    body: badJson('{}'),
+  });
+  expect(response.status).toBe(422);
+});
+
 test('a dead identity cannot re-enroll, even with a fresh code', async () => {
   const device = await newTestDevice();
   await registerDevice(device);

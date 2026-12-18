@@ -5,7 +5,7 @@
 /// surface. M3: delete-my-data, device revocation (admin). Stats:
 /// pending.
 
-import { requireBearer } from './auth';
+import { requireAppBearer } from './auth';
 import { handleAdmin, requireAdmin } from './admin';
 import { handleEnrollmentStatus } from './enrollment';
 import type { Env } from './env';
@@ -45,13 +45,13 @@ export default {
 
       if (path === '/v1/register') {
         if (request.method !== 'POST') return methodNotAllowed();
-        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        if (!(await requireAppBearer(request, env))) return unauthorized();
         return handleRegister(request, env);
       }
 
       if (path === '/v1/enrollment/status') {
         if (request.method !== 'GET') return methodNotAllowed();
-        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        if (!(await requireAppBearer(request, env))) return unauthorized();
         return handleEnrollmentStatus(request, env);
       }
 
@@ -68,19 +68,19 @@ export default {
       const imageMatch = RUN_IMAGE_PATH.exec(path);
       if (imageMatch) {
         if (request.method !== 'PUT') return methodNotAllowed();
-        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        if (!(await requireAppBearer(request, env))) return unauthorized();
         return handleImagePut(request, env, imageMatch[1]);
       }
 
       if (path === '/v1/data') {
         if (request.method !== 'DELETE') return methodNotAllowed();
-        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        if (!(await requireAppBearer(request, env))) return unauthorized();
         return handleDeleteData(request, env);
       }
 
       if (path === '/v1/runs') {
         if (request.method !== 'POST') return methodNotAllowed();
-        if (!(await requireBearer(request, env.APP_TOKEN))) return unauthorized();
+        if (!(await requireAppBearer(request, env))) return unauthorized();
         return handleRuns(request, env);
       }
 

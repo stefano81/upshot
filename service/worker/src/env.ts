@@ -6,6 +6,11 @@ export interface Env {
   BUCKET: R2Bucket;
   /** App bearer token (secret). Coarse gate for every /v1 endpoint. */
   APP_TOKEN: string;
+  /** The previous APP_TOKEN generation (secret), accepted while a
+   * rotation window is open (#54): app versions baked with it keep
+   * passing until the fleet updates. The next rotation replaces
+   * this value, so at most two generations are ever valid. */
+  APP_TOKEN_PREVIOUS?: string;
   /** Operator bearer token (secret), for /v1/stats. */
   OPERATOR_TOKEN: string;
   /** Kill switch: 'true' or '1' disables everything but /v1/health. */

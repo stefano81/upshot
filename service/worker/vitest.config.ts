@@ -18,6 +18,9 @@ export default defineWorkersConfig({
           // Test secrets. Production values are wrangler secrets.
           bindings: {
             APP_TOKEN: 'test-app-token',
+            // A rotation window is open in tests (#54): the previous
+            // generation must still pass.
+            APP_TOKEN_PREVIOUS: 'test-previous-app-token',
             OPERATOR_TOKEN: 'test-operator-token',
           },
         },

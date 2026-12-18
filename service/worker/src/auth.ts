@@ -25,11 +25,36 @@
 export const TEXT = new TextEncoder();
 const MAX_SKEW_MS = 5 * 60 * 1000;
 
-/** Bearer check; constant-time on the token value. */
-export async function requireBearer(request: Request, token: string): Promise<boolean> {
+/** Bearer check; constant-time on each token value. */
+export async function requireBearer(
+  request: Request,
+  token: string,
+  previousToken?: string,
+): Promise<boolean> {
   const header = request.headers.get('authorization');
   if (header === null || !header.startsWith('Bearer ')) return false;
-  return timingSafeEqualString(header.slice('Bearer '.length), token);
+  const value = header.slice('Bearer '.length);
+  if (await timingSafeEqualString(value, token)) return true;
+  // The rotation window (#54): app versions baked with the
+  // previous generation keep passing until the fleet updates. The
+  // set is bounded at two by procedure — the next rotation's
+  // PREVIOUS replaces this one, so generations fall out, versions
+  // don't accumulate.
+  if (previousToken !== undefined && previousToken !== '') {
+    return timingSafeEqualString(value, previousToken);
+  }
+  return false;
+}
+
+/** The router's app-bearer gate (#54): the current `APP_TOKEN`
+ * plus `APP_TOKEN_PREVIOUS` while a rotation window is open.
+ * Every bearer-authed route goes through here, so the window is
+ * one policy, not five copies. */
+export function requireAppBearer(
+  request: Request,
+  env: { APP_TOKEN: string; APP_TOKEN_PREVIOUS?: string },
+): Promise<boolean> {
+  return requireBearer(request, env.APP_TOKEN, env.APP_TOKEN_PREVIOUS);
 }
 
 function timingSafeEqualString(a: string, b: string): boolean {
