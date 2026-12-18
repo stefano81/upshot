@@ -329,35 +329,19 @@ void main() {
     expect(launches, [sourceRepoUrl, sponsorsUrl]);
   });
 
-  // The recognition-data section keeps #46's developer-mode gate
-  // (until #50 un-gates it): consent and enrollment hide from a
-  // regular user's panel. The admin entry no longer lives here —
-  // #49 moved it to the service-verified gate below.
-  testWidgets('the recognition-data section appears only in developer mode', (
+  // The recognition-data section is first-class (#50 — it takes no
+  // developer-mode gate; with #49's admin gate the section #46
+  // created is dissolved): a regular archer can opt in. Placement
+  // only — stored consent is untouched by the move.
+  testWidgets('the recognition-data section needs no developer mode', (
     tester,
   ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode defaults on in debug builds — the section is
-    // present. The admin entry is not: no credentials are stored,
-    // so the verified-admin gate keeps it hidden whatever the
-    // developer-mode flag says.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('recognition-data-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('recognition-data-toggle')),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('recognition-data-toggle')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('admin-section')), findsNothing);
-
-    // Developer mode off: the section and the diagnostics go.
+    // Developer mode off first — the regular user's panel. The
+    // consent toggle stays reachable; only the diagnostics keep
+    // the developer-mode gate.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -372,7 +356,42 @@ void main() {
       find.byKey(const ValueKey('record-recognition-toggle')),
       findsNothing,
     );
-    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
+
+    // The consent screen is reachable and records the stored
+    // receipt exactly as before.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consent-agree')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('enrollment-entry')), findsOneWidget);
+
+    // The stored receipt records exactly as it does with developer
+    // mode on — placement only, the consent act is unchanged.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('recognition.dataConsent'), isTrue);
+    expect(prefs.getInt('recognition.consentTextVersion'), 1);
+    expect(prefs.getInt('recognition.consentedAt'), isNotNull);
+
+    // Revoking withdraws the enrollment entry and the receipt.
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('enrollment-entry')), findsNothing);
+    expect(prefs.getBool('recognition.dataConsent'), isFalse);
+
+    // The admin entry stays hidden without credentials whatever
+    // the developer-mode flag says (#49).
     expect(find.byKey(const ValueKey('admin-section')), findsNothing);
   });
 

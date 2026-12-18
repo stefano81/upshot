@@ -198,57 +198,57 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            // The recognition-data section keeps #46's placement
-            // until #50 un-gates it: consent and enrollment are
-            // developer-mode territory for now — a UI gate only,
-            // stored consent is untouched, so a consented device
-            // that later turns developer mode off stays consented.
-            if (settings.developerMode)
-              SettingsSection(
-                label: l10n.recognitionDataTitle,
-                children: [
-                  // The consent gate (#43): off until agreed through
-                  // the consent screen, revocable anytime. Nothing
-                  // uploads without it.
-                  SwitchListTile(
-                    key: const ValueKey('recognition-data-toggle'),
-                    title: Text(l10n.recognitionDataToggleTitle),
-                    subtitle: Text(l10n.recognitionDataToggleDescription),
-                    value: settings.recognitionDataConsent,
-                    onChanged: (value) {
-                      if (value) {
-                        _showConsent(context, ref);
-                      } else {
-                        ref
-                            .read(settingsProvider.notifier)
-                            .revokeRecognitionData();
-                      }
+            // The recognition-data section (#50: first-class — the
+            // consent toggle is a user concern, not operator
+            // territory, so it takes no developer-mode gate; with
+            // #49's service-verified admin gate this dissolves the
+            // section #46 created). Placement only: stored consent
+            // is untouched by the move.
+            SettingsSection(
+              label: l10n.recognitionDataTitle,
+              children: [
+                // The consent gate (#43): off until agreed through
+                // the consent screen, revocable anytime. Nothing
+                // uploads without it.
+                SwitchListTile(
+                  key: const ValueKey('recognition-data-toggle'),
+                  title: Text(l10n.recognitionDataToggleTitle),
+                  subtitle: Text(l10n.recognitionDataToggleDescription),
+                  value: settings.recognitionDataConsent,
+                  onChanged: (value) {
+                    if (value) {
+                      _showConsent(context, ref);
+                    } else {
+                      ref
+                          .read(settingsProvider.notifier)
+                          .revokeRecognitionData();
+                    }
+                  },
+                ),
+                // The archer's half (#42): both enrollment doors,
+                // reachable only once consent is granted — no
+                // network call before the opt-in.
+                if (settings.recognitionDataConsent) ...[
+                  const SettingsDivider(),
+                  ListTile(
+                    key: const ValueKey('enrollment-entry'),
+                    leading: const Icon(Icons.qr_code),
+                    title: Text(l10n.enrollmentTitle),
+                    subtitle: Text(l10n.enrollmentDescription),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EnrollmentScreen(),
+                        ),
+                      );
+                      // A promotion (or the fresh start) may have
+                      // changed this device's credentials — re-check.
+                      ref.invalidate(adminGateProvider);
                     },
                   ),
-                  // The archer's half (#42): both enrollment doors,
-                  // reachable only once consent is granted — no
-                  // network call before the opt-in.
-                  if (settings.recognitionDataConsent) ...[
-                    const SettingsDivider(),
-                    ListTile(
-                      key: const ValueKey('enrollment-entry'),
-                      leading: const Icon(Icons.qr_code),
-                      title: Text(l10n.enrollmentTitle),
-                      subtitle: Text(l10n.enrollmentDescription),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const EnrollmentScreen(),
-                          ),
-                        );
-                        // A promotion (or the fresh start) may have
-                        // changed this device's credentials — re-check.
-                        ref.invalidate(adminGateProvider);
-                      },
-                    ),
-                  ],
                 ],
-              ),
+              ],
+            ),
             // The operator surface (#36), reachable only on devices
             // the service itself verifies as admins (#49 — the gate
             // above; this supersedes #46's developer-mode placement
