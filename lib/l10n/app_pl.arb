@@ -1,0 +1,589 @@
+{
+  "@@locale": "pl",
+  "settingsTitle": "Ustawienia",
+  "recognitionEngineTitle": "Silnik rozpoznawania",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.",
+  "engineOpenCvUnavailable": "OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.",
+  "calibrationTitle": "Kalibracja tarczy",
+  "calibrationManual": "Ręczna",
+  "calibrationAutomatic": "Automatyczna",
+  "calibrationDescription": "Ręczna: dotknij czterech skrajnych punktów zewnętrznego pierścienia. Automatyczna: wykrywa pierścienie ze zdjęcia; wraca do dotknięć ręcznych, gdy wykrycie nie jest wystarczająco pewne.",
+  "unitsTitle": "Jednostki",
+  "unitsImperial": "Imperialne",
+  "unitsMetric": "Metryczne",
+  "unitsDescription": "Jak wyświetlane są pomiary (sprzęt: siła naciągu, długość naciągu, …). Zapisane wartości nigdy nie zmieniają się przy przełączaniu.",
+  "languageTitle": "Język",
+  "languageLabel": "Język",
+  "languageSystemDefault": "Domyślny systemu",
+  "developerModeTitle": "Tryb dewelopera",
+  "developerModeDescription": "Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane. Domyślnie włączony w buildach debug.",
+  "recordRecognitionTitle": "Zapisuj dane rozpoznawania",
+  "recordRecognitionDescription": "Zapisuje każdy przebieg rozpoznawania — propozycje i Twoje poprawki — jako lokalny JSON obok zdjęcia, aby poprawiać rozpoznawanie. Nigdy nie jest przesyłane; eksport z przeglądarki zdjęć. Domyślnie wyłączone.",
+  "contrastThresholdLabel": "Próg kontrastu dziur: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Próg wyniku kształtu Peak: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Ustawienia",
+  "newSessionTitle": "Nowa sesja",
+  "newSessionSubtitle": "Rundy i swobodny trening",
+  "equipmentTitle": "Sprzęt",
+  "equipmentEmpty": "Jeszcze nic nie skonfigurowano",
+  "profileCount": "{count, plural, one{{count} profil} few{{count} profile} many{{count} profili} other{{count} profili}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statystyki",
+  "statsEmpty": "Brak punktowanych sesji",
+  "sessionCount": "{count, plural, one{{count} sesja} few{{count} sesje} many{{count} sesji} other{{count} sesji}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Historia",
+  "noSessions": "Jeszcze nie ma sesji",
+  "deleteSession": "Usuń sesję",
+  "groupingStats": "Statystyki skupień",
+  "delete": "Usuń",
+  "historyResume": "wznów",
+  "historyIncomplete": "Niekompletna",
+  "historyPracticeOnly": "Tylko trening",
+  "historyProgress": "{scored}/{declared} strzał",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Usunąć sesję?",
+  "deleteDialogBody": "\"{title}\" zostanie trwale usunięta, razem ze zdjęciami.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Anuluj",
+  "pointsShort": "{total} pkt",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "śr. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} strzał",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "z {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Skupienie — cała sesja",
+  "needPositions": "Mniej niż dwie strzały z pozycją. Zdobywaj pozycje, klikając w tarczę (lub na zdjęciu serii).",
+  "medianRadius": "Promień mediany",
+  "meanRadius": "Promień średni",
+  "extremeSpread": "Maksymalny rozrzut",
+  "groupCenter": "Środek grupy",
+  "offsetRight": "{value} cm w prawo",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm w lewo",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm nisko",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm wysoko",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "w środku",
+  "replaySession": "Odtwórz sesję",
+  "perEnd": "Na serię",
+  "endLabel": "Seria {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "mediana {median} cm · rozrzut {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Strzała {shown} z {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "mediana {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Mediana skupień na serię. Dotknij, aby przejść do serii.",
+  "pause": "Pauza",
+  "play": "Odtwórz",
+  "replayPosition": "Pozycja odtwarzania",
+  "targetFaceSemantics": "Tarcza. Dotknij, gdzie trafiła strzała, aby ją punktować.",
+  "statsNoSessions": "Jeszcze nie ma punktowanych sesji",
+  "statSessions": "Sesje",
+  "statArrows": "Strzały",
+  "statAvgArrow": "Śr. / strzałę",
+  "avgByDistance": "Średnia na strzałę według dystansu",
+  "avgPerArrow": "śr. {value} na strzałę",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Dokładność rozpoznawania",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% zachowanych",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} zachowanych · {corrected} poprawionych",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "jeszcze brak strzał",
+  "addEquipment": "Dodaj sprzęt",
+  "editEquipment": "Edytuj sprzęt",
+  "showArchived": "Pokaż zarchiwizowane",
+  "noEquipment": "Jeszcze brak sprzętu",
+  "noSpecs": "Jeszcze brak danych",
+  "archivedName": "{name} (zarchiwizowany)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (kopia)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edytuj",
+  "duplicate": "Duplikuj",
+  "unarchive": "Przywróć z archiwum",
+  "archive": "Zarchiwizuj",
+  "save": "Zapisz",
+  "fieldName": "Nazwa",
+  "fieldType": "Typ",
+  "sectionBow": "Łuk",
+  "sectionAccessories": "Akcesoria",
+  "sectionSightMarks": "Znaki celownika",
+  "sectionArrows": "Strzały",
+  "sectionNotes": "Notatki",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Ramiona",
+  "fieldBow": "Łuk",
+  "fieldCamType": "Typ camów",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Konstrukcja",
+  "fieldMaterial": "Materiał",
+  "fieldDrawWeight": "Siła naciągu",
+  "fieldDrawLength": "Długość naciągu",
+  "fieldBraceHeight": "Wysokość cięciwy",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Materiał cięciwy",
+  "fieldStringStrands": "Włókna cięciwy",
+  "fieldNockingPoint": "Punkt nockingowy",
+  "fieldSight": "Celownik",
+  "fieldStabilizers": "Stabilizatory",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Rest",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Release",
+  "fieldShaft": "Shaft",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Długość cięcia",
+  "fieldPointType": "Typ grota",
+  "fieldPointWeight": "Waga grota",
+  "fieldFletching": "Opierzenie",
+  "fieldNocks": "Nocki",
+  "fieldNotes": "Notatki strojenia / ustawień",
+  "fieldDistanceM": "Dystans (m)",
+  "fieldElevation": "Wysokość",
+  "fieldWindage": "Boczna korekta",
+  "fieldNote": "Notatka",
+  "removeSightMark": "Usuń znak celownika",
+  "addSightMark": "Dodaj znak celownika",
+  "manageEquipment": "Zarządzaj sprzętem",
+  "noneOption": "Brak",
+  "roundsTitle": "Rundy",
+  "outdoorGroup": "Na zewnątrz",
+  "indoorGroup": "W hali",
+  "roundSubtitle": "{arrows} strzał · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Swobodny trening",
+  "freePracticeHint": "Serie po 3 lub 6 strzał, dowolny dystans",
+  "practiceEndsLabel": "Serie treningowe przed punktacją",
+  "arrowsPerPracticeEnd": "{count} strzał / seria treningowa",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Punktowanie przy dotknięciu linii",
+  "lineBreakerDescription": "Zasady WA: drzecik dotykający linii dostaje wyższą wartość. Wyłączone: punktowanie ściśle wg końca strzały.",
+  "start": "Start",
+  "distanceLabel": "Dystans",
+  "faceLabel": "Tarcza",
+  "arrowsPerEnd": "{count} strzał / seria",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Seria treningowa {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Seria treningowa {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — trening",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "niepunktowane",
+  "practiceNote": "Strzały treningowe są zapisywane, ale nigdy nie liczą się do wyniku rundy.",
+  "beginScoring": "Rozpocznij punktację",
+  "facesChangedTitle": "Tarcze zmienione po treningu?",
+  "facesChangedBody": "Strzały treningowe zostawiają dziury. Jeśli tarcze zmieniono, dziury treningowe są zapominane; jeśli nie, liczą się jako znane dziury do punktacji na zdjęciu.",
+  "sameFaces": "Te same tarcze",
+  "changed": "Zmienione",
+  "endLabelTotal": "Seria {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Dodaj zdjęcie serii",
+  "photoAttachedTooltip": "Zdjęcie serii (dotknij, aby obejrzeć lub zrobić ponownie)",
+  "switchToPad": "Przełącz na klawiaturę wartości",
+  "switchToTarget": "Przełącz na tarczę",
+  "captureFailedPlain": "Nie udało się użyć tego zdjęcia — nic nie zapisano.",
+  "captureFailedHeic": "Nie udało się użyć tego zdjęcia: nieobsługiwany format — czy aparat zapisuje HEIC? Przełącz na JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Nie udało się użyć tego zdjęcia: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Zobacz zdjęcie",
+  "scoreOnPhoto": "Punktuj na tym zdjęciu",
+  "retakePhoto": "Zrób ponownie aparatem",
+  "takePhoto": "Zrób zdjęcie",
+  "chooseFromGallery": "Wybierz z galerii",
+  "noRunRecords": "Brak zapisanych danych rozpoznawania dla tego zdjęcia",
+  "recognitionRuns": "Przebiegi rozpoznawania",
+  "shareRunRecords": "Udostępnij dane rozpoznawania",
+  "close": "Zamknij",
+  "newPaperFromNextEnd": "Nowa tarcza od następnej serii",
+  "newPaperDialogTitle": "Nowa tarcza od następnej serii?",
+  "newPaperDialogBody": "Śledzenie dziur startuje od nowa: strzały na nowej tarczy nie pasują już do wcześniejszych dziur. Strzały już w bieżącej serii zostają na starej tarczy.",
+  "markNewPaper": "Oznacz nową tarczę",
+  "endSession": "Zakończ sesję",
+  "undoLastArrow": "Cofnij ostatnią strzałę",
+  "duplicateSpotMiss": "Pudło za podwójny spot: było {notation}, liczy się M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "było {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Suma",
+  "statAvg": "Śr.",
+  "noEndsYet": "Jeszcze brak serii",
+  "roundComplete": "Runda ukończona",
+  "avgGroupSpread": "śr. rozrzut grupy {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "z {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Wartości strzał",
+  "restartRound": "Zacznij rundę od nowa",
+  "newPersonalBest": "Nowy rekord osobisty",
+  "personalBestLabel": "Rekord osobisty {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Remis z rekordem — wyżej w dogrywce",
+  "tiesBehindOnCountback": "Remis z rekordem — niżej w dogrywce",
+  "tiesEqualByCountback": "Remis z rekordem — równo w dogrywce",
+  "autoCalibrationUnavailable": "Kalibracja automatyczna niedostępna",
+  "autoCalibrationFailed": "Kalibracja automatyczna nie powiodła się",
+  "autoCalibrationFailedReason": "Kalibracja automatyczna nie powiodła się ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — dotknij czterech skrajnych punktów pierścienia",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Te punkty nie definiują tarczy — dotknij ponownie czterech skrajnych punktów pierścienia",
+  "recalibrate": "skalibruj ponownie",
+  "recognizing": "Rozpoznawanie…",
+  "recognitionFailed": "Rozpoznanie nie powiodło się — dotknij, aby punktować",
+  "recognitionFailedDetail": "Rozpoznanie nie powiodło się — {error} (dotknij, aby punktować)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{brakuje {count} strzały — dotknij, gdzie poszła} few{brakuje {count} strzał — dotknij, gdzie poszły} many{brakuje {count} strzał — dotknij, gdzie poszły} other{brakuje {count} strzał — dotknij, gdzie poszły}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibracja…",
+  "calibrationPrompt": "Dotknij {edge} krawędzi zewnętrznego pierścienia ({index} z {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "górnej",
+  "edgeRight": "prawej",
+  "edgeBottom": "dolnej",
+  "edgeLeft": "lewej"
+}

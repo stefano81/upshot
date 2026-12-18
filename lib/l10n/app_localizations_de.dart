@@ -1,0 +1,886 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get recognitionEngineTitle => 'Erkennungs-Engine';
+
+  @override
+  String get engineDescription =>
+      'Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.';
+
+  @override
+  String get engineOpenCvUnavailable =>
+      'OpenCV ist auf diesem Gerät nicht verfügbar — stattdessen wird die Dart-Engine verwendet.';
+
+  @override
+  String get calibrationTitle => 'Auflagen-Kalibrierung';
+
+  @override
+  String get calibrationManual => 'Manuell';
+
+  @override
+  String get calibrationAutomatic => 'Automatisch';
+
+  @override
+  String get calibrationDescription =>
+      'Manuell: die vier äußersten Punkte des Außenrings antippen. Automatisch: Ringe aus dem Foto erkennen; fällt auf manuelles Antippen zurück, wenn die Erkennung nicht sicher genug ist.';
+
+  @override
+  String get unitsTitle => 'Einheiten';
+
+  @override
+  String get unitsImperial => 'Imperial';
+
+  @override
+  String get unitsMetric => 'Metrisch';
+
+  @override
+  String get unitsDescription =>
+      'Wie Messwerte angezeigt werden (Ausrüstung: Zuggewicht, Auszugslänge, …). Gespeicherte Werte ändern sich beim Umschalten nie.';
+
+  @override
+  String get languageTitle => 'Sprache';
+
+  @override
+  String get languageLabel => 'Sprache';
+
+  @override
+  String get languageSystemDefault => 'Systemstandard';
+
+  @override
+  String get developerModeTitle => 'Entwicklermodus';
+
+  @override
+  String get developerModeDescription =>
+      'Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.';
+
+  @override
+  String get recordRecognitionTitle => 'Erkennungsdaten aufzeichnen';
+
+  @override
+  String get recordRecognitionDescription =>
+      'Speichert jeden Erkennungsdurchlauf — die Vorschläge und deine Korrekturen — als lokale JSON-Datei neben dem Foto, um die Erkennung zu verbessern. Wird nie hochgeladen; Export über den Fotobetrachter. Standardmäßig aus.';
+
+  @override
+  String contrastThresholdLabel(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Kontrastschwelle der Löcher: $valueString';
+  }
+
+  @override
+  String scoreThresholdLabel(String value) {
+    return 'Formschwelle Peak-Score: $value';
+  }
+
+  @override
+  String get settingsTooltip => 'Einstellungen';
+
+  @override
+  String get newSessionTitle => 'Neue Session';
+
+  @override
+  String get newSessionSubtitle => 'Runden und freies Training';
+
+  @override
+  String get equipmentTitle => 'Ausrüstung';
+
+  @override
+  String get equipmentEmpty => 'Noch nichts eingerichtet';
+
+  @override
+  String profileCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Profile',
+      one: '$countString Profil',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsTitle => 'Statistik';
+
+  @override
+  String get statsEmpty => 'Keine gewerteten Sessions';
+
+  @override
+  String sessionCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Sessions',
+      one: '$countString Session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyTitle => 'Verlauf';
+
+  @override
+  String get noSessions => 'Noch keine Sessions';
+
+  @override
+  String get deleteSession => 'Session löschen';
+
+  @override
+  String get groupingStats => 'Gruppierungsstatistik';
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get historyResume => 'fortsetzen';
+
+  @override
+  String get historyIncomplete => 'Unvollständig';
+
+  @override
+  String get historyPracticeOnly => 'Nur Training';
+
+  @override
+  String historyProgress(int scored, int declared) {
+    final intl.NumberFormat scoredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoredString = scoredNumberFormat.format(scored);
+    final intl.NumberFormat declaredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String declaredString = declaredNumberFormat.format(declared);
+
+    return '$scoredString/$declaredString Pfeile';
+  }
+
+  @override
+  String get deleteDialogTitle => 'Session löschen?';
+
+  @override
+  String deleteDialogBody(String title) {
+    return '\"$title\" wird endgültig entfernt, Fotos inklusive.';
+  }
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String pointsShort(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$totalString Pkt';
+  }
+
+  @override
+  String xCountShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'X $countString';
+  }
+
+  @override
+  String avgShort(String value) {
+    return 'ø $value';
+  }
+
+  @override
+  String arrowsShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString Pfeile';
+  }
+
+  @override
+  String withEquipmentSetup(String name, String setup) {
+    return 'mit $name · $setup';
+  }
+
+  @override
+  String get groupingWholeSession => 'Gruppierung — ganze Session';
+
+  @override
+  String get needPositions =>
+      'Weniger als zwei positionierte Pfeile. Tippe auf die Scheibe (oder auf das Pass-Foto), um Positionen zu sammeln.';
+
+  @override
+  String get medianRadius => 'Medianer Radius';
+
+  @override
+  String get meanRadius => 'Mittlerer Radius';
+
+  @override
+  String get extremeSpread => 'Größte Streuung';
+
+  @override
+  String get groupCenter => 'Gruppenzentrum';
+
+  @override
+  String offsetRight(String value) {
+    return '$value cm rechts';
+  }
+
+  @override
+  String offsetLeft(String value) {
+    return '$value cm links';
+  }
+
+  @override
+  String offsetLow(String value) {
+    return '$value cm tief';
+  }
+
+  @override
+  String offsetHigh(String value) {
+    return '$value cm hoch';
+  }
+
+  @override
+  String get onCenter => 'im Zentrum';
+
+  @override
+  String get replaySession => 'Session abspielen';
+
+  @override
+  String get perEnd => 'Je Pass';
+
+  @override
+  String endLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Pass $indexString';
+  }
+
+  @override
+  String endMedianSpread(String median, String spread) {
+    return 'Median $median cm · Streuung $spread cm';
+  }
+
+  @override
+  String replayArrows(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Pfeil $shownString von $totalString';
+  }
+
+  @override
+  String replayMedian(String value) {
+    return 'Median $value cm';
+  }
+
+  @override
+  String get trendSemantics =>
+      'Median-Gruppierung je Pass. Tippen, um zu einer Pass zu springen.';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get play => 'Abspielen';
+
+  @override
+  String get replayPosition => 'Wiedergabeposition';
+
+  @override
+  String get targetFaceSemantics =>
+      'Zielscheibe. Tippe, wo der Pfeil getroffen hat, um ihn zu werten.';
+
+  @override
+  String get statsNoSessions => 'Noch keine gewerteten Sessions';
+
+  @override
+  String get statSessions => 'Sessions';
+
+  @override
+  String get statArrows => 'Pfeile';
+
+  @override
+  String get statAvgArrow => 'ø / Pfeil';
+
+  @override
+  String get avgByDistance => 'Durchschnitt je Pfeil nach Entfernung';
+
+  @override
+  String avgPerArrow(String value) {
+    return 'ø $value je Pfeil';
+  }
+
+  @override
+  String get recognitionAccuracy => 'Erkennungsgenauigkeit';
+
+  @override
+  String engineFaceLabel(String engine, String faceSize) {
+    return '$engine · $faceSize';
+  }
+
+  @override
+  String percentKept(int percent) {
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+
+    return '$percentString% übernommen';
+  }
+
+  @override
+  String keptCorrected(int recognized, int corrected) {
+    final intl.NumberFormat recognizedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String recognizedString = recognizedNumberFormat.format(recognized);
+    final intl.NumberFormat correctedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String correctedString = correctedNumberFormat.format(corrected);
+
+    return '$recognizedString übernommen · $correctedString korrigiert';
+  }
+
+  @override
+  String get noArrowsYet => 'noch keine Pfeile';
+
+  @override
+  String get addEquipment => 'Ausrüstung hinzufügen';
+
+  @override
+  String get editEquipment => 'Ausrüstung bearbeiten';
+
+  @override
+  String get showArchived => 'Archivierte zeigen';
+
+  @override
+  String get noEquipment => 'Noch keine Ausrüstung';
+
+  @override
+  String get noSpecs => 'Noch keine Daten';
+
+  @override
+  String archivedName(String name) {
+    return '$name (archiviert)';
+  }
+
+  @override
+  String copyName(String name) {
+    return '$name (Kopie)';
+  }
+
+  @override
+  String get edit => 'Bearbeiten';
+
+  @override
+  String get duplicate => 'Duplizieren';
+
+  @override
+  String get unarchive => 'Wiederherstellen';
+
+  @override
+  String get archive => 'Archivieren';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String get fieldName => 'Name';
+
+  @override
+  String get fieldType => 'Typ';
+
+  @override
+  String get sectionBow => 'Bogen';
+
+  @override
+  String get sectionAccessories => 'Zubehör';
+
+  @override
+  String get sectionSightMarks => 'Visiermarken';
+
+  @override
+  String get sectionArrows => 'Pfeile';
+
+  @override
+  String get sectionNotes => 'Notizen';
+
+  @override
+  String get fieldRiser => 'Mittelteil';
+
+  @override
+  String get fieldLimbs => 'Wurfarme';
+
+  @override
+  String get fieldBow => 'Bogen';
+
+  @override
+  String get fieldCamType => 'Cam-Typ';
+
+  @override
+  String get fieldLetOff => 'Let-off';
+
+  @override
+  String get fieldConstruction => 'Bauweise';
+
+  @override
+  String get fieldMaterial => 'Material';
+
+  @override
+  String get fieldDrawWeight => 'Zuggewicht';
+
+  @override
+  String get fieldDrawLength => 'Auszugslänge';
+
+  @override
+  String get fieldBraceHeight => 'Standhöhe';
+
+  @override
+  String get fieldTiller => 'Tiller';
+
+  @override
+  String get fieldStringMaterial => 'Sehnenmaterial';
+
+  @override
+  String get fieldStringStrands => 'Sehnenstränge';
+
+  @override
+  String get fieldNockingPoint => 'Nockpunkt';
+
+  @override
+  String get fieldSight => 'Visierung';
+
+  @override
+  String get fieldStabilizers => 'Stabilisatoren';
+
+  @override
+  String get fieldClicker => 'Klicker';
+
+  @override
+  String get fieldPlunger => 'Plunger';
+
+  @override
+  String get fieldArrowRest => 'Pfeilauflage';
+
+  @override
+  String get fieldScope => 'Scope';
+
+  @override
+  String get fieldPeepSight => 'Peep';
+
+  @override
+  String get fieldReleaseAid => 'Release';
+
+  @override
+  String get fieldShaft => 'Schaft';
+
+  @override
+  String get fieldSpine => 'Spine';
+
+  @override
+  String get fieldCutLength => 'Schnittlänge';
+
+  @override
+  String get fieldPointType => 'Spitzentyp';
+
+  @override
+  String get fieldPointWeight => 'Spitzengewicht';
+
+  @override
+  String get fieldFletching => 'Befiederung';
+
+  @override
+  String get fieldNocks => 'Nocks';
+
+  @override
+  String get fieldNotes => 'Tuning-/Setup-Notizen';
+
+  @override
+  String get fieldDistanceM => 'Entfernung (m)';
+
+  @override
+  String get fieldElevation => 'Höhe';
+
+  @override
+  String get fieldWindage => 'Seite';
+
+  @override
+  String get fieldNote => 'Notiz';
+
+  @override
+  String get removeSightMark => 'Visiermarke entfernen';
+
+  @override
+  String get addSightMark => 'Visiermarke hinzufügen';
+
+  @override
+  String get manageEquipment => 'Ausrüstung verwalten';
+
+  @override
+  String get noneOption => 'Keine';
+
+  @override
+  String get roundsTitle => 'Runden';
+
+  @override
+  String get outdoorGroup => 'Outdoor';
+
+  @override
+  String get indoorGroup => 'Halle';
+
+  @override
+  String roundSubtitle(int arrows, int distance) {
+    final intl.NumberFormat arrowsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String arrowsString = arrowsNumberFormat.format(arrows);
+    final intl.NumberFormat distanceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String distanceString = distanceNumberFormat.format(distance);
+
+    return '$arrowsString Pfeile · $distanceString m';
+  }
+
+  @override
+  String get freePractice => 'Freies Training';
+
+  @override
+  String get freePracticeHint => 'Passen zu 3 oder 6 Pfeilen, jede Entfernung';
+
+  @override
+  String get practiceEndsLabel => 'Trainingspassen vor der Wertung';
+
+  @override
+  String arrowsPerPracticeEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString Pfeile / Trainingspass';
+  }
+
+  @override
+  String get lineBreakerTitle => 'Wertung bei Linienberührung';
+
+  @override
+  String get lineBreakerDescription =>
+      'WA-Regeln: Ein Schaft, der eine Linie berührt, erhält den höheren Wert. Aus: strikte Wertung nach Pfeilspitze.';
+
+  @override
+  String get start => 'Starten';
+
+  @override
+  String get distanceLabel => 'Entfernung';
+
+  @override
+  String get faceLabel => 'Auflage';
+
+  @override
+  String arrowsPerEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString Pfeile / Pass';
+  }
+
+  @override
+  String practiceEndLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Trainingspass $indexString';
+  }
+
+  @override
+  String practiceEndLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Trainingspass $indexString/$totalString';
+  }
+
+  @override
+  String practiceTitle(String title) {
+    return '$title — Training';
+  }
+
+  @override
+  String get notScored => 'nicht gewertet';
+
+  @override
+  String get practiceNote =>
+      'Trainingspfeile werden aufgezeichnet, zählen aber nie zur Rundenwertung.';
+
+  @override
+  String get beginScoring => 'Wertung beginnen';
+
+  @override
+  String get facesChangedTitle => 'Auflagen nach dem Training gewechselt?';
+
+  @override
+  String get facesChangedBody =>
+      'Trainingspfeile hinterlassen Löcher. Wurden die Auflagen gewechselt, werden Trainingslöcher verworfen; wenn nicht, zählen sie als bekannte Löcher für die Foto-Wertung.';
+
+  @override
+  String get sameFaces => 'Gleiche Auflagen';
+
+  @override
+  String get changed => 'Gewechselt';
+
+  @override
+  String endLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Pass $indexString/$totalString';
+  }
+
+  @override
+  String get addPhotoTooltip => 'Pass-Foto hinzufügen';
+
+  @override
+  String get photoAttachedTooltip =>
+      'Pass-Foto (zum Ansehen oder Neuauen antippen)';
+
+  @override
+  String get switchToPad => 'Zum Wertungsfeld wechseln';
+
+  @override
+  String get switchToTarget => 'Zur Scheibe wechseln';
+
+  @override
+  String get captureFailedPlain =>
+      'Dieses Foto konnte nicht verwendet werden — es wurde nichts gespeichert.';
+
+  @override
+  String captureFailedHeic(String error) {
+    return 'Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — speichert die Kamera HEIC? Auf JPEG umstellen. ($error)';
+  }
+
+  @override
+  String captureFailedDetail(String error) {
+    return 'Dieses Foto konnte nicht verwendet werden: $error';
+  }
+
+  @override
+  String get viewPhoto => 'Foto ansehen';
+
+  @override
+  String get scoreOnPhoto => 'Auf diesem Foto werten';
+
+  @override
+  String get retakePhoto => 'Mit Kamera neu aufnehmen';
+
+  @override
+  String get takePhoto => 'Foto aufnehmen';
+
+  @override
+  String get chooseFromGallery => 'Aus Galerie wählen';
+
+  @override
+  String get noRunRecords =>
+      'Für dieses Foto sind keine Erkennungsdaten aufgezeichnet';
+
+  @override
+  String get recognitionRuns => 'Erkennungsdurchläufe';
+
+  @override
+  String get shareRunRecords => 'Erkennungsdaten teilen';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String get newPaperFromNextEnd => 'Neue Auflage ab der nächsten Pass';
+
+  @override
+  String get newPaperDialogTitle => 'Neue Auflage ab der nächsten Pass?';
+
+  @override
+  String get newPaperDialogBody =>
+      'Die Lochverfolgung startet neu: Pfeile auf der neuen Auflage passen nicht mehr zu zuvor geschossenen Löchern. Pfeile der laufenden Pass bleiben auf der alten Auflage.';
+
+  @override
+  String get markNewPaper => 'Neue Auflage markieren';
+
+  @override
+  String get endSession => 'Session beenden';
+
+  @override
+  String get undoLastArrow => 'Letzten Pfeil zurücknehmen';
+
+  @override
+  String duplicateSpotMiss(String notation) {
+    return 'Spiegelspot-Fehlschuss: war $notation, zählt M';
+  }
+
+  @override
+  String wasLabel(String notation) {
+    return 'war $notation';
+  }
+
+  @override
+  String get statTotal => 'Gesamt';
+
+  @override
+  String get statAvg => 'ø';
+
+  @override
+  String get noEndsYet => 'Noch keine Passen';
+
+  @override
+  String get roundComplete => 'Runde abgeschlossen';
+
+  @override
+  String avgGroupSpread(String value) {
+    return 'ø Gruppenstreuung $value cm';
+  }
+
+  @override
+  String withEquipmentName(String name) {
+    return 'mit $name';
+  }
+
+  @override
+  String get arrowValues => 'Pfeilwerte';
+
+  @override
+  String get restartRound => 'Runde neu starten';
+
+  @override
+  String get newPersonalBest => 'Neue persönliche Bestleistung';
+
+  @override
+  String personalBestLabel(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Persönliche Bestleistung $totalString';
+  }
+
+  @override
+  String get tiesAheadOnCountback =>
+      'Gleicht deine Bestleistung — vorne im Stechen';
+
+  @override
+  String get tiesBehindOnCountback =>
+      'Gleicht deine Bestleistung — hinten im Stechen';
+
+  @override
+  String get tiesEqualByCountback =>
+      'Gleicht deine Bestleistung — gleich im Stechen';
+
+  @override
+  String get autoCalibrationUnavailable =>
+      'Automatische Kalibrierung nicht verfügbar';
+
+  @override
+  String get autoCalibrationFailed =>
+      'Automatische Kalibrierung fehlgeschlagen';
+
+  @override
+  String autoCalibrationFailedReason(String reason) {
+    return 'Automatische Kalibrierung fehlgeschlagen ($reason)';
+  }
+
+  @override
+  String calibrationFailedHint(String reason) {
+    return '$reason — die vier äußeren Ringpunkte antippen';
+  }
+
+  @override
+  String get calibrationInvalidPoints =>
+      'Diese Punkte definieren keine Auflage — die vier äußeren Ringpunkte erneut antippen';
+
+  @override
+  String get recalibrate => 'neu kalibrieren';
+
+  @override
+  String get recognizing => 'Erkennung läuft…';
+
+  @override
+  String get recognitionFailed =>
+      'Erkennung fehlgeschlagen — zum Werten antippen';
+
+  @override
+  String recognitionFailedDetail(String error) {
+    return 'Erkennung fehlgeschlagen — $error (zum Werten antippen)';
+  }
+
+  @override
+  String arrowsMissing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Pfeile fehlen — tippe, wo sie sitzen',
+      one: '$countString Pfeil fehlt — tippe, wo er sitzt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calibrating => 'Kalibrierung…';
+
+  @override
+  String calibrationPrompt(String edge, int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Tippe die $edge Kante des Außenrings an ($indexString von $totalString)';
+  }
+
+  @override
+  String get edgeTop => 'obere';
+
+  @override
+  String get edgeRight => 'rechte';
+
+  @override
+  String get edgeBottom => 'untere';
+
+  @override
+  String get edgeLeft => 'linke';
+}

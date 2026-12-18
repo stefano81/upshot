@@ -1,0 +1,589 @@
+{
+  "@@locale": "nl",
+  "settingsTitle": "Instellingen",
+  "recognitionEngineTitle": "Herkenningsengine",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: schijfsjabloon-matching (standaard, de beste op echte foto's). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.",
+  "engineOpenCvUnavailable": "OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.",
+  "calibrationTitle": "Blazoen-kalibratie",
+  "calibrationManual": "Handmatig",
+  "calibrationAutomatic": "Automatisch",
+  "calibrationDescription": "Handmatig: tik op de vier uiterste punten van de buitenring. Automatisch: detecteert de ringen uit de foto; valt terug op handmatige tikken als de detectie niet zeker genoeg is.",
+  "unitsTitle": "Eenheden",
+  "unitsImperial": "Imperiaal",
+  "unitsMetric": "Metrisch",
+  "unitsDescription": "Hoe maten worden weergegeven (uitrusting: trekgewicht, treklengte, …). Opgeslagen waarden veranderen nooit bij wisselen.",
+  "languageTitle": "Taal",
+  "languageLabel": "Taal",
+  "languageSystemDefault": "Systeemstandaard",
+  "developerModeTitle": "Ontwikkelaarsmodus",
+  "developerModeDescription": "Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.",
+  "recordRecognitionTitle": "Herkenningsgegevens opnemen",
+  "recordRecognitionDescription": "Slaat elke herkenningssessie — de voorstellen en je correcties — op als lokaal JSON-bestand naast de foto, om herkenning te verbeteren. Wordt nooit geüpload; export via de fotoviewer. Standaard uit.",
+  "contrastThresholdLabel": "Contrastdrempel van gaten: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Vormscore-drempel Peak: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Instellingen",
+  "newSessionTitle": "Nieuwe sessie",
+  "newSessionSubtitle": "Ronden en vrij schieten",
+  "equipmentTitle": "Uitrusting",
+  "equipmentEmpty": "Nog niets ingesteld",
+  "profileCount": "{count, plural, one{{count} profiel} other{{count} profielen}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statistieken",
+  "statsEmpty": "Geen gescoorde sessies",
+  "sessionCount": "{count, plural, one{{count} sessie} other{{count} sessies}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Geschiedenis",
+  "noSessions": "Nog geen sessies",
+  "deleteSession": "Sessie verwijderen",
+  "groupingStats": "Groeperingsstatistieken",
+  "delete": "Verwijderen",
+  "historyResume": "hervatten",
+  "historyIncomplete": "Onvolledig",
+  "historyPracticeOnly": "Alleen training",
+  "historyProgress": "{scored}/{declared} pijlen",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Sessie verwijderen?",
+  "deleteDialogBody": "\"{title}\" wordt definitief verwijderd, foto's inbegrepen.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Annuleren",
+  "pointsShort": "{total} ptn",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "gem. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} pijlen",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "met {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Groepering — hele sessie",
+  "needPositions": "Minder dan twee gepositioneerde pijlen. Scoor door op het doel (of op de passfoto) te tikken om posities te verzamelen.",
+  "medianRadius": "Mediaan radius",
+  "meanRadius": "Gemiddelde radius",
+  "extremeSpread": "Grootste spreiding",
+  "groupCenter": "Groepsmidden",
+  "offsetRight": "{value} cm rechts",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm links",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm laag",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm hoog",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "in het midden",
+  "replaySession": "Sessie terugkijken",
+  "perEnd": "Per beurt",
+  "endLabel": "Beurt {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "mediaan {median} cm · spreiding {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Pijl {shown} van {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "mediaan {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Mediaan groepering per beurt. Tik om naar een beurt te springen.",
+  "pause": "Pauzeer",
+  "play": "Afspelen",
+  "replayPosition": "Afspeelpositie",
+  "targetFaceSemantics": "Doel. Tik waar de pijl terechtkwam om te scoren.",
+  "statsNoSessions": "Nog geen gescoorde sessies",
+  "statSessions": "Sessies",
+  "statArrows": "Pijlen",
+  "statAvgArrow": "Gem. / pijl",
+  "avgByDistance": "Gemiddelde per pijl per afstand",
+  "avgPerArrow": "gem. {value} per pijl",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Herkenningsnauwkeurigheid",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% behouden",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} behouden · {corrected} gecorrigeerd",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "nog geen pijlen",
+  "addEquipment": "Uitrusting toevoegen",
+  "editEquipment": "Uitrusting bewerken",
+  "showArchived": "Gearchiveerd tonen",
+  "noEquipment": "Nog geen uitrusting",
+  "noSpecs": "Nog geen specificaties",
+  "archivedName": "{name} (gearchiveerd)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (kopie)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Bewerken",
+  "duplicate": "Dupliceren",
+  "unarchive": "Dearchiveren",
+  "archive": "Archiveren",
+  "save": "Opslaan",
+  "fieldName": "Naam",
+  "fieldType": "Type",
+  "sectionBow": "Boog",
+  "sectionAccessories": "Accessoires",
+  "sectionSightMarks": "Viziermarkeringen",
+  "sectionArrows": "Pijlen",
+  "sectionNotes": "Notities",
+  "fieldRiser": "Middenstuk",
+  "fieldLimbs": "Wieken",
+  "fieldBow": "Boog",
+  "fieldCamType": "Camtype",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Constructie",
+  "fieldMaterial": "Materiaal",
+  "fieldDrawWeight": "Trekgewicht",
+  "fieldDrawLength": "Treklengte",
+  "fieldBraceHeight": "Brace height",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Peesmateriaal",
+  "fieldStringStrands": "Peesdraden",
+  "fieldNockingPoint": "Nocking point",
+  "fieldSight": "Vizier",
+  "fieldStabilizers": "Stabilisatoren",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Rest",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Release",
+  "fieldShaft": "Shaft",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Coupeurlengte",
+  "fieldPointType": "Punttype",
+  "fieldPointWeight": "Puntgewicht",
+  "fieldFletching": "Bevedering",
+  "fieldNocks": "Nocks",
+  "fieldNotes": "Tuning-/setupnotities",
+  "fieldDistanceM": "Afstand (m)",
+  "fieldElevation": "Hoogte",
+  "fieldWindage": "Zijwaartse afwijking",
+  "fieldNote": "Notitie",
+  "removeSightMark": "Viziermarkering verwijderen",
+  "addSightMark": "Viziermarkering toevoegen",
+  "manageEquipment": "Uitrusting beheren",
+  "noneOption": "Geen",
+  "roundsTitle": "Ronden",
+  "outdoorGroup": "Buiten",
+  "indoorGroup": "Binnen",
+  "roundSubtitle": "{arrows} pijlen · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Vrij schieten",
+  "freePracticeHint": "Beurten van 3 of 6 pijlen, elke afstand",
+  "practiceEndsLabel": "Trainingsbeurten vóór het scoren",
+  "arrowsPerPracticeEnd": "{count} pijlen / trainingsbeurt",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Lijnbreker-scoring",
+  "lineBreakerDescription": "WA-regels: een shaft die een lijn raakt krijgt de hogere waarde. Uit: strikt scoren op de pijlpunt.",
+  "start": "Start",
+  "distanceLabel": "Afstand",
+  "faceLabel": "Blazoen",
+  "arrowsPerEnd": "{count} pijlen / beurt",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Trainingsbeurt {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Trainingsbeurt {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — training",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "niet gescoord",
+  "practiceNote": "Trainingspijlen worden opgenomen maar tellen nooit mee voor de rondescore.",
+  "beginScoring": "Beginnen met scoren",
+  "facesChangedTitle": "Blazoenen gewisseld na de training?",
+  "facesChangedBody": "Trainingspijlen laten gaten achter. Zijn de blazoenen gewisseld, dan worden trainingsgaten vergeten; zo niet, dan tellen ze als bekende gaten voor het scoren op foto.",
+  "sameFaces": "Zelfde blazoenen",
+  "changed": "Gewisseld",
+  "endLabelTotal": "Beurt {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Beurtfoto toevoegen",
+  "photoAttachedTooltip": "Beurtfoto (tik om te bekijken of opnieuw te nemen)",
+  "switchToPad": "Naar waardepaneel wisselen",
+  "switchToTarget": "Naar het doel wisselen",
+  "captureFailedPlain": "Die foto kon niet gebruikt worden — er is niets opgeslagen.",
+  "captureFailedHeic": "Die foto kon niet gebruikt worden: niet-ondersteund formaat — slaat de camera HEIC op? Schakel over op JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Die foto kon niet gebruikt worden: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Foto bekijken",
+  "scoreOnPhoto": "Op deze foto scoren",
+  "retakePhoto": "Opnieuw nemen met camera",
+  "takePhoto": "Foto nemen",
+  "chooseFromGallery": "Uit galerij kiezen",
+  "noRunRecords": "Geen herkenningsgegevens opgenomen voor deze foto",
+  "recognitionRuns": "Herkenningsessies",
+  "shareRunRecords": "Herkenningsgegevens delen",
+  "close": "Sluiten",
+  "newPaperFromNextEnd": "Nieuw blazoen vanaf de volgende beurt",
+  "newPaperDialogTitle": "Nieuw blazoen vanaf de volgende beurt?",
+  "newPaperDialogBody": "Gatregistratie begint opnieuw: pijlen op het nieuwe blazoen matchen niet langer met eerder gemaakte gaten. Pijlen die al in de lopende beurt zitten blijven op het oude blazoen.",
+  "markNewPaper": "Nieuw blazoen markeren",
+  "endSession": "Sessie beëindigen",
+  "undoLastArrow": "Laatste pijl ongedaan maken",
+  "duplicateSpotMiss": "Mis door dubbele spot: was {notation}, telt M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "was {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Totaal",
+  "statAvg": "Gem.",
+  "noEndsYet": "Nog geen beurten",
+  "roundComplete": "Ronde voltooid",
+  "avgGroupSpread": "gem. groepsspreiding {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "met {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Pijlwaarden",
+  "restartRound": "Ronde opnieuw starten",
+  "newPersonalBest": "Nieuw persoonlijk record",
+  "personalBestLabel": "Persoonlijk record {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Gelijk aan je record — voor in de telling",
+  "tiesBehindOnCountback": "Gelijk aan je record — achter in de telling",
+  "tiesEqualByCountback": "Gelijk aan je record — gelijk in de telling",
+  "autoCalibrationUnavailable": "Automatische kalibratie niet beschikbaar",
+  "autoCalibrationFailed": "Automatische kalibratie mislukt",
+  "autoCalibrationFailedReason": "Automatische kalibratie mislukt ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — tik op de vier uiterste punten van de ring",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Die punten definiëren geen blazoen — tik opnieuw op de vier uiterste punten van de ring",
+  "recalibrate": "herkalibreren",
+  "recognizing": "Bezig met herkennen…",
+  "recognitionFailed": "Herkennen mislukt — tik om te scoren",
+  "recognitionFailedDetail": "Herkennen mislukt — {error} (tik om te scoren)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} pijl mist — tik waar hij zit} other{{count} pijlen missen — tik waar ze zitten}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibreren…",
+  "calibrationPrompt": "Tik op de {edge} rand van de buitenring ({index} van {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "bovenste",
+  "edgeRight": "rechter",
+  "edgeBottom": "onderste",
+  "edgeLeft": "linker"
+}

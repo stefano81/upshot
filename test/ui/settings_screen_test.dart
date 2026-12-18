@@ -105,6 +105,10 @@ void main() {
     expect(find.text('Italiano'), findsOneWidget);
     expect(find.text('Français'), findsOneWidget);
     expect(find.text('Gaeilge'), findsOneWidget);
+    // The wider federation set (added later, best-effort).
+    expect(find.text('Deutsch'), findsOneWidget);
+    expect(find.text('Türkçe'), findsOneWidget);
+    expect(find.text('Português (Brasil)'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('language-it')));
     await tester.pumpAndSettle();
@@ -134,6 +138,19 @@ void main() {
     expect(find.text('Nuova sessione'), findsOneWidget);
     expect(find.text('Cronologia'), findsOneWidget);
     expect(find.text('Attrezzatura'), findsOneWidget);
+  });
+
+  testWidgets('a pt-BR override resolves through the country code', (
+    tester,
+  ) async {
+    // 'pt-BR' is the one stored code with a country subtag — the
+    // Locale must build as Locale('pt', 'BR'), not 'pt-BR'.
+    SharedPreferences.setMockInitialValues({'app.language': 'pt-BR'});
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nova sessão'), findsOneWidget);
+    expect(find.text('Histórico'), findsOneWidget);
   });
 
   testWidgets('an Irish override localizes too (five-way plurals)', (

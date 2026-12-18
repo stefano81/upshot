@@ -16,14 +16,13 @@ class ArcheryScorerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Null languageCode (or settings still loading) follows the
-    // system locale.
-    final languageCode = ref.watch(settingsProvider).value?.languageCode;
+    // Null override (or settings still loading) follows the system
+    // locale.
     return MaterialApp(
       title: 'Upshot',
       localizationsDelegates: appLocalizationDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: languageCode == null ? null : Locale(languageCode),
+      locale: ref.watch(settingsProvider).value?.localeOverride,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3E7C3A)),
       ),

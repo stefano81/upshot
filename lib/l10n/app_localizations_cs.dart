@@ -1,0 +1,888 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Czech (`cs`).
+class AppLocalizationsCs extends AppLocalizations {
+  AppLocalizationsCs([String locale = 'cs']) : super(locale);
+
+  @override
+  String get settingsTitle => 'Nastavení';
+
+  @override
+  String get recognitionEngineTitle => 'Rozpoznávací engine';
+
+  @override
+  String get engineDescription =>
+      'Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.';
+
+  @override
+  String get engineOpenCvUnavailable =>
+      'OpenCV není na tomto zařízení k dispozici — použije se Dart engine.';
+
+  @override
+  String get calibrationTitle => 'Kalibrace terče';
+
+  @override
+  String get calibrationManual => 'Ruční';
+
+  @override
+  String get calibrationAutomatic => 'Automatická';
+
+  @override
+  String get calibrationDescription =>
+      'Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.';
+
+  @override
+  String get unitsTitle => 'Jednotky';
+
+  @override
+  String get unitsImperial => 'Imperiální';
+
+  @override
+  String get unitsMetric => 'Metrické';
+
+  @override
+  String get unitsDescription =>
+      'Jak se zobrazují měření (vybavení: síla nátahu, délka nátahu, …). Uložené hodnoty se při přepnutí nikdy nemění.';
+
+  @override
+  String get languageTitle => 'Jazyk';
+
+  @override
+  String get languageLabel => 'Jazyk';
+
+  @override
+  String get languageSystemDefault => 'Podle systému';
+
+  @override
+  String get developerModeTitle => 'Vývojářský režim';
+
+  @override
+  String get developerModeDescription =>
+      'Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.';
+
+  @override
+  String get recordRecognitionTitle => 'Zaznamenávat data rozpoznávání';
+
+  @override
+  String get recordRecognitionDescription =>
+      'Ukládá každý průběh rozpoznávání — návrhy a vaše opravy — jako místní JSON vedle fotky, aby se rozpoznávání zlepšovalo. Nikdy se nenahrává; export z prohlížeče fotek. Ve výchozím nastavení vypnuto.';
+
+  @override
+  String contrastThresholdLabel(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Práh kontrastu děr: $valueString';
+  }
+
+  @override
+  String scoreThresholdLabel(String value) {
+    return 'Práh skóre tvaru Peak: $value';
+  }
+
+  @override
+  String get settingsTooltip => 'Nastavení';
+
+  @override
+  String get newSessionTitle => 'Nová relace';
+
+  @override
+  String get newSessionSubtitle => 'Kola a volný trénink';
+
+  @override
+  String get equipmentTitle => 'Vybavení';
+
+  @override
+  String get equipmentEmpty => 'Zatím nic nenastaveno';
+
+  @override
+  String profileCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString profilů',
+      many: '$countString profilu',
+      few: '$countString profily',
+      one: '$countString profil',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsTitle => 'Statistiky';
+
+  @override
+  String get statsEmpty => 'Žádné bodované relace';
+
+  @override
+  String sessionCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString relací',
+      many: '$countString relace',
+      few: '$countString relace',
+      one: '$countString relace',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyTitle => 'Historie';
+
+  @override
+  String get noSessions => 'Zatím žádné relace';
+
+  @override
+  String get deleteSession => 'Smazat relaci';
+
+  @override
+  String get groupingStats => 'Statistiky soustředění';
+
+  @override
+  String get delete => 'Smazat';
+
+  @override
+  String get historyResume => 'pokračovat';
+
+  @override
+  String get historyIncomplete => 'Nedokončená';
+
+  @override
+  String get historyPracticeOnly => 'Jen trénink';
+
+  @override
+  String historyProgress(int scored, int declared) {
+    final intl.NumberFormat scoredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoredString = scoredNumberFormat.format(scored);
+    final intl.NumberFormat declaredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String declaredString = declaredNumberFormat.format(declared);
+
+    return '$scoredString/$declaredString šípů';
+  }
+
+  @override
+  String get deleteDialogTitle => 'Smazat relaci?';
+
+  @override
+  String deleteDialogBody(String title) {
+    return '\"$title\" bude trvale odstraněna, včetně fotografií.';
+  }
+
+  @override
+  String get cancel => 'Zrušit';
+
+  @override
+  String pointsShort(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$totalString b.';
+  }
+
+  @override
+  String xCountShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'X $countString';
+  }
+
+  @override
+  String avgShort(String value) {
+    return 'prům. $value';
+  }
+
+  @override
+  String arrowsShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString šípů';
+  }
+
+  @override
+  String withEquipmentSetup(String name, String setup) {
+    return 's $name · $setup';
+  }
+
+  @override
+  String get groupingWholeSession => 'Soustředění — celá relace';
+
+  @override
+  String get needPositions =>
+      'Méně než dva šípy s pozicí. Získávejte pozice klepáním na terč (nebo na fotku série).';
+
+  @override
+  String get medianRadius => 'Mediánový poloměr';
+
+  @override
+  String get meanRadius => 'Průměrný poloměr';
+
+  @override
+  String get extremeSpread => 'Největší rozptyl';
+
+  @override
+  String get groupCenter => 'Střed skupiny';
+
+  @override
+  String offsetRight(String value) {
+    return '$value cm vpravo';
+  }
+
+  @override
+  String offsetLeft(String value) {
+    return '$value cm vlevo';
+  }
+
+  @override
+  String offsetLow(String value) {
+    return '$value cm níže';
+  }
+
+  @override
+  String offsetHigh(String value) {
+    return '$value cm výš';
+  }
+
+  @override
+  String get onCenter => 've středu';
+
+  @override
+  String get replaySession => 'Přehrát relaci';
+
+  @override
+  String get perEnd => 'Na sérii';
+
+  @override
+  String endLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Série $indexString';
+  }
+
+  @override
+  String endMedianSpread(String median, String spread) {
+    return 'medián $median cm · rozptyl $spread cm';
+  }
+
+  @override
+  String replayArrows(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Šíp $shownString z $totalString';
+  }
+
+  @override
+  String replayMedian(String value) {
+    return 'medián $value cm';
+  }
+
+  @override
+  String get trendSemantics =>
+      'Medián soustředění po sériích. Klepnutím přejdete na sérii.';
+
+  @override
+  String get pause => 'Pauza';
+
+  @override
+  String get play => 'Přehrát';
+
+  @override
+  String get replayPosition => 'Pozice přehrávání';
+
+  @override
+  String get targetFaceSemantics =>
+      'Terč. Klepněte, kam šíp dopadl, a ohodnoťte ho.';
+
+  @override
+  String get statsNoSessions => 'Zatím žádné bodované relace';
+
+  @override
+  String get statSessions => 'Relace';
+
+  @override
+  String get statArrows => 'Šípy';
+
+  @override
+  String get statAvgArrow => 'Prům. / šíp';
+
+  @override
+  String get avgByDistance => 'Průměr na šíp podle vzdálenosti';
+
+  @override
+  String avgPerArrow(String value) {
+    return 'prům. $value na šíp';
+  }
+
+  @override
+  String get recognitionAccuracy => 'Přesnost rozpoznávání';
+
+  @override
+  String engineFaceLabel(String engine, String faceSize) {
+    return '$engine · $faceSize';
+  }
+
+  @override
+  String percentKept(int percent) {
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+
+    return '$percentString% ponecháno';
+  }
+
+  @override
+  String keptCorrected(int recognized, int corrected) {
+    final intl.NumberFormat recognizedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String recognizedString = recognizedNumberFormat.format(recognized);
+    final intl.NumberFormat correctedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String correctedString = correctedNumberFormat.format(corrected);
+
+    return '$recognizedString ponecháno · $correctedString opraveno';
+  }
+
+  @override
+  String get noArrowsYet => 'zatím žádné šípy';
+
+  @override
+  String get addEquipment => 'Přidat vybavení';
+
+  @override
+  String get editEquipment => 'Upravit vybavení';
+
+  @override
+  String get showArchived => 'Zobrazit archivované';
+
+  @override
+  String get noEquipment => 'Zatím žádné vybavení';
+
+  @override
+  String get noSpecs => 'Zatím žádné údaje';
+
+  @override
+  String archivedName(String name) {
+    return '$name (archivováno)';
+  }
+
+  @override
+  String copyName(String name) {
+    return '$name (kopie)';
+  }
+
+  @override
+  String get edit => 'Upravit';
+
+  @override
+  String get duplicate => 'Duplikovat';
+
+  @override
+  String get unarchive => 'Obnovit z archivu';
+
+  @override
+  String get archive => 'Archivovat';
+
+  @override
+  String get save => 'Uložit';
+
+  @override
+  String get fieldName => 'Název';
+
+  @override
+  String get fieldType => 'Typ';
+
+  @override
+  String get sectionBow => 'Luk';
+
+  @override
+  String get sectionAccessories => 'Příslušenství';
+
+  @override
+  String get sectionSightMarks => 'Značky mířidla';
+
+  @override
+  String get sectionArrows => 'Šípy';
+
+  @override
+  String get sectionNotes => 'Poznámky';
+
+  @override
+  String get fieldRiser => 'Riser';
+
+  @override
+  String get fieldLimbs => 'Ramena';
+
+  @override
+  String get fieldBow => 'Luk';
+
+  @override
+  String get fieldCamType => 'Typ camů';
+
+  @override
+  String get fieldLetOff => 'Let-off';
+
+  @override
+  String get fieldConstruction => 'Konstrukce';
+
+  @override
+  String get fieldMaterial => 'Materiál';
+
+  @override
+  String get fieldDrawWeight => 'Síla nátahu';
+
+  @override
+  String get fieldDrawLength => 'Délka nátahu';
+
+  @override
+  String get fieldBraceHeight => 'Výška tětivy';
+
+  @override
+  String get fieldTiller => 'Tiller';
+
+  @override
+  String get fieldStringMaterial => 'Materiál tětivy';
+
+  @override
+  String get fieldStringStrands => 'Prameny tětivy';
+
+  @override
+  String get fieldNockingPoint => 'Nocking point';
+
+  @override
+  String get fieldSight => 'Mířidlo';
+
+  @override
+  String get fieldStabilizers => 'Stabilizátory';
+
+  @override
+  String get fieldClicker => 'Klikr';
+
+  @override
+  String get fieldPlunger => 'Plunger';
+
+  @override
+  String get fieldArrowRest => 'Rest';
+
+  @override
+  String get fieldScope => 'Scope';
+
+  @override
+  String get fieldPeepSight => 'Peep';
+
+  @override
+  String get fieldReleaseAid => 'Release';
+
+  @override
+  String get fieldShaft => 'Hřídel';
+
+  @override
+  String get fieldSpine => 'Spine';
+
+  @override
+  String get fieldCutLength => 'Délka střihu';
+
+  @override
+  String get fieldPointType => 'Typ hrotu';
+
+  @override
+  String get fieldPointWeight => 'Váha hrotu';
+
+  @override
+  String get fieldFletching => 'Opeření';
+
+  @override
+  String get fieldNocks => 'Nocky';
+
+  @override
+  String get fieldNotes => 'Poznámky k ladění / nastavení';
+
+  @override
+  String get fieldDistanceM => 'Vzdálenost (m)';
+
+  @override
+  String get fieldElevation => 'Výška';
+
+  @override
+  String get fieldWindage => 'Boční korekce';
+
+  @override
+  String get fieldNote => 'Poznámka';
+
+  @override
+  String get removeSightMark => 'Odebrat značku mířidla';
+
+  @override
+  String get addSightMark => 'Přidat značku mířidla';
+
+  @override
+  String get manageEquipment => 'Spravovat vybavení';
+
+  @override
+  String get noneOption => 'Žádná';
+
+  @override
+  String get roundsTitle => 'Kola';
+
+  @override
+  String get outdoorGroup => 'Venku';
+
+  @override
+  String get indoorGroup => 'V hale';
+
+  @override
+  String roundSubtitle(int arrows, int distance) {
+    final intl.NumberFormat arrowsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String arrowsString = arrowsNumberFormat.format(arrows);
+    final intl.NumberFormat distanceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String distanceString = distanceNumberFormat.format(distance);
+
+    return '$arrowsString šípů · $distanceString m';
+  }
+
+  @override
+  String get freePractice => 'Volný trénink';
+
+  @override
+  String get freePracticeHint =>
+      'Série po 3 nebo 6 šípech, libovolná vzdálenost';
+
+  @override
+  String get practiceEndsLabel => 'Tréninkové série před bodováním';
+
+  @override
+  String arrowsPerPracticeEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString šípů / tréninková série';
+  }
+
+  @override
+  String get lineBreakerTitle => 'Bodování při dotyku linky';
+
+  @override
+  String get lineBreakerDescription =>
+      'Pravidla WA: shaft dotýkající se linky dostává vyšší hodnotu. Vypnuto: boduje se přísně podle hrotu šípu.';
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get distanceLabel => 'Vzdálenost';
+
+  @override
+  String get faceLabel => 'Terč';
+
+  @override
+  String arrowsPerEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString šípů / série';
+  }
+
+  @override
+  String practiceEndLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Tréninková série $indexString';
+  }
+
+  @override
+  String practiceEndLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Tréninková série $indexString/$totalString';
+  }
+
+  @override
+  String practiceTitle(String title) {
+    return '$title — trénink';
+  }
+
+  @override
+  String get notScored => 'nebodováno';
+
+  @override
+  String get practiceNote =>
+      'Tréninkové šípy se zaznamenávají, ale nikdy se nepočítají do skóre kola.';
+
+  @override
+  String get beginScoring => 'Začít bodovat';
+
+  @override
+  String get facesChangedTitle => 'Terče vyměněny po tréninku?';
+
+  @override
+  String get facesChangedBody =>
+      'Tréninkové šípy zanechávají díry. Pokud byly terče vyměněny, tréninkové díry se zapomenou; pokud ne, počítají se jako známé díry pro bodování z fotky.';
+
+  @override
+  String get sameFaces => 'Stejné terče';
+
+  @override
+  String get changed => 'Vyměněny';
+
+  @override
+  String endLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Série $indexString/$totalString';
+  }
+
+  @override
+  String get addPhotoTooltip => 'Přidat fotku série';
+
+  @override
+  String get photoAttachedTooltip =>
+      'Fotka série (klepněte pro zobrazení nebo nový snímek)';
+
+  @override
+  String get switchToPad => 'Přepnout na číselnou klávesnici';
+
+  @override
+  String get switchToTarget => 'Přepnout na terč';
+
+  @override
+  String get captureFailedPlain =>
+      'Tu fotku nešlo použít — nebylo nic uloženo.';
+
+  @override
+  String captureFailedHeic(String error) {
+    return 'Tu fotku nešlo použít: nepodporovaný formát — ukládá foťák HEIC? Přepněte na JPEG. ($error)';
+  }
+
+  @override
+  String captureFailedDetail(String error) {
+    return 'Tu fotku nešlo použít: $error';
+  }
+
+  @override
+  String get viewPhoto => 'Zobrazit fotku';
+
+  @override
+  String get scoreOnPhoto => 'Bodovat na této fotce';
+
+  @override
+  String get retakePhoto => 'Vyfotit znovu foťákem';
+
+  @override
+  String get takePhoto => 'Vyfotit';
+
+  @override
+  String get chooseFromGallery => 'Vybrat z galerie';
+
+  @override
+  String get noRunRecords =>
+      'Pro tuto fotku nejsou zaznamenaná žádná data rozpoznávání';
+
+  @override
+  String get recognitionRuns => 'Průběhy rozpoznávání';
+
+  @override
+  String get shareRunRecords => 'Sdílet data rozpoznávání';
+
+  @override
+  String get close => 'Zavřít';
+
+  @override
+  String get newPaperFromNextEnd => 'Nový terč od příští série';
+
+  @override
+  String get newPaperDialogTitle => 'Nový terč od příští série?';
+
+  @override
+  String get newPaperDialogBody =>
+      'Sledování děr se vynuluje: šípy na novém terči už neodpovídají dříve vystřeleným dírám. Šípy už v probíhající sérii zůstávají na starém terči.';
+
+  @override
+  String get markNewPaper => 'Označit nový terč';
+
+  @override
+  String get endSession => 'Ukončit relaci';
+
+  @override
+  String get undoLastArrow => 'Zrušit poslední šíp';
+
+  @override
+  String duplicateSpotMiss(String notation) {
+    return 'Minutý kvůli dvojitému spotu: byl $notation, počítá se M';
+  }
+
+  @override
+  String wasLabel(String notation) {
+    return 'byl $notation';
+  }
+
+  @override
+  String get statTotal => 'Celkem';
+
+  @override
+  String get statAvg => 'Prům.';
+
+  @override
+  String get noEndsYet => 'Zatím žádné série';
+
+  @override
+  String get roundComplete => 'Kolo dokončeno';
+
+  @override
+  String avgGroupSpread(String value) {
+    return 'prům. rozptyl skupiny $value cm';
+  }
+
+  @override
+  String withEquipmentName(String name) {
+    return 's $name';
+  }
+
+  @override
+  String get arrowValues => 'Hodnoty šípů';
+
+  @override
+  String get restartRound => 'Kolo znovu';
+
+  @override
+  String get newPersonalBest => 'Nový osobní rekord';
+
+  @override
+  String personalBestLabel(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Osobní rekord $totalString';
+  }
+
+  @override
+  String get tiesAheadOnCountback => 'Shoda s rekordem — vpředu v rozhodování';
+
+  @override
+  String get tiesBehindOnCountback => 'Shoda s rekordem — vzadu v rozhodování';
+
+  @override
+  String get tiesEqualByCountback => 'Shoda s rekordem — rovně v rozhodování';
+
+  @override
+  String get autoCalibrationUnavailable =>
+      'Automatická kalibrace není k dispozici';
+
+  @override
+  String get autoCalibrationFailed => 'Automatická kalibrace selhala';
+
+  @override
+  String autoCalibrationFailedReason(String reason) {
+    return 'Automatická kalibrace selhala ($reason)';
+  }
+
+  @override
+  String calibrationFailedHint(String reason) {
+    return '$reason — klepněte na čtyři krajní body kruhu';
+  }
+
+  @override
+  String get calibrationInvalidPoints =>
+      'Tyto body nedefinují terč — klepněte znovu na čtyři krajní body kruhu';
+
+  @override
+  String get recalibrate => 'překalibrovat';
+
+  @override
+  String get recognizing => 'Rozpoznávání…';
+
+  @override
+  String get recognitionFailed =>
+      'Rozpoznávání selhalo — klepněte pro bodování';
+
+  @override
+  String recognitionFailedDetail(String error) {
+    return 'Rozpoznávání selhalo — $error (klepněte pro bodování)';
+  }
+
+  @override
+  String arrowsMissing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'chybí $countString šípů — klepněte, kam šly',
+      few: 'chybí $countString šípy — klepněte, kam šly',
+      one: 'chybí $countString šíp — klepněte, kam šel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calibrating => 'Kalibruje se…';
+
+  @override
+  String calibrationPrompt(String edge, int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Klepněte na $edge okraj vnějšího kruhu ($indexString z $totalString)';
+  }
+
+  @override
+  String get edgeTop => 'horní';
+
+  @override
+  String get edgeRight => 'pravý';
+
+  @override
+  String get edgeBottom => 'dolní';
+
+  @override
+  String get edgeLeft => 'levý';
+}

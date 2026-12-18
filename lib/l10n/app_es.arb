@@ -1,0 +1,589 @@
+{
+  "@@locale": "es",
+  "settingsTitle": "Ajustes",
+  "recognitionEngineTitle": "Motor de reconocimiento",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: coincidencia por plantilla de disco (predeterminado, el mejor en fotos reales). Dart y OpenCV: los motores de manchas, conservados para comparar.",
+  "engineOpenCvUnavailable": "OpenCV no está disponible en este dispositivo — se usa el motor Dart en su lugar.",
+  "calibrationTitle": "Calibración de la cara",
+  "calibrationManual": "Manual",
+  "calibrationAutomatic": "Automática",
+  "calibrationDescription": "Manual: toca los cuatro extremos del anillo exterior. Automática: detecta los anillos en la foto; vuelve a los toques manuales cuando la detección no es fiable.",
+  "unitsTitle": "Unidades",
+  "unitsImperial": "Imperiales",
+  "unitsMetric": "Métricas",
+  "unitsDescription": "Cómo se muestran las medidas (equipo: potencia, apertura, …). Los valores guardados nunca cambian al alternar.",
+  "languageTitle": "Idioma",
+  "languageLabel": "Idioma",
+  "languageSystemDefault": "Predeterminado del sistema",
+  "developerModeTitle": "Modo desarrollador",
+  "developerModeDescription": "Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables. Activado por defecto en compilaciones de depuración.",
+  "recordRecognitionTitle": "Registrar datos de reconocimiento",
+  "recordRecognitionDescription": "Guarda cada pasada de reconocimiento — las propuestas y tus correcciones — en un JSON local junto a la foto, para mejorar el reconocimiento. Nunca se sube; exportación desde el visor de fotos. Desactivado por defecto.",
+  "contrastThresholdLabel": "Umbral de contraste de agujeros: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Umbral de puntuación de forma Peak: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Ajustes",
+  "newSessionTitle": "Nueva sesión",
+  "newSessionSubtitle": "Vueltas y entrenamiento libre",
+  "equipmentTitle": "Equipo",
+  "equipmentEmpty": "Nada configurado aún",
+  "profileCount": "{count, plural, one{{count} perfil} other{{count} perfiles}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Estadísticas",
+  "statsEmpty": "Sin sesiones puntuadas",
+  "sessionCount": "{count, plural, one{{count} sesión} other{{count} sesiones}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Historial",
+  "noSessions": "Aún no hay sesiones",
+  "deleteSession": "Eliminar sesión",
+  "groupingStats": "Estadísticas de agrupación",
+  "delete": "Eliminar",
+  "historyResume": "reanudar",
+  "historyIncomplete": "Incompleta",
+  "historyPracticeOnly": "Solo práctica",
+  "historyProgress": "{scored}/{declared} flechas",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "¿Eliminar la sesión?",
+  "deleteDialogBody": "\"{title}\" se eliminará para siempre, fotos incluidas.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancelar",
+  "pointsShort": "{total} ptos",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "media {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} flechas",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "con {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Agrupación — sesión entera",
+  "needPositions": "Menos de dos flechas posicionadas. Puntúa tocando la diana (o en la foto de la tanda) para recoger posiciones.",
+  "medianRadius": "Radio mediano",
+  "meanRadius": "Radio medio",
+  "extremeSpread": "Dispersión máxima",
+  "groupCenter": "Centro del grupo",
+  "offsetRight": "{value} cm a la derecha",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm a la izquierda",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm abajo",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm arriba",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "en el centro",
+  "replaySession": "Repetir sesión",
+  "perEnd": "Por tanda",
+  "endLabel": "Tanda {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "mediana {median} cm · dispersión {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Flecha {shown} de {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "mediana {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Agrupación mediana por tanda. Toca para saltar a una tanda.",
+  "pause": "Pausa",
+  "play": "Reproducir",
+  "replayPosition": "Posición de reproducción",
+  "targetFaceSemantics": "Diana. Toca dónde impactó la flecha para puntuarla.",
+  "statsNoSessions": "Aún no hay sesiones puntuadas",
+  "statSessions": "Sesiones",
+  "statArrows": "Flechas",
+  "statAvgArrow": "Media / flecha",
+  "avgByDistance": "Media por flecha según distancia",
+  "avgPerArrow": "media {value} por flecha",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Precisión del reconocimiento",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% aceptadas",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} aceptadas · {corrected} corregidas",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "aún sin flechas",
+  "addEquipment": "Añadir equipo",
+  "editEquipment": "Editar equipo",
+  "showArchived": "Mostrar archivados",
+  "noEquipment": "Aún sin equipo",
+  "noSpecs": "Aún sin detalles",
+  "archivedName": "{name} (archivado)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (copia)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Editar",
+  "duplicate": "Duplicar",
+  "unarchive": "Desarchivar",
+  "archive": "Archivar",
+  "save": "Guardar",
+  "fieldName": "Nombre",
+  "fieldType": "Tipo",
+  "sectionBow": "Arco",
+  "sectionAccessories": "Accesorios",
+  "sectionSightMarks": "Referencias de mira",
+  "sectionArrows": "Flechas",
+  "sectionNotes": "Notas",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Palas",
+  "fieldBow": "Arco",
+  "fieldCamType": "Tipo de poleas",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Construcción",
+  "fieldMaterial": "Material",
+  "fieldDrawWeight": "Potencia",
+  "fieldDrawLength": "Apertura",
+  "fieldBraceHeight": "Fistmele",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Material de la cuerda",
+  "fieldStringStrands": "Fibras de la cuerda",
+  "fieldNockingPoint": "Punto de nocking",
+  "fieldSight": "Mira",
+  "fieldStabilizers": "Estabilizadores",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Reposaflechas",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Suelta",
+  "fieldShaft": "Tubo",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Longitud de corte",
+  "fieldPointType": "Tipo de punta",
+  "fieldPointWeight": "Peso de punta",
+  "fieldFletching": "Fletchado",
+  "fieldNocks": "Nocks",
+  "fieldNotes": "Notas de afinado / ajuste",
+  "fieldDistanceM": "Distancia (m)",
+  "fieldElevation": "Elevación",
+  "fieldWindage": "Deriva",
+  "fieldNote": "Nota",
+  "removeSightMark": "Quitar referencia de mira",
+  "addSightMark": "Añadir referencia de mira",
+  "manageEquipment": "Gestionar equipo",
+  "noneOption": "Ninguna",
+  "roundsTitle": "Vueltas",
+  "outdoorGroup": "Exterior",
+  "indoorGroup": "Interior",
+  "roundSubtitle": "{arrows} flechas · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Entrenamiento libre",
+  "freePracticeHint": "Tandas de 3 o 6 flechas, cualquier distancia",
+  "practiceEndsLabel": "Tandas de práctica antes de puntuar",
+  "arrowsPerPracticeEnd": "{count} flechas / tanda de práctica",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Puntuación con línea tocada",
+  "lineBreakerDescription": "Reglas WA: un astil que toca una línea recibe el valor superior. Desactivado, se puntúa estrictamente por la punta de la flecha.",
+  "start": "Empezar",
+  "distanceLabel": "Distancia",
+  "faceLabel": "Cara",
+  "arrowsPerEnd": "{count} flechas / tanda",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Tanda de práctica {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Tanda de práctica {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — práctica",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "sin puntuar",
+  "practiceNote": "Las flechas de práctica se registran pero nunca cuentan para la puntuación de la vuelta.",
+  "beginScoring": "Empezar a puntuar",
+  "facesChangedTitle": "¿Caras cambiadas tras la práctica?",
+  "facesChangedBody": "Las flechas de práctica dejan agujeros. Si se cambiaron las caras, los agujeros de práctica se olvidan; si no, cuentan como agujeros conocidos para puntuar sobre foto.",
+  "sameFaces": "Mismas caras",
+  "changed": "Cambiadas",
+  "endLabelTotal": "Tanda {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Añadir foto de la tanda",
+  "photoAttachedTooltip": "Foto de la tanda (toca para ver o repetir)",
+  "switchToPad": "Cambiar al teclado de valores",
+  "switchToTarget": "Cambiar a la diana",
+  "captureFailedPlain": "No se pudo usar esa foto — no se guardó nada.",
+  "captureFailedHeic": "No se pudo usar esa foto: formato no admitido — ¿la cámara guarda HEIC? Cámbialo a JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "No se pudo usar esa foto: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Ver foto",
+  "scoreOnPhoto": "Puntuar en esta foto",
+  "retakePhoto": "Repetir con la cámara",
+  "takePhoto": "Tomar foto",
+  "chooseFromGallery": "Elegir de la galería",
+  "noRunRecords": "Sin datos de reconocimiento registrados para esta foto",
+  "recognitionRuns": "Pasadas de reconocimiento",
+  "shareRunRecords": "Compartir datos de reconocimiento",
+  "close": "Cerrar",
+  "newPaperFromNextEnd": "Cara nueva desde la próxima tanda",
+  "newPaperDialogTitle": "¿Cara nueva desde la próxima tanda?",
+  "newPaperDialogBody": "El seguimiento de agujeros se reinicia: las flechas en la cara nueva ya no coinciden con agujeros anteriores. Las flechas ya en la tanda actual se quedan en la cara vieja.",
+  "markNewPaper": "Marcar cara nueva",
+  "endSession": "Terminar sesión",
+  "undoLastArrow": "Deshacer última flecha",
+  "duplicateSpotMiss": "Fallo por spot duplicado: era {notation}, vale M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "era {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Total",
+  "statAvg": "Media",
+  "noEndsYet": "Aún sin tandas",
+  "roundComplete": "Vuelta completada",
+  "avgGroupSpread": "dispersión media del grupo {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "con {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Valores de flecha",
+  "restartRound": "Reiniciar vuelta",
+  "newPersonalBest": "Nuevo récord personal",
+  "personalBestLabel": "Récord personal {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Iguala tu récord — por delante en el desempate",
+  "tiesBehindOnCountback": "Iguala tu récord — por detrás en el desempate",
+  "tiesEqualByCountback": "Iguala tu récord — empate en el desempate",
+  "autoCalibrationUnavailable": "Calibración automática no disponible",
+  "autoCalibrationFailed": "La calibración automática falló",
+  "autoCalibrationFailedReason": "La calibración automática falló ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — toca los cuatro extremos del anillo",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Esos puntos no definen una cara — toca de nuevo los cuatro extremos del anillo",
+  "recalibrate": "recalibrar",
+  "recognizing": "Reconociendo…",
+  "recognitionFailed": "El reconocimiento falló — toca para puntuar",
+  "recognitionFailedDetail": "El reconocimiento falló — {error} (toca para puntuar)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{falta {count} flecha — toca dónde fue} other{faltan {count} flechas — toca dónde fueron}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Calibrando…",
+  "calibrationPrompt": "Toca el borde {edge} del anillo exterior ({index} de {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "superior",
+  "edgeRight": "derecho",
+  "edgeBottom": "inferior",
+  "edgeLeft": "izquierdo"
+}

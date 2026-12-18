@@ -16,6 +16,8 @@
 /// tunable in the settings panel.
 library;
 
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -140,14 +142,37 @@ class AppSettings {
     scoreThreshold: scoreThreshold,
   );
 
+  /// The override as a [Locale] (null = follow the system). Codes
+  /// may carry a country subtag: 'pt-BR' → `Locale('pt', 'BR')`.
+  Locale? get localeOverride {
+    final code = languageCode;
+    if (code == null) return null;
+    final parts = code.split('-');
+    return Locale.fromSubtags(
+      languageCode: parts[0],
+      countryCode: parts.length > 1 ? parts[1] : null,
+    );
+  }
+
   /// The selectable UI languages, with their endonym for the
-  /// picker. Order is picker order; each label shows in its own
-  /// language on purpose.
+  /// picker. The four club-relevant locales come first (the ones
+  /// the app shipped with — reviewed translations); the rest
+  /// follow alphabetically. Each label shows in its own language
+  /// on purpose.
   static const List<({String code, String endonym})> languages = [
     (code: 'en', endonym: 'English'),
     (code: 'it', endonym: 'Italiano'),
     (code: 'fr', endonym: 'Français'),
     (code: 'ga', endonym: 'Gaeilge'),
+    (code: 'de', endonym: 'Deutsch'),
+    (code: 'es', endonym: 'Español'),
+    (code: 'nl', endonym: 'Nederlands'),
+    (code: 'pl', endonym: 'Polski'),
+    (code: 'pt', endonym: 'Português'),
+    (code: 'pt-BR', endonym: 'Português (Brasil)'),
+    (code: 'cs', endonym: 'Čeština'),
+    (code: 'hu', endonym: 'Magyar'),
+    (code: 'tr', endonym: 'Türkçe'),
   ];
 }
 

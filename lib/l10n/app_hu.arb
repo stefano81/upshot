@@ -1,0 +1,589 @@
+{
+  "@@locale": "hu",
+  "settingsTitle": "Beállítások",
+  "recognitionEngineTitle": "Felismerő motor",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.",
+  "engineOpenCvUnavailable": "Az OpenCV nem érhető el ezen az eszközön — helyette a Dart motor van használva.",
+  "calibrationTitle": "Cél kalibrálása",
+  "calibrationManual": "Kézi",
+  "calibrationAutomatic": "Automatikus",
+  "calibrationDescription": "Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.",
+  "unitsTitle": "Mértékegységek",
+  "unitsImperial": "Angolszász",
+  "unitsMetric": "Metrikus",
+  "unitsDescription": "Hogyan jelennek meg a mérések (felszerelés: húzóerő, húzáshossz, …). A tárolt értékek váltáskor sosem változnak.",
+  "languageTitle": "Nyelv",
+  "languageLabel": "Nyelv",
+  "languageSystemDefault": "Rendszer alapértelmezése",
+  "developerModeTitle": "Fejlesztői mód",
+  "developerModeDescription": "A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak. Debug buildekben alapból bekapcsolva.",
+  "recordRecognitionTitle": "Felismerési adatok rögzítése",
+  "recordRecognitionDescription": "Minden felismerési futást rögzít — a javaslatokat és a javításaidat — helyi JSON-ként a fotó mellett, hogy a felismerés javuljon. Soha nem töltődik fel; export a fotómegtekintőből. Alapból kikapcsolva.",
+  "contrastThresholdLabel": "Lyukak kontrasztküszöbe: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Peak alak-pontszám küszöb: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Beállítások",
+  "newSessionTitle": "Új munkamenet",
+  "newSessionSubtitle": "Fordulók és szabad edzés",
+  "equipmentTitle": "Felszerelés",
+  "equipmentEmpty": "Még semmi nincs beállítva",
+  "profileCount": "{count, plural, one{{count} profil} other{{count} profil}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statisztikák",
+  "statsEmpty": "Nincs pontozott munkamenet",
+  "sessionCount": "{count, plural, one{{count} munkamenet} other{{count} munkamenet}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Előzmények",
+  "noSessions": "Még nincs munkamenet",
+  "deleteSession": "Munkamenet törlése",
+  "groupingStats": "Csoportosulási statisztikák",
+  "delete": "Törlés",
+  "historyResume": "folytatás",
+  "historyIncomplete": "Befejezetlen",
+  "historyPracticeOnly": "Csak edzés",
+  "historyProgress": "{scored}/{declared} nyíl",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Törli a munkamenetet?",
+  "deleteDialogBody": "\"{title}\" véglegesen törlődik, fotókkal együtt.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Mégse",
+  "pointsShort": "{total} pont",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "átl. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} nyíl",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "{name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Csoportosulás — teljes munkamenet",
+  "needPositions": "Kevesebb mint két pozicionált nyíl. Pozíciók gyűjtéséhez pontozz a célra koppintva (vagy a menet fotóján).",
+  "medianRadius": "Medián sugár",
+  "meanRadius": "Átlagos sugár",
+  "extremeSpread": "Legnagyobb szórás",
+  "groupCenter": "Csoport közepe",
+  "offsetRight": "{value} cm jobbra",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm balra",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm lejjebb",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm feljebb",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "a középen",
+  "replaySession": "Munkamenet visszajátszása",
+  "perEnd": "Menetenként",
+  "endLabel": "Menet {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "medián {median} cm · szórás {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "{shown}. nyíl / {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "medián {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Medián csoportosulás menetenként. Koppints egy menetre ugráshoz.",
+  "pause": "Szünet",
+  "play": "Lejátszás",
+  "replayPosition": "Lejátszási pozíció",
+  "targetFaceSemantics": "Cél. Koppints oda, ahová a nyíl talált, hogy pontozd.",
+  "statsNoSessions": "Még nincs pontozott munkamenet",
+  "statSessions": "Munkamenetek",
+  "statArrows": "Nyilak",
+  "statAvgArrow": "Átl. / nyíl",
+  "avgByDistance": "Nyílonkénti átlag távolság szerint",
+  "avgPerArrow": "nyílonként átl. {value}",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Felismerés pontossága",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% megtartva",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} megtartva · {corrected} javítva",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "még nincs nyíl",
+  "addEquipment": "Felszerelés hozzáadása",
+  "editEquipment": "Felszerelés szerkesztése",
+  "showArchived": "Archiváltak mutatása",
+  "noEquipment": "Még nincs felszerelés",
+  "noSpecs": "Még nincsenek adatok",
+  "archivedName": "{name} (archiválva)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (másolat)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Szerkesztés",
+  "duplicate": "Duplikálás",
+  "unarchive": "Visszahozás archívumból",
+  "archive": "Archiválás",
+  "save": "Mentés",
+  "fieldName": "Név",
+  "fieldType": "Típus",
+  "sectionBow": "Íj",
+  "sectionAccessories": "Kiegészítők",
+  "sectionSightMarks": "Célzójelek",
+  "sectionArrows": "Nyilak",
+  "sectionNotes": "Jegyzetek",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Karok",
+  "fieldBow": "Íj",
+  "fieldCamType": "Cam típus",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Építés",
+  "fieldMaterial": "Anyag",
+  "fieldDrawWeight": "Húzóerő",
+  "fieldDrawLength": "Húzáshossz",
+  "fieldBraceHeight": "Húrmagasság",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Húr anyaga",
+  "fieldStringStrands": "Húr szálai",
+  "fieldNockingPoint": "Nocking pont",
+  "fieldSight": "Célzó",
+  "fieldStabilizers": "Stabilizátorok",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Nyílfekvés",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Release",
+  "fieldShaft": "Nyélcső",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Vágási hossz",
+  "fieldPointType": "Hegy típus",
+  "fieldPointWeight": "Hegy súlya",
+  "fieldFletching": "Tollazat",
+  "fieldNocks": "Nockok",
+  "fieldNotes": "Hangolási / beállítási jegyzetek",
+  "fieldDistanceM": "Távolság (m)",
+  "fieldElevation": "Magasság",
+  "fieldWindage": "Oldalirány",
+  "fieldNote": "Jegyzet",
+  "removeSightMark": "Célzójel eltávolítása",
+  "addSightMark": "Célzójel hozzáadása",
+  "manageEquipment": "Felszerelés kezelése",
+  "noneOption": "Nincs",
+  "roundsTitle": "Fordulók",
+  "outdoorGroup": "Szabadtéri",
+  "indoorGroup": "Terem",
+  "roundSubtitle": "{arrows} nyíl · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Szabad edzés",
+  "freePracticeHint": "3 vagy 6 nyilas menetek, bármilyen távolság",
+  "practiceEndsLabel": "Edzőmenetek a pontozás előtt",
+  "arrowsPerPracticeEnd": "{count} nyíl / edzőmenet",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Vonalérintéses pontozás",
+  "lineBreakerDescription": "WA szabályok: a vonalat érintő nyél a magasabb értéket kapja. Kikapcsolva: szigorúan a nyílhegy szerinti pontozás.",
+  "start": "Indítás",
+  "distanceLabel": "Távolság",
+  "faceLabel": "Cél",
+  "arrowsPerEnd": "{count} nyíl / menet",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Edzőmenet {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Edzőmenet {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — edzés",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "nincs pontozva",
+  "practiceNote": "Az edzőnyilak rögzítésre kerülnek, de sosem számítanak a forduló pontszámába.",
+  "beginScoring": "Pontozás indítása",
+  "facesChangedTitle": "Cserélted a célokat az edzés után?",
+  "facesChangedBody": "Az edzőnyilak lyukakat hagynak. Ha a célok cserélve voltak, az edzőlyukak elfelejtődnek; ha nem, ismert lyukakként számítanak a fotós pontozáshoz.",
+  "sameFaces": "Ugyanazok a célok",
+  "changed": "Cserélve",
+  "endLabelTotal": "Menet {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Menet fotójának hozzáadása",
+  "photoAttachedTooltip": "Menet fotója (koppints a megtekintéshez vagy újrafelvételhez)",
+  "switchToPad": "Váltás értékpanelre",
+  "switchToTarget": "Váltás célra",
+  "captureFailedPlain": "Az a fotó nem használható — semmi sem lett mentve.",
+  "captureFailedHeic": "Az a fotó nem használható: nem támogatott formátum — HEIC-ben ment a kamera? Válts JPEG-re. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Az a fotó nem használható: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Fotó megtekintése",
+  "scoreOnPhoto": "Pontozás ezen a fotón",
+  "retakePhoto": "Újrakép a kamerával",
+  "takePhoto": "Fotó készítése",
+  "chooseFromGallery": "Választás a galériából",
+  "noRunRecords": "Nincs rögzített felismerési adat ehhez a fotóhoz",
+  "recognitionRuns": "Felismerési futások",
+  "shareRunRecords": "Felismerési adatok megosztása",
+  "close": "Bezárás",
+  "newPaperFromNextEnd": "Új cél a következő menettől",
+  "newPaperDialogTitle": "Új cél a következő menettől?",
+  "newPaperDialogBody": "A lyukkövetés nullázódik: az új célon lévő nyilak már nem egyeznek a korábban lőtt lyukakkal. A folyamatban lévő menet nyilai a régi célon maradnak.",
+  "markNewPaper": "Új cél megjelölése",
+  "endSession": "Munkamenet befejezése",
+  "undoLastArrow": "Utolsó nyíl visszavonása",
+  "duplicateSpotMiss": "Mellélőés dupla spot miatt: {notation} volt, M-t ér",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "{notation} volt",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Összesen",
+  "statAvg": "Átl.",
+  "noEndsYet": "Még nincs menet",
+  "roundComplete": "Forduló kész",
+  "avgGroupSpread": "átlagos csoportszórás {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "{name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Nyílértékek",
+  "restartRound": "Forduló újraindítása",
+  "newPersonalBest": "Új személyes csúcs",
+  "personalBestLabel": "Személyes csúcs {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Egyenlő a csúcsoddal — előrébb a számításnál",
+  "tiesBehindOnCountback": "Egyenlő a csúcsoddal — hátrébb a számításnál",
+  "tiesEqualByCountback": "Egyenlő a csúcsoddal — döntetlen a számításnál",
+  "autoCalibrationUnavailable": "Automatikus kalibráció nem érhető el",
+  "autoCalibrationFailed": "Automatikus kalibráció sikertelen",
+  "autoCalibrationFailedReason": "Automatikus kalibráció sikertelen ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — koppints a gyűrű négy szélső pontjára",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Ezek a pontok nem határoznak meg célt — koppints újra a gyűrű négy szélső pontjára",
+  "recalibrate": "újrakalibrálás",
+  "recognizing": "Felismerés…",
+  "recognitionFailed": "Felismerés sikertelen — koppints a pontozáshoz",
+  "recognitionFailedDetail": "Felismerés sikertelen — {error} (koppints a pontozáshoz)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} nyíl hiányzik — koppints oda, ahová ment} other{{count} nyíl hiányzik — koppints oda, ahová mentek}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibrálás…",
+  "calibrationPrompt": "Koppints a külső gyűrű {edge} szélére ({index} / {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "felső",
+  "edgeRight": "jobb",
+  "edgeBottom": "alsó",
+  "edgeLeft": "bal"
+}

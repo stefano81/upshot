@@ -1,0 +1,880 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get settingsTitle => 'Ayarlar';
+
+  @override
+  String get recognitionEngineTitle => 'Tanıma motoru';
+
+  @override
+  String get engineDescription =>
+      'Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.';
+
+  @override
+  String get engineOpenCvUnavailable =>
+      'OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.';
+
+  @override
+  String get calibrationTitle => 'Hedef kalibrasyonu';
+
+  @override
+  String get calibrationManual => 'Manuel';
+
+  @override
+  String get calibrationAutomatic => 'Otomatik';
+
+  @override
+  String get calibrationDescription =>
+      'Manuel: dış halkanın dört ucuna dokun. Otomatik: halkaları fotoğraftan algılar; algılama yeterince güvenilir değilse manuel dokunuşlara döner.';
+
+  @override
+  String get unitsTitle => 'Birimler';
+
+  @override
+  String get unitsImperial => 'İngiliz';
+
+  @override
+  String get unitsMetric => 'Metrik';
+
+  @override
+  String get unitsDescription =>
+      'Ölçümler nasıl gösterilir (ekipman: çekiş ağırlığı, çekiş uzunluğu, …). Geçiş yaptığınızda kayıtlı değerler asla değişmez.';
+
+  @override
+  String get languageTitle => 'Dil';
+
+  @override
+  String get languageLabel => 'Dil';
+
+  @override
+  String get languageSystemDefault => 'Sistem varsayılanı';
+
+  @override
+  String get developerModeTitle => 'Geliştirici modu';
+
+  @override
+  String get developerModeDescription =>
+      'Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.';
+
+  @override
+  String get recordRecognitionTitle => 'Tanıma verilerini kaydet';
+
+  @override
+  String get recordRecognitionDescription =>
+      'Her tanıma çalışmasını — önerileri ve düzeltmelerini — fotoğrafın yanında yerel bir JSON olarak kaydeder, tanımayı iyileştirmek için. Asla yüklenmez; fotoğraf görüntüleyiciden dışa aktarılır. Varsayılan olarak kapalı.';
+
+  @override
+  String contrastThresholdLabel(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Delik kontrast eşiği: $valueString';
+  }
+
+  @override
+  String scoreThresholdLabel(String value) {
+    return 'Peak biçim puan eşiği: $value';
+  }
+
+  @override
+  String get settingsTooltip => 'Ayarlar';
+
+  @override
+  String get newSessionTitle => 'Yeni seans';
+
+  @override
+  String get newSessionSubtitle => 'Turlar ve serbest antrenman';
+
+  @override
+  String get equipmentTitle => 'Ekipman';
+
+  @override
+  String get equipmentEmpty => 'Henüz hiçbir şey ayarlanmadı';
+
+  @override
+  String profileCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString profil',
+      one: '$countString profil',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsTitle => 'İstatistikler';
+
+  @override
+  String get statsEmpty => 'Puanlanmış seans yok';
+
+  @override
+  String sessionCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString seans',
+      one: '$countString seans',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyTitle => 'Geçmiş';
+
+  @override
+  String get noSessions => 'Henüz seans yok';
+
+  @override
+  String get deleteSession => 'Seansı sil';
+
+  @override
+  String get groupingStats => 'Gruplama istatistikleri';
+
+  @override
+  String get delete => 'Sil';
+
+  @override
+  String get historyResume => 'devam et';
+
+  @override
+  String get historyIncomplete => 'Eksik';
+
+  @override
+  String get historyPracticeOnly => 'Sadece antrenman';
+
+  @override
+  String historyProgress(int scored, int declared) {
+    final intl.NumberFormat scoredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoredString = scoredNumberFormat.format(scored);
+    final intl.NumberFormat declaredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String declaredString = declaredNumberFormat.format(declared);
+
+    return '$scoredString/$declaredString ok';
+  }
+
+  @override
+  String get deleteDialogTitle => 'Seans silinsin mi?';
+
+  @override
+  String deleteDialogBody(String title) {
+    return '\"$title\" kalıcı olarak kaldırılacak, fotoğraflar dahil.';
+  }
+
+  @override
+  String get cancel => 'İptal';
+
+  @override
+  String pointsShort(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$totalString sayı';
+  }
+
+  @override
+  String xCountShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'X $countString';
+  }
+
+  @override
+  String avgShort(String value) {
+    return 'ort. $value';
+  }
+
+  @override
+  String arrowsShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString ok';
+  }
+
+  @override
+  String withEquipmentSetup(String name, String setup) {
+    return '$name ile · $setup';
+  }
+
+  @override
+  String get groupingWholeSession => 'Gruplama — seansın tamamı';
+
+  @override
+  String get needPositions =>
+      'Konumlandırılmış ok sayısı ikiden az. Konum toplamak için hedefe (veya seri fotoğrafına) dokunarak puanlayın.';
+
+  @override
+  String get medianRadius => 'Medyan yarıçap';
+
+  @override
+  String get meanRadius => 'Ortalama yarıçap';
+
+  @override
+  String get extremeSpread => 'En büyük yayılım';
+
+  @override
+  String get groupCenter => 'Grup merkezi';
+
+  @override
+  String offsetRight(String value) {
+    return '$value cm sağda';
+  }
+
+  @override
+  String offsetLeft(String value) {
+    return '$value cm solda';
+  }
+
+  @override
+  String offsetLow(String value) {
+    return '$value cm aşağıda';
+  }
+
+  @override
+  String offsetHigh(String value) {
+    return '$value cm yukarıda';
+  }
+
+  @override
+  String get onCenter => 'merkezde';
+
+  @override
+  String get replaySession => 'Seansı yeniden oynat';
+
+  @override
+  String get perEnd => 'Seri başına';
+
+  @override
+  String endLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Seri $indexString';
+  }
+
+  @override
+  String endMedianSpread(String median, String spread) {
+    return 'medyan $median cm · yayılım $spread cm';
+  }
+
+  @override
+  String replayArrows(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Ok $shownString / $totalString';
+  }
+
+  @override
+  String replayMedian(String value) {
+    return 'medyan $value cm';
+  }
+
+  @override
+  String get trendSemantics =>
+      'Seri bazında medyan gruplama. Bir seriye atlamak için dokunun.';
+
+  @override
+  String get pause => 'Duraklat';
+
+  @override
+  String get play => 'Oynat';
+
+  @override
+  String get replayPosition => 'Oynatma konumu';
+
+  @override
+  String get targetFaceSemantics =>
+      'Hedef. Puanlamak için okun düştüğü yere dokunun.';
+
+  @override
+  String get statsNoSessions => 'Henüz puanlanmış seans yok';
+
+  @override
+  String get statSessions => 'Seanslar';
+
+  @override
+  String get statArrows => 'Ok';
+
+  @override
+  String get statAvgArrow => 'Ort. / ok';
+
+  @override
+  String get avgByDistance => 'Mesafeye göre ok başına ortalama';
+
+  @override
+  String avgPerArrow(String value) {
+    return 'ok başına ort. $value';
+  }
+
+  @override
+  String get recognitionAccuracy => 'Tanıma doğruluğu';
+
+  @override
+  String engineFaceLabel(String engine, String faceSize) {
+    return '$engine · $faceSize';
+  }
+
+  @override
+  String percentKept(int percent) {
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+
+    return '%$percentString kabul';
+  }
+
+  @override
+  String keptCorrected(int recognized, int corrected) {
+    final intl.NumberFormat recognizedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String recognizedString = recognizedNumberFormat.format(recognized);
+    final intl.NumberFormat correctedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String correctedString = correctedNumberFormat.format(corrected);
+
+    return '$recognizedString kabul · $correctedString düzeltildi';
+  }
+
+  @override
+  String get noArrowsYet => 'henüz ok yok';
+
+  @override
+  String get addEquipment => 'Ekipman ekle';
+
+  @override
+  String get editEquipment => 'Ekipmanı düzenle';
+
+  @override
+  String get showArchived => 'Arşivlenenleri göster';
+
+  @override
+  String get noEquipment => 'Henüz ekipman yok';
+
+  @override
+  String get noSpecs => 'Henüz özellik yok';
+
+  @override
+  String archivedName(String name) {
+    return '$name (arşivlendi)';
+  }
+
+  @override
+  String copyName(String name) {
+    return '$name (kopya)';
+  }
+
+  @override
+  String get edit => 'Düzenle';
+
+  @override
+  String get duplicate => 'Çoğalt';
+
+  @override
+  String get unarchive => 'Arşivden çıkar';
+
+  @override
+  String get archive => 'Arşivle';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get fieldName => 'Ad';
+
+  @override
+  String get fieldType => 'Tür';
+
+  @override
+  String get sectionBow => 'Yay';
+
+  @override
+  String get sectionAccessories => 'Aksesuarlar';
+
+  @override
+  String get sectionSightMarks => 'Gez işaretleri';
+
+  @override
+  String get sectionArrows => 'Oklar';
+
+  @override
+  String get sectionNotes => 'Notlar';
+
+  @override
+  String get fieldRiser => 'Riser';
+
+  @override
+  String get fieldLimbs => 'Kanatlar';
+
+  @override
+  String get fieldBow => 'Yay';
+
+  @override
+  String get fieldCamType => 'Cam türü';
+
+  @override
+  String get fieldLetOff => 'Let-off';
+
+  @override
+  String get fieldConstruction => 'Yapı';
+
+  @override
+  String get fieldMaterial => 'Malzeme';
+
+  @override
+  String get fieldDrawWeight => 'Çekiş ağırlığı';
+
+  @override
+  String get fieldDrawLength => 'Çekiş uzunluğu';
+
+  @override
+  String get fieldBraceHeight => 'Kiriş yüksekliği';
+
+  @override
+  String get fieldTiller => 'Tiller';
+
+  @override
+  String get fieldStringMaterial => 'Kiriş malzemesi';
+
+  @override
+  String get fieldStringStrands => 'Kiriş telleri';
+
+  @override
+  String get fieldNockingPoint => 'Nokta (nocking)';
+
+  @override
+  String get fieldSight => 'Gez';
+
+  @override
+  String get fieldStabilizers => 'Stabilizatörler';
+
+  @override
+  String get fieldClicker => 'Clicker';
+
+  @override
+  String get fieldPlunger => 'Plunger';
+
+  @override
+  String get fieldArrowRest => 'Ok yatağı';
+
+  @override
+  String get fieldScope => 'Scope';
+
+  @override
+  String get fieldPeepSight => 'Peep';
+
+  @override
+  String get fieldReleaseAid => 'Salım (release)';
+
+  @override
+  String get fieldShaft => 'Şaft';
+
+  @override
+  String get fieldSpine => 'Spine';
+
+  @override
+  String get fieldCutLength => 'Kesim uzunluğu';
+
+  @override
+  String get fieldPointType => 'Uç türü';
+
+  @override
+  String get fieldPointWeight => 'Uç ağırlığı';
+
+  @override
+  String get fieldFletching => 'Tüyler';
+
+  @override
+  String get fieldNocks => 'Nocklar';
+
+  @override
+  String get fieldNotes => 'Ayar / kurulum notları';
+
+  @override
+  String get fieldDistanceM => 'Mesafe (m)';
+
+  @override
+  String get fieldElevation => 'Yükseklik';
+
+  @override
+  String get fieldWindage => 'Yan sapma';
+
+  @override
+  String get fieldNote => 'Not';
+
+  @override
+  String get removeSightMark => 'Gez işaretini kaldır';
+
+  @override
+  String get addSightMark => 'Gez işareti ekle';
+
+  @override
+  String get manageEquipment => 'Ekipmanı yönet';
+
+  @override
+  String get noneOption => 'Yok';
+
+  @override
+  String get roundsTitle => 'Turlar';
+
+  @override
+  String get outdoorGroup => 'Açık hava';
+
+  @override
+  String get indoorGroup => 'Kapalı salon';
+
+  @override
+  String roundSubtitle(int arrows, int distance) {
+    final intl.NumberFormat arrowsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String arrowsString = arrowsNumberFormat.format(arrows);
+    final intl.NumberFormat distanceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String distanceString = distanceNumberFormat.format(distance);
+
+    return '$arrowsString ok · $distanceString m';
+  }
+
+  @override
+  String get freePractice => 'Serbest antrenman';
+
+  @override
+  String get freePracticeHint => '3 veya 6 okluk seriler, her mesafe';
+
+  @override
+  String get practiceEndsLabel => 'Puanlamadan önce antrenman serileri';
+
+  @override
+  String arrowsPerPracticeEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString ok / antrenman serisi';
+  }
+
+  @override
+  String get lineBreakerTitle => 'Çizgi kırma puanlaması';
+
+  @override
+  String get lineBreakerDescription =>
+      'WA kuralları: bir çizgiye değen ok üst değeri alır. Kapalıyken, sadece ok ucuna göre katı puanlama.';
+
+  @override
+  String get start => 'Başlat';
+
+  @override
+  String get distanceLabel => 'Mesafe';
+
+  @override
+  String get faceLabel => 'Hedef';
+
+  @override
+  String arrowsPerEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString ok / seri';
+  }
+
+  @override
+  String practiceEndLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Antrenman serisi $indexString';
+  }
+
+  @override
+  String practiceEndLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Antrenman serisi $indexString/$totalString';
+  }
+
+  @override
+  String practiceTitle(String title) {
+    return '$title — antrenman';
+  }
+
+  @override
+  String get notScored => 'puanlanmadı';
+
+  @override
+  String get practiceNote =>
+      'Antrenman okları kaydedilir ama tur puanına asla sayılmaz.';
+
+  @override
+  String get beginScoring => 'Puanlamayı başlat';
+
+  @override
+  String get facesChangedTitle => 'Antrenmandan sonra hedefler değişti mi?';
+
+  @override
+  String get facesChangedBody =>
+      'Antrenman okları delik bırakır. Hedefler değiştiyse antrenman delikleri unutulur; değişmediyse, fotoğraf üzerinden puanlama için bilinen delikler olarak sayılır.';
+
+  @override
+  String get sameFaces => 'Aynı hedefler';
+
+  @override
+  String get changed => 'Değişti';
+
+  @override
+  String endLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Seri $indexString/$totalString';
+  }
+
+  @override
+  String get addPhotoTooltip => 'Seri fotoğrafı ekle';
+
+  @override
+  String get photoAttachedTooltip =>
+      'Seri fotoğrafı (görüntülemek veya yeniden çekmek için dokunun)';
+
+  @override
+  String get switchToPad => 'Değer tuş takımına geç';
+
+  @override
+  String get switchToTarget => 'Hedefe geç';
+
+  @override
+  String get captureFailedPlain =>
+      'O fotoğraf kullanılamadı — hiçbir şey kaydedilmedi.';
+
+  @override
+  String captureFailedHeic(String error) {
+    return 'O fotoğraf kullanılamadı: desteklenmeyen biçim — fotoğraf makinesi HEIC kaydediyor mu? JPEG\'e geçirin. ($error)';
+  }
+
+  @override
+  String captureFailedDetail(String error) {
+    return 'O fotoğraf kullanılamadı: $error';
+  }
+
+  @override
+  String get viewPhoto => 'Fotoğrafı görüntüle';
+
+  @override
+  String get scoreOnPhoto => 'Bu fotoğrafta puanla';
+
+  @override
+  String get retakePhoto => 'Fotoğraf makinesiyle yeniden çek';
+
+  @override
+  String get takePhoto => 'Fotoğraf çek';
+
+  @override
+  String get chooseFromGallery => 'Galeriden seç';
+
+  @override
+  String get noRunRecords => 'Bu fotoğraf için kayıtlı tanıma verisi yok';
+
+  @override
+  String get recognitionRuns => 'Tanıma çalışmaları';
+
+  @override
+  String get shareRunRecords => 'Tanıma verilerini paylaş';
+
+  @override
+  String get close => 'Kapat';
+
+  @override
+  String get newPaperFromNextEnd => 'Gelecek seriden yeni hedef';
+
+  @override
+  String get newPaperDialogTitle => 'Gelecek seriden yeni hedef mi?';
+
+  @override
+  String get newPaperDialogBody =>
+      'Delik takibi sıfırlanır: yeni hedefteki oklar önceden açılan deliklerle eşleşmez. Geçerli serideki oklar eski hedefte kalır.';
+
+  @override
+  String get markNewPaper => 'Yeni hedefi işaretle';
+
+  @override
+  String get endSession => 'Seansı bitir';
+
+  @override
+  String get undoLastArrow => 'Son oku geri al';
+
+  @override
+  String duplicateSpotMiss(String notation) {
+    return 'Çift spot kaçı: $notation idi, M değer';
+  }
+
+  @override
+  String wasLabel(String notation) {
+    return '$notation idi';
+  }
+
+  @override
+  String get statTotal => 'Toplam';
+
+  @override
+  String get statAvg => 'Ort.';
+
+  @override
+  String get noEndsYet => 'Henüz seri yok';
+
+  @override
+  String get roundComplete => 'Tur tamamlandı';
+
+  @override
+  String avgGroupSpread(String value) {
+    return 'ortalama grup yayılımı $value cm';
+  }
+
+  @override
+  String withEquipmentName(String name) {
+    return '$name ile';
+  }
+
+  @override
+  String get arrowValues => 'Ok değerleri';
+
+  @override
+  String get restartRound => 'Turu yeniden başlat';
+
+  @override
+  String get newPersonalBest => 'Yeni kişisel rekor';
+
+  @override
+  String personalBestLabel(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Kişisel rekor $totalString';
+  }
+
+  @override
+  String get tiesAheadOnCountback => 'Rekorunla eşit — eşitlik bozmada önde';
+
+  @override
+  String get tiesBehindOnCountback => 'Rekorunla eşit — eşitlik bozmada geride';
+
+  @override
+  String get tiesEqualByCountback =>
+      'Rekorunla eşit — eşitlik bozmada berabere';
+
+  @override
+  String get autoCalibrationUnavailable => 'Otomatik kalibrasyon yok';
+
+  @override
+  String get autoCalibrationFailed => 'Otomatik kalibrasyon başarısız';
+
+  @override
+  String autoCalibrationFailedReason(String reason) {
+    return 'Otomatik kalibrasyon başarısız ($reason)';
+  }
+
+  @override
+  String calibrationFailedHint(String reason) {
+    return '$reason — halkanın dört ucuna dokunun';
+  }
+
+  @override
+  String get calibrationInvalidPoints =>
+      'Bu noktalar bir hedef tanımlamıyor — halkanın dört ucuna tekrar dokunun';
+
+  @override
+  String get recalibrate => 'yeniden kalibre et';
+
+  @override
+  String get recognizing => 'Tanınıyor…';
+
+  @override
+  String get recognitionFailed => 'Tanıma başarısız — puanlamak için dokunun';
+
+  @override
+  String recognitionFailedDetail(String error) {
+    return 'Tanıma başarısız — $error (puanlamak için dokunun)';
+  }
+
+  @override
+  String arrowsMissing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString ok eksik — nereye gittiklerine dokunun',
+      one: '$countString ok eksik — nereye gittiğine dokunun',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calibrating => 'Kalibre ediliyor…';
+
+  @override
+  String calibrationPrompt(String edge, int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Dış halkanın $edge kenarına dokunun ($totalString / $indexString)';
+  }
+
+  @override
+  String get edgeTop => 'üst';
+
+  @override
+  String get edgeRight => 'sağ';
+
+  @override
+  String get edgeBottom => 'alt';
+
+  @override
+  String get edgeLeft => 'sol';
+}

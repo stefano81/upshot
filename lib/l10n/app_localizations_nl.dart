@@ -1,0 +1,884 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Dutch Flemish (`nl`).
+class AppLocalizationsNl extends AppLocalizations {
+  AppLocalizationsNl([String locale = 'nl']) : super(locale);
+
+  @override
+  String get settingsTitle => 'Instellingen';
+
+  @override
+  String get recognitionEngineTitle => 'Herkenningsengine';
+
+  @override
+  String get engineDescription =>
+      'Peak: schijfsjabloon-matching (standaard, de beste op echte foto\'s). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.';
+
+  @override
+  String get engineOpenCvUnavailable =>
+      'OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.';
+
+  @override
+  String get calibrationTitle => 'Blazoen-kalibratie';
+
+  @override
+  String get calibrationManual => 'Handmatig';
+
+  @override
+  String get calibrationAutomatic => 'Automatisch';
+
+  @override
+  String get calibrationDescription =>
+      'Handmatig: tik op de vier uiterste punten van de buitenring. Automatisch: detecteert de ringen uit de foto; valt terug op handmatige tikken als de detectie niet zeker genoeg is.';
+
+  @override
+  String get unitsTitle => 'Eenheden';
+
+  @override
+  String get unitsImperial => 'Imperiaal';
+
+  @override
+  String get unitsMetric => 'Metrisch';
+
+  @override
+  String get unitsDescription =>
+      'Hoe maten worden weergegeven (uitrusting: trekgewicht, treklengte, …). Opgeslagen waarden veranderen nooit bij wisselen.';
+
+  @override
+  String get languageTitle => 'Taal';
+
+  @override
+  String get languageLabel => 'Taal';
+
+  @override
+  String get languageSystemDefault => 'Systeemstandaard';
+
+  @override
+  String get developerModeTitle => 'Ontwikkelaarsmodus';
+
+  @override
+  String get developerModeDescription =>
+      'Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.';
+
+  @override
+  String get recordRecognitionTitle => 'Herkenningsgegevens opnemen';
+
+  @override
+  String get recordRecognitionDescription =>
+      'Slaat elke herkenningssessie — de voorstellen en je correcties — op als lokaal JSON-bestand naast de foto, om herkenning te verbeteren. Wordt nooit geüpload; export via de fotoviewer. Standaard uit.';
+
+  @override
+  String contrastThresholdLabel(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Contrastdrempel van gaten: $valueString';
+  }
+
+  @override
+  String scoreThresholdLabel(String value) {
+    return 'Vormscore-drempel Peak: $value';
+  }
+
+  @override
+  String get settingsTooltip => 'Instellingen';
+
+  @override
+  String get newSessionTitle => 'Nieuwe sessie';
+
+  @override
+  String get newSessionSubtitle => 'Ronden en vrij schieten';
+
+  @override
+  String get equipmentTitle => 'Uitrusting';
+
+  @override
+  String get equipmentEmpty => 'Nog niets ingesteld';
+
+  @override
+  String profileCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString profielen',
+      one: '$countString profiel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsTitle => 'Statistieken';
+
+  @override
+  String get statsEmpty => 'Geen gescoorde sessies';
+
+  @override
+  String sessionCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessies',
+      one: '$countString sessie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyTitle => 'Geschiedenis';
+
+  @override
+  String get noSessions => 'Nog geen sessies';
+
+  @override
+  String get deleteSession => 'Sessie verwijderen';
+
+  @override
+  String get groupingStats => 'Groeperingsstatistieken';
+
+  @override
+  String get delete => 'Verwijderen';
+
+  @override
+  String get historyResume => 'hervatten';
+
+  @override
+  String get historyIncomplete => 'Onvolledig';
+
+  @override
+  String get historyPracticeOnly => 'Alleen training';
+
+  @override
+  String historyProgress(int scored, int declared) {
+    final intl.NumberFormat scoredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoredString = scoredNumberFormat.format(scored);
+    final intl.NumberFormat declaredNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String declaredString = declaredNumberFormat.format(declared);
+
+    return '$scoredString/$declaredString pijlen';
+  }
+
+  @override
+  String get deleteDialogTitle => 'Sessie verwijderen?';
+
+  @override
+  String deleteDialogBody(String title) {
+    return '\"$title\" wordt definitief verwijderd, foto\'s inbegrepen.';
+  }
+
+  @override
+  String get cancel => 'Annuleren';
+
+  @override
+  String pointsShort(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$totalString ptn';
+  }
+
+  @override
+  String xCountShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'X $countString';
+  }
+
+  @override
+  String avgShort(String value) {
+    return 'gem. $value';
+  }
+
+  @override
+  String arrowsShort(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString pijlen';
+  }
+
+  @override
+  String withEquipmentSetup(String name, String setup) {
+    return 'met $name · $setup';
+  }
+
+  @override
+  String get groupingWholeSession => 'Groepering — hele sessie';
+
+  @override
+  String get needPositions =>
+      'Minder dan twee gepositioneerde pijlen. Scoor door op het doel (of op de passfoto) te tikken om posities te verzamelen.';
+
+  @override
+  String get medianRadius => 'Mediaan radius';
+
+  @override
+  String get meanRadius => 'Gemiddelde radius';
+
+  @override
+  String get extremeSpread => 'Grootste spreiding';
+
+  @override
+  String get groupCenter => 'Groepsmidden';
+
+  @override
+  String offsetRight(String value) {
+    return '$value cm rechts';
+  }
+
+  @override
+  String offsetLeft(String value) {
+    return '$value cm links';
+  }
+
+  @override
+  String offsetLow(String value) {
+    return '$value cm laag';
+  }
+
+  @override
+  String offsetHigh(String value) {
+    return '$value cm hoog';
+  }
+
+  @override
+  String get onCenter => 'in het midden';
+
+  @override
+  String get replaySession => 'Sessie terugkijken';
+
+  @override
+  String get perEnd => 'Per beurt';
+
+  @override
+  String endLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Beurt $indexString';
+  }
+
+  @override
+  String endMedianSpread(String median, String spread) {
+    return 'mediaan $median cm · spreiding $spread cm';
+  }
+
+  @override
+  String replayArrows(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Pijl $shownString van $totalString';
+  }
+
+  @override
+  String replayMedian(String value) {
+    return 'mediaan $value cm';
+  }
+
+  @override
+  String get trendSemantics =>
+      'Mediaan groepering per beurt. Tik om naar een beurt te springen.';
+
+  @override
+  String get pause => 'Pauzeer';
+
+  @override
+  String get play => 'Afspelen';
+
+  @override
+  String get replayPosition => 'Afspeelpositie';
+
+  @override
+  String get targetFaceSemantics =>
+      'Doel. Tik waar de pijl terechtkwam om te scoren.';
+
+  @override
+  String get statsNoSessions => 'Nog geen gescoorde sessies';
+
+  @override
+  String get statSessions => 'Sessies';
+
+  @override
+  String get statArrows => 'Pijlen';
+
+  @override
+  String get statAvgArrow => 'Gem. / pijl';
+
+  @override
+  String get avgByDistance => 'Gemiddelde per pijl per afstand';
+
+  @override
+  String avgPerArrow(String value) {
+    return 'gem. $value per pijl';
+  }
+
+  @override
+  String get recognitionAccuracy => 'Herkenningsnauwkeurigheid';
+
+  @override
+  String engineFaceLabel(String engine, String faceSize) {
+    return '$engine · $faceSize';
+  }
+
+  @override
+  String percentKept(int percent) {
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+
+    return '$percentString% behouden';
+  }
+
+  @override
+  String keptCorrected(int recognized, int corrected) {
+    final intl.NumberFormat recognizedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String recognizedString = recognizedNumberFormat.format(recognized);
+    final intl.NumberFormat correctedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String correctedString = correctedNumberFormat.format(corrected);
+
+    return '$recognizedString behouden · $correctedString gecorrigeerd';
+  }
+
+  @override
+  String get noArrowsYet => 'nog geen pijlen';
+
+  @override
+  String get addEquipment => 'Uitrusting toevoegen';
+
+  @override
+  String get editEquipment => 'Uitrusting bewerken';
+
+  @override
+  String get showArchived => 'Gearchiveerd tonen';
+
+  @override
+  String get noEquipment => 'Nog geen uitrusting';
+
+  @override
+  String get noSpecs => 'Nog geen specificaties';
+
+  @override
+  String archivedName(String name) {
+    return '$name (gearchiveerd)';
+  }
+
+  @override
+  String copyName(String name) {
+    return '$name (kopie)';
+  }
+
+  @override
+  String get edit => 'Bewerken';
+
+  @override
+  String get duplicate => 'Dupliceren';
+
+  @override
+  String get unarchive => 'Dearchiveren';
+
+  @override
+  String get archive => 'Archiveren';
+
+  @override
+  String get save => 'Opslaan';
+
+  @override
+  String get fieldName => 'Naam';
+
+  @override
+  String get fieldType => 'Type';
+
+  @override
+  String get sectionBow => 'Boog';
+
+  @override
+  String get sectionAccessories => 'Accessoires';
+
+  @override
+  String get sectionSightMarks => 'Viziermarkeringen';
+
+  @override
+  String get sectionArrows => 'Pijlen';
+
+  @override
+  String get sectionNotes => 'Notities';
+
+  @override
+  String get fieldRiser => 'Middenstuk';
+
+  @override
+  String get fieldLimbs => 'Wieken';
+
+  @override
+  String get fieldBow => 'Boog';
+
+  @override
+  String get fieldCamType => 'Camtype';
+
+  @override
+  String get fieldLetOff => 'Let-off';
+
+  @override
+  String get fieldConstruction => 'Constructie';
+
+  @override
+  String get fieldMaterial => 'Materiaal';
+
+  @override
+  String get fieldDrawWeight => 'Trekgewicht';
+
+  @override
+  String get fieldDrawLength => 'Treklengte';
+
+  @override
+  String get fieldBraceHeight => 'Brace height';
+
+  @override
+  String get fieldTiller => 'Tiller';
+
+  @override
+  String get fieldStringMaterial => 'Peesmateriaal';
+
+  @override
+  String get fieldStringStrands => 'Peesdraden';
+
+  @override
+  String get fieldNockingPoint => 'Nocking point';
+
+  @override
+  String get fieldSight => 'Vizier';
+
+  @override
+  String get fieldStabilizers => 'Stabilisatoren';
+
+  @override
+  String get fieldClicker => 'Clicker';
+
+  @override
+  String get fieldPlunger => 'Plunger';
+
+  @override
+  String get fieldArrowRest => 'Rest';
+
+  @override
+  String get fieldScope => 'Scope';
+
+  @override
+  String get fieldPeepSight => 'Peep';
+
+  @override
+  String get fieldReleaseAid => 'Release';
+
+  @override
+  String get fieldShaft => 'Shaft';
+
+  @override
+  String get fieldSpine => 'Spine';
+
+  @override
+  String get fieldCutLength => 'Coupeurlengte';
+
+  @override
+  String get fieldPointType => 'Punttype';
+
+  @override
+  String get fieldPointWeight => 'Puntgewicht';
+
+  @override
+  String get fieldFletching => 'Bevedering';
+
+  @override
+  String get fieldNocks => 'Nocks';
+
+  @override
+  String get fieldNotes => 'Tuning-/setupnotities';
+
+  @override
+  String get fieldDistanceM => 'Afstand (m)';
+
+  @override
+  String get fieldElevation => 'Hoogte';
+
+  @override
+  String get fieldWindage => 'Zijwaartse afwijking';
+
+  @override
+  String get fieldNote => 'Notitie';
+
+  @override
+  String get removeSightMark => 'Viziermarkering verwijderen';
+
+  @override
+  String get addSightMark => 'Viziermarkering toevoegen';
+
+  @override
+  String get manageEquipment => 'Uitrusting beheren';
+
+  @override
+  String get noneOption => 'Geen';
+
+  @override
+  String get roundsTitle => 'Ronden';
+
+  @override
+  String get outdoorGroup => 'Buiten';
+
+  @override
+  String get indoorGroup => 'Binnen';
+
+  @override
+  String roundSubtitle(int arrows, int distance) {
+    final intl.NumberFormat arrowsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String arrowsString = arrowsNumberFormat.format(arrows);
+    final intl.NumberFormat distanceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String distanceString = distanceNumberFormat.format(distance);
+
+    return '$arrowsString pijlen · $distanceString m';
+  }
+
+  @override
+  String get freePractice => 'Vrij schieten';
+
+  @override
+  String get freePracticeHint => 'Beurten van 3 of 6 pijlen, elke afstand';
+
+  @override
+  String get practiceEndsLabel => 'Trainingsbeurten vóór het scoren';
+
+  @override
+  String arrowsPerPracticeEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString pijlen / trainingsbeurt';
+  }
+
+  @override
+  String get lineBreakerTitle => 'Lijnbreker-scoring';
+
+  @override
+  String get lineBreakerDescription =>
+      'WA-regels: een shaft die een lijn raakt krijgt de hogere waarde. Uit: strikt scoren op de pijlpunt.';
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get distanceLabel => 'Afstand';
+
+  @override
+  String get faceLabel => 'Blazoen';
+
+  @override
+  String arrowsPerEnd(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString pijlen / beurt';
+  }
+
+  @override
+  String practiceEndLabel(int index) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return 'Trainingsbeurt $indexString';
+  }
+
+  @override
+  String practiceEndLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Trainingsbeurt $indexString/$totalString';
+  }
+
+  @override
+  String practiceTitle(String title) {
+    return '$title — training';
+  }
+
+  @override
+  String get notScored => 'niet gescoord';
+
+  @override
+  String get practiceNote =>
+      'Trainingspijlen worden opgenomen maar tellen nooit mee voor de rondescore.';
+
+  @override
+  String get beginScoring => 'Beginnen met scoren';
+
+  @override
+  String get facesChangedTitle => 'Blazoenen gewisseld na de training?';
+
+  @override
+  String get facesChangedBody =>
+      'Trainingspijlen laten gaten achter. Zijn de blazoenen gewisseld, dan worden trainingsgaten vergeten; zo niet, dan tellen ze als bekende gaten voor het scoren op foto.';
+
+  @override
+  String get sameFaces => 'Zelfde blazoenen';
+
+  @override
+  String get changed => 'Gewisseld';
+
+  @override
+  String endLabelTotal(int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Beurt $indexString/$totalString';
+  }
+
+  @override
+  String get addPhotoTooltip => 'Beurtfoto toevoegen';
+
+  @override
+  String get photoAttachedTooltip =>
+      'Beurtfoto (tik om te bekijken of opnieuw te nemen)';
+
+  @override
+  String get switchToPad => 'Naar waardepaneel wisselen';
+
+  @override
+  String get switchToTarget => 'Naar het doel wisselen';
+
+  @override
+  String get captureFailedPlain =>
+      'Die foto kon niet gebruikt worden — er is niets opgeslagen.';
+
+  @override
+  String captureFailedHeic(String error) {
+    return 'Die foto kon niet gebruikt worden: niet-ondersteund formaat — slaat de camera HEIC op? Schakel over op JPEG. ($error)';
+  }
+
+  @override
+  String captureFailedDetail(String error) {
+    return 'Die foto kon niet gebruikt worden: $error';
+  }
+
+  @override
+  String get viewPhoto => 'Foto bekijken';
+
+  @override
+  String get scoreOnPhoto => 'Op deze foto scoren';
+
+  @override
+  String get retakePhoto => 'Opnieuw nemen met camera';
+
+  @override
+  String get takePhoto => 'Foto nemen';
+
+  @override
+  String get chooseFromGallery => 'Uit galerij kiezen';
+
+  @override
+  String get noRunRecords =>
+      'Geen herkenningsgegevens opgenomen voor deze foto';
+
+  @override
+  String get recognitionRuns => 'Herkenningsessies';
+
+  @override
+  String get shareRunRecords => 'Herkenningsgegevens delen';
+
+  @override
+  String get close => 'Sluiten';
+
+  @override
+  String get newPaperFromNextEnd => 'Nieuw blazoen vanaf de volgende beurt';
+
+  @override
+  String get newPaperDialogTitle => 'Nieuw blazoen vanaf de volgende beurt?';
+
+  @override
+  String get newPaperDialogBody =>
+      'Gatregistratie begint opnieuw: pijlen op het nieuwe blazoen matchen niet langer met eerder gemaakte gaten. Pijlen die al in de lopende beurt zitten blijven op het oude blazoen.';
+
+  @override
+  String get markNewPaper => 'Nieuw blazoen markeren';
+
+  @override
+  String get endSession => 'Sessie beëindigen';
+
+  @override
+  String get undoLastArrow => 'Laatste pijl ongedaan maken';
+
+  @override
+  String duplicateSpotMiss(String notation) {
+    return 'Mis door dubbele spot: was $notation, telt M';
+  }
+
+  @override
+  String wasLabel(String notation) {
+    return 'was $notation';
+  }
+
+  @override
+  String get statTotal => 'Totaal';
+
+  @override
+  String get statAvg => 'Gem.';
+
+  @override
+  String get noEndsYet => 'Nog geen beurten';
+
+  @override
+  String get roundComplete => 'Ronde voltooid';
+
+  @override
+  String avgGroupSpread(String value) {
+    return 'gem. groepsspreiding $value cm';
+  }
+
+  @override
+  String withEquipmentName(String name) {
+    return 'met $name';
+  }
+
+  @override
+  String get arrowValues => 'Pijlwaarden';
+
+  @override
+  String get restartRound => 'Ronde opnieuw starten';
+
+  @override
+  String get newPersonalBest => 'Nieuw persoonlijk record';
+
+  @override
+  String personalBestLabel(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Persoonlijk record $totalString';
+  }
+
+  @override
+  String get tiesAheadOnCountback =>
+      'Gelijk aan je record — voor in de telling';
+
+  @override
+  String get tiesBehindOnCountback =>
+      'Gelijk aan je record — achter in de telling';
+
+  @override
+  String get tiesEqualByCountback =>
+      'Gelijk aan je record — gelijk in de telling';
+
+  @override
+  String get autoCalibrationUnavailable =>
+      'Automatische kalibratie niet beschikbaar';
+
+  @override
+  String get autoCalibrationFailed => 'Automatische kalibratie mislukt';
+
+  @override
+  String autoCalibrationFailedReason(String reason) {
+    return 'Automatische kalibratie mislukt ($reason)';
+  }
+
+  @override
+  String calibrationFailedHint(String reason) {
+    return '$reason — tik op de vier uiterste punten van de ring';
+  }
+
+  @override
+  String get calibrationInvalidPoints =>
+      'Die punten definiëren geen blazoen — tik opnieuw op de vier uiterste punten van de ring';
+
+  @override
+  String get recalibrate => 'herkalibreren';
+
+  @override
+  String get recognizing => 'Bezig met herkennen…';
+
+  @override
+  String get recognitionFailed => 'Herkennen mislukt — tik om te scoren';
+
+  @override
+  String recognitionFailedDetail(String error) {
+    return 'Herkennen mislukt — $error (tik om te scoren)';
+  }
+
+  @override
+  String arrowsMissing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString pijlen missen — tik waar ze zitten',
+      one: '$countString pijl mist — tik waar hij zit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calibrating => 'Kalibreren…';
+
+  @override
+  String calibrationPrompt(String edge, int index, int total) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Tik op de $edge rand van de buitenring ($indexString van $totalString)';
+  }
+
+  @override
+  String get edgeTop => 'bovenste';
+
+  @override
+  String get edgeRight => 'rechter';
+
+  @override
+  String get edgeBottom => 'onderste';
+
+  @override
+  String get edgeLeft => 'linker';
+}

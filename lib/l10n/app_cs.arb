@@ -1,0 +1,589 @@
+{
+  "@@locale": "cs",
+  "settingsTitle": "Nastavení",
+  "recognitionEngineTitle": "Rozpoznávací engine",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.",
+  "engineOpenCvUnavailable": "OpenCV není na tomto zařízení k dispozici — použije se Dart engine.",
+  "calibrationTitle": "Kalibrace terče",
+  "calibrationManual": "Ruční",
+  "calibrationAutomatic": "Automatická",
+  "calibrationDescription": "Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.",
+  "unitsTitle": "Jednotky",
+  "unitsImperial": "Imperiální",
+  "unitsMetric": "Metrické",
+  "unitsDescription": "Jak se zobrazují měření (vybavení: síla nátahu, délka nátahu, …). Uložené hodnoty se při přepnutí nikdy nemění.",
+  "languageTitle": "Jazyk",
+  "languageLabel": "Jazyk",
+  "languageSystemDefault": "Podle systému",
+  "developerModeTitle": "Vývojářský režim",
+  "developerModeDescription": "Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.",
+  "recordRecognitionTitle": "Zaznamenávat data rozpoznávání",
+  "recordRecognitionDescription": "Ukládá každý průběh rozpoznávání — návrhy a vaše opravy — jako místní JSON vedle fotky, aby se rozpoznávání zlepšovalo. Nikdy se nenahrává; export z prohlížeče fotek. Ve výchozím nastavení vypnuto.",
+  "contrastThresholdLabel": "Práh kontrastu děr: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Práh skóre tvaru Peak: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Nastavení",
+  "newSessionTitle": "Nová relace",
+  "newSessionSubtitle": "Kola a volný trénink",
+  "equipmentTitle": "Vybavení",
+  "equipmentEmpty": "Zatím nic nenastaveno",
+  "profileCount": "{count, plural, one{{count} profil} few{{count} profily} many{{count} profilu} other{{count} profilů}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statistiky",
+  "statsEmpty": "Žádné bodované relace",
+  "sessionCount": "{count, plural, one{{count} relace} few{{count} relace} many{{count} relace} other{{count} relací}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Historie",
+  "noSessions": "Zatím žádné relace",
+  "deleteSession": "Smazat relaci",
+  "groupingStats": "Statistiky soustředění",
+  "delete": "Smazat",
+  "historyResume": "pokračovat",
+  "historyIncomplete": "Nedokončená",
+  "historyPracticeOnly": "Jen trénink",
+  "historyProgress": "{scored}/{declared} šípů",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Smazat relaci?",
+  "deleteDialogBody": "\"{title}\" bude trvale odstraněna, včetně fotografií.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Zrušit",
+  "pointsShort": "{total} b.",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "prům. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} šípů",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "s {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Soustředění — celá relace",
+  "needPositions": "Méně než dva šípy s pozicí. Získávejte pozice klepáním na terč (nebo na fotku série).",
+  "medianRadius": "Mediánový poloměr",
+  "meanRadius": "Průměrný poloměr",
+  "extremeSpread": "Největší rozptyl",
+  "groupCenter": "Střed skupiny",
+  "offsetRight": "{value} cm vpravo",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm vlevo",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm níže",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm výš",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "ve středu",
+  "replaySession": "Přehrát relaci",
+  "perEnd": "Na sérii",
+  "endLabel": "Série {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "medián {median} cm · rozptyl {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Šíp {shown} z {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "medián {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Medián soustředění po sériích. Klepnutím přejdete na sérii.",
+  "pause": "Pauza",
+  "play": "Přehrát",
+  "replayPosition": "Pozice přehrávání",
+  "targetFaceSemantics": "Terč. Klepněte, kam šíp dopadl, a ohodnoťte ho.",
+  "statsNoSessions": "Zatím žádné bodované relace",
+  "statSessions": "Relace",
+  "statArrows": "Šípy",
+  "statAvgArrow": "Prům. / šíp",
+  "avgByDistance": "Průměr na šíp podle vzdálenosti",
+  "avgPerArrow": "prům. {value} na šíp",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Přesnost rozpoznávání",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% ponecháno",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} ponecháno · {corrected} opraveno",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "zatím žádné šípy",
+  "addEquipment": "Přidat vybavení",
+  "editEquipment": "Upravit vybavení",
+  "showArchived": "Zobrazit archivované",
+  "noEquipment": "Zatím žádné vybavení",
+  "noSpecs": "Zatím žádné údaje",
+  "archivedName": "{name} (archivováno)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (kopie)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Upravit",
+  "duplicate": "Duplikovat",
+  "unarchive": "Obnovit z archivu",
+  "archive": "Archivovat",
+  "save": "Uložit",
+  "fieldName": "Název",
+  "fieldType": "Typ",
+  "sectionBow": "Luk",
+  "sectionAccessories": "Příslušenství",
+  "sectionSightMarks": "Značky mířidla",
+  "sectionArrows": "Šípy",
+  "sectionNotes": "Poznámky",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Ramena",
+  "fieldBow": "Luk",
+  "fieldCamType": "Typ camů",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Konstrukce",
+  "fieldMaterial": "Materiál",
+  "fieldDrawWeight": "Síla nátahu",
+  "fieldDrawLength": "Délka nátahu",
+  "fieldBraceHeight": "Výška tětivy",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Materiál tětivy",
+  "fieldStringStrands": "Prameny tětivy",
+  "fieldNockingPoint": "Nocking point",
+  "fieldSight": "Mířidlo",
+  "fieldStabilizers": "Stabilizátory",
+  "fieldClicker": "Klikr",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Rest",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Release",
+  "fieldShaft": "Hřídel",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Délka střihu",
+  "fieldPointType": "Typ hrotu",
+  "fieldPointWeight": "Váha hrotu",
+  "fieldFletching": "Opeření",
+  "fieldNocks": "Nocky",
+  "fieldNotes": "Poznámky k ladění / nastavení",
+  "fieldDistanceM": "Vzdálenost (m)",
+  "fieldElevation": "Výška",
+  "fieldWindage": "Boční korekce",
+  "fieldNote": "Poznámka",
+  "removeSightMark": "Odebrat značku mířidla",
+  "addSightMark": "Přidat značku mířidla",
+  "manageEquipment": "Spravovat vybavení",
+  "noneOption": "Žádná",
+  "roundsTitle": "Kola",
+  "outdoorGroup": "Venku",
+  "indoorGroup": "V hale",
+  "roundSubtitle": "{arrows} šípů · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Volný trénink",
+  "freePracticeHint": "Série po 3 nebo 6 šípech, libovolná vzdálenost",
+  "practiceEndsLabel": "Tréninkové série před bodováním",
+  "arrowsPerPracticeEnd": "{count} šípů / tréninková série",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Bodování při dotyku linky",
+  "lineBreakerDescription": "Pravidla WA: shaft dotýkající se linky dostává vyšší hodnotu. Vypnuto: boduje se přísně podle hrotu šípu.",
+  "start": "Start",
+  "distanceLabel": "Vzdálenost",
+  "faceLabel": "Terč",
+  "arrowsPerEnd": "{count} šípů / série",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Tréninková série {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Tréninková série {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — trénink",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "nebodováno",
+  "practiceNote": "Tréninkové šípy se zaznamenávají, ale nikdy se nepočítají do skóre kola.",
+  "beginScoring": "Začít bodovat",
+  "facesChangedTitle": "Terče vyměněny po tréninku?",
+  "facesChangedBody": "Tréninkové šípy zanechávají díry. Pokud byly terče vyměněny, tréninkové díry se zapomenou; pokud ne, počítají se jako známé díry pro bodování z fotky.",
+  "sameFaces": "Stejné terče",
+  "changed": "Vyměněny",
+  "endLabelTotal": "Série {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Přidat fotku série",
+  "photoAttachedTooltip": "Fotka série (klepněte pro zobrazení nebo nový snímek)",
+  "switchToPad": "Přepnout na číselnou klávesnici",
+  "switchToTarget": "Přepnout na terč",
+  "captureFailedPlain": "Tu fotku nešlo použít — nebylo nic uloženo.",
+  "captureFailedHeic": "Tu fotku nešlo použít: nepodporovaný formát — ukládá foťák HEIC? Přepněte na JPEG. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Tu fotku nešlo použít: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Zobrazit fotku",
+  "scoreOnPhoto": "Bodovat na této fotce",
+  "retakePhoto": "Vyfotit znovu foťákem",
+  "takePhoto": "Vyfotit",
+  "chooseFromGallery": "Vybrat z galerie",
+  "noRunRecords": "Pro tuto fotku nejsou zaznamenaná žádná data rozpoznávání",
+  "recognitionRuns": "Průběhy rozpoznávání",
+  "shareRunRecords": "Sdílet data rozpoznávání",
+  "close": "Zavřít",
+  "newPaperFromNextEnd": "Nový terč od příští série",
+  "newPaperDialogTitle": "Nový terč od příští série?",
+  "newPaperDialogBody": "Sledování děr se vynuluje: šípy na novém terči už neodpovídají dříve vystřeleným dírám. Šípy už v probíhající sérii zůstávají na starém terči.",
+  "markNewPaper": "Označit nový terč",
+  "endSession": "Ukončit relaci",
+  "undoLastArrow": "Zrušit poslední šíp",
+  "duplicateSpotMiss": "Minutý kvůli dvojitému spotu: byl {notation}, počítá se M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "byl {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Celkem",
+  "statAvg": "Prům.",
+  "noEndsYet": "Zatím žádné série",
+  "roundComplete": "Kolo dokončeno",
+  "avgGroupSpread": "prům. rozptyl skupiny {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "s {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Hodnoty šípů",
+  "restartRound": "Kolo znovu",
+  "newPersonalBest": "Nový osobní rekord",
+  "personalBestLabel": "Osobní rekord {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Shoda s rekordem — vpředu v rozhodování",
+  "tiesBehindOnCountback": "Shoda s rekordem — vzadu v rozhodování",
+  "tiesEqualByCountback": "Shoda s rekordem — rovně v rozhodování",
+  "autoCalibrationUnavailable": "Automatická kalibrace není k dispozici",
+  "autoCalibrationFailed": "Automatická kalibrace selhala",
+  "autoCalibrationFailedReason": "Automatická kalibrace selhala ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — klepněte na čtyři krajní body kruhu",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Tyto body nedefinují terč — klepněte znovu na čtyři krajní body kruhu",
+  "recalibrate": "překalibrovat",
+  "recognizing": "Rozpoznávání…",
+  "recognitionFailed": "Rozpoznávání selhalo — klepněte pro bodování",
+  "recognitionFailedDetail": "Rozpoznávání selhalo — {error} (klepněte pro bodování)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{chybí {count} šíp — klepněte, kam šel} few{chybí {count} šípy — klepněte, kam šly} other{chybí {count} šípů — klepněte, kam šly}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibruje se…",
+  "calibrationPrompt": "Klepněte na {edge} okraj vnějšího kruhu ({index} z {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "horní",
+  "edgeRight": "pravý",
+  "edgeBottom": "dolní",
+  "edgeLeft": "levý"
+}

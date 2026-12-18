@@ -102,12 +102,18 @@ work.
       Consequence of the applicationId change: the next install is
       a new app on the device; the old one (and its data) stays
       until uninstalled.
-- [x] **i18n setup (#22)** (2026-12-17) — gen-l10n with real-file
-      output in `lib/l10n` (no synthetic package), en/it/fr/ga ARBs,
-      every UI string migrated in one sweep, and a language picker
-      in settings (System default + the four, endonyms shown in
+- [x] **i18n setup (#22)** (2026-12-17, widened 2026-12-18) —
+      gen-l10n with real-file output in `lib/l10n` (no synthetic
+      package), every UI string migrated in one sweep, and a
+      language picker in settings (System default + endonyms in
       their own language, persisted as `app.language`, null =
-      system locale). Deliberately not localized, recorded here so
+      system locale). Thirteen locales: en/it/fr/ga (the club set,
+      reviewed), then de/es/nl/pl/pt/pt-BR/cs/hu/tr added after a
+      federation-membership survey (de = biggest missing EU
+      federation, es = Spain + Latin America, the rest
+      opportunistic). The nine additions are best-effort machine
+      translations with federation vocabulary where known — every
+      one needs a native-speaker pass before real use. Deliberately not localized, recorded here so
       it is a decision rather than an omission: round and face
       names, bowstyle labels and engine names (competition
       terminology archers use cross-language), scorecard notation

@@ -1,0 +1,589 @@
+{
+  "@@locale": "de",
+  "settingsTitle": "Einstellungen",
+  "recognitionEngineTitle": "Erkennungs-Engine",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.",
+  "engineOpenCvUnavailable": "OpenCV ist auf diesem Gerät nicht verfügbar — stattdessen wird die Dart-Engine verwendet.",
+  "calibrationTitle": "Auflagen-Kalibrierung",
+  "calibrationManual": "Manuell",
+  "calibrationAutomatic": "Automatisch",
+  "calibrationDescription": "Manuell: die vier äußersten Punkte des Außenrings antippen. Automatisch: Ringe aus dem Foto erkennen; fällt auf manuelles Antippen zurück, wenn die Erkennung nicht sicher genug ist.",
+  "unitsTitle": "Einheiten",
+  "unitsImperial": "Imperial",
+  "unitsMetric": "Metrisch",
+  "unitsDescription": "Wie Messwerte angezeigt werden (Ausrüstung: Zuggewicht, Auszugslänge, …). Gespeicherte Werte ändern sich beim Umschalten nie.",
+  "languageTitle": "Sprache",
+  "languageLabel": "Sprache",
+  "languageSystemDefault": "Systemstandard",
+  "developerModeTitle": "Entwicklermodus",
+  "developerModeDescription": "Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.",
+  "recordRecognitionTitle": "Erkennungsdaten aufzeichnen",
+  "recordRecognitionDescription": "Speichert jeden Erkennungsdurchlauf — die Vorschläge und deine Korrekturen — als lokale JSON-Datei neben dem Foto, um die Erkennung zu verbessern. Wird nie hochgeladen; Export über den Fotobetrachter. Standardmäßig aus.",
+  "contrastThresholdLabel": "Kontrastschwelle der Löcher: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Formschwelle Peak-Score: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Einstellungen",
+  "newSessionTitle": "Neue Session",
+  "newSessionSubtitle": "Runden und freies Training",
+  "equipmentTitle": "Ausrüstung",
+  "equipmentEmpty": "Noch nichts eingerichtet",
+  "profileCount": "{count, plural, one{{count} Profil} other{{count} Profile}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "Statistik",
+  "statsEmpty": "Keine gewerteten Sessions",
+  "sessionCount": "{count, plural, one{{count} Session} other{{count} Sessions}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Verlauf",
+  "noSessions": "Noch keine Sessions",
+  "deleteSession": "Session löschen",
+  "groupingStats": "Gruppierungsstatistik",
+  "delete": "Löschen",
+  "historyResume": "fortsetzen",
+  "historyIncomplete": "Unvollständig",
+  "historyPracticeOnly": "Nur Training",
+  "historyProgress": "{scored}/{declared} Pfeile",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Session löschen?",
+  "deleteDialogBody": "\"{title}\" wird endgültig entfernt, Fotos inklusive.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Abbrechen",
+  "pointsShort": "{total} Pkt",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "ø {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} Pfeile",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "mit {name} · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Gruppierung — ganze Session",
+  "needPositions": "Weniger als zwei positionierte Pfeile. Tippe auf die Scheibe (oder auf das Pass-Foto), um Positionen zu sammeln.",
+  "medianRadius": "Medianer Radius",
+  "meanRadius": "Mittlerer Radius",
+  "extremeSpread": "Größte Streuung",
+  "groupCenter": "Gruppenzentrum",
+  "offsetRight": "{value} cm rechts",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm links",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm tief",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm hoch",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "im Zentrum",
+  "replaySession": "Session abspielen",
+  "perEnd": "Je Pass",
+  "endLabel": "Pass {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "Median {median} cm · Streuung {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Pfeil {shown} von {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "Median {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Median-Gruppierung je Pass. Tippen, um zu einer Pass zu springen.",
+  "pause": "Pause",
+  "play": "Abspielen",
+  "replayPosition": "Wiedergabeposition",
+  "targetFaceSemantics": "Zielscheibe. Tippe, wo der Pfeil getroffen hat, um ihn zu werten.",
+  "statsNoSessions": "Noch keine gewerteten Sessions",
+  "statSessions": "Sessions",
+  "statArrows": "Pfeile",
+  "statAvgArrow": "ø / Pfeil",
+  "avgByDistance": "Durchschnitt je Pfeil nach Entfernung",
+  "avgPerArrow": "ø {value} je Pfeil",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Erkennungsgenauigkeit",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "{percent}% übernommen",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} übernommen · {corrected} korrigiert",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "noch keine Pfeile",
+  "addEquipment": "Ausrüstung hinzufügen",
+  "editEquipment": "Ausrüstung bearbeiten",
+  "showArchived": "Archivierte zeigen",
+  "noEquipment": "Noch keine Ausrüstung",
+  "noSpecs": "Noch keine Daten",
+  "archivedName": "{name} (archiviert)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (Kopie)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Bearbeiten",
+  "duplicate": "Duplizieren",
+  "unarchive": "Wiederherstellen",
+  "archive": "Archivieren",
+  "save": "Speichern",
+  "fieldName": "Name",
+  "fieldType": "Typ",
+  "sectionBow": "Bogen",
+  "sectionAccessories": "Zubehör",
+  "sectionSightMarks": "Visiermarken",
+  "sectionArrows": "Pfeile",
+  "sectionNotes": "Notizen",
+  "fieldRiser": "Mittelteil",
+  "fieldLimbs": "Wurfarme",
+  "fieldBow": "Bogen",
+  "fieldCamType": "Cam-Typ",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Bauweise",
+  "fieldMaterial": "Material",
+  "fieldDrawWeight": "Zuggewicht",
+  "fieldDrawLength": "Auszugslänge",
+  "fieldBraceHeight": "Standhöhe",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Sehnenmaterial",
+  "fieldStringStrands": "Sehnenstränge",
+  "fieldNockingPoint": "Nockpunkt",
+  "fieldSight": "Visierung",
+  "fieldStabilizers": "Stabilisatoren",
+  "fieldClicker": "Klicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Pfeilauflage",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Release",
+  "fieldShaft": "Schaft",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Schnittlänge",
+  "fieldPointType": "Spitzentyp",
+  "fieldPointWeight": "Spitzengewicht",
+  "fieldFletching": "Befiederung",
+  "fieldNocks": "Nocks",
+  "fieldNotes": "Tuning-/Setup-Notizen",
+  "fieldDistanceM": "Entfernung (m)",
+  "fieldElevation": "Höhe",
+  "fieldWindage": "Seite",
+  "fieldNote": "Notiz",
+  "removeSightMark": "Visiermarke entfernen",
+  "addSightMark": "Visiermarke hinzufügen",
+  "manageEquipment": "Ausrüstung verwalten",
+  "noneOption": "Keine",
+  "roundsTitle": "Runden",
+  "outdoorGroup": "Outdoor",
+  "indoorGroup": "Halle",
+  "roundSubtitle": "{arrows} Pfeile · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Freies Training",
+  "freePracticeHint": "Passen zu 3 oder 6 Pfeilen, jede Entfernung",
+  "practiceEndsLabel": "Trainingspassen vor der Wertung",
+  "arrowsPerPracticeEnd": "{count} Pfeile / Trainingspass",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Wertung bei Linienberührung",
+  "lineBreakerDescription": "WA-Regeln: Ein Schaft, der eine Linie berührt, erhält den höheren Wert. Aus: strikte Wertung nach Pfeilspitze.",
+  "start": "Starten",
+  "distanceLabel": "Entfernung",
+  "faceLabel": "Auflage",
+  "arrowsPerEnd": "{count} Pfeile / Pass",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Trainingspass {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Trainingspass {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — Training",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "nicht gewertet",
+  "practiceNote": "Trainingspfeile werden aufgezeichnet, zählen aber nie zur Rundenwertung.",
+  "beginScoring": "Wertung beginnen",
+  "facesChangedTitle": "Auflagen nach dem Training gewechselt?",
+  "facesChangedBody": "Trainingspfeile hinterlassen Löcher. Wurden die Auflagen gewechselt, werden Trainingslöcher verworfen; wenn nicht, zählen sie als bekannte Löcher für die Foto-Wertung.",
+  "sameFaces": "Gleiche Auflagen",
+  "changed": "Gewechselt",
+  "endLabelTotal": "Pass {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Pass-Foto hinzufügen",
+  "photoAttachedTooltip": "Pass-Foto (zum Ansehen oder Neuauen antippen)",
+  "switchToPad": "Zum Wertungsfeld wechseln",
+  "switchToTarget": "Zur Scheibe wechseln",
+  "captureFailedPlain": "Dieses Foto konnte nicht verwendet werden — es wurde nichts gespeichert.",
+  "captureFailedHeic": "Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — speichert die Kamera HEIC? Auf JPEG umstellen. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "Dieses Foto konnte nicht verwendet werden: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Foto ansehen",
+  "scoreOnPhoto": "Auf diesem Foto werten",
+  "retakePhoto": "Mit Kamera neu aufnehmen",
+  "takePhoto": "Foto aufnehmen",
+  "chooseFromGallery": "Aus Galerie wählen",
+  "noRunRecords": "Für dieses Foto sind keine Erkennungsdaten aufgezeichnet",
+  "recognitionRuns": "Erkennungsdurchläufe",
+  "shareRunRecords": "Erkennungsdaten teilen",
+  "close": "Schließen",
+  "newPaperFromNextEnd": "Neue Auflage ab der nächsten Pass",
+  "newPaperDialogTitle": "Neue Auflage ab der nächsten Pass?",
+  "newPaperDialogBody": "Die Lochverfolgung startet neu: Pfeile auf der neuen Auflage passen nicht mehr zu zuvor geschossenen Löchern. Pfeile der laufenden Pass bleiben auf der alten Auflage.",
+  "markNewPaper": "Neue Auflage markieren",
+  "endSession": "Session beenden",
+  "undoLastArrow": "Letzten Pfeil zurücknehmen",
+  "duplicateSpotMiss": "Spiegelspot-Fehlschuss: war {notation}, zählt M",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "war {notation}",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Gesamt",
+  "statAvg": "ø",
+  "noEndsYet": "Noch keine Passen",
+  "roundComplete": "Runde abgeschlossen",
+  "avgGroupSpread": "ø Gruppenstreuung {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "mit {name}",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Pfeilwerte",
+  "restartRound": "Runde neu starten",
+  "newPersonalBest": "Neue persönliche Bestleistung",
+  "personalBestLabel": "Persönliche Bestleistung {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Gleicht deine Bestleistung — vorne im Stechen",
+  "tiesBehindOnCountback": "Gleicht deine Bestleistung — hinten im Stechen",
+  "tiesEqualByCountback": "Gleicht deine Bestleistung — gleich im Stechen",
+  "autoCalibrationUnavailable": "Automatische Kalibrierung nicht verfügbar",
+  "autoCalibrationFailed": "Automatische Kalibrierung fehlgeschlagen",
+  "autoCalibrationFailedReason": "Automatische Kalibrierung fehlgeschlagen ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — die vier äußeren Ringpunkte antippen",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Diese Punkte definieren keine Auflage — die vier äußeren Ringpunkte erneut antippen",
+  "recalibrate": "neu kalibrieren",
+  "recognizing": "Erkennung läuft…",
+  "recognitionFailed": "Erkennung fehlgeschlagen — zum Werten antippen",
+  "recognitionFailedDetail": "Erkennung fehlgeschlagen — {error} (zum Werten antippen)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} Pfeil fehlt — tippe, wo er sitzt} other{{count} Pfeile fehlen — tippe, wo sie sitzen}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibrierung…",
+  "calibrationPrompt": "Tippe die {edge} Kante des Außenrings an ({index} von {total})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "obere",
+  "edgeRight": "rechte",
+  "edgeBottom": "untere",
+  "edgeLeft": "linke"
+}

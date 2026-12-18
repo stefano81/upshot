@@ -1,0 +1,589 @@
+{
+  "@@locale": "tr",
+  "settingsTitle": "Ayarlar",
+  "recognitionEngineTitle": "Tanıma motoru",
+  "@recognitionEngineTitle": {
+    "description": "Settings section header."
+  },
+  "engineDescription": "Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.",
+  "engineOpenCvUnavailable": "OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.",
+  "calibrationTitle": "Hedef kalibrasyonu",
+  "calibrationManual": "Manuel",
+  "calibrationAutomatic": "Otomatik",
+  "calibrationDescription": "Manuel: dış halkanın dört ucuna dokun. Otomatik: halkaları fotoğraftan algılar; algılama yeterince güvenilir değilse manuel dokunuşlara döner.",
+  "unitsTitle": "Birimler",
+  "unitsImperial": "İngiliz",
+  "unitsMetric": "Metrik",
+  "unitsDescription": "Ölçümler nasıl gösterilir (ekipman: çekiş ağırlığı, çekiş uzunluğu, …). Geçiş yaptığınızda kayıtlı değerler asla değişmez.",
+  "languageTitle": "Dil",
+  "languageLabel": "Dil",
+  "languageSystemDefault": "Sistem varsayılanı",
+  "developerModeTitle": "Geliştirici modu",
+  "developerModeDescription": "Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.",
+  "recordRecognitionTitle": "Tanıma verilerini kaydet",
+  "recordRecognitionDescription": "Her tanıma çalışmasını — önerileri ve düzeltmelerini — fotoğrafın yanında yerel bir JSON olarak kaydeder, tanımayı iyileştirmek için. Asla yüklenmez; fotoğraf görüntüleyiciden dışa aktarılır. Varsayılan olarak kapalı.",
+  "contrastThresholdLabel": "Delik kontrast eşiği: {value}",
+  "@contrastThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "scoreThresholdLabel": "Peak biçim puan eşiği: {value}",
+  "@scoreThresholdLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTooltip": "Ayarlar",
+  "newSessionTitle": "Yeni seans",
+  "newSessionSubtitle": "Turlar ve serbest antrenman",
+  "equipmentTitle": "Ekipman",
+  "equipmentEmpty": "Henüz hiçbir şey ayarlanmadı",
+  "profileCount": "{count, plural, one{{count} profil} other{{count} profil}}",
+  "@profileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "statsTitle": "İstatistikler",
+  "statsEmpty": "Puanlanmış seans yok",
+  "sessionCount": "{count, plural, one{{count} seans} other{{count} seans}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyTitle": "Geçmiş",
+  "noSessions": "Henüz seans yok",
+  "deleteSession": "Seansı sil",
+  "groupingStats": "Gruplama istatistikleri",
+  "delete": "Sil",
+  "historyResume": "devam et",
+  "historyIncomplete": "Eksik",
+  "historyPracticeOnly": "Sadece antrenman",
+  "historyProgress": "{scored}/{declared} ok",
+  "@historyProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "declared": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deleteDialogTitle": "Seans silinsin mi?",
+  "deleteDialogBody": "\"{title}\" kalıcı olarak kaldırılacak, fotoğraflar dahil.",
+  "@deleteDialogBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "İptal",
+  "pointsShort": "{total} sayı",
+  "@pointsShort": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "xCountShort": "X {count}",
+  "@xCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "avgShort": "ort. {value}",
+  "@avgShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsShort": "{count} ok",
+  "@arrowsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "withEquipmentSetup": "{name} ile · {setup}",
+  "@withEquipmentSetup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setup": {
+        "type": "String"
+      }
+    }
+  },
+  "groupingWholeSession": "Gruplama — seansın tamamı",
+  "needPositions": "Konumlandırılmış ok sayısı ikiden az. Konum toplamak için hedefe (veya seri fotoğrafına) dokunarak puanlayın.",
+  "medianRadius": "Medyan yarıçap",
+  "meanRadius": "Ortalama yarıçap",
+  "extremeSpread": "En büyük yayılım",
+  "groupCenter": "Grup merkezi",
+  "offsetRight": "{value} cm sağda",
+  "@offsetRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLeft": "{value} cm solda",
+  "@offsetLeft": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetLow": "{value} cm aşağıda",
+  "@offsetLow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "offsetHigh": "{value} cm yukarıda",
+  "@offsetHigh": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onCenter": "merkezde",
+  "replaySession": "Seansı yeniden oynat",
+  "perEnd": "Seri başına",
+  "endLabel": "Seri {index}",
+  "@endLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endMedianSpread": "medyan {median} cm · yayılım {spread} cm",
+  "@endMedianSpread": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
+  "replayArrows": "Ok {shown} / {total}",
+  "@replayArrows": {
+    "placeholders": {
+      "shown": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "replayMedian": "medyan {value} cm",
+  "@replayMedian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trendSemantics": "Seri bazında medyan gruplama. Bir seriye atlamak için dokunun.",
+  "pause": "Duraklat",
+  "play": "Oynat",
+  "replayPosition": "Oynatma konumu",
+  "targetFaceSemantics": "Hedef. Puanlamak için okun düştüğü yere dokunun.",
+  "statsNoSessions": "Henüz puanlanmış seans yok",
+  "statSessions": "Seanslar",
+  "statArrows": "Ok",
+  "statAvgArrow": "Ort. / ok",
+  "avgByDistance": "Mesafeye göre ok başına ortalama",
+  "avgPerArrow": "ok başına ort. {value}",
+  "@avgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recognitionAccuracy": "Tanıma doğruluğu",
+  "engineFaceLabel": "{engine} · {faceSize}",
+  "@engineFaceLabel": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "faceSize": {
+        "type": "String"
+      }
+    }
+  },
+  "percentKept": "%{percent} kabul",
+  "@percentKept": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptCorrected": "{recognized} kabul · {corrected} düzeltildi",
+  "@keptCorrected": {
+    "placeholders": {
+      "recognized": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "corrected": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noArrowsYet": "henüz ok yok",
+  "addEquipment": "Ekipman ekle",
+  "editEquipment": "Ekipmanı düzenle",
+  "showArchived": "Arşivlenenleri göster",
+  "noEquipment": "Henüz ekipman yok",
+  "noSpecs": "Henüz özellik yok",
+  "archivedName": "{name} (arşivlendi)",
+  "@archivedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyName": "{name} (kopya)",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Düzenle",
+  "duplicate": "Çoğalt",
+  "unarchive": "Arşivden çıkar",
+  "archive": "Arşivle",
+  "save": "Kaydet",
+  "fieldName": "Ad",
+  "fieldType": "Tür",
+  "sectionBow": "Yay",
+  "sectionAccessories": "Aksesuarlar",
+  "sectionSightMarks": "Gez işaretleri",
+  "sectionArrows": "Oklar",
+  "sectionNotes": "Notlar",
+  "fieldRiser": "Riser",
+  "fieldLimbs": "Kanatlar",
+  "fieldBow": "Yay",
+  "fieldCamType": "Cam türü",
+  "fieldLetOff": "Let-off",
+  "fieldConstruction": "Yapı",
+  "fieldMaterial": "Malzeme",
+  "fieldDrawWeight": "Çekiş ağırlığı",
+  "fieldDrawLength": "Çekiş uzunluğu",
+  "fieldBraceHeight": "Kiriş yüksekliği",
+  "fieldTiller": "Tiller",
+  "fieldStringMaterial": "Kiriş malzemesi",
+  "fieldStringStrands": "Kiriş telleri",
+  "fieldNockingPoint": "Nokta (nocking)",
+  "fieldSight": "Gez",
+  "fieldStabilizers": "Stabilizatörler",
+  "fieldClicker": "Clicker",
+  "fieldPlunger": "Plunger",
+  "fieldArrowRest": "Ok yatağı",
+  "fieldScope": "Scope",
+  "fieldPeepSight": "Peep",
+  "fieldReleaseAid": "Salım (release)",
+  "fieldShaft": "Şaft",
+  "fieldSpine": "Spine",
+  "fieldCutLength": "Kesim uzunluğu",
+  "fieldPointType": "Uç türü",
+  "fieldPointWeight": "Uç ağırlığı",
+  "fieldFletching": "Tüyler",
+  "fieldNocks": "Nocklar",
+  "fieldNotes": "Ayar / kurulum notları",
+  "fieldDistanceM": "Mesafe (m)",
+  "fieldElevation": "Yükseklik",
+  "fieldWindage": "Yan sapma",
+  "fieldNote": "Not",
+  "removeSightMark": "Gez işaretini kaldır",
+  "addSightMark": "Gez işareti ekle",
+  "manageEquipment": "Ekipmanı yönet",
+  "noneOption": "Yok",
+  "roundsTitle": "Turlar",
+  "outdoorGroup": "Açık hava",
+  "indoorGroup": "Kapalı salon",
+  "roundSubtitle": "{arrows} ok · {distance} m",
+  "@roundSubtitle": {
+    "placeholders": {
+      "arrows": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "distance": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freePractice": "Serbest antrenman",
+  "freePracticeHint": "3 veya 6 okluk seriler, her mesafe",
+  "practiceEndsLabel": "Puanlamadan önce antrenman serileri",
+  "arrowsPerPracticeEnd": "{count} ok / antrenman serisi",
+  "@arrowsPerPracticeEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lineBreakerTitle": "Çizgi kırma puanlaması",
+  "lineBreakerDescription": "WA kuralları: bir çizgiye değen ok üst değeri alır. Kapalıyken, sadece ok ucuna göre katı puanlama.",
+  "start": "Başlat",
+  "distanceLabel": "Mesafe",
+  "faceLabel": "Hedef",
+  "arrowsPerEnd": "{count} ok / seri",
+  "@arrowsPerEnd": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabel": "Antrenman serisi {index}",
+  "@practiceEndLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceEndLabelTotal": "Antrenman serisi {index}/{total}",
+  "@practiceEndLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "practiceTitle": "{title} — antrenman",
+  "@practiceTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notScored": "puanlanmadı",
+  "practiceNote": "Antrenman okları kaydedilir ama tur puanına asla sayılmaz.",
+  "beginScoring": "Puanlamayı başlat",
+  "facesChangedTitle": "Antrenmandan sonra hedefler değişti mi?",
+  "facesChangedBody": "Antrenman okları delik bırakır. Hedefler değiştiyse antrenman delikleri unutulur; değişmediyse, fotoğraf üzerinden puanlama için bilinen delikler olarak sayılır.",
+  "sameFaces": "Aynı hedefler",
+  "changed": "Değişti",
+  "endLabelTotal": "Seri {index}/{total}",
+  "@endLabelTotal": {
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addPhotoTooltip": "Seri fotoğrafı ekle",
+  "photoAttachedTooltip": "Seri fotoğrafı (görüntülemek veya yeniden çekmek için dokunun)",
+  "switchToPad": "Değer tuş takımına geç",
+  "switchToTarget": "Hedefe geç",
+  "captureFailedPlain": "O fotoğraf kullanılamadı — hiçbir şey kaydedilmedi.",
+  "captureFailedHeic": "O fotoğraf kullanılamadı: desteklenmeyen biçim — fotoğraf makinesi HEIC kaydediyor mu? JPEG'e geçirin. ({error})",
+  "@captureFailedHeic": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailedDetail": "O fotoğraf kullanılamadı: {error}",
+  "@captureFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewPhoto": "Fotoğrafı görüntüle",
+  "scoreOnPhoto": "Bu fotoğrafta puanla",
+  "retakePhoto": "Fotoğraf makinesiyle yeniden çek",
+  "takePhoto": "Fotoğraf çek",
+  "chooseFromGallery": "Galeriden seç",
+  "noRunRecords": "Bu fotoğraf için kayıtlı tanıma verisi yok",
+  "recognitionRuns": "Tanıma çalışmaları",
+  "shareRunRecords": "Tanıma verilerini paylaş",
+  "close": "Kapat",
+  "newPaperFromNextEnd": "Gelecek seriden yeni hedef",
+  "newPaperDialogTitle": "Gelecek seriden yeni hedef mi?",
+  "newPaperDialogBody": "Delik takibi sıfırlanır: yeni hedefteki oklar önceden açılan deliklerle eşleşmez. Geçerli serideki oklar eski hedefte kalır.",
+  "markNewPaper": "Yeni hedefi işaretle",
+  "endSession": "Seansı bitir",
+  "undoLastArrow": "Son oku geri al",
+  "duplicateSpotMiss": "Çift spot kaçı: {notation} idi, M değer",
+  "@duplicateSpotMiss": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "wasLabel": "{notation} idi",
+  "@wasLabel": {
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      }
+    }
+  },
+  "statTotal": "Toplam",
+  "statAvg": "Ort.",
+  "noEndsYet": "Henüz seri yok",
+  "roundComplete": "Tur tamamlandı",
+  "avgGroupSpread": "ortalama grup yayılımı {value} cm",
+  "@avgGroupSpread": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "withEquipmentName": "{name} ile",
+  "@withEquipmentName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowValues": "Ok değerleri",
+  "restartRound": "Turu yeniden başlat",
+  "newPersonalBest": "Yeni kişisel rekor",
+  "personalBestLabel": "Kişisel rekor {total}",
+  "@personalBestLabel": {
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tiesAheadOnCountback": "Rekorunla eşit — eşitlik bozmada önde",
+  "tiesBehindOnCountback": "Rekorunla eşit — eşitlik bozmada geride",
+  "tiesEqualByCountback": "Rekorunla eşit — eşitlik bozmada berabere",
+  "autoCalibrationUnavailable": "Otomatik kalibrasyon yok",
+  "autoCalibrationFailed": "Otomatik kalibrasyon başarısız",
+  "autoCalibrationFailedReason": "Otomatik kalibrasyon başarısız ({reason})",
+  "@autoCalibrationFailedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationFailedHint": "{reason} — halkanın dört ucuna dokunun",
+  "@calibrationFailedHint": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationInvalidPoints": "Bu noktalar bir hedef tanımlamıyor — halkanın dört ucuna tekrar dokunun",
+  "recalibrate": "yeniden kalibre et",
+  "recognizing": "Tanınıyor…",
+  "recognitionFailed": "Tanıma başarısız — puanlamak için dokunun",
+  "recognitionFailedDetail": "Tanıma başarısız — {error} (puanlamak için dokunun)",
+  "@recognitionFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "arrowsMissing": "{count, plural, one{{count} ok eksik — nereye gittiğine dokunun} other{{count} ok eksik — nereye gittiklerine dokunun}}",
+  "@arrowsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calibrating": "Kalibre ediliyor…",
+  "calibrationPrompt": "Dış halkanın {edge} kenarına dokunun ({total} / {index})",
+  "@calibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "edgeTop": "üst",
+  "edgeRight": "sağ",
+  "edgeBottom": "alt",
+  "edgeLeft": "sol"
+}
