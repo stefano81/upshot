@@ -7,6 +7,13 @@
 /// docs/DATA_SERVICE.md "Open decisions" defers any first-class
 /// user-facing endpoint configuration beyond that.
 ///
+/// The app bearer token has a second source (#54): release builds
+/// bake it via --dart-define from the release workflow's secret
+/// ([bakedAppToken]); the stored value stays the developer's
+/// wrangler-dev override, and reads fall back to the bake. The
+/// bake is never written to storage — a stored copy would shadow
+/// the *current* bake after an app update brings a new generation.
+///
 /// The store is an interface so widget tests run without the
 /// secure-storage plugin, the same seam the repository uses for
 /// drift.
@@ -23,6 +30,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The release-baked app bearer (#54): the release workflow's
+/// `UPSHOT_APP_TOKEN` secret, passed as --dart-define. Empty in
+/// dev builds, which keep the manual field. Not a secret — the
+/// token is the coarse gate, extractable from the APK by design
+/// (docs/DATA_SERVICE.md "Auth model"); the enrollment doors,
+/// quotas, and device signatures are the real bounds.
+const String bakedAppToken = String.fromEnvironment('UPSHOT_APP_TOKEN');
+
 abstract class AdminCredentialStore {
   /// The admin bearer token, or null when none was entered.
   Future<String?> readToken();
@@ -31,9 +46,9 @@ abstract class AdminCredentialStore {
   Future<void> writeToken(String? token);
 
   /// The app bearer token — the coarse gate every /v1 endpoint
-  /// wants (topology decision, 2026-12-15: baked per build once the
-  /// queue ships; a developer setting until then, like the
-  /// endpoint). Entered on the enrollment screen (#42).
+  /// wants (topology decision, 2026-12-15). The stored developer
+  /// override (entered on the enrollment screen, #42), falling
+  /// back to the release bake (#54) when nothing is stored.
   Future<String?> readAppToken();
 
   Future<void> writeAppToken(String? token);
@@ -61,10 +76,16 @@ final adminCredentialStoreProvider = Provider<AdminCredentialStore>((_) {
 });
 
 class SecureAdminCredentialStore implements AdminCredentialStore {
-  SecureAdminCredentialStore({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage();
+  SecureAdminCredentialStore({
+    FlutterSecureStorage? storage,
+    String? bakedToken,
+  }) : _storage = storage ?? const FlutterSecureStorage(),
+       // Null falls back to the compile-time define so tests can
+       // inject a baked generation; the release wiring is the const.
+       _bakedToken = bakedToken ?? bakedAppToken;
 
   final FlutterSecureStorage _storage;
+  final String _bakedToken;
 
   static const _tokenKey = 'service.adminToken';
   static const _appTokenKey = 'service.appToken';
@@ -82,10 +103,20 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
   }
 
   @override
-  Future<String?> readAppToken() => _storage.read(key: _appTokenKey);
+  Future<String?> readAppToken() async {
+    final stored = await _storage.read(key: _appTokenKey);
+    if (stored != null && stored.isNotEmpty) return stored;
+    // Dev override unset: the release bake, when this build has
+    // one (empty in dev builds → null keeps the manual field).
+    return _bakedToken.isEmpty ? null : _bakedToken;
+  }
 
   @override
   Future<void> writeAppToken(String? token) async {
+    // Never store the bake (#54): a stored copy would shadow the
+    // *current* bake after an app update brings a new generation —
+    // the fallback must always resolve to what this build carries.
+    if (token != null && token == _bakedToken) return;
     if (token == null) {
       await _storage.delete(key: _appTokenKey);
     } else {

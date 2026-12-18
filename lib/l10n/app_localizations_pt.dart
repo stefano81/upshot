@@ -1180,6 +1180,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get enrollmentQrUnsupported =>
       'This QR code needs a newer version of the app.';
+
+  @override
+  String get enrollmentAppTokenRefused =>
+      'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

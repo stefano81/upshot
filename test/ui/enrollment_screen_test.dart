@@ -655,6 +655,33 @@ void main() {
     },
   );
 
+  // #54: a 401 at the gate is a dead token generation (or a dev's
+  // mistyped token) — named as such, not a generic failure.
+  testWidgets('a refused app token explains itself', (tester) async {
+    final client = _FakeClient()
+      ..failure = ApiException(401, 'unauthorized', 'no');
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        "The service refused this app's token. If you entered it by hand, "
+        'check it; otherwise this app version is too old — update it.',
+      ),
+      findsOneWidget,
+    );
+    expect(client.registrations, isEmpty);
+  });
+
   testWidgets('a cancelled scan changes nothing', (tester) async {
     final client = _FakeClient();
     await tester.pumpWidget(_harness(client: client, store: _configuredStore));

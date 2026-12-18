@@ -747,5 +747,6 @@
     }
   },
   "enrollmentConfirmAction": "Connetti",
-  "enrollmentQrUnsupported": "Questo codice QR richiede una versione più recente dell'app."
+  "enrollmentQrUnsupported": "Questo codice QR richiede una versione più recente dell'app.",
+  "enrollmentAppTokenRefused": "Il servizio ha rifiutato il token dell'app. Se l'hai inserito a mano, controllalo; altrimenti questa versione dell'app è troppo vecchia — aggiornala."
 }

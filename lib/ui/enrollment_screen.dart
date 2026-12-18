@@ -8,10 +8,10 @@
 /// call happens before the user has opted in. The connection needs
 /// the service endpoint (the QR carries it per enrollment, #52 —
 /// otherwise the stored override, else the official default, #53)
-/// and the app bearer token (a developer setting until the queue
-/// bakes it per build). The scan is the full bootstrap: endpoint +
-/// code from one gesture, the domain confirmed once when it is not
-/// the official one.
+/// and the app bearer token — baked into release builds (#54), a
+/// manual developer field otherwise. The scan is the full
+/// bootstrap: endpoint + code from one gesture, the domain
+/// confirmed once when it is not the official one.
 ///
 /// A dead identity (the service's 403 `forbidden`, sticky deletion)
 /// is explained and recoverable in-app: the fresh start forgets the
@@ -159,6 +159,14 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           error.status == 403 &&
           error.code == 'forbidden') {
         setState(() => _state = _EnrollmentState.dead);
+      } else if (error is ApiException && error.status == 401) {
+        // The bearer was refused at the gate (#54): a dead token
+        // generation — this build is older than the rotation — or,
+        // on a dev build, a mistyped token. Named as such instead
+        // of a generic failure: the fix is an update, not a retry.
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.enrollmentAppTokenRefused)),
+        );
       } else {
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.adminActionFailed('$error'))),
@@ -392,6 +400,11 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                           TextField(
                             key: const ValueKey('enrollment-app-token'),
                             controller: _appTokenController,
+                            // Release builds carry the token baked
+                            // (#54) — read-only like the endpoint
+                            // field, so nothing breaks it; dev builds
+                            // (no define) keep the manual field.
+                            readOnly: bakedAppToken.isNotEmpty,
                             decoration: InputDecoration(
                               labelText: l10n.enrollmentAppTokenLabel,
                             ),

@@ -1906,6 +1906,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This QR code needs a newer version of the app.'**
   String get enrollmentQrUnsupported;
+
+  /// No description provided for @enrollmentAppTokenRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.'**
+  String get enrollmentAppTokenRefused;
 }
 
 class _AppLocalizationsDelegate

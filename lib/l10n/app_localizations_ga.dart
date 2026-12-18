@@ -1193,4 +1193,8 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get enrollmentQrUnsupported =>
       'Teastaíonn leagan níos nuaí den aip ón gcód QR seo.';
+
+  @override
+  String get enrollmentAppTokenRefused =>
+      'Dhiúltaigh an seirbhís comhartha na haipe. Má chuir tú isteach de láimh é, seiceáil é; murar sin, tá an leagan seo den aip ró-shean — nuashonraigh é.';
 }

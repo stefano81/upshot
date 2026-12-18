@@ -1184,4 +1184,8 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get enrollmentQrUnsupported =>
       'Questo codice QR richiede una versione più recente dell\'app.';
+
+  @override
+  String get enrollmentAppTokenRefused =>
+      'Il servizio ha rifiutato il token dell\'app. Se l\'hai inserito a mano, controllalo; altrimenti questa versione dell\'app è troppo vecchia — aggiornala.';
 }
