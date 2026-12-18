@@ -37,18 +37,11 @@ availability and convergence items by season.
       opt-in consent setting + text, the upload queue riding the
       PhotoStore sidecars, enrollment UX) and worker M3
       (delete-my-data, R2 lifecycle). The consent text gates the
-      app-side half. Spec: [DATA_SERVICE.md](DATA_SERVICE.md).
-- [ ] **#36 — admin surface.** Both halves landed 2026-12-18: the
-      worker-side enrollment procedure (two-door register, status
-      polling, codes, approvals, admins) and the app-side admin
-      section (token entry, code minting + QR, pending approvals,
-      device promotion). The app section is compile-gated to
-      non-release builds and hidden behind developer mode — a
-      released app cannot administer (and so cannot open) the
-      collection service; #37's consent flow moves it to its final
-      consent-gated placement and lifts the gate.
-- [ ] **#35 — enroll by QR scan.** Rides #36 (its render side is
-      the same screen).
+      app-side half. It also lifts #36's compile-time gate: the
+      admin section moves from developer mode to its final
+      consent-gated placement. Spec: [DATA_SERVICE.md](DATA_SERVICE.md).
+- [ ] **#35 — enroll by QR scan.** Rides #37's enrollment UX (the
+      QR render side already landed with the admin section).
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -198,4 +191,9 @@ durable design decisions in DESIGN.md "Decided".
   Its first real run still awaits the first tag.
 - #40 — backup archive: export/validate/replace-all engine, plus
   data export & import in settings.
+- #36 — admin surface, both halves: the worker enrollment
+  procedure (two-door register, status polling, codes, approvals,
+  admins, caps) and the app admin section (token entry, minting +
+  QR, pending approvals, promotion) — compile-gated out of release
+  builds until #37 lifts the gate.
 - Privacy policy drafted for the Play listing (PRIVACY.md).
