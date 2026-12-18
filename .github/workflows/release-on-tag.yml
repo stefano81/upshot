@@ -8,6 +8,12 @@
 # degrades to the previous behavior: a debug-signed APK on the
 # GitHub release and no Play upload.
 #
+# The service bearer (UPSHOT_APP_TOKEN, #54) is baked into the
+# build via --dart-define from the repo's secrets — the same
+# channel as the keystore. A missing secret fails the workflow
+# loudly: a release build without it would 401 every service call
+# at runtime (docs/DATA_SERVICE.md "Auth model" for rotation).
+#
 # The version name comes from the tag (v1.2.0 → 1.2.0). The build
 # number is the workflow run + 100: Play requires strictly
 # increasing version codes, and the offset keeps CI builds above
@@ -33,12 +39,23 @@ jobs:
       UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
       UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
       UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
+      UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
       # Secrets can't be read directly in a step `if:` — that fails
       # workflow-file validation and every push goes red with a 0s
       # "workflow file issue" run. Route through env instead.
       HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      HAS_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
+
+      # #54: a release build without the service bearer is a
+      # silent 401-everywhere build — fail here, loudly, before any
+      # build minutes are spent.
+      - name: The service bearer must be configured
+        if: ${{ env.HAS_APP_TOKEN != 'true' }}
+        run: |
+          echo "::error::UPSHOT_APP_TOKEN secret is not set — a release build without it cannot talk to the collection service (#54)."
+          exit 1
 
       # Same disk math as ci.yml, with less margin: this job builds
       # every ABI plus the AAB, so it needs even more room than the
@@ -92,12 +109,14 @@ jobs:
           flutter build apk --release
           --build-name="${GITHUB_REF_NAME#v}"
           --build-number=$((GITHUB_RUN_NUMBER + 100))
+          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
 
       - name: Release AAB (the Play Store artifact)
         run: >
           flutter build appbundle --release
           --build-name="${GITHUB_REF_NAME#v}"
           --build-number=$((GITHUB_RUN_NUMBER + 100))
+          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
 
       - name: Attach APK to the release
         env:
