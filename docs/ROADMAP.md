@@ -172,9 +172,10 @@ work.
         hashed at rest) or promoted registered devices (no secret
         in transit; admin issue filed). Passkeys and club-level
         permissions deferred until genuine multi-admin scale.
-      - EXIF/GPS stripping on the server before storage
-        (check-and-delete of JPEG marker segments), in addition
-        to the app-side strip at encode time.
+      - EXIF/GPS stripping on the server before storage —
+        landed 2026-12-18 (APP1/COM marker drop, 422 on
+        unparseable bytes); the app-side strip at encode time
+        rides with the app-side M2 work.
 - [ ] **M4 → LearnedLocalEngine → M5 → Phase 4** — triggered by
       the accuracy signal plus corpus size; [TRAINING.md](TRAINING.md)
       is the contingency design. Learned alignment fires only if

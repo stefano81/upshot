@@ -169,7 +169,17 @@ throwaway work.
   body. Worker: enforce ≤ 512 KB, buffer (trivial at this size),
   verify `sha256(body)` equals the record's `photo.artifactHash`
   (reject otherwise — end-to-end integrity), store via the R2
-  binding. 201.
+  binding. 201. Then sanitize (2026-12-18): a byte-level marker
+  walk drops APP1 (EXIF/XMP — the GPS carriers) and COM, keeps
+  APP0/APP2 and all structure verbatim; unparseable bytes are
+  422 — out of contract, and a loud canary if the app's encoder
+  ever regresses. The artifactHash binds the *received* bytes, and
+  the strip is a no-op for app-re-encoded artifacts, so stored ===
+  artifactHash for every legit client. Quota and the fuse count
+  the sanitized length; customMetadata keeps the received-bytes
+  hash plus `stripped: 'true'` when bytes changed. M4's export
+  verifies objects against the customMetadata hash and must
+  expect stored ≠ artifactHash only for stripped objects.
 - `DELETE /v1/data` — bearer + device signature (the strong
   proof-of-key request; this is the GDPR right). Wipes
   `runs/<deviceId>/` and `imgs/<deviceId>/`, stamps
@@ -399,10 +409,3 @@ window.
   codegen from JSON Schema.
 - Recording the presigned-URL → binding-stream refinement in
   DESIGN.md "Decided" once M2 proves it.
-- **Server-side EXIF/GPS strip vs the artifactHash binding**: the
-  record's `photo.artifactHash` is verified against the *received*
-  bytes, so check-and-delete of APPn/COM marker segments must be a
-  no-op for app-produced artifacts (the app strips at encode time)
-  and alters stored bytes only for nonstandard clients. The
-  received-bytes hash already lives in R2 customMetadata; decide
-  the stored-object integrity story when implementing.
