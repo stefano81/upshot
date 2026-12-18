@@ -4,7 +4,9 @@ Personal archery scoring app: training log and competition scoring for a single
 archer, with photo-based arrow recognition as the long-term input method.
 
 - **Platforms**: Android first, iOS open (Flutter, `android` + `ios` targets only)
-- **Application ID**: `com.github.stefano81.archery_scorer`
+- **Application ID**: `com.github.stefano81.upshot` (renamed 2026-12-17 from
+  `…archery_scorer`; the drift database file deliberately keeps its
+  `archery_scorer.sqlite` name — renaming would orphan existing device data)
 - **Data**: local-first (on-device SQLite), designed for a future sync/backup
   backend without a migration rewrite
 
@@ -261,35 +263,29 @@ Entities:
   Firebase Storage (no longer available on the free Spark plan — Blaze
   with a card on file only), Supabase (1 GB storage, projects pause
   after a week of inactivity), S3/GCS (12-month trials, not permanent).
-- **Remote recognition → Roboflow** (2026-12-15). Arrow holes are not a
-  COCO class, so "proper ML" means training a custom detector, not
-  calling a generic vision API. Roboflow's free tier covers annotation,
-  training, and a hosted inference API (~10 credits/mo, private
-  projects allowed; a single archer needs ~450 inferences/year).
-  Training data accumulates naturally: every `corrected` arrow is a
-  ground-truth label for its photo. Caveats: check the
-  data-licensing/"improvement" opt-out on private projects (privacy
-  posture); exit paths are self-hosted Roboflow Inference (free,
-  Docker) or Modal ($30/mo compute credits). The same model exports to
-  TFLite, so the eventual on-device `LearnedLocalEngine` (the Phase 3
-  endgame) needs no retraining.
 - **Cloud access topology → thin Worker proxy, no ML from the phone**
-  (2026-12-15). Anything shipped in an APK is extractable, and a
-  no-accounts app must hold *some* secret — so the goal is blast-radius
-  minimization, not secret elimination. The R2 token and Roboflow key
-  live only as Cloudflare Worker secrets; the app holds a single
-  revocable bearer token (baked per build; rotation is one env var
-  plus an app update) and talks to nothing else. The Worker mints
-  presigned R2 URLs scoped to the exact content-addressed key — no
-  listing, no arbitrary keys — and rate-limits abuse; free-tier caps
-  (10 GB, 1M writes/month) bound worst-case cost. Training and
-  evaluation happen at dev time against R2 photos plus
-  `corrected`-arrow labels; the trained model ships bundled as TFLite,
-  so production inference is on-device and no image leaves the phone
-  to a third party. `RemoteRecognitionEngine` stays a documented
-  fallback behind a `/recognize` proxy on the same Worker, and the
-  Worker doubles as the seam for the future sync backend — one auth
-  surface, one deployment.
+  (2026-12-15; refined 2026-12-17/18). Anything shipped in an APK is
+  extractable, and a no-accounts app must hold *some* secret — so the
+  goal is blast-radius minimization, not secret elimination. All
+  cloud credentials live as Cloudflare Worker secrets; the app talks
+  to one Worker and nothing else. Roboflow was considered 2026-12-15
+  for hosted training/inference and dropped 2026-12-16: its private
+  projects carry data-licensing opt-outs, and local training removes
+  the third party from the GDPR story entirely. Images stream through
+  the Worker via the R2 binding rather than presigned URLs (refined
+  2026-12-17 — same posture: the Worker computes the key, the client
+  cannot choose it, no listing — plus direct size and hash
+  enforcement; spec in [DATA_SERVICE.md](DATA_SERVICE.md)).
+  Bearer-token registration was superseded 2026-12-18 by the
+  enrollment procedure — operator-approved identity creation, two
+  doors (enrollment codes, pending requests); see DATA_SERVICE.md
+  "Enrollment". Training and evaluation happen at dev time; the
+  trained model ships bundled as TFLite, so production inference is
+  on-device and no image leaves the phone to a third party.
+  `RemoteRecognitionEngine` stays a documented fallback behind a
+  `/recognize` proxy on the same Worker, and the Worker doubles as
+  the seam for the future sync backend — one auth surface, one
+  deployment.
 - **App icon → generated target-and-arrow mark** (2026-12-16). The app's
   seed green (`#3E7C3A`) as a flat field, the WA five-ring target in the
   exact palette the app renders faces with (lib/ui/target_face_view.dart),
@@ -302,25 +298,23 @@ Entities:
   `flutter_launcher_icons` was rejected: its `cli_util` constraint
   conflicts with `flutter_svg`'s `vector_graphics_compiler`, and a dev
   tool shouldn't force a downgrade of a runtime dependency.
-- **App name → Upshot; identifier rename deferred** (2026-12-16). The
-  word's original meaning is the deciding final shot of an archery
-  match — before it generalized to "outcome"; for a scoring app, "the
-  upshot" *is* the score. Short, a real word, works at any level of
-  seriousness. Applied to the *display layer only* for now: Android
-  `label`, iOS `CFBundleDisplayName`, `MaterialApp.title`, README and
-  this file's titles. The identifier layer deliberately stays
-  `archery_scorer` — Dart package name and imports, application ID
-  `com.github.stefano81.archery_scorer`, iOS bundle ID, DB filename,
-  CI artifact names — to keep this diff one line per file. Renaming it
-  is a mechanical sweep (27 files' imports, `MainActivity.kt` package
-  path, `project.pbxproj`, the `.iml`), best done as one commit when
-  the name feels final, and before the first device install bakes the
-  application ID and DB filename into installed state. Rejected names:
-  *Nock* (pure archery identity but utilitarian), *Sagitta* (Latin
-  "arrow", constellation and the arc-height geometry term — fitting
-  the CV/geometry soul, but obscure), *FaceValue* (nice target-face
-  pun, too cute for daily use). Repo/directory name `archery-scorer`
-  stays — cosmetic, and renaming the checkout costs a session.
+- **App name → Upshot; identifier rename done** (decided 2026-12-16,
+  landed 2026-12-17). The word's original meaning is the deciding
+  final shot of an archery match — before it generalized to
+  "outcome"; for a scoring app, "the upshot" *is* the score. Short,
+  a real word, works at any level of seriousness. The rename covers
+  the whole identifier layer: Dart package `upshot`, application ID
+  `com.github.stefano81.upshot`, CI artifacts `upshot-<tag>.apk`.
+  The drift database file deliberately keeps its
+  `archery_scorer.sqlite` name — renaming would orphan existing
+  device data, and it is an invisible internal detail. Consequence
+  of the applicationId change: the next install is a new app on the
+  device; the old one (and its data) stays until uninstalled.
+  Rejected names: *Nock* (pure archery identity but utilitarian),
+  *Sagitta* (fitting the CV/geometry soul, but obscure), *FaceValue*
+  (nice target-face pun, too cute). Repo/directory name
+  `archery-scorer` stays — cosmetic, and renaming the checkout
+  costs a session.
 - **Recognition data flywheel → opt-in telemetry, thin Worker+R2,
   device-key identity** (2026-12-16). Extends the 2026-12-15 cloud
   decisions to club scale: both recognition tasks (hole detection,
@@ -331,27 +325,21 @@ Entities:
   default, with consent covering training and the publication of
   de-identified rectified crops. No accounts: identity is a
   device-generated keypair; deletion is a signed request wiping the
-  device's R2 prefix; raw artifacts auto-expire; EXIF is already
-  stripped at capture. The upload policy keeps free tiers permanent
-  at club scale — only "interesting" runs plus a ~10% subsample of
-  clean ones, as 1024-px re-encodes (~300 KB): ≈3–4 GB/year at 50
-  active archers vs R2's 10 GB, self-throttling as the model
-  improves. Training runs locally on the developer's laptop
-  (YOLO11n → TFLite is an hour-scale job at this corpus size), so
-  the corpus is processed only by the operator — R2 plus one
-  machine, no third-party training processor in the GDPR story;
-  Kaggle/Colab free GPU is the escape hatch if model size or input
-  resolution outgrows the laptop. Roboflow drops out entirely
-  (further superseding 2026-12-15): assisted labeling of
-  club-shared faces happens locally (CVAT/Label Studio) with
-  pre-annotations exported from the app's own engines — the
-  flywheel pattern applied to labeling — removing its verified
-  caveats (public-by-default projects, licensing-on-by-default) and
-  one more third party from the data path. Publication: rectified
-  face crops only (the warp removes background and bystanders) on HF
-  Datasets, CC BY 4.0 leaning; weights on GitHub Releases. Full
-  plan, provider inventory, and milestones:
-  [DATA_SERVICE.md](DATA_SERVICE.md).
+  device's R2 prefix; raw artifacts auto-expire; EXIF is stripped at
+  capture and again server-side. Roboflow drops out entirely
+  (considered 2026-12-15, rejected: public-by-default projects,
+  licensing-on-by-default): assisted labeling of club-shared faces
+  happens locally (CVAT/Label Studio) with pre-annotations exported
+  from the app's own engines. Training runs locally on the
+  developer's laptop (YOLO11n → TFLite, hour-scale at this corpus
+  size) — R2 plus one machine, no third-party training processor in
+  the GDPR story; Kaggle/Colab is the escape hatch. The upload
+  policy (interesting runs plus a ~10% subsample of clean ones, as
+  1024-px re-encodes) keeps free tiers permanent at club scale.
+  Publication: rectified face crops only (the warp removes
+  background and bystanders) on HF Datasets, CC BY 4.0 leaning;
+  weights on GitHub Releases. Full plan, provider inventory, and
+  milestones: [DATA_SERVICE.md](DATA_SERVICE.md).
 
 - **Equipment specs storage → one versioned-JSON column** (2026-12-16,
   #7). `EquipmentProfiles.specs` holds a single nullable text column
@@ -369,6 +357,32 @@ Entities:
   keeps what it understands, which the future sync backend depends
   on. Numbers store canonically in imperial units (lb, inch,
   grains); the unit-system preference is a display concern.
+
+- **3-spot calibration → sheet-level joint fit** (2026-12-17). One
+  joint fit of the printed spot layout to every detected rim, over
+  three independent per-spot calibrations. Four rim extremes
+  exactly determine a homography (8 equations, 8 DoF), so per-spot
+  calibration has zero redundancy — localization noise passes
+  straight through and a bad rim cannot be outvoted. The sheet fit
+  merges all rim evidence: noise averages, a bad rim shows up as
+  layout disagreement and is dropped (two rims still exactly
+  determine), and the constraints span the whole sheet (the lever
+  arm conditions the homography far better than one 20 cm spot).
+  Three rims agreeing with the layout is itself the multi-face
+  detector, the spot indexer and the false-positive filter on
+  exactly the dim photos where rim detection struggles. Manual
+  calibration becomes four rim extremes spanning the sheet instead
+  of twelve taps — fewer and better conditioned. Caveats handled
+  by shape, not by abandoning the merge: paper bow and
+  single-visible-spot photos get per-spot refinement in a
+  constrained neighborhood after the sheet fit (the same
+  coarse→refined cascade TRAINING.md draws for learned task B —
+  classical at both stages, and where the true-perspective
+  second-ring upgrade lands); template correctness (spot offsets,
+  vertical vs triangular, tolerances) is rulebook data pinned with
+  the 5-ring spot fix (#16); per-spot provenance (rim seen vs
+  derived) joins the run record's calibration fields, flagged in
+  the confirmation UI. The recognition work itself is #24.
 
 ## Open decisions
 
