@@ -1,0 +1,80 @@
+/// Where the operator's admin credentials live (#36): the admin
+/// bearer token in platform secure storage (it may be the operator
+/// token itself — never plaintext on disk), and the service endpoint
+/// in SharedPreferences (a URL is not a secret, and the endpoint is
+/// a developer setting until #37 makes the official instance the
+/// built-in default — docs/DATA_SERVICE.md "Open decisions" defers
+/// user-facing endpoint configuration).
+///
+/// The store is an interface so widget tests run without the
+/// secure-storage plugin, the same seam the repository uses for
+/// drift.
+///
+/// iOS note: `flutter_secure_storage` wants the Keychain Sharing
+/// entitlement (an empty `keychain-access-groups` array in both
+/// DebugProfile and Release entitlements) for values to persist.
+/// This app has no entitlements files yet — wire them when iOS
+/// builds become real (#30); until then Android is the only
+/// platform that runs this code.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+abstract class AdminCredentialStore {
+  /// The admin bearer token, or null when none was entered.
+  Future<String?> readToken();
+
+  /// Persists the token; null clears it.
+  Future<void> writeToken(String? token);
+
+  /// The collection service endpoint (developer setting; e.g. a
+  /// local `wrangler dev` URL), or null when unset.
+  Future<String?> readEndpoint();
+
+  Future<void> writeEndpoint(String? endpoint);
+}
+
+final adminCredentialStoreProvider = Provider<AdminCredentialStore>((_) {
+  return SecureAdminCredentialStore();
+});
+
+class SecureAdminCredentialStore implements AdminCredentialStore {
+  SecureAdminCredentialStore({FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+
+  static const _tokenKey = 'service.adminToken';
+
+  @override
+  Future<String?> readToken() => _storage.read(key: _tokenKey);
+
+  @override
+  Future<void> writeToken(String? token) async {
+    if (token == null) {
+      await _storage.delete(key: _tokenKey);
+    } else {
+      await _storage.write(key: _tokenKey, value: token);
+    }
+  }
+
+  @override
+  Future<String?> readEndpoint() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_endpointKey);
+  }
+
+  @override
+  Future<void> writeEndpoint(String? endpoint) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (endpoint == null || endpoint.isEmpty) {
+      await prefs.remove(_endpointKey);
+    } else {
+      await prefs.setString(_endpointKey, endpoint);
+    }
+  }
+
+  static const _endpointKey = 'service.endpoint';
+}

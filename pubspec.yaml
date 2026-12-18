@@ -57,6 +57,13 @@ dependencies:
   material_symbols_icons: ^4.2960.0
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.3
+  # Collection service (#36, debug-gated until #37): plain HTTP
+  # client for the Worker API.
+  http: ^1.7.0
+  # Admin section: enrollment-code QR display.
+  qr_flutter: ^4.1.0
+  # Admin section: the admin bearer token at rest (Keystore/Keychain).
+  flutter_secure_storage: ^10.3.4
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
