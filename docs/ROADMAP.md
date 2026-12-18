@@ -98,22 +98,6 @@ availability and convergence items by season.
 - [ ] **`RemoteRecognitionEngine`** — a `/recognize` proxy on the
       same Worker; only if on-device accuracy disappoints.
 
-**Maintenance (rides):**
-
-- [ ] **#45 — built-in Kotlin: off the KGP shim.** Upgrade
-      file_picker / package_info_plus / share_plus (win32-6
-      coupled — they move together) and flip
-      `android.builtInKotlin`; soft deadline: a future Flutter
-      removes the shim and reddens the android build. Includes
-      the file_picker 13 API migration deferred from 54cf251.
-- [ ] **#46 — settings panel restyle.** Grouped M3 sections,
-      debug-gated recognition-data/admin (supersedes #43's
-      placement), About onto its own screen.
-- [ ] **#47 — About enrichment.** Authors + GitHub Sponsors
-      entry; rides #46's AboutScreen.
-- [ ] **#48 — admin screen restyle.** #46's grouping applied
-      to the operator surface; rides #46.
-
 ## Open decisions
 
 - **#28 cross-session face continuity** — hole tracking resets
@@ -234,3 +218,18 @@ durable design decisions in DESIGN.md "Decided".
   revocation with audit trail, 12-month imgs/ lifecycle as
   checked-in desired state (maxAge in seconds — the review caught
   a 365-vs-31536000 near-miss; a contract test pins it).
+- #45 — built-in Kotlin: file_picker 13 / package_info_plus 10 /
+  share_plus 13 off the KGP shim (win32 unified on 6), the
+  file_picker 13 single-file API migration, and the
+  android.builtInKotlin flip. The issue's two-commit plan
+  collapsed — share_plus 13 does not compile under the shim — so
+  upgrade and flag landed together; KGP warning gone from the
+  build.
+- #46 — settings panel restyle: M3 grouped sections (shared
+  SettingsSection widget), recognition-data + admin
+  developer-mode-gated (supersedes #43's placement; UI gate only),
+  About onto its own screen.
+- #47 — About enrichment: authors (git history), GPLv3 license
+  row, GitHub Sponsors support entry (URL live when the campaign
+  is created).
+- #48 — admin screen restyle on the same section grouping.

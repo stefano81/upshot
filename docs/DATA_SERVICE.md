@@ -555,11 +555,13 @@ and remote usage only becomes corpus through the upload path.
       two-door register, status polling, admin surface — landed
       2026-12-18 (#36), and the app-side admin section the same
       day, compile-gated out of release builds until the consent
-      flow exists. The consent setting + screen + final placement
+      flow exists. The consent setting + screen
       landed 2026-12-18 (#43 — the operator's wording, versioned;
-      the admin section now sits in the recognition-data settings
-      and the compile gate is gone; release builds gained the
-      INTERNET permission, online by consent only). Remaining
+      release builds gained the INTERNET permission, online by
+      consent only). Placement since #46: the recognition-data
+      section and the admin entry are developer-mode-gated (a UI
+      gate only — stored consent is untouched), superseding #43's
+      release-reachable placement. Remaining
       (app-side, #42 + #44 + #35): enrollment UX and the upload
       queue — #37 split into those on 2026-12-18.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
