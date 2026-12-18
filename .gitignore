@@ -56,3 +56,11 @@ app.*.map.json
 service/worker/node_modules/
 service/worker/.wrangler/
 service/worker/.dev.vars
+
+# Security-review scratch notes — findings land as commits,
+# the working file never publishes
+/security-review-findings.md
+
+# Claude Code local settings (machine-specific permissions);
+# shared project config under .claude/ stays committable
+.claude/settings.local.json
