@@ -37,6 +37,13 @@ availability and convergence items by season.
       keypair, the signature contract, both enrollment doors with
       #35's QR scan and status polling. Independent of #41;
       parallel-safe. Spec: DATA_SERVICE.md "Enrollment procedure".
+- [ ] **#49 — admin entry visibility.** The operator surface shows
+      only on devices the service verifies as admins: a
+      `GET /v1/admin/me` actor echo on the worker (independent,
+      tiny) plus an app-side gate on the settings entry that
+      replaces #46's developer-mode placement for it. Token
+      credential works today; the promoted-device signature rides
+      #42's signing client.
 - [ ] **#44 — upload queue.** Sidecars to the service: artifact
       re-encode, signed runs + image PUTs, backoff (idempotency
       makes retries free), the interesting-run/10%-clean policy.
