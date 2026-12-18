@@ -162,10 +162,16 @@ work.
         storage keys — join permission and data identity must
         not be the same credential (candidate: operator-issued
         enrollment credentials).
-      - Device credentials are created by the server upon
-        approval of registration. Deletion is sticky:
-        re-registering after delete-my-data yields a fresh
-        identity, never a revival.
+      - Keys stay client-minted; the server *authorizes* identity
+        creation upon approval — two doors, enrollment codes
+        (sync) and pending-request approval (async), decided
+        2026-12-18 in WORKER_DESIGN.md "Enrollment procedure"
+        (QR scan: #35). Deletion is sticky: re-registering after
+        delete-my-data yields a fresh identity, never a revival.
+      - Admins: per-admin tokens (shared personally, revocable,
+        hashed at rest) or promoted registered devices (no secret
+        in transit; admin issue filed). Passkeys and club-level
+        permissions deferred until genuine multi-admin scale.
       - EXIF/GPS stripping on the server before storage
         (check-and-delete of JPEG marker segments), in addition
         to the app-side strip at encode time.

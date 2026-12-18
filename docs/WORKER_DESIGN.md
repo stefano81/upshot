@@ -73,15 +73,87 @@ revocation flag bounds how long.
 **Superseded 2026-12-17** (pre-deployment security review): bearer-
 only registration admits unlimited synthetic devices, each with its
 own daily quota, so a token holder can trip the budget fuse — an
-availability DoS of junk-within-caps. Decided before real
-deployment (ROADMAP "Pre-deployment security gate"): operator
-approval per new device plus a global daily registration cap (100);
-registration carries its own minimal authentication, separate from
-the Ed25519 storage identity (join permission ≠ data identity);
-device credentials are issued server-side upon approval, making
-deletion sticky (re-registration after delete-my-data is a fresh
-identity, not a revival). Procedure design pending — scheduled
-after the M2 security review; no real traffic until it lands.
+availability DoS of junk-within-caps. The design that replaced it
+is the enrollment procedure below (decided 2026-12-18); no real
+traffic until it lands.
+
+## Enrollment procedure (decided 2026-12-18)
+
+Principles: join permission (the enrollment credential) and data
+identity (the Ed25519 keypair) are different credentials, and the
+server — never the client — decides when an identity comes to
+exist. Keys stay **client-minted** (the WebAuthn/TPM shape: the
+private key never transits the network, not even once); the server
+*authorizes* identity creation rather than performing it.
+
+### Two doors, one table
+
+| | Code path (synchronous) | Request path (asynchronous) |
+|---|---|---|
+| Initiator | Operator pre-generates a code, hands it over | Device submits its key, no code |
+| Operator decides | At code issuance — the handoff is the approval | At approval time, from a pending list |
+| Call | `POST /v1/register {enrollmentCode, publicKey, …}` | same endpoint, code absent |
+| Effect | enrollment born `approved` → devices row upserted | enrollment born `pending` → operator flips it → same upsert |
+| Device learns | The 204 is the receipt | Polls `GET /v1/enrollment/status` — signed with the pending key, the same Ed25519 path looked up against `enrollments` |
+
+`enrollments (public_key, device_id derived, status ∈ pending |
+approved | rejected | expired, created_at, expires_at ~14 days,
+code_hash nullable)`. Only `approved` creates a devices row;
+pending junk never touches the registry, quotas, or stats.
+Approval of a dead identity (revoked or deleted deviceId) is
+refused in both paths — sticky deletion; a fresh keypair is the
+only way back in. Considered and dropped: approval minting a relay
+code for the async path — the sync path with extra steps, since
+polling already solves notification.
+
+### Enrollment codes
+
+~10 chars Crockford base32 (≈50 bits) from
+`crypto.getRandomValues`; stored as `hex(sha256(code))` — hashed
+at rest, so a D1 leak reveals no live codes. Single-use, expiring
+(default ~14 days, operator chooses TTL), revocable while unused;
+`used_by` records the deviceId for audit. Codes are pure
+transport: the app reads them from a QR (#35) or types them; the
+QR payload is the code string only — no URL, nothing about the
+endpoint.
+
+### Caps
+
+- Per-IP daily attempts (~20), keyed on a salted hash of
+  `CF-Connecting-IP` — no raw IPs stored. Bounds code brute-force
+  and codeless pending-request flooding alike.
+- Global 100 successful enrollments (approvals) per day, a
+  guarded meta counter — the fuse pattern.
+- Pending rows expire and are lazily purged; failed attempts
+  write nothing.
+
+### Admins (the operator surface)
+
+`admins` holds two principal kinds, both revocable, both bounded
+to codes and pending enrollments — no user-data read, no deletion:
+
+- **Token admins** — a per-admin token, issued once, hashed at
+  rest. Distribution is personal (email, WhatsApp, in person);
+  the channel is treated as hostile-but-acceptable because the
+  token is revocable and low-blast-radius.
+- **Promoted devices** — an existing admin promotes a registered
+  device by deviceId; the device's own Ed25519 signature then
+  authorizes admin calls. No secret ever transits any channel —
+  the stronger path — and revoking the device kills its admin
+  rights through the one existing mechanism.
+
+Admin endpoints accept either credential. The `OPERATOR_TOKEN`
+secret bootstraps the first admin and stays the stats credential.
+App side: an admin section for code generation + QR display
+(`qr_flutter`, the render side of #35's scan) and the
+pending-approval list.
+
+**Deferred with trigger** (2026-12-18): passkeys and club-level
+permissions — revisit at genuine multi-admin scale. Passkeys
+force RP-ID domain binding (which breaks on any platform move —
+the exit-optionality priority) and still need a token bootstrap;
+the token + promotion model upgrade-paths to them with no
+throwaway work.
 
 ## Endpoints
 
@@ -327,11 +399,6 @@ window.
   codegen from JSON Schema.
 - Recording the presigned-URL → binding-stream refinement in
   DESIGN.md "Decided" once M2 proves it.
-- **Enrollment procedure** (gates deployment, decided 2026-12-17
-  that it exists, design pending): the minimal registration
-  authentication (operator-issued enrollment codes leaning), the
-  operator-approval flow, and how server-issued credentials
-  interplay with the Ed25519 per-request signing model.
 - **Server-side EXIF/GPS strip vs the artifactHash binding**: the
   record's `photo.artifactHash` is verified against the *received*
   bytes, so check-and-delete of APPn/COM marker segments must be a
