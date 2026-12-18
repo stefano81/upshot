@@ -19,7 +19,6 @@ library;
 
 import 'dart:ui' show Locale;
 
-import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -132,8 +131,11 @@ class AppSettings {
   /// the peak engine's shape floor.
   final double scoreThreshold;
 
-  /// The developer-mode default: every non-release build.
-  static const bool defaultDeveloperMode = !kReleaseMode;
+  /// The developer-mode default: off — diagnostics are opt-in,
+  /// including in debug builds (flipped 2026-12-18 from "every
+  /// non-release build": the debug surfaces are for working on the
+  /// app, not for whoever happens to hold a debug build).
+  static const bool defaultDeveloperMode = false;
 
   AppSettings copyWith({
     RecognitionEngineChoice? engine,

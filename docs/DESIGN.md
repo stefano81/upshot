@@ -209,8 +209,10 @@ Entities:
   selects the provider deliberately, and every non-manual arrow
   records the engine id alongside its provenance, making per-engine
   accuracy measurable from real sessions. A developer-mode toggle
-  (on by default in debug builds) makes failures explain themselves
-  and exposes the detector thresholds for field tuning. Recognition
+  (off by default everywhere since 2026-12-18 — the debug surfaces
+  are for working on the app, not for whoever holds a debug build)
+  makes failures explain themselves and exposes the detector
+  thresholds for field tuning. Recognition
   output is always *proposed* to the user for confirmation; confirmed
   arrows are saved with `source: recognized`, user-adjusted ones with
   `source: corrected`.

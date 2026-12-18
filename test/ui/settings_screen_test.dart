@@ -242,9 +242,10 @@ void main() {
       find.byKey(const ValueKey('unit-system-choice')),
     );
     expect(unitsButton.selected, {UnitSystem.imperial});
-    // Developer mode defaults on in debug builds (tests run debug),
-    // which also reveals the threshold sliders. The language
-    // section pushed it below the fold — scroll to it first.
+    // Developer mode defaults off everywhere — diagnostics are
+    // opt-in, including in debug builds (tests run debug). The
+    // language section pushed the toggle below the fold — scroll
+    // to it first.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -256,10 +257,20 @@ void main() {
             find.byKey(const ValueKey('developer-mode-toggle')),
           )
           .value,
-      isTrue,
+      isFalse,
     );
-    // The developer-mode sliders sit below the fold in the test
+    // The diagnostics stay hidden until the toggle flips on.
+    expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('record-recognition-toggle')),
+      findsNothing,
+    );
+
+    // Switched on, the sliders and the record toggle appear — the
+    // developer-mode sliders sit below the fold in the test
     // viewport.
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('contrast-threshold')),
       200,
@@ -339,7 +350,7 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode off first — the regular user's panel. The
+    // Developer mode defaults off — the regular user's panel. The
     // consent toggle stays reachable; only the diagnostics keep
     // the developer-mode gate.
     await tester.scrollUntilVisible(
@@ -350,8 +361,14 @@ void main() {
       find.byKey(const ValueKey('developer-mode-toggle')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('developer-mode-toggle')),
+          )
+          .value,
+      isFalse,
+    );
     expect(
       find.byKey(const ValueKey('record-recognition-toggle')),
       findsNothing,
@@ -797,8 +814,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Metric'));
     await tester.pumpAndSettle();
+    // Developer mode is opt-in now — switch it on for the tuning
+    // part of the exercise below (and off again at the end, which
+    // the persisted-value assertion expects).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
     // Tuning a threshold persists too (while developer mode — and
-    // with it the sliders — is still on).
+    // with it the sliders — is on).
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('contrast-threshold')),
       200,
