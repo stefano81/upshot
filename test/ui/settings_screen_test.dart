@@ -324,6 +324,11 @@ void main() {
     expect(find.text('Version'), findsOneWidget);
     expect(find.text('1.2.3+42'), findsOneWidget);
 
+    // The brand marks: the GitHub mark on the repo row, the
+    // Sponsors heart on support (assets/icons/).
+    expect(find.byKey(const ValueKey('logo-github')), findsOneWidget);
+    expect(find.byKey(const ValueKey('logo-sponsors')), findsOneWidget);
+
     // The source row opens the project's public home.
     await tester.ensureVisible(find.byKey(const ValueKey('source-code-row')));
     await tester.pumpAndSettle();
@@ -338,6 +343,43 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('about-support')));
     await tester.pumpAndSettle();
     expect(launches, [sourceRepoUrl, sponsorsUrl]);
+  });
+
+  // The dev easter egg: each tap of the version row shoots one
+  // arrow; the sixth completes an indoor end and scores it. The
+  // verdict text is English-only by design.
+  testWidgets('the About screen scores a six-tap end', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('about-entry')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('about-entry')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('about-entry')));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('version-row'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+
+    // Five arrows: an incomplete end stays quiet.
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(row);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('about-easter-egg')), findsNothing);
+
+    // The sixth completes the end — the snackbar scores it.
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('about-easter-egg')), findsOneWidget);
+    expect(
+      find.textContaining(RegExp('End complete: .* = \\d+\\.')),
+      findsOneWidget,
+    );
   });
 
   // The recognition-data section is first-class (#50 — it takes no

@@ -11,3 +11,13 @@ All glyphs — `equipment_barebow.svg`, `equipment_compound.svg`,
 `equipment_recurve.svg`, and `equipment_traditional.svg` — are original
 drawings designed by Fabio Lorenzi (maintainer).
 
+## About-screen brand marks
+
+`logo_github.svg` and `logo_sponsors.svg` are the GitHub and
+GitHub Sponsors marks, path data from
+[simple-icons](https://simpleicons.org) (CC0). The marks
+themselves are GitHub, Inc. trademarks; this use — the About
+screen's links to the repository and the sponsor campaign —
+follows GitHub's logo guidelines. Rendered by
+`lib/ui/about_screen.dart` via `flutter_svg`, tinted by the
+surrounding `IconTheme`.
