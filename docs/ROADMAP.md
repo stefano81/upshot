@@ -191,6 +191,10 @@ durable design decisions in DESIGN.md "Decided".
   Its first real run still awaits the first tag.
 - #40 — backup archive: export/validate/replace-all engine, plus
   data export & import in settings.
+- CI fix for #40 — file_picker 9.2.3 pinned Android compileSdk 34
+  while its flutter_plugin_android_lifecycle dependency demands 36
+  (Flutter 3.50.1), redding every android build since #40; bumped
+  to 10.3.10, same pickFiles API, compileSdk follows the toolchain.
 - #36 — admin surface, both halves: the worker enrollment
   procedure (two-door register, status polling, codes, approvals,
   admins, caps) and the app admin section (token entry, minting +
