@@ -110,8 +110,8 @@ Entities:
   longbow = tall shallow D, historical = siyah recurve, other = bow and
   arrow. No open icon set
   distinguishes bow divisions (checked Iconify's catalog), so the glyphs are
-  derived from Tabler's MIT-licensed `bow` icon — provenance and license in
-  assets/icons/README.md.
+  original drawings designed from scratch in Inkscape by maintainer Fabio
+  Lorenzi — provenance in assets/icons/README.md.
 - `Session` — id, date, discipline (indoor | outdoor | field | free),
   round definition ref (nullable for free practice), equipment profile ref
   (nullable), practice configuration (end count, arrows per end, whether

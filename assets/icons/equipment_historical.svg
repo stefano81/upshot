@@ -1,1 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5L3 4.7C6 4 14 4.5 15.5 8.5C16.5 11.5 17.5 14.5 17.8 17L16.5 20"/><path d="M4 7.5L16.5 20"/></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="10"
+   height="10"
+   viewBox="0 0 2.6458333 2.6458333"
+   version="1.1"
+   id="svg1"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#505050"
+     bordercolor="#eeeeee"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#505050"
+     inkscape:document-units="mm" />
+  <defs
+     id="defs1">
+    <inkscape:path-effect
+       effect="mirror_symmetry"
+       start_point="1.2996413,1.3229167"
+       end_point="1.3041313,1.3229167"
+       center_point="1.3018863,1.3229167"
+       id="path-effect1"
+       is_visible="true"
+       lpeversion="1.2"
+       lpesatellites=""
+       mode="free"
+       discard_orig_path="false"
+       fuse_paths="false"
+       oposite_fuse="false"
+       split_items="false"
+       split_open="false"
+       link_styles="false" />
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g2"
+       transform="matrix(-0.99994694,1.00004,-0.99994694,-1.00004,4.0161931,1.2736521)"
+       style="stroke-width:0.707111">
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0763794;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="m 1.3712898,0 0.033742,0.19291619 C 1.0391256,0.28934353 0.68103989,0.65303125 0.85550771,1.3229167 M 1.3712898,2.6458334 1.4050318,2.4529172 C 1.0391256,2.3564899 0.68103989,1.9928021 0.85550771,1.3229167"
+         id="path1"
+         inkscape:path-effect="#path-effect1"
+         inkscape:original-d="m 1.3712898,0 0.033742,0.19291619 C 1.0391256,0.28934353 0.68103989,0.65303125 0.85550771,1.3229167"
+         sodipodi:nodetypes="ccc"
+         transform="matrix(1,0,0,0.95998961,0,0.05293038)"
+         inkscape:label="path1" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.0187089;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:markers fill stroke"
+         d="M 1.4050318,2.4077054 V 0.23812792"
+         id="path2"
+         sodipodi:nodetypes="cc" />
+    </g>
+  </g>
+</svg>

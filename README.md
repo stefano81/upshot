@@ -114,8 +114,7 @@ dart run tool/app_icon/generate.dart --install .
 - [lib/photos/](lib/photos/) — photo store and image processing
 - [lib/ui/](lib/ui/) — screens, controllers, target face widget
 - [assets/icons/](assets/icons/) — equipment-type glyphs, rendered
-  with flutter_svg (Tabler-derived; provenance and license in its
-  README)
+  with flutter_svg (provenance in its README)
 - [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
   icon generator
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
@@ -127,8 +126,3 @@ Copyright (c) 2026 Stefano Braghin.
 
 Licensed under the [GNU General Public License v3](LICENSE).
 
-Bundled third-party assets keep their upstream licenses: the
-equipment-type glyphs in [assets/icons/](assets/icons/) derive from
-[Tabler Icons](https://github.com/tabler/tabler-icons) (MIT); the
-license notice and provenance live in
-[assets/icons/README.md](assets/icons/README.md).
