@@ -1,6 +1,9 @@
 {
   "@@locale": "tr",
   "settingsTitle": "Ayarlar",
+  "aboutTitle": "Hakkında",
+  "versionTitle": "Sürüm",
+  "sourceCodeTitle": "Kaynak kod",
   "recognitionEngineTitle": "Tanıma motoru",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

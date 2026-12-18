@@ -1,6 +1,9 @@
 {
   "@@locale": "cs",
   "settingsTitle": "Nastavení",
+  "aboutTitle": "O aplikaci",
+  "versionTitle": "Verze",
+  "sourceCodeTitle": "Zdrojový kód",
   "recognitionEngineTitle": "Rozpoznávací engine",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

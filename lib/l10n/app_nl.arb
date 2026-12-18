@@ -1,6 +1,9 @@
 {
   "@@locale": "nl",
   "settingsTitle": "Instellingen",
+  "aboutTitle": "Over",
+  "versionTitle": "Versie",
+  "sourceCodeTitle": "Broncode",
   "recognitionEngineTitle": "Herkenningsengine",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

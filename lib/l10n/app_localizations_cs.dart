@@ -13,6 +13,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsTitle => 'Nastavení';
 
   @override
+  String get aboutTitle => 'O aplikaci';
+
+  @override
+  String get versionTitle => 'Verze';
+
+  @override
+  String get sourceCodeTitle => 'Zdrojový kód';
+
+  @override
   String get recognitionEngineTitle => 'Rozpoznávací engine';
 
   @override

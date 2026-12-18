@@ -13,6 +13,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsTitle => 'Definições';
 
   @override
+  String get aboutTitle => 'Sobre';
+
+  @override
+  String get versionTitle => 'Versão';
+
+  @override
+  String get sourceCodeTitle => 'Código-fonte';
+
+  @override
   String get recognitionEngineTitle => 'Motor de reconhecimento';
 
   @override
@@ -888,6 +897,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get settingsTitle => 'Configurações';
+
+  @override
+  String get aboutTitle => 'Sobre';
+
+  @override
+  String get versionTitle => 'Versão';
+
+  @override
+  String get sourceCodeTitle => 'Código-fonte';
 
   @override
   String get recognitionEngineTitle => 'Motor de reconhecimento';

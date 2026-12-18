@@ -13,6 +13,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsTitle => 'Ayarlar';
 
   @override
+  String get aboutTitle => 'Hakkında';
+
+  @override
+  String get versionTitle => 'Sürüm';
+
+  @override
+  String get sourceCodeTitle => 'Kaynak kod';
+
+  @override
   String get recognitionEngineTitle => 'Tanıma motoru';
 
   @override

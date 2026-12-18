@@ -1,6 +1,9 @@
 {
   "@@locale": "pl",
   "settingsTitle": "Ustawienia",
+  "aboutTitle": "Informacje",
+  "versionTitle": "Wersja",
+  "sourceCodeTitle": "Kod źródłowy",
   "recognitionEngineTitle": "Silnik rozpoznawania",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

@@ -1,6 +1,9 @@
 {
   "@@locale": "hu",
   "settingsTitle": "Beállítások",
+  "aboutTitle": "Névjegy",
+  "versionTitle": "Verzió",
+  "sourceCodeTitle": "Forráskód",
   "recognitionEngineTitle": "Felismerő motor",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

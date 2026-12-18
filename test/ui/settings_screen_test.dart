@@ -1,15 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:upshot/app_info.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'scoring_flow_test.dart' show pumpApp;
 
+/// Records the URLs the About section asks the OS to open — the
+/// same seam image_picker and the share sheet use in these tests.
+class _RecordingLauncher extends UrlLauncherPlatform {
+  _RecordingLauncher(this.launched);
+
+  final List<String> launched;
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launched.add(url);
+    return true;
+  }
+}
+
 Widget _harness() => ProviderScope(
+  // A fixed build identity: the footer must name the build exactly,
+  // deterministically in tests.
+  overrides: [
+    packageInfoProvider.overrideWith(
+      (ref) => PackageInfo(
+        appName: 'upshot',
+        packageName: 'com.github.stefano81.upshot',
+        version: '1.2.3',
+        buildNumber: '42',
+      ),
+    ),
+  ],
   child: MaterialApp(
     localizationsDelegates: appLocalizationDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -83,6 +116,36 @@ void main() {
       200,
     );
     expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
+  });
+
+  testWidgets('the About section names the build and links the repo', (
+    tester,
+  ) async {
+    final launches = <String>[];
+    final realLauncher = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = _RecordingLauncher(launches);
+    addTearDown(() => UrlLauncherPlatform.instance = realLauncher);
+
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('version-row')),
+      200,
+    );
+    // Version + build number — the same string M2 will put in the
+    // run-record envelope's appVersion.
+    expect(find.text('Version'), findsOneWidget);
+    expect(find.text('1.2.3+42'), findsOneWidget);
+
+    // The source row opens the project's public home.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('source-code-row')),
+      200,
+    );
+    await tester.tap(find.byKey(const ValueKey('source-code-row')));
+    await tester.pumpAndSettle();
+    expect(launches, [sourceRepoUrl]);
   });
 
   testWidgets('the language choice persists and shows as current', (
@@ -186,7 +249,20 @@ void main() {
       const Offset(100, 0),
     );
     await tester.pumpAndSettle();
+    // The fling that reveals the slider no longer bottoms out at
+    // the list's end (the About section extends it), so the rows
+    // above it can sit off-screen — bring each into view before
+    // tapping instead of relying on where the scroll happens to
+    // stop.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('record-recognition-toggle')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('record-recognition-toggle')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();

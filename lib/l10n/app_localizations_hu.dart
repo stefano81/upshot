@@ -13,6 +13,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsTitle => 'Beállítások';
 
   @override
+  String get aboutTitle => 'Névjegy';
+
+  @override
+  String get versionTitle => 'Verzió';
+
+  @override
+  String get sourceCodeTitle => 'Forráskód';
+
+  @override
   String get recognitionEngineTitle => 'Felismerő motor';
 
   @override

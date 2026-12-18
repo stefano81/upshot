@@ -13,6 +13,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsTitle => 'Impostazioni';
 
   @override
+  String get aboutTitle => 'Informazioni';
+
+  @override
+  String get versionTitle => 'Versione';
+
+  @override
+  String get sourceCodeTitle => 'Codice sorgente';
+
+  @override
   String get recognitionEngineTitle => 'Motore di riconoscimento';
 
   @override

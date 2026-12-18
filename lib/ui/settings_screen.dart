@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../recognition/open_cv_engine.dart';
 import 'settings_controller.dart';
@@ -175,6 +177,34 @@ class SettingsScreen extends ConsumerWidget {
                     .setScoreThreshold(value),
               ),
             ],
+            const SizedBox(height: 24),
+            Text(l10n.aboutTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            // The build identity — CI bakes the tag and run number
+            // into it — so a tester's report names the exact build.
+            ListTile(
+              key: const ValueKey('version-row'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.versionTitle),
+              subtitle: ref
+                  .watch(packageInfoProvider)
+                  .maybeWhen(
+                    data: (info) => Text(appVersionString(info)),
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+            ),
+            // The project is open source; the About section says
+            // where it lives.
+            ListTile(
+              key: const ValueKey('source-code-row'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.sourceCodeTitle),
+              subtitle: const Text('github.com/stefano81/archery-scorer'),
+              onTap: () => launchUrl(
+                Uri.parse(sourceRepoUrl),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           ],
         ),
         orElse: () => const Center(child: CircularProgressIndicator()),

@@ -13,6 +13,15 @@ class AppLocalizationsGa extends AppLocalizations {
   String get settingsTitle => 'Socruithe';
 
   @override
+  String get aboutTitle => 'Maidir';
+
+  @override
+  String get versionTitle => 'Leagan';
+
+  @override
+  String get sourceCodeTitle => 'Cód foinse';
+
+  @override
   String get recognitionEngineTitle => 'Inneall aithinte';
 
   @override

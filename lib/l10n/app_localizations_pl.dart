@@ -13,6 +13,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsTitle => 'Ustawienia';
 
   @override
+  String get aboutTitle => 'Informacje';
+
+  @override
+  String get versionTitle => 'Wersja';
+
+  @override
+  String get sourceCodeTitle => 'Kod źródłowy';
+
+  @override
   String get recognitionEngineTitle => 'Silnik rozpoznawania';
 
   @override

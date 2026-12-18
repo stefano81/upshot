@@ -1,6 +1,9 @@
 {
   "@@locale": "ga",
   "settingsTitle": "Socruithe",
+  "aboutTitle": "Maidir",
+  "versionTitle": "Leagan",
+  "sourceCodeTitle": "Cód foinse",
   "recognitionEngineTitle": "Inneall aithinte",
   "@recognitionEngineTitle": {
     "description": "Settings section header."

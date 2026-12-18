@@ -13,6 +13,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsTitle => 'Instellingen';
 
   @override
+  String get aboutTitle => 'Over';
+
+  @override
+  String get versionTitle => 'Versie';
+
+  @override
+  String get sourceCodeTitle => 'Broncode';
+
+  @override
   String get recognitionEngineTitle => 'Herkenningsengine';
 
   @override
