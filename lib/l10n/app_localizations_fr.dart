@@ -59,6 +59,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Comment les mesures sont affichées (matériel : puissance, allonge, …). Les valeurs enregistrées ne changent jamais quand vous basculez.';
 
   @override
+  String get themeTitle => 'Thème';
+
+  @override
+  String get themeSystem => 'Système';
+
+  @override
+  String get themeLight => 'Clair';
+
+  @override
+  String get themeDark => 'Sombre';
+
+  @override
+  String get themeDescription =>
+      'L\'apparence de l\'application : claire, sombre, ou selon le réglage du système.';
+
+  @override
   String get languageTitle => 'Langue';
 
   @override

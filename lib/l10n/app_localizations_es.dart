@@ -59,6 +59,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cómo se muestran las medidas (equipo: potencia, apertura, …). Los valores guardados nunca cambian al alternar.';
 
   @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
+  String get themeDescription =>
+      'El aspecto de la aplicación: claro, oscuro o según el sistema.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override

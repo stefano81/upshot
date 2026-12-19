@@ -59,6 +59,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Ölçümler nasıl gösterilir (ekipman: çekiş ağırlığı, çekiş uzunluğu, …). Geçiş yaptığınızda kayıtlı değerler asla değişmez.';
 
   @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistem';
+
+  @override
+  String get themeLight => 'Açık';
+
+  @override
+  String get themeDark => 'Koyu';
+
+  @override
+  String get themeDescription =>
+      'Uygulamanın görünümü: açık, koyu ya da sistem ayarına göre.';
+
+  @override
   String get languageTitle => 'Dil';
 
   @override

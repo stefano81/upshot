@@ -59,6 +59,22 @@ class AppLocalizationsCs extends AppLocalizations {
       'Jak se zobrazují měření (vybavení: síla nátahu, délka nátahu, …). Uložené hodnoty se při přepnutí nikdy nemění.';
 
   @override
+  String get themeTitle => 'Motiv';
+
+  @override
+  String get themeSystem => 'Systém';
+
+  @override
+  String get themeLight => 'Světlý';
+
+  @override
+  String get themeDark => 'Tmavý';
+
+  @override
+  String get themeDescription =>
+      'Vzhled aplikace: světlý, tmavý nebo podle systému.';
+
+  @override
   String get languageTitle => 'Jazyk';
 
   @override

@@ -59,6 +59,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'Jak wyświetlane są pomiary (sprzęt: siła naciągu, długość naciągu, …). Zapisane wartości nigdy nie zmieniają się przy przełączaniu.';
 
   @override
+  String get themeTitle => 'Motyw';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Jasny';
+
+  @override
+  String get themeDark => 'Ciemny';
+
+  @override
+  String get themeDescription =>
+      'Wygląd aplikacji: jasny, ciemny albo zgodny z systemem.';
+
+  @override
   String get languageTitle => 'Język';
 
   @override

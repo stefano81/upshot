@@ -59,6 +59,22 @@ class AppLocalizationsIt extends AppLocalizations {
       'Come vengono mostrate le misure (attrezzatura: potenza, allungamento, …). I valori salvati non cambiano quando cambi sistema.';
 
   @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Chiaro';
+
+  @override
+  String get themeDark => 'Scuro';
+
+  @override
+  String get themeDescription =>
+      'L\'aspetto dell\'app: chiaro, scuro, o come da impostazione di sistema.';
+
+  @override
   String get languageTitle => 'Lingua';
 
   @override

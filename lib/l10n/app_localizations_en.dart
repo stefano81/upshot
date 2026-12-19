@@ -59,6 +59,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.';
 
   @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeDescription =>
+      'How the app looks: light, dark, or following the system setting.';
+
+  @override
   String get languageTitle => 'Language';
 
   @override

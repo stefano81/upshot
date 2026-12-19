@@ -21,10 +21,10 @@ import 'settings_group.dart';
 import 'session_controller.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
-/// the photo calibration is obtained, the UI language, and — in
-/// developer mode — the detector's thresholds. The engines are kept
-/// explorable by design: the per-arrow engine id records the choice
-/// so accuracy can be compared in real use.
+/// the photo calibration is obtained, the theme, the UI language,
+/// and — in developer mode — the detector's thresholds. The engines
+/// are kept explorable by design: the per-arrow engine id records
+/// the choice so accuracy can be compared in real use.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -148,6 +148,45 @@ class SettingsScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         l10n.unitsDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.themeTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<ThemeMode>(
+                        key: const ValueKey('theme-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            label: Text(l10n.themeSystem),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            label: Text(l10n.themeLight),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            label: Text(l10n.themeDark),
+                          ),
+                        ],
+                        selected: {settings.themeMode},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setThemeMode(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.themeDescription,
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

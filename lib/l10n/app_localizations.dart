@@ -209,6 +209,36 @@ abstract class AppLocalizations {
   /// **'How measurements are shown (equipment specs: draw weight, draw length, …). Stored values never change when you switch.'**
   String get unitsDescription;
 
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeTitle;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How the app looks: light, dark, or following the system setting.'**
+  String get themeDescription;
+
   /// No description provided for @languageTitle.
   ///
   /// In en, this message translates to:

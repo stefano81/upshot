@@ -368,3 +368,10 @@ durable design decisions in DESIGN.md "Decided".
   stack's bottom spot, and the FACE=3spot rerun (5 rings, right
   hole scale) cuts candidates 12/12/4 → 3/3/3 — matching the
   face to whatever the calibration locked is #24's to own.
+
+### 2026-12-19
+
+- Theme selector — system / light / dark in settings, persisted
+  as `app.theme` and fed to MaterialApp's `themeMode` beside the
+  locale override; both color schemes already existed, this adds
+  the user's choice between them.

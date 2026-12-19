@@ -59,6 +59,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wie Messwerte angezeigt werden (Ausrüstung: Zuggewicht, Auszugslänge, …). Gespeicherte Werte ändern sich beim Umschalten nie.';
 
   @override
+  String get themeTitle => 'Design';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Hell';
+
+  @override
+  String get themeDark => 'Dunkel';
+
+  @override
+  String get themeDescription =>
+      'Das Erscheinungsbild der App: hell, dunkel oder wie vom System eingestellt.';
+
+  @override
   String get languageTitle => 'Sprache';
 
   @override

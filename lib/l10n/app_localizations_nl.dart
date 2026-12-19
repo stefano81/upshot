@@ -59,6 +59,22 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoe maten worden weergegeven (uitrusting: trekgewicht, treklengte, …). Opgeslagen waarden veranderen nooit bij wisselen.';
 
   @override
+  String get themeTitle => 'Thema';
+
+  @override
+  String get themeSystem => 'Systeem';
+
+  @override
+  String get themeLight => 'Licht';
+
+  @override
+  String get themeDark => 'Donker';
+
+  @override
+  String get themeDescription =>
+      'Het uiterlijk van de app: licht, donker of volgens het systeem.';
+
+  @override
   String get languageTitle => 'Taal';
 
   @override

@@ -228,7 +228,8 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: peak engine, automatic calibration, imperial units.
+    // Defaults: peak engine, automatic calibration, imperial
+    // units, system theme.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
@@ -242,6 +243,16 @@ void main() {
       find.byKey(const ValueKey('unit-system-choice')),
     );
     expect(unitsButton.selected, {UnitSystem.imperial});
+    // The theme section sits below units — scroll it into the lazy
+    // list before reading its state.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('theme-choice')),
+      200,
+    );
+    final themeButton = tester.widget<SegmentedButton<ThemeMode>>(
+      find.byKey(const ValueKey('theme-choice')),
+    );
+    expect(themeButton.selected, {ThemeMode.system});
     // Developer mode defaults off everywhere — diagnostics are
     // opt-in, including in debug builds (tests run debug). The
     // language section pushed the toggle below the fold — scroll
@@ -814,6 +825,37 @@ void main() {
     expect(find.text('System default'), findsOneWidget);
   });
 
+  testWidgets('the theme choice persists and reloads', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    // Dark is a real override — system is the default.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('theme-choice')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('theme-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app.theme'), 'dark');
+
+    // A fresh screen (and settings controller) shows the stored
+    // choice.
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('theme-choice')),
+      200,
+    );
+    final themeButton = tester.widget<SegmentedButton<ThemeMode>>(
+      find.byKey(const ValueKey('theme-choice')),
+    );
+    expect(themeButton.selected, {ThemeMode.dark});
+  });
+
   testWidgets('a stored language override localizes the whole app', (
     tester,
   ) async {
@@ -825,6 +867,19 @@ void main() {
     expect(find.text('Nuova sessione'), findsOneWidget);
     expect(find.text('Cronologia'), findsOneWidget);
     expect(find.text('Attrezzatura'), findsOneWidget);
+  });
+
+  testWidgets('a stored theme override switches the whole app', (tester) async {
+    // Dark stored — the app root must force dark, not follow the
+    // system (the same loading story as the locale override).
+    SharedPreferences.setMockInitialValues({'app.theme': 'dark'});
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
   });
 
   testWidgets('a pt-BR override resolves through the country code', (

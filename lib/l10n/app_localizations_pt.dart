@@ -59,6 +59,22 @@ class AppLocalizationsPt extends AppLocalizations {
       'Como as medidas são exibidas (equipamento: força do arco, draw length, …). Os valores salvos nunca mudam ao alternar.';
 
   @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Escuro';
+
+  @override
+  String get themeDescription =>
+      'O aspeto da aplicação: claro, escuro ou de acordo com o sistema.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override
@@ -1311,6 +1327,22 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get unitsDescription =>
       'Como as medidas são exibidas (equipamento: força do arco, draw length, …). Os valores salvos nunca mudam ao alternar.';
+
+  @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Escuro';
+
+  @override
+  String get themeDescription =>
+      'A aparência do aplicativo: claro, escuro ou de acordo com o sistema.';
 
   @override
   String get languageTitle => 'Idioma';

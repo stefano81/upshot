@@ -59,6 +59,22 @@ class AppLocalizationsHu extends AppLocalizations {
       'Hogyan jelennek meg a mérések (felszerelés: húzóerő, húzáshossz, …). A tárolt értékek váltáskor sosem változnak.';
 
   @override
+  String get themeTitle => 'Téma';
+
+  @override
+  String get themeSystem => 'Rendszer';
+
+  @override
+  String get themeLight => 'Világos';
+
+  @override
+  String get themeDark => 'Sötét';
+
+  @override
+  String get themeDescription =>
+      'Az app megjelenése: világos, sötét vagy a rendszer beállítása szerint.';
+
+  @override
   String get languageTitle => 'Nyelv';
 
   @override

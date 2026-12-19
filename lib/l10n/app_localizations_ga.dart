@@ -59,6 +59,22 @@ class AppLocalizationsGa extends AppLocalizations {
       'Conas a thaispeántar na beanna (trealamh: fórsa, fad tarraingthe, …). Ní athraíonn na luachanna sábháilte riamh nuair a athraíonn tú.';
 
   @override
+  String get themeTitle => 'Téama';
+
+  @override
+  String get themeSystem => 'Córas';
+
+  @override
+  String get themeLight => 'Geal';
+
+  @override
+  String get themeDark => 'Dorcha';
+
+  @override
+  String get themeDescription =>
+      'Cuma na haipe: geal, dorcha, nó socraithe ag an gcóras.';
+
+  @override
   String get languageTitle => 'Teanga';
 
   @override

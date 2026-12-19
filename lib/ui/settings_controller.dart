@@ -20,6 +20,7 @@ library;
 import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../recognition/dart_cv_engine.dart';
@@ -64,6 +65,7 @@ class AppSettings {
     this.engine = RecognitionEngineChoice.peak,
     this.calibration = CalibrationMode.automatic,
     this.unitSystem = UnitSystem.imperial,
+    this.themeMode = ThemeMode.system,
     this.languageCode,
     this.developerMode = defaultDeveloperMode,
     this.keepPhotosOnDevice = false,
@@ -86,6 +88,10 @@ class AppSettings {
 
   /// Display units for measurements (equipment specs today).
   final UnitSystem unitSystem;
+
+  /// UI theme: follow the system, or force light or dark. The
+  /// MaterialApp consumes this as its `themeMode`.
+  final ThemeMode themeMode;
 
   /// UI language override: an `AppLocalizations` language code
   /// ('en', 'it', 'fr', 'ga'), or null to follow the system
@@ -143,6 +149,7 @@ class AppSettings {
     RecognitionEngineChoice? engine,
     CalibrationMode? calibration,
     UnitSystem? unitSystem,
+    ThemeMode? themeMode,
     bool? developerMode,
     bool? keepPhotosOnDevice,
     bool? recognitionDataConsent,
@@ -154,6 +161,7 @@ class AppSettings {
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
+    themeMode: themeMode ?? this.themeMode,
     developerMode: developerMode ?? this.developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice ?? this.keepPhotosOnDevice,
     recognitionDataConsent:
@@ -172,6 +180,7 @@ class AppSettings {
     engine: engine,
     calibration: calibration,
     unitSystem: unitSystem,
+    themeMode: themeMode,
     languageCode: code,
     developerMode: developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice,
@@ -226,6 +235,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
   static const _unitsKey = 'units.system';
+  static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
   static const _developerKey = 'debug.developerMode';
   static const _keepPhotosKey = 'debug.keepPhotos';
@@ -254,6 +264,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,
+      themeMode:
+          ThemeMode.values.asNameMap()[prefs.getString(_themeKey)] ??
+          ThemeMode.system,
       // Absent key = follow the system locale.
       languageCode: prefs.getString(_languageKey),
       developerMode:
@@ -283,6 +296,13 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setUnitSystem(UnitSystem unitSystem) => _mutate(
     (settings) => settings.copyWith(unitSystem: unitSystem),
     (prefs) => prefs.setString(_unitsKey, unitSystem.name),
+  );
+
+  /// Sets the UI theme: system-following, or a forced light or
+  /// dark override.
+  Future<void> setThemeMode(ThemeMode themeMode) => _mutate(
+    (settings) => settings.copyWith(themeMode: themeMode),
+    (prefs) => prefs.setString(_themeKey, themeMode.name),
   );
 
   /// Sets the UI language. Null clears the override and follows the
