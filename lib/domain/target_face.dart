@@ -4,6 +4,8 @@
 /// testable on the host VM (see docs/DESIGN.md, "Architecture").
 library;
 
+import 'dart:math' as math;
+
 /// How multiple spots are arranged on one printed sheet.
 enum SpotArrangement {
   /// Spots stacked in a vertical column (WA vertical 3-spot).
@@ -84,10 +86,9 @@ class TargetFace {
   final int spotCount;
 
   /// How the [spotCount] spots are arranged on the sheet. Arrow
-  /// positions are spot-local either way, so this is presentation
-  /// geometry (the painted face and its tap regions); the printed
-  /// centimeter offsets between spot centers are #24's sheet-level
-  /// calibration data, not modeled yet.
+  /// positions are spot-local either way, so scoring is
+  /// presentation-agnostic; the printed centimeter layout the
+  /// sheet-level calibration fits lives in [sheetSpotCentersCm].
   final SpotArrangement spotArrangement;
 
   /// Whether *line breakers* score the higher value: per WA rules, an
@@ -115,6 +116,104 @@ class TargetFace {
   /// plus one): 1 on a 10-zone face, 6 on a 5-ring 3-spot, 5 on the
   /// compound 6-ring face.
   int get minHitValue => maxValue - zoneCount + 1;
+
+  // -- Sheet geometry (#24) ---------------------------------------------
+
+  /// Spot-center spacing on printed multi-spot sheets, in face
+  /// radii: the centers sit 2.1 radii apart (≈21 cm between centers
+  /// for the 20 cm spots — the spots nearly touch). Pinned from the
+  /// 2026-12-18 debug-photo round (triangular-2: centers 450 px
+  /// apart at rims 208–212 px, ratio 2.12), not from the rulebook;
+  /// adjustable when a photo disagrees.
+  static const double sheetSpotSpacingRadii = 2.1;
+
+  /// The printed spot centers in *sheet space*: centimeters, origin
+  /// at the spots' centroid, y screen-down (the face-space
+  /// convention). Reading order matches the UI's spot indexing —
+  /// top→middle→bottom for the vertical column, apex→base left→base
+  /// right for the triangle. A single-spot face centers its one
+  /// spot at the origin.
+  List<(double, double)> get sheetSpotCentersCm {
+    final spacing = sheetSpotSpacingRadii * radiusCm;
+    if (spotArrangement == SpotArrangement.triangular) {
+      final height = spacing * math.sqrt(3) / 2;
+      return [
+        (0.0, -2 * height / 3), // apex
+        (-spacing / 2, height / 3), // base left
+        (spacing / 2, height / 3), // base right
+      ];
+    }
+    return [
+      for (var i = 0; i < spotCount; i++)
+        (0.0, spacing * (i - (spotCount - 1) / 2)),
+    ];
+  }
+
+  /// The four rim extremes spanning the sheet for manual
+  /// calibration: the topmost spot's top, the rightmost spot's
+  /// right, the bottommost spot's bottom, the leftmost spot's left
+  /// — in the single-spot flow's tap order (top, right, bottom,
+  /// left). Spanning the whole sheet instead of one spot is what
+  /// conditions the homography (DESIGN.md "Decided"). Each entry
+  /// carries the spot it belongs to so the UI can name it; ties
+  /// (the triangle's base spots share a row) resolve to the spot
+  /// nearest the sheet center, then reading order.
+  List<({int spot, double x, double y})> get sheetCalibrationPointsCm {
+    final centers = sheetSpotCentersCm;
+    final r = radiusCm;
+    if (centers.length == 1) {
+      return const [
+        (spot: 0, x: 0.0, y: -1.0),
+        (spot: 0, x: 1.0, y: 0.0),
+        (spot: 0, x: 0.0, y: 1.0),
+        (spot: 0, x: -1.0, y: 0.0),
+      ];
+    }
+    // The spot owning each extreme: strictly further out on that
+    // axis wins; a level tie goes to the spot nearer the sheet
+    // center, and an exact tie keeps reading order (strict <).
+    final xs = [for (final c in centers) c.$1];
+    final ys = [for (final c in centers) c.$2];
+    double centerDistance(int i) => math.sqrt(xs[i] * xs[i] + ys[i] * ys[i]);
+
+    var top = 0;
+    var right = 0;
+    var bottom = 0;
+    var left = 0;
+    for (var i = 1; i < centers.length; i++) {
+      final d = centerDistance(i);
+      if (ys[i] < ys[top] || (ys[i] == ys[top] && d < centerDistance(top))) {
+        top = i;
+      }
+      if (xs[i] > xs[right] ||
+          (xs[i] == xs[right] && d < centerDistance(right))) {
+        right = i;
+      }
+      if (ys[i] > ys[bottom] ||
+          (ys[i] == ys[bottom] && d < centerDistance(bottom))) {
+        bottom = i;
+      }
+      if (xs[i] < xs[left] || (xs[i] == xs[left] && d < centerDistance(left))) {
+        left = i;
+      }
+    }
+    return [
+      (spot: top, x: xs[top], y: ys[top] - r),
+      (spot: right, x: xs[right] + r, y: ys[right]),
+      (spot: bottom, x: xs[bottom], y: ys[bottom] + r),
+      (spot: left, x: xs[left] - r, y: ys[left]),
+    ];
+  }
+
+  /// The fraction of the face radius at which colored ink (gold,
+  /// red, blue) ends — the zone-color calibration's ink-run
+  /// geometry. The WA metric family paints two zones per color with
+  /// gold+red+blue innermost: 0.6 on 10-zone faces, 1.0 on the
+  /// 5-ring 3-spot and 6-ring compound faces whose ink tiles the
+  /// full radius. Field faces (#26) pin their own value when they
+  /// land.
+  double get inkRunEndRadius =>
+      maxValue == 10 ? math.min(zoneCount, 6) / zoneCount : 1.0;
 
   /// Copy with overridden fields — used for input-time tweaks such as
   /// toggling the line-breaker rule.
