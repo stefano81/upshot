@@ -1,20 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:upshot/main.dart';
 import 'package:upshot/photos/photo_store.dart';
 import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/ui/session_controller.dart';
 
 import 'fake_repository.dart';
-import 'scoring_flow_test.dart' show startRound;
+import 'scoring_flow_test.dart' show pumpApp, startRound;
 
 /// Returns picker "results" for the capture pipeline.
 class _MockImagePicker extends ImagePickerPlatform {
@@ -102,15 +100,13 @@ void main() {
     );
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          photoStoreProvider.overrideWithValue(photoStore),
-          durablePhotoStoreProvider.overrideWithValue(photoStore),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
     );
     await startRound(tester);
 
@@ -172,15 +168,13 @@ void main() {
       XFile.fromData(Uint8List.fromList([0, 1, 2, 3])),
     );
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          photoStoreProvider.overrideWithValue(photoStore),
-          durablePhotoStoreProvider.overrideWithValue(photoStore),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
     );
     await startRound(tester);
 
@@ -214,15 +208,13 @@ void main() {
     );
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          photoStoreProvider.overrideWithValue(photoStore),
-          durablePhotoStoreProvider.overrideWithValue(photoStore),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
     );
     await startRound(tester);
 
@@ -286,15 +278,13 @@ void main() {
     );
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          photoStoreProvider.overrideWithValue(photoStore),
-          durablePhotoStoreProvider.overrideWithValue(photoStore),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
     );
     await startRound(tester);
 
@@ -346,15 +336,13 @@ void main() {
     final photoStore = _FakePhotoStore();
     ImagePickerPlatform.instance = _MockPickerReturningNothing();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          photoStoreProvider.overrideWithValue(photoStore),
-          durablePhotoStoreProvider.overrideWithValue(photoStore),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
     );
     await startRound(tester);
 

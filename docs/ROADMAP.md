@@ -408,3 +408,9 @@ durable design decisions in DESIGN.md "Decided".
   Android legacy icon, the adaptive layers, and the Android 13+
   monochrome silhouette; the raw mark also lands as the in-app
   logo asset (assets/icons/logo.png).
+- Startup splash — the logo coin on obsidian with a gold loading
+  bar, a 1.2 s floor on every cold start: the same composition as
+  the new launcher icon (no visual jump opening the app), and a
+  deliberate hold rather than a wait — the settings load resolves
+  well inside it, and a zero-floor provider seam keeps the widget
+  suites off the hold. No text, so nothing to translate.

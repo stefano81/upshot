@@ -25,17 +25,28 @@ import 'package:upshot/photos/run_record.dart';
 /// internals do not run under flutter_test's fake-async clock, so the
 /// UI tests fake persistence (the drift implementation is covered by
 /// test/db/repository_test.dart).
+/// The startup splash holds its floor on fake time; pumpApp
+/// settles through it, so callers see the app underneath.
+///
+/// [extraOverrides] is dynamically typed because Riverpod 3 keeps
+/// `Override` unnameable outside its own libraries — callers pass
+/// real `overrideWithValue(...)` results.
 Future<FakeSessionRepository> pumpApp(
   WidgetTester tester, {
   FakeSessionRepository? repository,
+  List<dynamic> extraOverrides = const [],
 }) async {
   final repo = repository ?? FakeSessionRepository();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [repositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        repositoryProvider.overrideWithValue(repo),
+        ...extraOverrides,
+      ],
       child: const ArcheryScorerApp(),
     ),
   );
+  await tester.pumpAndSettle();
   return repo;
 }
 

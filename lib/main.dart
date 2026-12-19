@@ -7,6 +7,7 @@ import 'ui/home_screen.dart';
 import 'ui/scoring_screen.dart';
 import 'ui/session_controller.dart';
 import 'ui/settings_controller.dart';
+import 'ui/splash_screen.dart';
 
 void main() {
   runApp(const ProviderScope(child: ArcheryScorerApp()));
@@ -27,7 +28,33 @@ class ArcheryScorerApp extends ConsumerWidget {
       themeMode: ref.watch(settingsProvider).value?.themeMode,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      home: const _Home(),
+      home: const _Startup(),
+    );
+  }
+}
+
+/// The startup gate: the splash's brand moment, then the app
+/// proper. The settings load resolves behind the splash's floor
+/// (see SplashScreen), so the first real screen appears with the
+/// theme and locale overrides already applied; the cross-fade
+/// hands off without a hard cut.
+class _Startup extends StatefulWidget {
+  const _Startup();
+
+  @override
+  State<_Startup> createState() => _StartupState();
+}
+
+class _StartupState extends State<_Startup> {
+  var _splashDone = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: _splashDone
+          ? const _Home()
+          : SplashScreen(onFinished: () => setState(() => _splashDone = true)),
     );
   }
 }

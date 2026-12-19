@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:upshot/domain/equipment.dart';
@@ -8,10 +7,9 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/target_face.dart';
-import 'package:upshot/main.dart';
-import 'package:upshot/ui/session_controller.dart';
 
 import 'fake_repository.dart';
+import 'scoring_flow_test.dart' show pumpApp;
 
 const _recurve = EquipmentProfile(
   id: 'r',
@@ -99,12 +97,7 @@ void main() {
     repository.sessions['done'] = _completeRound();
     repository.sessions['free-30'] = _freePracticeSession(30, 6);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
 
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
@@ -129,12 +122,7 @@ void main() {
     final repository = FakeSessionRepository();
     repository.sessions['done'] = _completeRound();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
 
     // Open the completed session from history; it is complete, so the
     // summary view shows.
@@ -161,14 +149,7 @@ void main() {
   });
 
   testWidgets('stats screen handles no data', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(FakeSessionRepository()),
-        ],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
     expect(find.text('No scored sessions yet'), findsOneWidget);
@@ -186,12 +167,7 @@ void main() {
       corrected: 1,
     );
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
@@ -232,12 +208,7 @@ void main() {
     final repository = FakeSessionRepository();
     repository.sessions['practice-photos'] = session;
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
@@ -254,12 +225,7 @@ void main() {
     repository.sessions['done'] = _completeRound();
     repository.sessions['free-30'] = _freePracticeSession(30, 6);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
@@ -270,12 +236,7 @@ void main() {
     final repository = FakeSessionRepository();
     repository.sessions['done'] = _completeRound();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
     // One session's worth of tiles.
@@ -324,12 +285,7 @@ void main() {
     repository.sessions['heavy-1'] = shotWith(heavy, 'heavy-1');
     repository.sessions['heavy-2'] = shotWith(heavy, 'heavy-2');
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(repository)],
-        child: const ArcheryScorerApp(),
-      ),
-    );
+    await pumpApp(tester, repository: repository);
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
