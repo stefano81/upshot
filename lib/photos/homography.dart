@@ -57,6 +57,46 @@ class Homography {
     return Homography._([...h, 1]);
   }
 
+  /// Estimates the transform from four OR MORE point pairs — the
+  /// same direct linear transform with h33 fixed to 1, accumulated
+  /// into the 8×8 normal equations so extra pairs average instead
+  /// of being ignored. The sheet-level calibration (#24) merges
+  /// rim evidence this way. Throws [ArgumentError] for degenerate
+  /// configurations, exactly like the four-point factory.
+  factory Homography.fromPointPairsLeastSquares(
+    List<HomographyPointPair> pairs,
+  ) {
+    if (pairs.length < 4) {
+      throw ArgumentError('at least four point pairs are required');
+    }
+    final a = <List<double>>[];
+    final b = <double>[];
+    for (final pair in pairs) {
+      final x = pair.photoX;
+      final y = pair.photoY;
+      final u = pair.faceX;
+      final v = pair.faceY;
+      a.add([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+      b.add(u);
+      a.add([0, 0, 0, x, y, 1, -v * x, -v * y]);
+      b.add(v);
+    }
+    // Normal equations (AᵀA) h = Aᵀ b — same shape the four-point
+    // factory solves directly.
+    final ata = List.generate(8, (_) => List.filled(8, 0.0));
+    final atb = List.filled(8, 0.0);
+    for (var row = 0; row < a.length; row++) {
+      for (var i = 0; i < 8; i++) {
+        atb[i] += a[row][i] * b[row];
+        for (var j = 0; j < 8; j++) {
+          ata[i][j] += a[row][i] * a[row][j];
+        }
+      }
+    }
+    final h = solveLinearSystem(ata, atb);
+    return Homography._([...h, 1]);
+  }
+
   /// The identity transform.
   Homography.identity() : this._([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
@@ -117,6 +157,28 @@ class Homography {
       (m1 * m6 - m0 * m7) / det,
       (m0 * m4 - m1 * m3) / det,
     ]);
+  }
+
+  /// This transform applied after [other] — `compose(other)` maps a
+  /// point through `other` first, then through this. Chaining the
+  /// sheet template's spot transforms with a photo calibration
+  /// (#24) builds per-spot homographies this way.
+  Homography compose(Homography other) {
+    final product = List.filled(9, 0.0);
+    for (var i = 0; i < 3; i++) {
+      for (var j = 0; j < 3; j++) {
+        var sum = 0.0;
+        for (var k = 0; k < 3; k++) {
+          sum += _m[i * 3 + k] * other._m[k * 3 + j];
+        }
+        product[i * 3 + j] = sum;
+      }
+    }
+    final w = product[8];
+    if (w.abs() < 1e-12) {
+      throw ArgumentError('composition is not invertible');
+    }
+    return Homography._([for (final value in product) value / w]);
   }
 
   /// Gaussian elimination with partial pivoting. Public because the

@@ -33,6 +33,72 @@ import 'package:opencv_dart/opencv_dart.dart' as cv;
 
 import '../photos/homography.dart';
 
+/// One candidate rim: an ellipse fitted to a substantial closed
+/// contour, with the contour's enclosed area for size gating and
+/// ordering.
+class RimCandidate {
+  const RimCandidate({required this.ellipse, required this.area});
+
+  final cv.RotatedRect ellipse;
+
+  /// Enclosed contour area, photo pixels².
+  final double area;
+
+  /// The ellipse's mean radius (geometric mean of the semi-axes) —
+  /// the scale estimate the sheet layout fit compares across spots.
+  double get meanRadius {
+    final major = math.max(ellipse.size.width, ellipse.size.height);
+    final minor = math.min(ellipse.size.width, ellipse.size.height);
+    return math.sqrt(major * minor) / 2;
+  }
+}
+
+/// The rim-detection pipeline shared by the calibration estimators:
+/// Canny edges → closed contours → an ellipse per substantial
+/// contour, largest first. Substantial = enclosed area at least
+/// `min(w,h)² / 100` — a contour that small cannot belong to a rim
+/// passing the estimators' major-axis gates, and skipping the
+/// ellipse fit for the noise majority keeps photos with thousands
+/// of contours cheap. Beyond the area floor and `fitEllipse`'s
+/// five-point requirement this is ungated: callers apply their own
+/// plausibility (the single-spot estimator gates only the largest,
+/// keeping its largest-contour-or-nothing contract; the sheet fit
+/// gates every candidate).
+List<RimCandidate> rimCandidates(img.Image photo) {
+  final width = photo.width;
+  final height = photo.height;
+  final gray = cv.Mat.fromList(height, width, cv.MatType.CV_8UC1, [
+    for (final p in photo) (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round(),
+  ]);
+  final blurred = cv.gaussianBlur(gray, (5, 5), 0);
+  final edges = cv.canny(blurred, 80, 160);
+  final (contours, hierarchy) = cv.findContours(
+    edges,
+    cv.RETR_LIST,
+    cv.CHAIN_APPROX_SIMPLE,
+  );
+
+  // Native handles are process-global; Dart's GC cannot reclaim
+  // them, so every exit path must dispose.
+  try {
+    final areaFloor = math.min(width, height) * math.min(width, height) / 100;
+    final candidates = <RimCandidate>[];
+    for (final contour in contours) {
+      final area = cv.contourArea(contour);
+      if (area < areaFloor || contour.length < 5) continue;
+      candidates.add(RimCandidate(ellipse: cv.fitEllipse(contour), area: area));
+    }
+    candidates.sort((a, b) => b.area.compareTo(a.area));
+    return candidates;
+  } finally {
+    gray.dispose();
+    blurred.dispose();
+    edges.dispose();
+    contours.dispose();
+    hierarchy.dispose();
+  }
+}
+
 class RingHomographyEstimator {
   const RingHomographyEstimator({this.maxAxisRatio = 2.0});
 
@@ -46,109 +112,80 @@ class RingHomographyEstimator {
   Homography? estimate(img.Image photo) {
     final width = photo.width;
     final height = photo.height;
-    final gray = cv.Mat.fromList(height, width, cv.MatType.CV_8UC1, [
-      for (final p in photo) (0.299 * p.r + 0.587 * p.g + 0.114 * p.b).round(),
-    ]);
-    final blurred = cv.gaussianBlur(gray, (5, 5), 0);
-    final edges = cv.canny(blurred, 80, 160);
-    final (contours, hierarchy) = cv.findContours(
-      edges,
-      cv.RETR_LIST,
-      cv.CHAIN_APPROX_SIMPLE,
-    );
+    final candidates = rimCandidates(photo);
 
-    // Native handles are process-global; Dart's GC cannot reclaim
-    // them, so every exit path — including the plausible-rim
-    // rejections below — must dispose.
-    try {
-      // The rim encloses every other ring: the largest enclosed
-      // area.
-      cv.VecPoint? rim;
-      var rimArea = 0.0;
-      for (final contour in contours) {
-        final area = cv.contourArea(contour);
-        if (area > rimArea) {
-          rimArea = area;
-          rim = contour;
-        }
-      }
-      if (rim == null || rim.length < 5) return null;
-
-      final ellipse = cv.fitEllipse(rim);
-      final center = ellipse.center;
-      final major = math.max(ellipse.size.width, ellipse.size.height);
-      final minor = math.min(ellipse.size.width, ellipse.size.height);
-
-      // Plausibility: a round-enough, substantial ellipse near the
-      // middle of the photo. Anything else is a misdetected rim.
-      if (minor <= 0 || major / minor > maxAxisRatio) return null;
-      if (major < math.min(width, height) / 8) return null;
-      final margin = major;
-      if (center.x < -margin ||
-          center.x > width + margin ||
-          center.y < -margin ||
-          center.y > height + margin) {
-        return null;
-      }
-      return _homographyFromEllipse(ellipse);
-    } finally {
-      gray.dispose();
-      blurred.dispose();
-      edges.dispose();
-      contours.dispose();
-      hierarchy.dispose();
-    }
-  }
-
-  /// The ellipse's axis extremes ↔ the face's cardinal points (see
-  /// the library docs for the symmetry argument and the affine-v1
-  /// caveat).
-  Homography _homographyFromEllipse(cv.RotatedRect ellipse) {
+    // The rim encloses every other ring: the largest enclosed
+    // area — first candidate, or nothing.
+    if (candidates.isEmpty) return null;
+    final ellipse = candidates.first.ellipse;
     final center = ellipse.center;
-    // OpenCV's RotatedRect angle belongs to the *width* axis, which
-    // is not necessarily the major one — normalize so the angle and
-    // lengths describe the major axis.
-    var majorAngle = ellipse.angle * math.pi / 180;
-    var majorLength = ellipse.size.width;
-    var minorLength = ellipse.size.height;
-    if (ellipse.size.height > ellipse.size.width) {
-      majorAngle += math.pi / 2;
-      majorLength = ellipse.size.height;
-      minorLength = ellipse.size.width;
+    final major = math.max(ellipse.size.width, ellipse.size.height);
+    final minor = math.min(ellipse.size.width, ellipse.size.height);
+
+    // Plausibility: a round-enough, substantial ellipse near the
+    // middle of the photo. Anything else is a misdetected rim.
+    if (minor <= 0 || major / minor > maxAxisRatio) return null;
+    if (major < math.min(width, height) / 8) return null;
+    final margin = major;
+    if (center.x < -margin ||
+        center.x > width + margin ||
+        center.y < -margin ||
+        center.y > height + margin) {
+      return null;
     }
-    final ux = (
-      majorLength / 2 * math.cos(majorAngle),
-      majorLength / 2 * math.sin(majorAngle),
-    );
-    final uy = (
-      -minorLength / 2 * math.sin(majorAngle),
-      minorLength / 2 * math.cos(majorAngle),
-    );
-    return Homography.fromPointPairs([
-      HomographyPointPair(
-        photoX: center.x + ux.$1,
-        photoY: center.y + ux.$2,
-        faceX: 1,
-        faceY: 0,
-      ),
-      HomographyPointPair(
-        photoX: center.x - ux.$1,
-        photoY: center.y - ux.$2,
-        faceX: -1,
-        faceY: 0,
-      ),
-      HomographyPointPair(
-        photoX: center.x + uy.$1,
-        photoY: center.y + uy.$2,
-        faceX: 0,
-        faceY: 1,
-      ),
-      HomographyPointPair(
-        photoX: center.x - uy.$1,
-        photoY: center.y - uy.$2,
-        faceX: 0,
-        faceY: -1,
-      ),
-    ]);
+    return homographyFromEllipse(ellipse);
   }
+}
+
+/// The ellipse's axis extremes ↔ the face's cardinal points (see
+/// the library docs for the symmetry argument and the affine-v1
+/// caveat). Shared with the sheet-level calibration (#24), which
+/// builds one homography per detected rim the same way.
+Homography homographyFromEllipse(cv.RotatedRect ellipse) {
+  final center = ellipse.center;
+  // OpenCV's RotatedRect angle belongs to the *width* axis, which
+  // is not necessarily the major one — normalize so the angle and
+  // lengths describe the major axis.
+  var majorAngle = ellipse.angle * math.pi / 180;
+  var majorLength = ellipse.size.width;
+  var minorLength = ellipse.size.height;
+  if (ellipse.size.height > ellipse.size.width) {
+    majorAngle += math.pi / 2;
+    majorLength = ellipse.size.height;
+    minorLength = ellipse.size.width;
+  }
+  final ux = (
+    majorLength / 2 * math.cos(majorAngle),
+    majorLength / 2 * math.sin(majorAngle),
+  );
+  final uy = (
+    -minorLength / 2 * math.sin(majorAngle),
+    minorLength / 2 * math.cos(majorAngle),
+  );
+  return Homography.fromPointPairs([
+    HomographyPointPair(
+      photoX: center.x + ux.$1,
+      photoY: center.y + ux.$2,
+      faceX: 1,
+      faceY: 0,
+    ),
+    HomographyPointPair(
+      photoX: center.x - ux.$1,
+      photoY: center.y - ux.$2,
+      faceX: -1,
+      faceY: 0,
+    ),
+    HomographyPointPair(
+      photoX: center.x + uy.$1,
+      photoY: center.y + uy.$2,
+      faceX: 0,
+      faceY: 1,
+    ),
+    HomographyPointPair(
+      photoX: center.x - uy.$1,
+      photoY: center.y - uy.$2,
+      faceX: 0,
+      faceY: -1,
+    ),
+  ]);
 }

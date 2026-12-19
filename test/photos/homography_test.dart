@@ -143,5 +143,96 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('least squares with exactly four pairs agrees with the DLT', () {
+      final pairs = [
+        for (final (x, y, u, v) in [
+          (100.0, 20.0, 0.0, -1.0),
+          (300.0, 150.0, 1.0, 0.0),
+          (100.0, 280.0, 0.0, 1.0),
+          (-40.0, 150.0, -1.0, 0.0),
+        ])
+          HomographyPointPair(photoX: x, photoY: y, faceX: u, faceY: v),
+      ];
+      final exact = Homography.fromPointPairs(pairs);
+      final leastSquares = Homography.fromPointPairsLeastSquares(pairs);
+      // Same solution up to floating-point noise (the record form
+      // compares doubles exactly, which 1e-15 noise would fail).
+      final (lx, ly) = leastSquares.apply(100, 20);
+      final (ex, ey) = exact.apply(100, 20);
+      expect((lx - ex).abs(), lessThan(1e-9));
+      expect((ly - ey).abs(), lessThan(1e-9));
+      final (lx2, ly2) = leastSquares.apply(250, 130);
+      final (ex2, ey2) = exact.apply(250, 130);
+      expect((lx2 - ex2).abs(), lessThan(1e-9));
+      expect((ly2 - ey2).abs(), lessThan(1e-9));
+      expect(
+        () => Homography.fromPointPairsLeastSquares(pairs.take(3).toList()),
+        throwsArgumentError,
+      );
+    });
+
+    test('least squares averages redundant pairs', () {
+      // A square in photo space mapped to the unit face — plus the
+      // same four corners perturbed by ±1 px. The fit must land
+      // near the exact transform, not near either copy.
+      List<HomographyPointPair> pair(double jitter) => [
+        for (final (x, y, u, v) in [
+          (100.0, 20.0, 0.0, -1.0),
+          (300.0, 150.0, 1.0, 0.0),
+          (100.0, 280.0, 0.0, 1.0),
+          (-40.0, 150.0, -1.0, 0.0),
+        ])
+          HomographyPointPair(
+            photoX: x + jitter,
+            photoY: y - jitter,
+            faceX: u,
+            faceY: v,
+          ),
+      ];
+      final exact = Homography.fromPointPairs(pair(0));
+      final averaged = Homography.fromPointPairsLeastSquares([
+        ...pair(0),
+        ...pair(1),
+        ...pair(-1),
+      ]);
+      final (ax, ay) = averaged.apply(100, 20);
+      final (ex, ey) = exact.apply(100, 20);
+      expect((ax - ex).abs(), lessThan(0.01));
+      expect((ay - ey).abs(), lessThan(0.01));
+    });
+
+    test('compose applies the other transform first', () {
+      // a: face → doubled face. b: photo → face. a∘b: photo →
+      // doubled face.
+      final a = Homography.fromPointPairs([
+        for (final (x, y, u, v) in [
+          (0.0, -1.0, 0.0, -2.0),
+          (1.0, 0.0, 2.0, 0.0),
+          (0.0, 1.0, 0.0, 2.0),
+          (-1.0, 0.0, -2.0, 0.0),
+        ])
+          HomographyPointPair(photoX: x, photoY: y, faceX: u, faceY: v),
+      ]);
+      final b = Homography.fromPointPairs([
+        for (final (x, y, u, v) in [
+          (100.0, 20.0, 0.0, -1.0),
+          (300.0, 150.0, 1.0, 0.0),
+          (100.0, 280.0, 0.0, 1.0),
+          (-40.0, 150.0, -1.0, 0.0),
+        ])
+          HomographyPointPair(photoX: x, photoY: y, faceX: u, faceY: v),
+      ]);
+      final composed = a.compose(b);
+      // b maps (100, 20) → (0, -1); a maps that → (0, -2).
+      final (x, y) = composed.apply(100, 20);
+      expect(x, closeTo(0, 1e-9));
+      expect(y, closeTo(-2, 1e-9));
+      // And composing with the inverse round-trips.
+      final roundTrip = b.inverse.compose(b);
+      final (rx, ry) = roundTrip.apply(123, 45);
+      expect(rx, closeTo(123, 1e-6));
+      expect(ry, closeTo(45, 1e-6));
+    });
   });
 }
