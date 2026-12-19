@@ -290,7 +290,9 @@ Entities:
   `/recognize` proxy on the same Worker, and the Worker doubles as
   the seam for the future sync backend — one auth surface, one
   deployment.
-- **App icon → generated target-and-arrow mark** (2026-12-16). The app's
+- **App icon → generated target-and-arrow mark** (2026-12-16; the mark
+  itself was superseded 2026-12-19 by the brand logo — see the later
+  entry; the generator mechanism below still stands). The app's
   seed green (`#3E7C3A`) as a flat field, the WA five-ring target in the
   exact palette the app renders faces with (lib/ui/target_face_view.dart),
   and a white arrow with a dark outline in the gold — the outline keeps
@@ -448,6 +450,36 @@ Entities:
   (the post-exclusion payload is scores and settings — not
   sensitive enough to silently deny backup to lockscreen-less
   users).
+- **Sheet-fit rim candidates → ink blobs, not contour ellipses**
+  (2026-12-19, #24 v1). On the soft indoor photos where 3-spot
+  sheets live, spot rims never close under Canny — measured across
+  thresholds on the photo that rejected every contour-based path —
+  while ink classification reads them: the #21 lesson, applied at
+  the candidate stage instead of the refinement stage. Each blob is
+  one spot's connected ink disk (centroid + 95th-percentile radius,
+  wrapped as a rim candidate), so the contour-era inner-ring
+  masquerade is impossible by construction — one spot, one disk —
+  and the layout assignment's radius gate stays at 0.2. Known bias,
+  owned by the follow-up rather than tolerated: ink classification
+  is asymmetric on dim photos (60–90% of a spot's ink), contracting
+  measured centers ~10–40% of a rim; the fix is the per-blob port
+  of #21's zone-profile ray machinery, not more tolerance.
+- **App icon and brand → the Millennium Archers mark, the coin on
+  obsidian** (2026-12-19). Supersedes the 2026-12-16 mark above —
+  the art changed, the generator decision stands:
+  `tool/app_icon/generate.dart` renders the mark (source art
+  `tool/app_icon/logo_2.png`) into every platform slot — iOS, the
+  Android legacy icon, the adaptive layers, the Android 13+
+  monochrome silhouette — and the same file lands in-app as
+  `assets/icons/logo.png`, shown by the startup splash. The app
+  theme derives from the mark's palette (obsidian
+  `brandBlack` field, gold accent — retiring the pre-rebrand seed
+  green), and the startup splash shows the same composition as the
+  launcher icon (coin, gold loading bar) so opening the app has no
+  visual jump: a deliberate 1.2 s hold, not a wait — the settings
+  load resolves well inside it, a zero-floor provider seam keeps
+  the widget suites off the hold, and there is no text, so nothing
+  to translate.
 
 ## Open decisions
 

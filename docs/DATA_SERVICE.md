@@ -187,12 +187,14 @@ labeling or eval-only, never raw into training.
 
 - Opt-in setting, off by default; the consent text names training
   *and* the publication of de-identified crops. The wording is
-  decided — the operator's 2026-12-18 text (#43), verbatim in
-  English, translated to it/fr/ga (review pending), English
-  fallback in the other nine locales until their native passes (an
-  unreviewed machine translation of a binding consent statement is
-  a compliance risk, not a convenience). Material changes bump
-  `AppSettings.consentTextVersion` and re-prompt.
+  decided — the operator's 2026-12-18 text (#43). All thirteen
+  locales carry it since the 2026-12-19 completion pass (it/fr/ga
+  from the start, the other nine best-effort machine translations),
+  every one pending native review before its locale sees consented
+  traffic — an unreviewed translation of a binding consent statement
+  is a compliance risk, not a convenience; the contribution call is
+  #58. Material changes bump `AppSettings.consentTextVersion` and
+  re-prompt.
 - Photos already lose EXIF at capture; the telemetry artifact is a
   1024-px re-encode, and the server strips EXIF/XMP markers again
   before storage (see Endpoints).

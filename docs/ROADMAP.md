@@ -82,7 +82,13 @@ availability and convergence items by season.
       synthetic scenarios skip on today. The fix is the per-blob
       port of the zone-profile ray machinery (#21's ink-annulus
       technique), not more tolerance: the wedge-share measurement
-      already in `inkBlobCandidates` is halfway there.
+      already in `inkBlobCandidates` is halfway there. Robustness
+      rides with it: the fit accepted the vertical template on
+      triangular photos when two rims happened to sit at template
+      spacing (caught eyes-on; the harness grew FACE=3spot-tri) —
+      an app-side gate rejecting derived spots with no ink nearby
+      closes the silent-accept path, the session's round naming
+      the printed arrangement.
 - [ ] **#26 — field faces + field rounds.** Outdoor season;
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
@@ -442,3 +448,6 @@ durable design decisions in DESIGN.md "Decided".
   per-spot artifacts. All five 2026-12-18 photos calibrate
   (centers 10-40% of a rim — proposals-grade, not
   zone-boundary-grade; the follow-up above owns the remainder).
+- Sponsors campaign live — `FUNDING.yml` points the repo's Sponsor
+  button at the maintainer's GitHub Sponsors; with the campaign
+  created, #47's About-screen support entry resolves end to end.
