@@ -146,6 +146,20 @@ class FakeSessionRepository implements SessionRepository {
   Future<EndPhoto?> photoForEnd(String endId) async => endPhotos[endId];
 
   @override
+  Future<int> deletePhotosByHash(
+    String contentHash, {
+    String? exceptEndId,
+  }) async {
+    endPhotos.removeWhere(
+      (endId, photo) =>
+          photo.contentHash == contentHash && endId != exceptEndId,
+    );
+    return endPhotos.values
+        .where((photo) => photo.contentHash == contentHash)
+        .length;
+  }
+
+  @override
   Stream<EndPhoto?> watchPhotoForEnd(String endId) async* {
     yield endPhotos[endId];
     yield* _endPhotoController.stream

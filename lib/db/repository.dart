@@ -128,6 +128,14 @@ abstract class SessionRepository {
     required DateTime capturedAt,
   });
 
+  /// Deletes every photo row referencing [contentHash] — except
+  /// [exceptEndId]'s when given: the live end's row holds an entry
+  /// the user may still be scoring (the same gallery photo re-picked
+  /// is one content-addressed entry). Returns how many rows
+  /// referencing the hash remain: zero means the store's files may
+  /// go too — rows before files, the [deleteSession] invariant.
+  Future<int> deletePhotosByHash(String contentHash, {String? exceptEndId});
+
   /// The photo attached to [endId], if any.
   Future<EndPhoto?> photoForEnd(String endId);
 
@@ -442,6 +450,25 @@ class DriftSessionRepository implements SessionRepository {
   }
 
   // -- Photos ---------------------------------------------------------------
+
+  @override
+  Future<int> deletePhotosByHash(
+    String contentHash, {
+    String? exceptEndId,
+  }) async {
+    await (_db.delete(_db.photos)..where((t) {
+          var condition = t.contentHash.equals(contentHash);
+          if (exceptEndId != null) {
+            condition = condition & t.endId.equals(exceptEndId).not();
+          }
+          return condition;
+        }))
+        .go();
+    final remaining = await (_db.select(
+      _db.photos,
+    )..where((t) => t.contentHash.equals(contentHash))).get();
+    return remaining.length;
+  }
 
   @override
   Future<void> attachPhotoToEnd({

@@ -471,4 +471,155 @@ void main() {
     expect(kept.single.runId, uploaded.runId);
     expect(kept.single.uploadedAt, isNotNull);
   });
+
+  group('consumption (2026-12-19: photos exist only to share or debug)', () {
+    late List<String> consumedRows;
+    late Set<String> heldByLiveEnd;
+
+    UploadQueue consumingQueue({bool consume = true}) => UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => receipt,
+      appVersion: () async => '1.2.3+42',
+      consumeResolved: () async => consume,
+      onConsumed: (hash) async {
+        consumedRows.add(hash);
+        return !heldByLiveEnd.contains(hash);
+      },
+    );
+
+    setUp(() {
+      consumedRows = [];
+      heldByLiveEnd = {};
+    });
+
+    test(
+      'a fully-uploaded entry is consumed: rows, then the store entry',
+      () async {
+        sidecarRecord();
+        await consumingQueue().process();
+
+        expect(client.uploadRunBodies, isNotEmpty); // it did upload.
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+        expect(photos.stored.containsKey(photoHash), isFalse);
+      },
+    );
+
+    test(
+      'a kill between upload and consumption converges on the next pass',
+      () async {
+        // A pass without consumption (the default queue): the record
+        // uploads and checkpoints, the entry stays — exactly a process
+        // kill between the upload and the cleanup.
+        sidecarRecord();
+        await queue.process();
+        expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+
+        await consumingQueue().process();
+        expect(client.uploadRunBodies, hasLength(1)); // no re-upload.
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+      },
+    );
+
+    test('the keep-photos switch holds the entry', () async {
+      sidecarRecord();
+      await consumingQueue(consume: false).process();
+
+      expect(client.uploadRunBodies, isNotEmpty);
+      expect(consumedRows, isEmpty);
+      expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+    });
+
+    test('a pending record holds its entry', () async {
+      client.runFailure = ApiException(0, null, 'offline');
+      sidecarRecord();
+      await consumingQueue().process();
+
+      expect(consumedRows, isEmpty);
+      expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+    });
+
+    test(
+      'an empty sidecar is consumed too — nothing references nothing',
+      () async {
+        photos.runRecordsByHash[photoHash] = [];
+        await consumingQueue().process();
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+      },
+    );
+
+    test('a clean record outside the subsample resolves its entry without uploading', () async {
+      // One clean, left-out record: never selected, so immediately
+      // resolved — its photo was never going to be sent.
+      String findRunId() {
+        for (var i = 0; ; i++) {
+          final id = 'aaaaaaaa-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+          final digest = sha256.convert(utf8.encode(id)).bytes;
+          if (digest[0] >= 26) return id;
+        }
+      }
+
+      final record = _record(findRunId(), interesting: false);
+      photos.runRecordsByHash[photoHash] = [
+        RunRecord(
+          runId: record.runId,
+          recordedAt: record.recordedAt,
+          engine: record.engine,
+          photo: RunPhoto(contentHash: photoHash, width: 64, height: 48),
+          calibration: record.calibration,
+          candidates: record.candidates,
+          arrows: record.arrows,
+          context: record.context,
+        ),
+      ];
+
+      await consumingQueue().process();
+
+      expect(client.uploadRunBodies, isEmpty); // never uploaded, by policy.
+      expect(consumedRows, [photoHash]); // resolved by the same policy.
+      expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+    });
+
+    test(
+      'an entry held by the live end survives, and consumes once released',
+      () async {
+        heldByLiveEnd.add(photoHash);
+        sidecarRecord();
+        final consuming = consumingQueue();
+        await consuming.process();
+
+        // The rows hook ran, refused, and the store entry stayed.
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+
+        heldByLiveEnd.clear();
+        await consuming.process();
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+      },
+    );
+
+    test(
+      'revocation consumes the whole backlog — even never-uploaded entries',
+      () async {
+        // A pending entry: the device is offline, nothing has left.
+        client.runFailure = ApiException(0, null, 'offline');
+        sidecarRecord();
+        final consuming = consumingQueue();
+        await consuming.process();
+        expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+
+        client.runFailure = null;
+        await consuming.dropPending();
+
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+        expect(photos.stored.containsKey(photoHash), isFalse);
+      },
+    );
+  });
 }

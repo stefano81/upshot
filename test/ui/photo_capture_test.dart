@@ -107,6 +107,7 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repository),
           photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
         ],
         child: const ArcheryScorerApp(),
       ),
@@ -176,6 +177,7 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repository),
           photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
         ],
         child: const ArcheryScorerApp(),
       ),
@@ -217,6 +219,7 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repository),
           photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
         ],
         child: const ArcheryScorerApp(),
       ),
@@ -288,6 +291,7 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repository),
           photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
         ],
         child: const ArcheryScorerApp(),
       ),
@@ -347,6 +351,7 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repository),
           photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
         ],
         child: const ArcheryScorerApp(),
       ),

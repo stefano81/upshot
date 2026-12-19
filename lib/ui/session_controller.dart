@@ -72,14 +72,27 @@ final photoStoreProvider = Provider<PhotoStore>((ref) {
   return local;
 });
 
+/// The durable photo backlog — always local, never gated. The
+/// upload queue is a backlog processor: it only ever acts while
+/// consent is on (when the gated store above *is* this directory),
+/// but its cleanup paths — consumption, revocation's dropPending —
+/// must reach the files even after a consent flip has swapped the
+/// UI's store to the transient one. Widget tests override this
+/// seam alongside [photoStoreProvider].
+final durablePhotoStoreProvider = Provider<PhotoStore>(
+  (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
+);
+
 /// The upload queue (#44) over the app's real seams: the consent
 /// receipt read fresh per pass (revocation stops it without a
 /// restart), the app version the About section shows, and the
 /// credential store's endpoint/token resolution (stored override →
-/// baked token → official default).
+/// baked token → official default). Consumption (2026-12-19): the
+/// share-backlog retention deletes fully-resolved entries, rows
+/// before files, held by the developer keep-photos switch.
 final uploadQueueProvider = Provider<UploadQueue>((ref) {
   return UploadQueue(
-    photos: ref.watch(photoStoreProvider),
+    photos: ref.watch(durablePhotoStoreProvider),
     client: ref.watch(collectionClientProvider),
     identities: ref.watch(deviceIdentityProvider),
     credentials: ref.watch(adminCredentialStoreProvider),
@@ -95,6 +108,23 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
     },
     appVersion: () async =>
         appVersionString(await ref.read(packageInfoProvider.future)),
+    consumeResolved: () async =>
+        !(await ref.read(settingsProvider.future)).keepPhotosOnDevice,
+    onConsumed: (contentHash) async {
+      // Rows before files (the deleteSession invariant), and the
+      // live end's row holds the entry — the same gallery photo
+      // re-picked for a new end is one content-addressed entry
+      // (byte-identical, so one hash) the user may still be
+      // scoring. A nonzero remainder answer holds the files.
+      final session = ref.read(sessionProvider);
+      return await ref
+              .read(repositoryProvider)
+              .deletePhotosByHash(
+                contentHash,
+                exceptEndId: session?.currentEndId,
+              ) ==
+          0;
+    },
   );
 });
 

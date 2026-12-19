@@ -16,6 +16,14 @@
 /// the queue never hammers an endpoint that would 401 every
 /// call). Revocation drops pending entries: records collected
 /// under a revoked consent never ride a later consent act.
+///
+/// Consumption (2026-12-19 privacy decision — photos exist on
+/// device only to share or to debug): a fully-resolved entry (its
+/// sidecar's every record uploaded, or policy-excluded — the ~90%
+/// of clean runs the subsample never shares) is deleted, rows
+/// before files. The queue's store is the durable backlog; the
+/// developer keep-photos switch holds every entry (keeping debug
+/// raw material is that switch's whole point).
 library;
 
 import 'dart:async';
@@ -50,6 +58,8 @@ class UploadQueue {
     required this.consent,
     required this.appVersion,
     this.maxArtifactDimension = 1024,
+    this.consumeResolved = _noConsumption,
+    this.onConsumed = _unconditionalConsumed,
   });
 
   final PhotoStore photos;
@@ -65,6 +75,25 @@ class UploadQueue {
   /// The build string the About section shows — a tester's report
   /// and an uploaded record name the same build.
   final Future<String?> Function() appVersion;
+
+  /// Whether fully-resolved entries are deleted once their last
+  /// record settles — the share-backlog retention. False while the
+  /// developer keep-photos switch holds the raw material. Read
+  /// fresh per pass and per cleanup, like [consent]. Defaults off:
+  /// consumption is opt-in wiring.
+  final Future<bool> Function() consumeResolved;
+
+  /// The consumption hook: removes the entry's non-store
+  /// references — the DB photo rows, rows before files (the
+  /// deleteSession invariant) — and answers whether the store's
+  /// files may go too. Returning false holds the entry: the wiring
+  /// refuses while the hash is still referenced by the live
+  /// session's current end (the same gallery photo re-picked is
+  /// one content-addressed entry).
+  final Future<bool> Function(String contentHash) onConsumed;
+
+  static Future<bool> _noConsumption() async => false;
+  static Future<bool> _unconditionalConsumed(String contentHash) async => true;
 
   /// The artifact's longest side (the record's `photo.artifact*`
   /// fields describe exactly these bytes).
@@ -170,10 +199,12 @@ class UploadQueue {
           // Quota gone for the day, or the device lost its standing:
           // every further record would fail the same way.
           await _checkpoint(hash, records);
+          await _maybeConsume(hash, records);
           return;
         }
       }
       if (dirty) await _checkpoint(hash, records);
+      await _maybeConsume(hash, records);
     }
   }
 
@@ -257,6 +288,24 @@ class UploadQueue {
   Future<void> _checkpoint(String contentHash, List<RunRecord> records) =>
       photos.replaceRunRecords(contentHash, records);
 
+  /// Consumes [hash]'s entry when nothing on its sidecar still
+  /// needs the photo: every record uploaded or policy-excluded.
+  /// Re-checked every pass, so a kill between an upload and its
+  /// consumption converges on the next pass (the checkpointed
+  /// markers are the state). An empty sidecar is consumed too —
+  /// nothing references nothing.
+  Future<void> _maybeConsume(String hash, List<RunRecord> records) async {
+    if (!await consumeResolved()) return;
+    if (!records.every(_isResolved)) return;
+    if (!await onConsumed(hash)) return;
+    await photos.delete(hash);
+  }
+
+  /// A record the pass will never select again: already uploaded,
+  /// or clean and outside the deterministic ~10% subsample. Either
+  /// way its photo has no future — the entry can go.
+  bool _isResolved(RunRecord record) => !_policySelects(record);
+
   /// The upload policy (#44): interesting runs always upload; clean
   /// runs (pure agreement) subsample to ~10% — the true negatives
   /// that guard against regression.
@@ -284,12 +333,25 @@ class UploadQueue {
   /// collected under the revoked consent never ride a later consent
   /// act. Uploaded markers stay set: delete-my-data is the erasure
   /// path for what already left the device.
+  ///
+  /// With consumption on (the share-backlog retention), revocation
+  /// resolves every remaining entry — nothing will ever upload
+  /// again, so the whole backlog goes: photos, sidecars, rows. The
+  /// keep-photos switch holds the raw material here as everywhere
+  /// else, falling back to the marker filter above it.
   Future<void> dropPending() async {
+    final consume = await consumeResolved();
     for (final hash in await photos.photoHashesWithRunRecords()) {
       final List<RunRecord> records;
       try {
         records = await photos.runRecords(hash);
       } on FormatException {
+        continue;
+      }
+      if (consume) {
+        if (await onConsumed(hash)) {
+          await photos.delete(hash);
+        }
         continue;
       }
       final kept = [
