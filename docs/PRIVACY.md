@@ -1,6 +1,6 @@
 # Upshot — privacy policy
 
-Effective date: 2026-12-18.
+Effective date: 2026-12-19.
 
 Upshot is a personal archery scoring and training app, developed by
 Stefano Braghin (the data controller for everything below). It is
@@ -21,18 +21,26 @@ contains no analytics, no advertising, no trackers, and no crash
 reporters. Exactly one feature can send data off the device — the
 optional recognition-data program — and it is **off by default**,
 behind its own consent screen. If you never switch it on, nothing
-about you or your shooting leaves your phone.
+about you or your shooting leaves your phone. (Your device's own
+Android backup may include your sessions, scores and settings —
+never your photos; see "How the data is handled".)
 
 ## What stays on your device
 
 - Your sessions, scores, and statistics.
 - Your equipment details and app settings.
-- Your photos of target faces (camera and photo access is used to
-  take and score those photos — for nothing else).
-- If you turn on "record recognition data": a small record of each
-  recognition run (what the engine proposed and what you corrected),
-  stored next to the photo. Even this stays local until you
-  separately opt in to the program below.
+- Your photos of target faces — in memory while you use them, and
+  written to your device's storage only if you volunteered to
+  share them (see the program below) or turned on the developer
+  photo-persistence switch. Without either, a photo is gone when
+  the app closes. (Camera and photo access is used to take and
+  score those photos — for nothing else.)
+- If you opt in to the program below: a small record of each
+  recognition run (what the engine proposed and what you
+  corrected) and its photo, kept on your device as the pending
+  upload batch. Each photo is deleted once everything it can
+  contribute has been uploaded; revoking consent deletes what
+  never uploaded.
 
 Uninstalling the app removes all of it — including your local
 history, which cannot be recovered.
@@ -75,6 +83,14 @@ sent along, so records can be interpreted correctly.
   machine.
 - No raw IP addresses are stored; the service keeps only salted
   hashes for abuse limiting.
+- Your device's own Android backup may include your sessions,
+  scores, and settings — it is encrypted by Android and stored by
+  Google as part of the operating system's backup, the same as
+  for every app. Your photos and the recognition program's
+  cryptographic key are excluded from that backup. A direct
+  device-to-device transfer (Android 12+) carries everything,
+  photos included — you moving your own data between your own
+  devices.
 - Published datasets contain only rectified crops of the target
   face — the geometric warp removes background and bystanders, so
   published data is de-identified by construction, not just by
@@ -87,10 +103,11 @@ sent along, so records can be interpreted correctly.
   records are kept while the program runs, because their value is
   in the long tail of corrections.
 - You can have everything your device contributed deleted at any
-  time: a signed delete request wipes the device's entire stored
-  data in one operation. Until the in-app button ships, write to
-  the private email address above and it will be done for you.
-  Deletion is permanent
+  time: the delete button in the recognition-data section of
+  Settings sends a signed delete request that wipes the device's
+  entire stored data in one operation (the private email address
+  above reaches the developer for anything else). Deletion is
+  permanent
   — rejoining later starts a fresh, empty identity.
 - Data on your device is yours: uninstalling removes it entirely.
 
@@ -99,7 +116,9 @@ sent along, so records can be interpreted correctly.
 - **Cloudflare** hosts the collection service (as a processor, only
   under the developer's instructions).
 - **Google Play** distributes the app; Google's own terms apply to
-  the download itself.
+  the download itself. Google also stores your device's Android
+  backup (see above) — which for this app means your sessions,
+  scores, and settings.
 - **GitHub** hosts the source code and this policy.
 
 No one else receives your data. Upshot does not sell or share it,

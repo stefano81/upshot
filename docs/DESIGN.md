@@ -422,6 +422,32 @@ Entities:
   slot-filling rhythm and undo follow entry order"). Old sessions
   need no migration: every read path derives through the sorted
   views, and any re-sync rewrites the rows sorted.
+- **Photo retention → on device only to share or to debug**
+  (2026-12-19, the security review's A1). Photos live in memory
+  for the session (`TransientPhotoStore`) unless one of two
+  volunteering acts asks for persistence: recognition-data consent
+  (the photos are the upload backlog — the queue re-encodes the
+  1024-px artifact from the stored bytes, offline-tolerant by
+  checkpointed backoff) or the developer keep-photos switch
+  (recognition debugging wants raw material on disk). The queue
+  completes the rule: a fully-resolved entry — its sidecar's every
+  record uploaded, or policy-excluded (the ~90% of clean runs the
+  subsample never shares) — is consumed, rows before files;
+  revocation consumes the whole remaining backlog; the dev switch
+  holds everything. The one accepted loss: an interrupted end's
+  photo scoring does not resume after a process kill (the UI
+  already falls back to the face view; a re-shot is one tap).
+  Android cloud backup stays on for the scores DB and settings but
+  excludes the photo store and the secure-storage prefs (a
+  restored Keystore-encrypted file is undecryptable junk that
+  throws on read — excluded, a restore reads a clean "no
+  identity"); device-to-device transfer on 12+ keeps everything.
+  Considered and rejected: `allowBackup="false"` (a data-journal
+  app's whole value is its history — the zero-effort safety net
+  stays) and cloud-backup's `disableIfNoEncryptionCapabilities`
+  (the post-exclusion payload is scores and settings — not
+  sensitive enough to silently deny backup to lockscreen-less
+  users).
 
 ## Open decisions
 
