@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup and transfer rules for Android 12+ (the
+     dataExtractionRules format; pre-12 uses backup_rules.xml).
+     Cloud backup carries the same two exclusions — see that file
+     for the reasoning. Device transfer is deliberately left
+     unruled: the documented default for a missing section is
+     "fully enabled", and that is the intent — the user physically
+     moves their own data between their own devices over a direct
+     channel, no third party, so photos ride along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_flutter/photos" />
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    </cloud-backup>
+    <!-- No <device-transfer> rules: everything transfers. -->
+</data-extraction-rules>

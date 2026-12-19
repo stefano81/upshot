@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud backup rules for devices below Android 12 (the
+     fullBackupContent format; 12+ uses data_extraction_rules.xml —
+     both must exist while the fleet includes pre-12 devices).
+
+     What stays out of the user's Google-Drive backup (2026-12-19
+     privacy decision, security review A1):
+
+     - app_flutter/photos: the photo store. Photos exist on device
+       only to share or to debug, and the bystander-carrying bulk
+       would also blow Auto Backup's 25 MB per-app quota — silently
+       stopping the backup of everything else. The scores DB rides
+       beside them under app_flutter/ and stays in.
+     - shared_prefs/FlutterSecureStorage.xml: the keypair seed and
+       tokens. The Keystore key never transfers, so a restored file
+       is undecryptable junk that makes reads throw instead of
+       returning null (the plugin documents the resulting
+       InvalidKeyException); excluded, a restore reads a clean
+       "no identity".
+
+     The pre-12 format cannot separate device-to-device transfers
+     from cloud backup, so photos sit out D2D on those devices too
+     (12+ transfers everything — see data_extraction_rules.xml). -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/photos" />
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+</full-backup-content>

@@ -7,10 +7,18 @@
     <!-- The enrollment-code QR scanner (#35/#42) — used only inside
          the consent-gated recognition-data program. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Backup posture (2026-12-19, security review A1): backup on —
+         the zero-effort safety net for the scores DB and settings —
+         with photos and the secure-storage prefs excluded from the
+         cloud copy. The rules files carry the reasoning; D2D
+         transfer on 12+ keeps everything. -->
     <application
         android:label="Upshot"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
