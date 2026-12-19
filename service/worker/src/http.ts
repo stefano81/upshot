@@ -37,6 +37,12 @@ export const unprocessable = (message: string, issues?: unknown) =>
   errorResponse(422, 'unprocessable', message, issues === undefined ? {} : { issues });
 export const serviceDisabled = () =>
   errorResponse(503, 'service_disabled', 'the collection service is disabled');
+export const secretsMissing = (names: string[]) =>
+  errorResponse(
+    503,
+    'secrets_missing',
+    `worker secrets not set: ${names.join(', ')} — set each with wrangler secret put, then redeploy`,
+  );
 export const budgetExceeded = () =>
   errorResponse(503, 'budget_exceeded', 'storage budget fuse reached; image uploads paused');
 export const quotaExceeded = (retryAfterSeconds: number) =>

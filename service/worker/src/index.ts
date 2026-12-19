@@ -17,6 +17,7 @@ import {
   jsonResponse,
   methodNotAllowed,
   notFound,
+  secretsMissing,
   serviceDisabled,
   tooLarge,
   unauthorized,
@@ -24,6 +25,24 @@ import {
 
 function isDisabled(env: Env): boolean {
   return env.DISABLED === 'true' || env.DISABLED === '1';
+}
+
+/** Required secrets that are unset or empty (2026-12-19 security
+ * review). Without them every bearer-authed route fails CLOSED but
+ * SILENTLY — the compares in auth.ts/admin.ts hash the presented
+ * token against `TEXT.encode(undefined)`, the empty string, so
+ * every real token mismatches and the surface answers 401 forever,
+ * indistinguishable from a rotation failure. (The scarier variant —
+ * an empty bearer value matching the empty secret — is unreachable
+ * over HTTP: Fetch header normalization strips the trailing space,
+ * so `Bearer ` reads as "Bearer".) The router answers a named 503
+ * instead: one request tells the operator which secret to set, the
+ * same fail-loudly-not-silently posture #54 gave the app build. */
+function missingSecrets(env: Env): string[] {
+  const missing: string[] = [];
+  if (!env.APP_TOKEN) missing.push('APP_TOKEN');
+  if (!env.OPERATOR_TOKEN) missing.push('OPERATOR_TOKEN');
+  return missing;
 }
 
 /** PUT /v1/runs/{runId}/image — strict UUID: malformed ids die at the
@@ -42,6 +61,11 @@ export default {
 
       // Kill switch (everything but health).
       if (isDisabled(env)) return serviceDisabled();
+
+      // Missing secrets fail closed and loudly (everything but
+      // health) — see missingSecrets for the failure modes.
+      const missing = missingSecrets(env);
+      if (missing.length > 0) return secretsMissing(missing);
 
       if (path === '/v1/register') {
         if (request.method !== 'POST') return methodNotAllowed();
