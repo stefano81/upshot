@@ -1747,13 +1747,20 @@ Uint8List _encodeCalibOverlay(
   // The face's zone rings warped through the calibration — the same
   // feedback the app paints over the photo. The rim is green, the
   // inner zone boundaries yellow. [zoneCount] rings: 10 on full
-  // faces, 5 per 3-spot spot.
-  final toPhoto = homography.inverse;
-  for (var zone = 1; zone <= zoneCount; zone++) {
-    final color = zone == zoneCount
-        ? img.ColorRgb8(0, 255, 0)
-        : img.ColorRgb8(255, 255, 0);
-    _drawWarpedCircle(overlay, toPhoto, zone / zoneCount, color);
+  // faces, 5 per 3-spot spot. A sheet fit passes every spot's own
+  // homography (unit = that spot's radius); drawing through the
+  // sheet transform instead would paint centimeter-scale rings
+  // collapsed at the sheet origin — the bug the first photo-2
+  // overlay shipped with.
+  final ringTargets = spotHomographies ?? [homography];
+  for (final target in ringTargets) {
+    final toPhoto = target.inverse;
+    for (var zone = 1; zone <= zoneCount; zone++) {
+      final color = zone == zoneCount
+          ? img.ColorRgb8(0, 255, 0)
+          : img.ColorRgb8(255, 255, 0);
+      _drawWarpedCircle(overlay, toPhoto, zone / zoneCount, color);
+    }
   }
   if (ellipse != null) {
     // The contour fit's rim ellipse in white.
