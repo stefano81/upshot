@@ -91,11 +91,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak. Debug buildekben alapból bekapcsolva.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Fotók megtartása az eszközön';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'A készült fotók lemezre íródnak, hogy meg lehessen őket vizsgálni és le lehessen tölteni a felismerés hibakereséséhez. Ezen kapcsoló nélkül — és adatmegosztási hozzájárulás nélkül — a fotók csak memóriában maradnak, és az app bezárásakor megsemmisülnek.';
 
   @override
   String get recordRecognitionTitle => 'Felismerési adatok rögzítése';
@@ -338,7 +338,7 @@ class AppLocalizationsHu extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'Spot $indexString';
+    return 'Lőlap $indexString';
   }
 
   @override
@@ -481,7 +481,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sectionNotes => 'Jegyzetek';
 
   @override
-  String get fieldRiser => 'Riser';
+  String get fieldRiser => 'Középrész';
 
   @override
   String get fieldLimbs => 'Karok';
@@ -529,10 +529,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get fieldStabilizers => 'Stabilizátorok';
 
   @override
-  String get fieldClicker => 'Clicker';
+  String get fieldClicker => 'Kattintó';
 
   @override
-  String get fieldPlunger => 'Plunger';
+  String get fieldPlunger => 'Berger';
 
   @override
   String get fieldArrowRest => 'Nyílfekvés';
@@ -1000,7 +1000,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get adminEndpointLabel => 'A szolgáltatás végpontja';
 
   @override
-  String get adminTokenLabel => 'Admin token';
+  String get adminTokenLabel => 'Adminisztrációs token';
 
   @override
   String get adminCheckConnection => 'Kapcsolat ellenőrzése';
@@ -1100,130 +1100,131 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get consentTitle =>
-      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+      'Segíts Upshot felismerő motorjainak fejlesztésében és azonosítatlan tanító adathalmazok közzétételében.';
 
   @override
   String get consentWhat =>
-      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+      'Ha beleegyezel, az Upshot elküldi a felismerés eredményeit és javításaidat, a cél- és kalibrációs adatokat, valamint a fénykép csökkentett, 1024 képpontos másolatát (soha nem az eredetit). Ezek a hozzájárulások csak egy eszköz által generált azonosítóhoz kötődnek: nincs fiók, e-mail-cím vagy név. A hely- és kamerametaadatok eltávolításra kerülnek. A közzétett adathalmazok csak geometriailag torzított lőlapkivágásokat tartalmaznak, háttér és járókelők nélkül.';
 
   @override
   String get consentRights =>
-      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.';
+      'Ez teljesen opcionális, és addig marad kikapcsolva, amíg be nem kapcsolod. Bármikor kikapcsolhatod, és kérheted az eszközöd által beküldött minden adat végleges törlését; az újracsatlakozás nulláról indul. A képek legfeljebb 90 napig maradnak meg, majd automatikusan törlődnek.';
 
   @override
   String get consentNot =>
-      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+      'Nincs analitika, hirdetés vagy követés. Semmi más nem hagyja el a telefonodat.';
 
   @override
   String get consentClosing =>
-      'By enabling this setting, you consent to both uses described above.';
+      'E beállítás engedélyezésével beleegyezel a fent leírt két felhasználásba.';
 
   @override
-  String get aboutAuthorsTitle => 'Authors';
+  String get aboutAuthorsTitle => 'Szerzők';
 
   @override
-  String get aboutLicenseTitle => 'License';
+  String get aboutLicenseTitle => 'Licenc';
 
   @override
-  String get aboutSupportTitle => 'Support the project';
+  String get aboutSupportTitle => 'Támogasd a projektet';
 
   @override
-  String get enrollmentTitle => 'Enrollment';
+  String get enrollmentTitle => 'Regisztráció';
 
   @override
   String get enrollmentDescription =>
-      'Enroll this device in the recognition-data program';
+      'Az eszköz regisztrálása a felismerési adatprogramba';
 
   @override
-  String get enrollmentAppTokenLabel => 'App token';
+  String get enrollmentAppTokenLabel => 'App-token';
 
   @override
-  String get enrollmentStatusTitle => 'Status';
+  String get enrollmentStatusTitle => 'Állapot';
 
   @override
-  String get enrollmentUnknown => 'Not enrolled yet';
+  String get enrollmentUnknown => 'Még nincs regisztrálva';
 
   @override
-  String get enrollmentEnrolled => 'Enrolled — this device can contribute';
+  String get enrollmentEnrolled => 'Regisztrálva — ez az eszköz hozzájárulhat';
 
   @override
-  String get enrollmentPending => 'Awaiting approval — the operator decides';
+  String get enrollmentPending => 'Jóváhagyásra vár — a kezelő dönt';
 
   @override
-  String get enrollmentRejected => 'Rejected — request again or use a code';
+  String get enrollmentRejected =>
+      'Elutasítva — kérj újra, vagy használj kódot';
 
   @override
-  String get enrollmentExpired => 'Request expired — try again';
+  String get enrollmentExpired => 'A kérés lejárt — próbáld újra';
 
   @override
   String get enrollmentDead =>
-      'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.';
+      'Ez az identitás törölve lett a szolgáltatásban. A törlés végleges: az egyetlen út vissza a friss kezdet.';
 
   @override
-  String get enrollmentStartFresh => 'Start fresh';
+  String get enrollmentStartFresh => 'Újrakezdés';
 
   @override
-  String get enrollmentCodeLabel => 'Enrollment code';
+  String get enrollmentCodeLabel => 'Regisztrációs kód';
 
   @override
-  String get enrollmentEnroll => 'Enroll';
+  String get enrollmentEnroll => 'Regisztrálás';
 
   @override
-  String get enrollmentScan => 'Scan code';
+  String get enrollmentScan => 'Kód beolvasása';
 
   @override
-  String get enrollmentRequest => 'Request access';
+  String get enrollmentRequest => 'Hozzáférés kérése';
 
   @override
-  String get enrollmentCheck => 'Check status';
+  String get enrollmentCheck => 'Állapot ellenőrzése';
 
   @override
   String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+      'Állítsd be előbb a végpontot (admin képernyő) és az app-token';
 
   @override
-  String get enrollmentCodeRequired => 'Enter an enrollment code first';
+  String get enrollmentCodeRequired => 'Adj meg előbb egy regisztrációs kódot';
 
   @override
-  String get qrScanTitle => 'Scan enrollment code';
+  String get qrScanTitle => 'Regisztrációs kód beolvasása';
 
   @override
   String enrollmentConfirmTitle(String host) {
-    return 'Connect to $host?';
+    return 'Kapcsolódás ehhez: $host?';
   }
 
   @override
   String enrollmentConfirmBody(String host) {
-    return 'This enrollment code comes from $host. The run records and photos you contribute will be sent there.';
+    return 'Ez a regisztrációs kód innen származik: $host. Az általad beküldött futási rekordok és fotók oda lesznek elküldve.';
   }
 
   @override
-  String get enrollmentConfirmAction => 'Connect';
+  String get enrollmentConfirmAction => 'Kapcsolódás';
 
   @override
   String get enrollmentQrUnsupported =>
-      'This QR code needs a newer version of the app.';
+      'Ehhez a QR-kódhoz az app újabb verziója kell.';
 
   @override
   String get enrollmentAppTokenRefused =>
-      'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
+      'A szolgáltatás elutasította az app tokenjét. Ha kézzel adtad meg, ellenőrizd; különben ez az appverzió túl régi — frissítsd.';
 
   @override
-  String get enrollmentDeleteData => 'Delete your data from the service';
+  String get enrollmentDeleteData => 'Adataid törlése a szolgáltatásból';
 
   @override
   String get enrollmentDeleteDataDescription =>
-      'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched';
+      'Minden feltöltött futási rekord és fotó végleg eltávozik a szolgáltatásból; ezen a telefonon semmihez nem nyúl';
 
   @override
-  String get enrollmentDeleteConfirmTitle => 'Delete everything?';
+  String get enrollmentDeleteConfirmTitle => 'Mindent törölsz?';
 
   @override
   String get enrollmentDeleteConfirmBody =>
-      'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.';
+      'Az eszköz által feltöltött összes futási rekord és fotó végleg törlődik a szolgáltatásból. Ez nem érinti a telefonon tárolt semmit.';
 
   @override
-  String get enrollmentDeleteConfirmAction => 'Delete';
+  String get enrollmentDeleteConfirmAction => 'Törlés';
 
   @override
   String enrollmentDeleted(int count) {
@@ -1231,7 +1232,7 @@ class AppLocalizationsHu extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString objects deleted from the service';
+    return '$countString objektum törölve a szolgáltatásból';
   }
 
   @override
@@ -1241,23 +1242,23 @@ class AppLocalizationsHu extends AppLocalizations {
     int index,
     int total,
   ) {
-    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+    return 'Koppints a $spot külső gyűrűjének $edge szélére ($index / $total)';
   }
 
   @override
-  String get sheetSpotTop => 'top spot';
+  String get sheetSpotTop => 'felső lőlap';
 
   @override
-  String get sheetSpotMiddle => 'middle spot';
+  String get sheetSpotMiddle => 'középső lőlap';
 
   @override
-  String get sheetSpotBottom => 'bottom spot';
+  String get sheetSpotBottom => 'alsó lőlap';
 
   @override
-  String get sheetSpotBottomLeft => 'bottom-left spot';
+  String get sheetSpotBottomLeft => 'bal alsó lőlap';
 
   @override
-  String get sheetSpotBottomRight => 'bottom-right spot';
+  String get sheetSpotBottomRight => 'jobb alsó lőlap';
 
   @override
   String spotsFromLayout(int count) {
@@ -1268,8 +1269,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString spots placed from the sheet layout',
-      one: '$countString spot placed from the sheet layout',
+      other: '$countString lőlap elhelyezve a lap elrendezése szerint',
+      one: '$countString lőlap elhelyezve a lap elrendezése szerint',
     );
     return '$_temp0';
   }

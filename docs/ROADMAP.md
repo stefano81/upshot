@@ -36,10 +36,13 @@ availability and convergence items by season.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
-- [ ] **#51 — native translation passes.** it/fr/ga consent-string
-      reviews before those locales see consented traffic —
-      machine-translated binding text is a compliance risk
-      (DATA_SERVICE.md); the nine machine-translated locales' UI
+- [ ] **#51 — native translation passes.** The full string surface
+      now exists in every locale (2026-12-19 completion pass), so
+      the review need widened with it: consent and enrollment
+      text in all twelve non-English locales is best-effort and
+      needs native review before a locale sees consented traffic
+      — unreviewed binding text is a compliance risk
+      (DATA_SERVICE.md); the nine widened locales' general UI
       polish rides as native speakers are found.
 - [ ] **#55 — Play Data Safety declaration.** When #44 ships,
       photos + telemetry + device IDs actually flow (consent-gated,
@@ -378,3 +381,14 @@ durable design decisions in DESIGN.md "Decided".
 - Language picker reorder — English (the default) first, then
   Gaeilge, Italiano, Français, the rest alphabetical; the order
   is pinned by a widget test.
+- Translation completion — all thirteen locales now carry the
+  full string surface: the nine widened locales gained the
+  consent, enrollment, About and spot clusters; keep-photos
+  landed everywhere it sat in English; equipment jargon
+  translated where a validated local term exists (nl middenstuk/
+  drukpunt, pl majdan/kliker/button, pt punho, hu középrész/
+  kattintó/Berger, de Nocken — validated against the Wikipedia
+  archery pages, the crawlable proxy for federation glossaries)
+  and left as the English term where the communities use it
+  (spine, tiller, let-off, scope, clicker in several locales).
+  Best effort throughout; #51's native passes own the refinement.

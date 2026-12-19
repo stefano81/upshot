@@ -91,11 +91,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Foto\'s op het apparaat houden';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'Gemaakte foto\'s worden naar schijf geschreven zodat ze geïnspecteerd en opgehaald kunnen worden om de herkenning te debuggen. Zonder deze schakelaar — en zonder toestemming voor gegevensdeling — blijven foto\'s alleen in het geheugen en worden ze weggegooid wanneer de app sluit.';
 
   @override
   String get recordRecognitionTitle => 'Herkenningsgegevens opnemen';
@@ -532,7 +532,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get fieldClicker => 'Clicker';
 
   @override
-  String get fieldPlunger => 'Plunger';
+  String get fieldPlunger => 'Drukpunt';
 
   @override
   String get fieldArrowRest => 'Rest';
@@ -1100,130 +1100,132 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get consentTitle =>
-      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+      'Help de herkennings-engines van Upshot te verbeteren en gedeïdentificeerde trainingsdatasets te publiceren.';
 
   @override
   String get consentWhat =>
-      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+      'Als je instemt, stuurt Upshot de herkenningsresultaten en je correcties, doel- en kalibratie-informatie, en een verkleinde 1024-pixelkopie van de foto (nooit het origineel). Deze bijdragen zijn alleen gekoppeld aan een door het apparaat gegenereerde identificatie: geen account, e-mailadres of naam. Locatie- en camerametadata worden verwijderd. Gepubliceerde datasets bevatten alleen geometrisch vervormde uitsnedes van het blazoen, zonder achtergrond en omstanders.';
 
   @override
   String get consentRights =>
-      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.';
+      'Dit is volledig optioneel en staat uit tot je het aanzet. Je kunt het op elk moment uitzetten en permanente verwijdering vragen van alles wat je apparaat heeft bijgedragen; opnieuw meedoen begint vanaf nul. Afbeeldingen worden maximaal 90 dagen bewaard en daarna automatisch verwijderd.';
 
   @override
   String get consentNot =>
-      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+      'Geen analyses, geen reclame, geen tracking. Niets anders verlaat je telefoon.';
 
   @override
   String get consentClosing =>
-      'By enabling this setting, you consent to both uses described above.';
+      'Door deze instelling aan te zetten, stem je in met beide hierboven beschreven gebruikswijzen.';
 
   @override
-  String get aboutAuthorsTitle => 'Authors';
+  String get aboutAuthorsTitle => 'Auteurs';
 
   @override
-  String get aboutLicenseTitle => 'License';
+  String get aboutLicenseTitle => 'Licentie';
 
   @override
-  String get aboutSupportTitle => 'Support the project';
+  String get aboutSupportTitle => 'Steun het project';
 
   @override
-  String get enrollmentTitle => 'Enrollment';
+  String get enrollmentTitle => 'Registratie';
 
   @override
   String get enrollmentDescription =>
-      'Enroll this device in the recognition-data program';
+      'Registreer dit apparaat voor het herkenningsgegevensprogramma';
 
   @override
-  String get enrollmentAppTokenLabel => 'App token';
+  String get enrollmentAppTokenLabel => 'App-token';
 
   @override
   String get enrollmentStatusTitle => 'Status';
 
   @override
-  String get enrollmentUnknown => 'Not enrolled yet';
+  String get enrollmentUnknown => 'Nog niet geregistreerd';
 
   @override
-  String get enrollmentEnrolled => 'Enrolled — this device can contribute';
+  String get enrollmentEnrolled => 'Geregistreerd — dit apparaat kan bijdragen';
 
   @override
-  String get enrollmentPending => 'Awaiting approval — the operator decides';
+  String get enrollmentPending =>
+      'In afwachting van goedkeuring — de beheerder beslist';
 
   @override
-  String get enrollmentRejected => 'Rejected — request again or use a code';
+  String get enrollmentRejected =>
+      'Afgewezen — vraag opnieuw of gebruik een code';
 
   @override
-  String get enrollmentExpired => 'Request expired — try again';
+  String get enrollmentExpired => 'Aanvraag verlopen — probeer het opnieuw';
 
   @override
   String get enrollmentDead =>
-      'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.';
+      'Deze identiteit is bij de dienst verwijderd. Verwijderen is permanent: vers beginnen is de enige weg terug.';
 
   @override
-  String get enrollmentStartFresh => 'Start fresh';
+  String get enrollmentStartFresh => 'Vers beginnen';
 
   @override
-  String get enrollmentCodeLabel => 'Enrollment code';
+  String get enrollmentCodeLabel => 'Registratiecode';
 
   @override
-  String get enrollmentEnroll => 'Enroll';
+  String get enrollmentEnroll => 'Registreren';
 
   @override
-  String get enrollmentScan => 'Scan code';
+  String get enrollmentScan => 'Code scannen';
 
   @override
-  String get enrollmentRequest => 'Request access';
+  String get enrollmentRequest => 'Toegang aanvragen';
 
   @override
-  String get enrollmentCheck => 'Check status';
+  String get enrollmentCheck => 'Status controleren';
 
   @override
   String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+      'Stel eerst het endpoint (beheerscherm) en het app-token in';
 
   @override
-  String get enrollmentCodeRequired => 'Enter an enrollment code first';
+  String get enrollmentCodeRequired => 'Voer eerst een registratiecode in';
 
   @override
-  String get qrScanTitle => 'Scan enrollment code';
+  String get qrScanTitle => 'Registratiecode scannen';
 
   @override
   String enrollmentConfirmTitle(String host) {
-    return 'Connect to $host?';
+    return 'Verbinden met $host?';
   }
 
   @override
   String enrollmentConfirmBody(String host) {
-    return 'This enrollment code comes from $host. The run records and photos you contribute will be sent there.';
+    return 'Deze registratiecode komt van $host. De runregistraties en foto\'s die je bijdraagt worden daarheen gestuurd.';
   }
 
   @override
-  String get enrollmentConfirmAction => 'Connect';
+  String get enrollmentConfirmAction => 'Verbinden';
 
   @override
   String get enrollmentQrUnsupported =>
-      'This QR code needs a newer version of the app.';
+      'Deze QR-code heeft een nieuwere versie van de app nodig.';
 
   @override
   String get enrollmentAppTokenRefused =>
-      'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
+      'De dienst weigerde het token van deze app. Als je het handmatig invoerde, controleer het; anders is deze app-versie te oud — werk haar bij.';
 
   @override
-  String get enrollmentDeleteData => 'Delete your data from the service';
+  String get enrollmentDeleteData => 'Je gegevens bij de dienst verwijderen';
 
   @override
   String get enrollmentDeleteDataDescription =>
-      'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched';
+      'Elke geüploade runregistratie en foto verlaat de dienst voorgoed; er wordt niets op deze telefoon aangeraakt';
 
   @override
-  String get enrollmentDeleteConfirmTitle => 'Delete everything?';
+  String get enrollmentDeleteConfirmTitle => 'Alles verwijderen?';
 
   @override
   String get enrollmentDeleteConfirmBody =>
-      'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.';
+      'Alle runregistraties en foto\'s die dit apparaat heeft geüpload, worden permanent bij de dienst verwijderd. Dit raakt niets wat op deze telefoon staat.';
 
   @override
-  String get enrollmentDeleteConfirmAction => 'Delete';
+  String get enrollmentDeleteConfirmAction => 'Verwijderen';
 
   @override
   String enrollmentDeleted(int count) {
@@ -1231,7 +1233,7 @@ class AppLocalizationsNl extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString objects deleted from the service';
+    return '$countString objecten verwijderd uit de dienst';
   }
 
   @override
@@ -1241,23 +1243,23 @@ class AppLocalizationsNl extends AppLocalizations {
     int index,
     int total,
   ) {
-    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+    return 'Tik op de $edge rand van de buitenring van de $spot ($index van $total)';
   }
 
   @override
-  String get sheetSpotTop => 'top spot';
+  String get sheetSpotTop => 'bovenste spot';
 
   @override
-  String get sheetSpotMiddle => 'middle spot';
+  String get sheetSpotMiddle => 'middelste spot';
 
   @override
-  String get sheetSpotBottom => 'bottom spot';
+  String get sheetSpotBottom => 'onderste spot';
 
   @override
-  String get sheetSpotBottomLeft => 'bottom-left spot';
+  String get sheetSpotBottomLeft => 'spot linksonder';
 
   @override
-  String get sheetSpotBottomRight => 'bottom-right spot';
+  String get sheetSpotBottomRight => 'spot rechtsonder';
 
   @override
   String spotsFromLayout(int count) {
@@ -1268,8 +1270,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString spots placed from the sheet layout',
-      one: '$countString spot placed from the sheet layout',
+      other: '$countString spots geplaatst volgens de opstelling van het blad',
+      one: '$countString spot geplaatst volgens de opstelling van het blad',
     );
     return '$_temp0';
   }

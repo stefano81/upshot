@@ -91,11 +91,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Fotoğrafları cihazda tut';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'Çekilen fotoğraflar diske yazılır; böylece incelenebilir ve tanıma hata ayıklaması için çekilebilirler. Bu anahtar kapalıyken — ve veri paylaşımı onayı olmadan — fotoğraflar yalnızca bellekte kalır ve uygulama kapanınca atılır.';
 
   @override
   String get recordRecognitionTitle => 'Tanıma verilerini kaydet';
@@ -338,7 +338,7 @@ class AppLocalizationsTr extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'Spot $indexString';
+    return 'Hedef $indexString';
   }
 
   @override
@@ -1096,130 +1096,131 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get consentTitle =>
-      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+      'Upshot\'un tanıma motorlarını geliştirmeye ve kimliği kaldırılmış eğitim veri kümelerini yayımlamaya yardım edin.';
 
   @override
   String get consentWhat =>
-      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+      'İzin verirseniz Upshot, tanıma sonuçlarını ve düzeltmelerinizi, hedef ve kalibrasyon bilgilerini ve fotoğrafın küçültülmüş 1024 piksellik kopyasını (asla orijinalini değil) gönderir. Bu katkılar yalnızca cihaz tarafından üretilen bir tanımlayıcıya bağlıdır: hesap, e-posta adresi veya isim yok. Konum ve kamera üst verileri kaldırılır. Yayımlanan veri kümeleri yalnızca geometrik olarak eğriltilmiş hedef yüzü kesitlerini içerir; arka planlar ve etraftakiler çıkarılmıştır.';
 
   @override
   String get consentRights =>
-      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.';
+      'Bu tamamen isteğe bağlıdır ve siz açana kadar kapalıdır. İstediğiniz zaman kapatabilir ve cihazınızın katkıda bulunduğu her şeyin kalıcı olarak silinmesini isteyebilirsiniz; yeniden katılım sıfırdan başlar. Görseller en fazla 90 gün saklanır, sonra otomatik olarak silinir.';
 
   @override
   String get consentNot =>
-      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+      'Analitik, reklam veya izleme yok. Başka hiçbir şey telefonunuzdan çıkmaz.';
 
   @override
   String get consentClosing =>
-      'By enabling this setting, you consent to both uses described above.';
+      'Bu ayarı etkinleştirerek yukarıda açıklanan her iki kullanıma da onay vermiş olursunuz.';
 
   @override
-  String get aboutAuthorsTitle => 'Authors';
+  String get aboutAuthorsTitle => 'Yazarlar';
 
   @override
-  String get aboutLicenseTitle => 'License';
+  String get aboutLicenseTitle => 'Lisans';
 
   @override
-  String get aboutSupportTitle => 'Support the project';
+  String get aboutSupportTitle => 'Projeyi destekleyin';
 
   @override
-  String get enrollmentTitle => 'Enrollment';
+  String get enrollmentTitle => 'Kayıt';
 
   @override
   String get enrollmentDescription =>
-      'Enroll this device in the recognition-data program';
+      'Bu cihazı tanıma verisi programına kaydet';
 
   @override
-  String get enrollmentAppTokenLabel => 'App token';
+  String get enrollmentAppTokenLabel => 'Uygulama token\'ı';
 
   @override
-  String get enrollmentStatusTitle => 'Status';
+  String get enrollmentStatusTitle => 'Durum';
 
   @override
-  String get enrollmentUnknown => 'Not enrolled yet';
+  String get enrollmentUnknown => 'Henüz kayıtlı değil';
 
   @override
-  String get enrollmentEnrolled => 'Enrolled — this device can contribute';
+  String get enrollmentEnrolled => 'Kayıtlı — bu cihaz katkıda bulunabilir';
 
   @override
-  String get enrollmentPending => 'Awaiting approval — the operator decides';
+  String get enrollmentPending => 'Onay bekliyor — kararı işletici verir';
 
   @override
-  String get enrollmentRejected => 'Rejected — request again or use a code';
+  String get enrollmentRejected =>
+      'Reddedildi — yeniden isteyin veya bir kod kullanın';
 
   @override
-  String get enrollmentExpired => 'Request expired — try again';
+  String get enrollmentExpired => 'İstek süresi doldu — yeniden deneyin';
 
   @override
   String get enrollmentDead =>
-      'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.';
+      'Bu kimlik hizmette silindi. Silme kalıcıdır: geri dönüşün tek yolu yeni bir kimlikle başlamaktır.';
 
   @override
-  String get enrollmentStartFresh => 'Start fresh';
+  String get enrollmentStartFresh => 'Yeniden başla';
 
   @override
-  String get enrollmentCodeLabel => 'Enrollment code';
+  String get enrollmentCodeLabel => 'Kayıt kodu';
 
   @override
-  String get enrollmentEnroll => 'Enroll';
+  String get enrollmentEnroll => 'Kaydet';
 
   @override
-  String get enrollmentScan => 'Scan code';
+  String get enrollmentScan => 'Kodu tara';
 
   @override
-  String get enrollmentRequest => 'Request access';
+  String get enrollmentRequest => 'Erişim iste';
 
   @override
-  String get enrollmentCheck => 'Check status';
+  String get enrollmentCheck => 'Durumu kontrol et';
 
   @override
   String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+      'Önce uç noktayı (yönetim ekranı) ve uygulama token\'ını ayarlayın';
 
   @override
-  String get enrollmentCodeRequired => 'Enter an enrollment code first';
+  String get enrollmentCodeRequired => 'Önce bir kayıt kodu girin';
 
   @override
-  String get qrScanTitle => 'Scan enrollment code';
+  String get qrScanTitle => 'Kayıt kodunu tara';
 
   @override
   String enrollmentConfirmTitle(String host) {
-    return 'Connect to $host?';
+    return '$host adresine bağlanılsın mı?';
   }
 
   @override
   String enrollmentConfirmBody(String host) {
-    return 'This enrollment code comes from $host. The run records and photos you contribute will be sent there.';
+    return 'Bu kayıt kodu $host adresinden geliyor. Katkıda bulunduğunuz çalışma kayıtları ve fotoğraflar oraya gönderilecek.';
   }
 
   @override
-  String get enrollmentConfirmAction => 'Connect';
+  String get enrollmentConfirmAction => 'Bağlan';
 
   @override
   String get enrollmentQrUnsupported =>
-      'This QR code needs a newer version of the app.';
+      'Bu QR kodu uygulamanın daha yeni bir sürümünü gerektiriyor.';
 
   @override
   String get enrollmentAppTokenRefused =>
-      'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
+      'Hizmet bu uygulamanın token\'ını reddetti. Elle girdiyseniz kontrol edin; değilse bu uygulama sürümü çok eski — güncelleyin.';
 
   @override
-  String get enrollmentDeleteData => 'Delete your data from the service';
+  String get enrollmentDeleteData => 'Verilerinizi hizmetten silin';
 
   @override
   String get enrollmentDeleteDataDescription =>
-      'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched';
+      'Yüklenen her çalışma kaydı ve fotoğraf hizmetten kalıcı olarak çıkar; bu telefondaki hiçbir şeye dokunulmaz';
 
   @override
-  String get enrollmentDeleteConfirmTitle => 'Delete everything?';
+  String get enrollmentDeleteConfirmTitle => 'Her şey silinsin mi?';
 
   @override
   String get enrollmentDeleteConfirmBody =>
-      'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.';
+      'Bu cihazın yüklediği tüm çalışma kayıtları ve fotoğraflar hizmetten kalıcı olarak silinir. Bu, bu telefonda saklanan hiçbir şeyi etkilemez.';
 
   @override
-  String get enrollmentDeleteConfirmAction => 'Delete';
+  String get enrollmentDeleteConfirmAction => 'Sil';
 
   @override
   String enrollmentDeleted(int count) {
@@ -1227,7 +1228,7 @@ class AppLocalizationsTr extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString objects deleted from the service';
+    return 'Hizmetten $countString nesne silindi';
   }
 
   @override
@@ -1237,23 +1238,23 @@ class AppLocalizationsTr extends AppLocalizations {
     int index,
     int total,
   ) {
-    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+    return '$spot hedefinin dış halkasının $edge kenarına dokunun ($total / $index)';
   }
 
   @override
-  String get sheetSpotTop => 'top spot';
+  String get sheetSpotTop => 'üst';
 
   @override
-  String get sheetSpotMiddle => 'middle spot';
+  String get sheetSpotMiddle => 'orta';
 
   @override
-  String get sheetSpotBottom => 'bottom spot';
+  String get sheetSpotBottom => 'alt';
 
   @override
-  String get sheetSpotBottomLeft => 'bottom-left spot';
+  String get sheetSpotBottomLeft => 'sol alt';
 
   @override
-  String get sheetSpotBottomRight => 'bottom-right spot';
+  String get sheetSpotBottomRight => 'sağ alt';
 
   @override
   String spotsFromLayout(int count) {
@@ -1264,8 +1265,8 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString spots placed from the sheet layout',
-      one: '$countString spot placed from the sheet layout',
+      other: '$countString hedef sayfa düzenine göre yerleştirildi',
+      one: '$countString hedef sayfa düzenine göre yerleştirildi',
     );
     return '$_temp0';
   }

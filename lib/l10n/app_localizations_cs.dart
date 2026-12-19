@@ -91,11 +91,11 @@ class AppLocalizationsCs extends AppLocalizations {
       'Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Ponechat fotky v zařízení';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'Pořízené fotky se zapisují na disk, aby je bylo možné prohlédnout a stáhnout pro ladění rozpoznávání. Bez tohoto přepínače — a bez souhlasu se sdílením dat — fotky zůstávají jen v paměti a po zavření aplikace se zahodí.';
 
   @override
   String get recordRecognitionTitle => 'Zaznamenávat data rozpoznávání';
@@ -342,7 +342,7 @@ class AppLocalizationsCs extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String indexString = indexNumberFormat.format(index);
 
-    return 'Spot $indexString';
+    return 'Terč $indexString';
   }
 
   @override
@@ -1103,130 +1103,132 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get consentTitle =>
-      'Help improve Upshot’s recognition engines and publish de-identified training datasets.';
+      'Pomozte zlepšovat rozpoznávací enginy Upshot a publikovat deidentifikované trénovací datové sady.';
 
   @override
   String get consentWhat =>
-      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.';
+      'Pokud souhlasíte, Upshot bude odesílat výsledky rozpoznávání a vaše opravy, informace o terči a kalibraci a zmenšenou 1024pixelovou kopii fotky (nikdy originál). Tyto příspěvky jsou svázány jen s identifikátorem generovaným zařízením: žádný účet, e-mail ani jméno. Polohová metadata a metadata fotoaparátu se odstraňují. Publikované datové sady obsahují jen geometricky transformované výřezy terče, bez pozadí a přihlížejících osob.';
 
   @override
   String get consentRights =>
-      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.';
+      'Je to zcela nepovinné a vypnuté, dokud to nezapnete. Můžete to kdykoli vypnout a požádat o trvalé smazání všeho, co vaše zařízení přispělo; nové připojení začíná od nuly. Obrázky se uchovávají až 90 dní a pak se automaticky mažou.';
 
   @override
   String get consentNot =>
-      'No analytics, advertising or tracking. Nothing else leaves your phone.';
+      'Žádná analytika, reklama ani sledování. Nic jiného neopouští váš telefon.';
 
   @override
   String get consentClosing =>
-      'By enabling this setting, you consent to both uses described above.';
+      'Zapnutím tohoto nastavení souhlasíte s oběma výše popsanými použitími.';
 
   @override
-  String get aboutAuthorsTitle => 'Authors';
+  String get aboutAuthorsTitle => 'Autoři';
 
   @override
-  String get aboutLicenseTitle => 'License';
+  String get aboutLicenseTitle => 'Licence';
 
   @override
-  String get aboutSupportTitle => 'Support the project';
+  String get aboutSupportTitle => 'Podpořte projekt';
 
   @override
-  String get enrollmentTitle => 'Enrollment';
+  String get enrollmentTitle => 'Registrace';
 
   @override
   String get enrollmentDescription =>
-      'Enroll this device in the recognition-data program';
+      'Zaregistrovat toto zařízení do programu dat rozpoznávání';
 
   @override
-  String get enrollmentAppTokenLabel => 'App token';
+  String get enrollmentAppTokenLabel => 'Token aplikace';
 
   @override
-  String get enrollmentStatusTitle => 'Status';
+  String get enrollmentStatusTitle => 'Stav';
 
   @override
-  String get enrollmentUnknown => 'Not enrolled yet';
+  String get enrollmentUnknown => 'Zatím neregistrováno';
 
   @override
-  String get enrollmentEnrolled => 'Enrolled — this device can contribute';
+  String get enrollmentEnrolled =>
+      'Zaregistrováno — toto zařízení může přispívat';
 
   @override
-  String get enrollmentPending => 'Awaiting approval — the operator decides';
+  String get enrollmentPending => 'Čeká na schválení — rozhoduje provozovatel';
 
   @override
-  String get enrollmentRejected => 'Rejected — request again or use a code';
+  String get enrollmentRejected =>
+      'Zamítnuto — požádejte znovu nebo použijte kód';
 
   @override
-  String get enrollmentExpired => 'Request expired — try again';
+  String get enrollmentExpired => 'Žádost vypršela — zkuste to znovu';
 
   @override
   String get enrollmentDead =>
-      'This identity was deleted on the service. Deleting is permanent: a fresh identity is the only way back.';
+      'Tato identita byla ve službě smazána. Mazání je trvalé: čerstvý začátek je jediná cesta zpět.';
 
   @override
-  String get enrollmentStartFresh => 'Start fresh';
+  String get enrollmentStartFresh => 'Začít znovu';
 
   @override
-  String get enrollmentCodeLabel => 'Enrollment code';
+  String get enrollmentCodeLabel => 'Registrační kód';
 
   @override
-  String get enrollmentEnroll => 'Enroll';
+  String get enrollmentEnroll => 'Zaregistrovat';
 
   @override
-  String get enrollmentScan => 'Scan code';
+  String get enrollmentScan => 'Naskenovat kód';
 
   @override
-  String get enrollmentRequest => 'Request access';
+  String get enrollmentRequest => 'Vyžádat přístup';
 
   @override
-  String get enrollmentCheck => 'Check status';
+  String get enrollmentCheck => 'Zkontrolovat stav';
 
   @override
   String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+      'Nejprve nastavte endpoint (obrazovka správy) a token aplikace';
 
   @override
-  String get enrollmentCodeRequired => 'Enter an enrollment code first';
+  String get enrollmentCodeRequired => 'Nejprve zadejte registrační kód';
 
   @override
-  String get qrScanTitle => 'Scan enrollment code';
+  String get qrScanTitle => 'Naskenovat registrační kód';
 
   @override
   String enrollmentConfirmTitle(String host) {
-    return 'Connect to $host?';
+    return 'Připojit k $host?';
   }
 
   @override
   String enrollmentConfirmBody(String host) {
-    return 'This enrollment code comes from $host. The run records and photos you contribute will be sent there.';
+    return 'Tento registrační kód pochází z $host. Záznamy běhů a fotky, které přispějete, se tam pošlou.';
   }
 
   @override
-  String get enrollmentConfirmAction => 'Connect';
+  String get enrollmentConfirmAction => 'Připojit';
 
   @override
   String get enrollmentQrUnsupported =>
-      'This QR code needs a newer version of the app.';
+      'Tento kód QR vyžaduje novější verzi aplikace.';
 
   @override
   String get enrollmentAppTokenRefused =>
-      'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.';
+      'Služba odmítla token této aplikace. Pokud jste ho zadali ručně, zkontrolujte ho; jinak je tato verze aplikace příliš stará — aktualizujte ji.';
 
   @override
-  String get enrollmentDeleteData => 'Delete your data from the service';
+  String get enrollmentDeleteData => 'Smazat vaše data ze služby';
 
   @override
   String get enrollmentDeleteDataDescription =>
-      'Every uploaded run record and photo leaves the service for good; nothing on this phone is touched';
+      'Každý nahraný záznam běhu a fotka ze služby nadobro zmizí; na tomto telefonu se nic nedotkne';
 
   @override
-  String get enrollmentDeleteConfirmTitle => 'Delete everything?';
+  String get enrollmentDeleteConfirmTitle => 'Smazat vše?';
 
   @override
   String get enrollmentDeleteConfirmBody =>
-      'All run records and photos this device uploaded are deleted from the service permanently. This does not affect anything stored on this phone.';
+      'Všechny záznamy běhů a fotky, které toto zařízení nahrálo, se ze služby trvale smažou. Toto se netýká ničeho uloženého v tomto telefonu.';
 
   @override
-  String get enrollmentDeleteConfirmAction => 'Delete';
+  String get enrollmentDeleteConfirmAction => 'Smazat';
 
   @override
   String enrollmentDeleted(int count) {
@@ -1234,7 +1236,7 @@ class AppLocalizationsCs extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString objects deleted from the service';
+    return 'Ze služby smazáno objektů: $countString';
   }
 
   @override
@@ -1244,23 +1246,23 @@ class AppLocalizationsCs extends AppLocalizations {
     int index,
     int total,
   ) {
-    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+    return 'Klepněte na $edge okraj vnějšího kruhu $spot ($index z $total)';
   }
 
   @override
-  String get sheetSpotTop => 'top spot';
+  String get sheetSpotTop => 'horního terče';
 
   @override
-  String get sheetSpotMiddle => 'middle spot';
+  String get sheetSpotMiddle => 'prostředního terče';
 
   @override
-  String get sheetSpotBottom => 'bottom spot';
+  String get sheetSpotBottom => 'dolního terče';
 
   @override
-  String get sheetSpotBottomLeft => 'bottom-left spot';
+  String get sheetSpotBottomLeft => 'dolního levého terče';
 
   @override
-  String get sheetSpotBottomRight => 'bottom-right spot';
+  String get sheetSpotBottomRight => 'dolního pravého terče';
 
   @override
   String spotsFromLayout(int count) {
@@ -1271,8 +1273,10 @@ class AppLocalizationsCs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString spots placed from the sheet layout',
-      one: '$countString spot placed from the sheet layout',
+      other: '$countString terčů rozmístěných podle rozvržení listu',
+      many: '$countString terčů rozmístěných podle rozvržení listu',
+      few: '$countString terče rozmístěné podle rozvržení listu',
+      one: '$countString terč rozmístěný podle rozvržení listu',
     );
     return '$_temp0';
   }

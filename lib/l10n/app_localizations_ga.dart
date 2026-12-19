@@ -91,11 +91,11 @@ class AppLocalizationsGa extends AppLocalizations {
       'Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú. Ar siúl de réir réamhshocraithe i dtógáil dífhabhtaithe.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Coinnigh grianghraif ar an ngléas';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'Scríobhtar grianghraif a ghabhtar ar dhiosca ionas gur féidir iad a iniúchadh agus a tharraingt chun dífhabhtaithe na haithinte. Gan an lasc seo — agus gan toiliú roinnt sonraí — fanann grianghraif sa chuimhne amháin agus cuirtear deireadh leo nuair a dhúntar an aip.';
 
   @override
   String get recordRecognitionTitle => 'Taifead sonraí aithinte';
@@ -1254,23 +1254,23 @@ class AppLocalizationsGa extends AppLocalizations {
     int index,
     int total,
   ) {
-    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+    return 'Tapáil imeall $edge an fháinne sheachtrach den spóta $spot ($index as $total)';
   }
 
   @override
-  String get sheetSpotTop => 'top spot';
+  String get sheetSpotTop => 'is airde';
 
   @override
-  String get sheetSpotMiddle => 'middle spot';
+  String get sheetSpotMiddle => 'láir';
 
   @override
-  String get sheetSpotBottom => 'bottom spot';
+  String get sheetSpotBottom => 'is ísle';
 
   @override
-  String get sheetSpotBottomLeft => 'bottom-left spot';
+  String get sheetSpotBottomLeft => 'bun ar chlé';
 
   @override
-  String get sheetSpotBottomRight => 'bottom-right spot';
+  String get sheetSpotBottomRight => 'bun ar dheis';
 
   @override
   String spotsFromLayout(int count) {
@@ -1281,8 +1281,11 @@ class AppLocalizationsGa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString spots placed from the sheet layout',
-      one: '$countString spot placed from the sheet layout',
+      other: '$countString spóta curtha in áit de réir leagain an bhileog',
+      many: '$countString spóta curtha in áit de réir leagain an bhileog',
+      few: '$countString spóta curtha in áit de réir leagain an bhileog',
+      two: '$countString spóta curtha in áit de réir leagain an bhileog',
+      one: '$countString spóta curtha in áit de réir leagain an bhileog',
     );
     return '$_temp0';
   }

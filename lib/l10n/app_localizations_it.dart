@@ -91,11 +91,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Gli errori mostrano la causa tecnica nell\'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili. Attiva di default nelle build di debug.';
 
   @override
-  String get keepPhotosTitle => 'Keep photos on device';
+  String get keepPhotosTitle => 'Mantieni le foto sul dispositivo';
 
   @override
   String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+      'Le foto scattate vengono salvate su disco così da poterle esaminare e prelevare per il debug del riconoscimento. Senza questo interruttore — e senza il consenso alla condivisione dei dati — le foto restano solo in memoria e vengono eliminate alla chiusura dell\'app.';
 
   @override
   String get recordRecognitionTitle => 'Registra dati di riconoscimento';
@@ -1067,7 +1067,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Dai i diritti di amministratore a un dispositivo registrato tramite il suo device id';
 
   @override
-  String get adminPromoteDeviceIdLabel => 'Device id';
+  String get adminPromoteDeviceIdLabel => 'ID dispositivo';
 
   @override
   String get adminPromoteAction => 'Promuovi';
