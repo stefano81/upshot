@@ -43,7 +43,8 @@ availability and convergence items by season.
       needs native review before a locale sees consented traffic
       — unreviewed binding text is a compliance risk
       (DATA_SERVICE.md); the nine widened locales' general UI
-      polish rides as native speakers are found.
+      polish rides as native speakers are found. The contribution
+      call is out: #58.
 - [ ] **#55 — Play Data Safety declaration.** When #44 ships,
       photos + telemetry + device IDs actually flow (consent-gated,
       opt-in): the console form declares them, mirroring
