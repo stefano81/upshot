@@ -1,11 +1,15 @@
 # Upshot
 
+<p align="center"><img src="assets/icons/logo.png" width="120" alt="Upshot"></p>
+
 Personal archery scoring app: training log and competition scoring for a
 single archer, with photo-based arrow recognition as the long-term input
 method.
 
-> **Status:** Phase 0 complete (scoring, persistence, history, stats),
-> Phase 1 (photos) underway. The plan, data model and architecture
+> **Status:** the scoring core, photo capture, and assisted recognition
+> have all shipped — single-spot and 3-spot faces, automatic
+> calibration, per-spot scoring. The opt-in recognition-data program is
+> live. iOS is not built yet. The plan, data model and architecture
 > decisions live in [docs/DESIGN.md](docs/DESIGN.md); the working list
 > in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -26,19 +30,36 @@ method.
 - **Equipment profiles** — sessions tagged with bow setups: seven
   bowstyles (recurve, compound, barebow, traditional, longbow,
   historical, other — a World Archery/IFAA hybrid), each shown with
-  its own glyph in the pickers
-- **End photos** — camera or gallery per end: downscaled, EXIF-stripped,
-  content-addressed by SHA-256; retaking replaces
+  its own glyph in the pickers, carrying versioned per-type specs
+  (draw weight, brace height, sight marks, …)
+- **Photo scoring** — one photo per end (camera or gallery:
+  downscaled, EXIF-stripped, content-addressed by SHA-256;
+  retaking replaces): automatic calibration (a three-stage chain —
+  contour, gradient voting, zone-color radial profile — with a
+  four-tap manual fallback), taps land *on the photo* with
+  perspective correction, and on-device recognition proposes the
+  end's arrows for confirmation — subtracting holes from earlier
+  ends, including the same-hole and close-group cases. 3-spot
+  sheets calibrate as one sheet and score per spot
 - **Stats** — per-distance average trends, equipment comparison,
-  arrow-value distributions, and group spread in on-face centimeters
-  (extreme spread + centroid-based tightness) for tap-scored arrows
+  arrow-value distributions, group spread in on-face centimeters
+  (extreme spread + centroid-based tightness), animated end replay,
+  and per-spot groups on multi-spot faces
+- **Backup** — a full data export / validate / replace-all archive
+  from Settings
+- **Thirteen locales** (English default) and a system / light /
+  dark theme selector
+- **Optional recognition-data program** — off by default behind its
+  own consent screen: contributes recognition runs and a re-encoded
+  photo to improve detection. Nothing leaves the phone without the
+  opt-in (see [docs/PRIVACY.md](docs/PRIVACY.md))
 
 ## Where it is going
 
-Photograph the end, tap arrows *on the photo* with perspective
-correction, then on-device recognition of arrow holes with human
-confirmation — subtracting holes from earlier ends, including the
-same-hole and close-group cases. See "Input strategy" in the
+Making recognition better: learned on-device engines trained on the
+consent-gated corpus the program above collects, end-over-end
+differencing on consecutive photos, field faces and multi-segment
+outdoor rounds, and an iOS build. See "Input strategy" in the
 [design doc](docs/DESIGN.md).
 
 ## Tech stack
@@ -50,6 +71,8 @@ same-hole and close-group cases. See "Input strategy" in the
   photos as content-addressed files via a `PhotoStore`
 - Riverpod for state; OpenCV (`opencv_dart`, on-device) and a pure-Dart
   detector behind one recognition engine interface
+- An optional thin Cloudflare Worker ([service/](service/)) collects
+  consented recognition telemetry — labels only, never inference
 
 ## Development
 
@@ -115,13 +138,25 @@ dart run tool/app_icon/generate.dart --install .
   session model, hole tracking, statistics (pure Dart)
 - [lib/db/](lib/db/) — drift schema and the session repository
 - [lib/photos/](lib/photos/) — photo store and image processing
+- [lib/recognition/](lib/recognition/) — the calibration chain and
+  the detection engines
+- [lib/l10n/](lib/l10n/) — the thirteen locales' strings (`.arb`)
 - [lib/ui/](lib/ui/) — screens, controllers, target face widget
-- [assets/icons/](assets/icons/) — equipment-type glyphs, rendered
-  with flutter_svg (provenance in its README)
+- [assets/icons/](assets/icons/) — equipment-type glyphs and the
+  brand mark, rendered with flutter_svg (provenance in its README)
+- [service/](service/) — the collection Worker for the opt-in data
+  program (Cloudflare Workers + R2 + D1)
 - [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
-  icon generator
+  icon generator, the recognition debug harness
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
   architecture; [docs/ROADMAP.md](docs/ROADMAP.md) — working list
+
+## Contributing
+
+Issues and PRs are welcome — the ground rules live in
+[CONTRIBUTING.md](CONTRIBUTING.md). Native speakers of the twelve
+non-English locales can especially help: validating or improving
+translations ([#58](https://github.com/stefano81/archery-scorer/issues/58)).
 
 ## License
 
