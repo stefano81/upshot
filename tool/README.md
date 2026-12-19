@@ -70,7 +70,7 @@ flutter test tool/recognition_debug_test.dart \
 | Define | Values | Notes |
 |---|---|---|
 | `PHOTO` | path | required |
-| `FACE` | 40 / 60 / 80 / 122 / 3spot | default 40; `3spot` = the spot-local 20 cm 5-zone model — CALIB must single out one spot's rim |
+| `FACE` | 40 / 60 / 80 / 122 / 3spot / 3spot-tri | default 40; `3spot` = vertical layout, `3spot-tri` = triangular — the sheet fit matches the printed layout, so the arrangement must match the photo; CALIB=rim works the same under either |
 | `CALIB` | `auto` (default) / `none` / `rim:cx,cy,r` / `manual:px,py;px,py;px,py;px,py` | rim/manual coordinates are in the *processed* photo's pixels; manual order is top, right, bottom, left of the outer ring |
 | `ENGINE` | `both` (default) / `dart` / `opencv` / `peak` / `all` | which real engines run |
 | `THRESH` | number | contrast threshold override (default 24; same knob as the app's developer-mode slider) |

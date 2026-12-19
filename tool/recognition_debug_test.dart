@@ -19,11 +19,15 @@
 ///
 /// Config, all via --dart-define:
 /// - PHOTO  (required) path to the photo, relative to the repo root;
-/// - FACE   40 | 60 | 80 | 122 | 3spot (default 40) — the face being
-///          shot; `3spot` is the spot-local 20 cm 5-zone model (the
-///          vertical and triangular 3-spot faces are identical to the
-///          engines — arrow coordinates are spot-local either way), so
-///          CALIB must single out ONE spot's rim;
+/// - FACE   40 | 60 | 80 | 122 | 3spot | 3spot-tri (default 40) —
+///          the face being shot. `3spot` is the VERTICAL layout,
+///          `3spot-tri` the triangular — the sheet fit matches the
+///          PRINTED layout, so the arrangement must match the photo
+///          (a vertical template on a triangular photo matches the
+///          base pair as a column and derives the third spot into a
+///          corner — measured). For pinned-rim CALIB modes the two
+///          are identical to the engines (arrow coordinates are
+///          spot-local), so CALIB must single out ONE spot's rim;
 /// - CALIB  auto (default) | vote | zone | none | rim:cx,cy,r | manual:px,py;px,py;px,py;px,py
 ///          (rim/manual coordinates are PROCESSED-photo pixels; the manual
 ///          order is top, right, bottom, left of the outer ring; `auto` runs
@@ -114,6 +118,7 @@ TargetFace _faceFor(String arg) => switch (arg) {
   '80' => metricFace80,
   '122' => metricFace122,
   '3spot' => face40Triple,
+  '3spot-tri' => face40TripleTriangle,
   _ => throw ArgumentError(
     'FACE must be 40, 60, 80, 122 or 3spot (got "$arg")',
   ),
