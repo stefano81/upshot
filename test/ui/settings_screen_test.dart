@@ -271,6 +271,21 @@ void main() {
     // switch retired with #44 — recording follows consent.)
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
+    // The keep-photos switch (photo persistence for debugging) sits
+    // at the top of the developer block — off by default like every
+    // diagnostic.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('keep-photos-toggle')),
+      200,
+    );
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('keep-photos-toggle')),
+          )
+          .value,
+      isFalse,
+    );
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('contrast-threshold')),
       200,

@@ -23,6 +23,8 @@
   "languageSystemDefault": "Podle systému",
   "developerModeTitle": "Vývojářský režim",
   "developerModeDescription": "Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Zaznamenávat data rozpoznávání",
   "recordRecognitionDescription": "Ukládá každý průběh rozpoznávání — návrhy a vaše opravy — jako místní JSON vedle fotky, aby se rozpoznávání zlepšovalo. Nikdy se nenahrává; export z prohlížeče fotek. Ve výchozím nastavení vypnuto.",
   "contrastThresholdLabel": "Práh kontrastu děr: {value}",

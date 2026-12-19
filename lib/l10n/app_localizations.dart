@@ -239,6 +239,18 @@ abstract class AppLocalizations {
   /// **'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.'**
   String get developerModeDescription;
 
+  /// No description provided for @keepPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep photos on device'**
+  String get keepPhotosTitle;
+
+  /// No description provided for @keepPhotosDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.'**
+  String get keepPhotosDescription;
+
   /// No description provided for @recordRecognitionTitle.
   ///
   /// In en, this message translates to:

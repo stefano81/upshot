@@ -23,6 +23,8 @@
   "languageSystemDefault": "Padrão do sistema",
   "developerModeTitle": "Modo desenvolvedor",
   "developerModeDescription": "As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis. Ligado por padrão em builds de debug.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Registrar dados de reconhecimento",
   "recordRecognitionDescription": "Salva cada execução de reconhecimento — as propostas e as suas correções — como um JSON local ao lado da foto, para melhorar o reconhecimento. Nunca é enviado; exportação pelo visualizador de fotos. Desligado por padrão.",
   "contrastThresholdLabel": "Limite de contraste dos furos: {value}",

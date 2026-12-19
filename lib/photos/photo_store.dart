@@ -183,3 +183,90 @@ class LocalPhotoStore implements PhotoStore {
     await temp.rename(file.path);
   }
 }
+
+/// The non-persisting implementation (2026-12-19 privacy decision:
+/// photos exist on device only to share or to debug): everything in
+/// memory, dying with the process. The capture and scoring flows
+/// are unaffected — the photo-scoring UI already falls back to the
+/// face view when bytes are missing (scoring_screen), so the one
+/// loss is resuming an interrupted end's photo scoring after a
+/// process kill, which costs a re-shot (accepted with the decision).
+///
+/// The DB `Photos` rows are still written for transient photos —
+/// they are what the live viewer watches, and they carry a content
+/// hash and timestamps, never image data. [drainInto] is the
+/// durability upgrade path: flipping consent or the keep-photos
+/// switch mid-session must not lose the photo being looked at.
+class TransientPhotoStore implements PhotoStore {
+  final _photos = <String, Uint8List>{};
+  final _sidecars = <String, List<RunRecord>>{};
+
+  @override
+  Future<String> put(Uint8List bytes) async {
+    final contentHash = sha256.convert(bytes).toString();
+    // Deduplicate like the local store: identical bytes are stored
+    // once, and a re-put must not overwrite (idempotence).
+    _photos.putIfAbsent(contentHash, () => bytes);
+    return contentHash;
+  }
+
+  @override
+  Future<Uint8List?> get(String contentHash) async => _photos[contentHash];
+
+  @override
+  Future<void> delete(String contentHash) async {
+    _photos.remove(contentHash);
+    _sidecars.remove(contentHash);
+  }
+
+  @override
+  Future<bool> exists(String contentHash) async =>
+      _photos.containsKey(contentHash);
+
+  @override
+  Future<void> appendRunRecord(String contentHash, RunRecord record) async {
+    _sidecars.putIfAbsent(contentHash, () => []).add(record);
+  }
+
+  @override
+  Future<void> replaceRunRecords(
+    String contentHash,
+    List<RunRecord> records,
+  ) async {
+    _sidecars[contentHash] = List.of(records);
+  }
+
+  @override
+  Future<List<RunRecord>> runRecords(String contentHash) async =>
+      List.of(_sidecars[contentHash] ?? const <RunRecord>[]);
+
+  @override
+  Future<List<String>> photoHashesWithRunRecords() async =>
+      List.of(_sidecars.keys);
+
+  @override
+  Future<void> clear() async {
+    _photos.clear();
+    _sidecars.clear();
+  }
+
+  /// Anything held? The durability upgrade's cheap pre-check: an
+  /// empty store skips the drain entirely.
+  bool get isNotEmpty => _photos.isNotEmpty || _sidecars.isNotEmpty;
+
+  /// Copies everything into [target] and empties itself — the
+  /// durability upgrade (consent granted, or the keep-photos switch
+  /// flipped, mid-session). Called unawaited by the provider: a few
+  /// file writes behind the swap, invisible to the UI.
+  Future<void> drainInto(PhotoStore target) async {
+    for (final entry in _photos.entries) {
+      await target.put(entry.value);
+    }
+    for (final entry in _sidecars.entries) {
+      if (entry.value.isNotEmpty) {
+        await target.replaceRunRecords(entry.key, entry.value);
+      }
+    }
+    await clear();
+  }
+}

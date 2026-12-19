@@ -75,6 +75,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'As falhas mostram o motivo técnico na app e registam stack traces na consola, e os limiares do detector abaixo ficam ajustáveis. Ligado por predefinição em builds de debug.';
 
   @override
+  String get keepPhotosTitle => 'Keep photos on device';
+
+  @override
+  String get keepPhotosDescription =>
+      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+
+  @override
   String get recordRecognitionTitle => 'Registar dados de reconhecimento';
 
   @override
@@ -1320,6 +1327,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get developerModeDescription =>
       'As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis. Ligado por padrão em builds de debug.';
+
+  @override
+  String get keepPhotosTitle => 'Keep photos on device';
+
+  @override
+  String get keepPhotosDescription =>
+      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
 
   @override
   String get recordRecognitionTitle => 'Registrar dados de reconhecimento';

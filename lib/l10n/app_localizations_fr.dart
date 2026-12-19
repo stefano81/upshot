@@ -75,6 +75,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les échecs affichent leur raison technique dans l\'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables. Activé par défaut dans les builds de debug.';
 
   @override
+  String get keepPhotosTitle => 'Keep photos on device';
+
+  @override
+  String get keepPhotosDescription =>
+      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+
+  @override
   String get recordRecognitionTitle =>
       'Enregistrer les données de reconnaissance';
 

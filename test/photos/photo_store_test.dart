@@ -115,4 +115,74 @@ void main() {
         .writeAsString('not json at all');
     expect(() => store.runRecords(hash), throwsFormatException);
   });
+
+  group('TransientPhotoStore', () {
+    late TransientPhotoStore transient;
+
+    setUp(() {
+      transient = TransientPhotoStore();
+    });
+
+    test('put/get round-trip; identical bytes deduplicate', () async {
+      final first = await transient.put(bytesOf('in memory'));
+      final second = await transient.put(bytesOf('in memory'));
+      expect(second, first);
+      expect(await transient.get(first), bytesOf('in memory'));
+      expect(await transient.get('0' * 64), isNull);
+      expect(await transient.exists(first), isTrue);
+    });
+
+    test('delete removes the photo and its sidecar; clear empties', () async {
+      final hash = await transient.put(bytesOf('ephemeral'));
+      await transient.appendRunRecord(hash, record('run-1'));
+      await transient.delete(hash);
+      expect(await transient.get(hash), isNull);
+      expect(await transient.runRecords(hash), isEmpty);
+      expect(await transient.photoHashesWithRunRecords(), isEmpty);
+
+      final other = await transient.put(bytesOf('kept briefly'));
+      await transient.appendRunRecord(other, record('run-2'));
+      expect(transient.isNotEmpty, isTrue);
+      await transient.clear();
+      expect(transient.isNotEmpty, isFalse);
+      expect(await transient.photoHashesWithRunRecords(), isEmpty);
+    });
+
+    test('run records append in order and read back as a copy', () async {
+      final hash = await transient.put(bytesOf('with sidecar'));
+      await transient.appendRunRecord(hash, record('run-1'));
+      await transient.appendRunRecord(hash, record('run-2'));
+      expect((await transient.runRecords(hash)).map((r) => r.runId), [
+        'run-1',
+        'run-2',
+      ]);
+      // The returned list is a copy — mutating it must not corrupt
+      // the store (the upload queue rewrites records in place).
+      final records = await transient.runRecords(hash);
+      records.clear();
+      expect(await transient.runRecords(hash), hasLength(2));
+      expect(await transient.photoHashesWithRunRecords(), contains(hash));
+    });
+
+    test(
+      'drainInto moves photos and sidecars to the target, then empties',
+      () async {
+        final hash = await transient.put(bytesOf('drain me'));
+        await transient.appendRunRecord(hash, record('run-1'));
+        await transient.appendRunRecord(hash, record('run-2'));
+
+        await transient.drainInto(store);
+        // The target (the local store under tempDir) now holds both.
+        expect(await store.get(hash), bytesOf('drain me'));
+        expect((await store.runRecords(hash)).map((r) => r.runId), [
+          'run-1',
+          'run-2',
+        ]);
+        // The transient store gave everything up.
+        expect(transient.isNotEmpty, isFalse);
+        expect(await transient.get(hash), isNull);
+        expect(await transient.runRecords(hash), isEmpty);
+      },
+    );
+  });
 }

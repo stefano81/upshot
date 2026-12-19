@@ -66,6 +66,7 @@ class AppSettings {
     this.unitSystem = UnitSystem.imperial,
     this.languageCode,
     this.developerMode = defaultDeveloperMode,
+    this.keepPhotosOnDevice = false,
     this.recognitionDataConsent = false,
     this.agreedConsentTextVersion = 0,
     this.consentedAt,
@@ -102,6 +103,14 @@ class AppSettings {
   /// keep an opt-in path to this.
   final bool developerMode;
 
+  /// Keep captured photos on device (the developer switch, 2026-12-19
+  /// privacy decision): recognition debugging wants the raw material
+  /// on disk. Off by default — photos then persist only as the
+  /// consented upload backlog, and never touch disk at all without
+  /// consent. Overrides the queue's post-upload cleanup: keeping the
+  /// debug raw material is this switch's whole point.
+  final bool keepPhotosOnDevice;
+
   /// Whether the user consented to the recognition-data program
   /// (#43): the opt-in behind the upload path. Off by default,
   /// revocable, and only ever granted through the consent screen —
@@ -135,6 +144,7 @@ class AppSettings {
     CalibrationMode? calibration,
     UnitSystem? unitSystem,
     bool? developerMode,
+    bool? keepPhotosOnDevice,
     bool? recognitionDataConsent,
     int? agreedConsentTextVersion,
     int? consentedAt,
@@ -145,6 +155,7 @@ class AppSettings {
     calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
     developerMode: developerMode ?? this.developerMode,
+    keepPhotosOnDevice: keepPhotosOnDevice ?? this.keepPhotosOnDevice,
     recognitionDataConsent:
         recognitionDataConsent ?? this.recognitionDataConsent,
     agreedConsentTextVersion:
@@ -163,6 +174,7 @@ class AppSettings {
     unitSystem: unitSystem,
     languageCode: code,
     developerMode: developerMode,
+    keepPhotosOnDevice: keepPhotosOnDevice,
     recognitionDataConsent: recognitionDataConsent,
     agreedConsentTextVersion: agreedConsentTextVersion,
     consentedAt: consentedAt,
@@ -216,6 +228,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _unitsKey = 'units.system';
   static const _languageKey = 'app.language';
   static const _developerKey = 'debug.developerMode';
+  static const _keepPhotosKey = 'debug.keepPhotos';
   static const _consentKey = 'recognition.dataConsent';
   static const _consentVersionKey = 'recognition.consentTextVersion';
   static const _consentedAtKey = 'recognition.consentedAt';
@@ -245,6 +258,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       languageCode: prefs.getString(_languageKey),
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
+      keepPhotosOnDevice: prefs.getBool(_keepPhotosKey) ?? false,
       recognitionDataConsent: prefs.getBool(_consentKey) ?? false,
       agreedConsentTextVersion: prefs.getInt(_consentVersionKey) ?? 0,
       consentedAt: prefs.getInt(_consentedAtKey),
@@ -285,6 +299,15 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setDeveloperMode(bool value) => _mutate(
     (settings) => settings.copyWith(developerMode: value),
     (prefs) => prefs.setBool(_developerKey, value),
+  );
+
+  /// The keep-photos switch (developer): flips photo persistence
+  /// for the device. The photo store swaps implementation when this
+  /// changes — a transient→durable flip drains what memory holds
+  /// onto disk (session_controller's photoStoreProvider).
+  Future<void> setKeepPhotosOnDevice(bool value) => _mutate(
+    (settings) => settings.copyWith(keepPhotosOnDevice: value),
+    (prefs) => prefs.setBool(_keepPhotosKey, value),
   );
 
   /// Grants consent — only the consent screen calls this, recording

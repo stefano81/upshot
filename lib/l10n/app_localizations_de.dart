@@ -75,6 +75,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.';
 
   @override
+  String get keepPhotosTitle => 'Keep photos on device';
+
+  @override
+  String get keepPhotosDescription =>
+      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+
+  @override
   String get recordRecognitionTitle => 'Erkennungsdaten aufzeichnen';
 
   @override

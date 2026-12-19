@@ -23,6 +23,8 @@
   "languageSystemDefault": "Rendszer alapértelmezése",
   "developerModeTitle": "Fejlesztői mód",
   "developerModeDescription": "A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak. Debug buildekben alapból bekapcsolva.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Felismerési adatok rögzítése",
   "recordRecognitionDescription": "Minden felismerési futást rögzít — a javaslatokat és a javításaidat — helyi JSON-ként a fotó mellett, hogy a felismerés javuljon. Soha nem töltődik fel; export a fotómegtekintőből. Alapból kikapcsolva.",
   "contrastThresholdLabel": "Lyukak kontrasztküszöbe: {value}",

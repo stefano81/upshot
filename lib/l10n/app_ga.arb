@@ -23,6 +23,8 @@
   "languageSystemDefault": "Réamhshocrú an chórais",
   "developerModeTitle": "Mód forbróra",
   "developerModeDescription": "Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú. Ar siúl de réir réamhshocraithe i dtógáil dífhabhtaithe.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Taifead sonraí aithinte",
   "recordRecognitionDescription": "Sábhálann sé gach rith aithinte — na moltaí agus do cheartúcháin — mar chomhpháirt JSON áitiúil in aice leis an ngrianghraf, chun an aithint a fheabhsú. Ní uaslódáiltear riamh; onnmhairiú ón amharcóir grianghraf. As de réir réamhshocraithe.",
   "contrastThresholdLabel": "Tairseach codarsnachta na dtoll: {value}",

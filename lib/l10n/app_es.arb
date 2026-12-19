@@ -23,6 +23,8 @@
   "languageSystemDefault": "Predeterminado del sistema",
   "developerModeTitle": "Modo desarrollador",
   "developerModeDescription": "Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables. Activado por defecto en compilaciones de depuración.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Registrar datos de reconocimiento",
   "recordRecognitionDescription": "Guarda cada pasada de reconocimiento — las propuestas y tus correcciones — en un JSON local junto a la foto, para mejorar el reconocimiento. Nunca se sube; exportación desde el visor de fotos. Desactivado por defecto.",
   "contrastThresholdLabel": "Umbral de contraste de agujeros: {value}",

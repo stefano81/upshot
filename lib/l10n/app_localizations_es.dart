@@ -75,6 +75,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables. Activado por defecto en compilaciones de depuración.';
 
   @override
+  String get keepPhotosTitle => 'Keep photos on device';
+
+  @override
+  String get keepPhotosDescription =>
+      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
+
+  @override
   String get recordRecognitionTitle => 'Registrar datos de reconocimiento';
 
   @override

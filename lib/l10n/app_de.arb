@@ -23,6 +23,8 @@
   "languageSystemDefault": "Systemstandard",
   "developerModeTitle": "Entwicklermodus",
   "developerModeDescription": "Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Erkennungsdaten aufzeichnen",
   "recordRecognitionDescription": "Speichert jeden Erkennungsdurchlauf — die Vorschläge und deine Korrekturen — als lokale JSON-Datei neben dem Foto, um die Erkennung zu verbessern. Wird nie hochgeladen; Export über den Fotobetrachter. Standardmäßig aus.",
   "contrastThresholdLabel": "Kontrastschwelle der Löcher: {value}",

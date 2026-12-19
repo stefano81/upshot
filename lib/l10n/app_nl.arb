@@ -23,6 +23,8 @@
   "languageSystemDefault": "Systeemstandaard",
   "developerModeTitle": "Ontwikkelaarsmodus",
   "developerModeDescription": "Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Herkenningsgegevens opnemen",
   "recordRecognitionDescription": "Slaat elke herkenningssessie — de voorstellen en je correcties — op als lokaal JSON-bestand naast de foto, om herkenning te verbeteren. Wordt nooit geüpload; export via de fotoviewer. Standaard uit.",
   "contrastThresholdLabel": "Contrastdrempel van gaten: {value}",

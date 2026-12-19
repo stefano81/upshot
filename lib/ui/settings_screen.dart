@@ -298,7 +298,18 @@ class SettingsScreen extends ConsumerWidget {
                   // follows consent alone (the consent screen is the
                   // opt-in; a separate developer toggle was friction
                   // that left consented devices producing no sidecars).
+                  // The keep-photos switch below is a different, living
+                  // half: it gates *persistence*, not recording.
                   const SettingsDivider(),
+                  SwitchListTile(
+                    key: const ValueKey('keep-photos-toggle'),
+                    title: Text(l10n.keepPhotosTitle),
+                    subtitle: Text(l10n.keepPhotosDescription),
+                    value: settings.keepPhotosOnDevice,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setKeepPhotosOnDevice(value),
+                  ),
                   Padding(
                     padding: SettingsSection.blockPadding,
                     child: Column(

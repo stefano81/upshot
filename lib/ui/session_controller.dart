@@ -31,11 +31,46 @@ final repositoryProvider = Provider<SessionRepository>(
   (ref) => DriftSessionRepository(ref.watch(databaseProvider)),
 );
 
+/// The session-lifetime transient store — one instance for the
+/// app's life, so the durability upgrade below can flush it.
+final transientPhotoStoreProvider = Provider<TransientPhotoStore>(
+  (_) => TransientPhotoStore(),
+);
+
 /// Content-addressed photo storage; local files today, a remote
 /// backup backend someday. The base directory resolves lazily.
-final photoStoreProvider = Provider<PhotoStore>(
-  (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
-);
+///
+/// Where photos live (2026-12-19 privacy decision: photos exist on
+/// device only to share or to debug): on disk when the user
+/// consented to the recognition-data program (the photos are the
+/// upload backlog) or flipped the developer keep-photos switch
+/// (recognition debugging wants the raw material); otherwise in
+/// memory for the session, dying with the process — nothing ever
+/// touches disk without one of the two. The capture and scoring
+/// flows are unchanged: the photo-scoring UI already falls back to
+/// the face view when bytes are missing, so the one loss is
+/// resuming an interrupted end's photo scoring after a process kill
+/// (accepted with the decision).
+///
+/// The durability upgrade drains the transient store into the local
+/// one (unawaited — a few file writes behind the swap), so flipping
+/// consent or the switch mid-session keeps the photo being looked
+/// at. The downgrade persists deliberately: files already on disk
+/// stay (auto-deleting data on a settings toggle would be
+/// surprising) — deleteSession sweeps them with their sessions.
+final photoStoreProvider = Provider<PhotoStore>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  final durable =
+      (settings?.recognitionDataConsent ?? false) ||
+      (settings?.keepPhotosOnDevice ?? false);
+  if (!durable) return ref.watch(transientPhotoStoreProvider);
+  final local = LocalPhotoStore(getApplicationDocumentsDirectory);
+  final transient = ref.read(transientPhotoStoreProvider);
+  if (transient.isNotEmpty) {
+    unawaited(transient.drainInto(local));
+  }
+  return local;
+});
 
 /// The upload queue (#44) over the app's real seams: the consent
 /// receipt read fresh per pass (revocation stops it without a

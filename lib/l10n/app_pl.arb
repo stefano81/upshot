@@ -23,6 +23,8 @@
   "languageSystemDefault": "Domyślny systemu",
   "developerModeTitle": "Tryb dewelopera",
   "developerModeDescription": "Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane. Domyślnie włączony w buildach debug.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Zapisuj dane rozpoznawania",
   "recordRecognitionDescription": "Zapisuje każdy przebieg rozpoznawania — propozycje i Twoje poprawki — jako lokalny JSON obok zdjęcia, aby poprawiać rozpoznawanie. Nigdy nie jest przesyłane; eksport z przeglądarki zdjęć. Domyślnie wyłączone.",
   "contrastThresholdLabel": "Próg kontrastu dziur: {value}",

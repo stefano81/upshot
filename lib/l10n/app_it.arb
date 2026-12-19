@@ -23,6 +23,8 @@
   "languageSystemDefault": "Predefinita di sistema",
   "developerModeTitle": "Modalità sviluppatore",
   "developerModeDescription": "Gli errori mostrano la causa tecnica nell'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili. Attiva di default nelle build di debug.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Registra dati di riconoscimento",
   "recordRecognitionDescription": "Salva ogni sessione di riconoscimento — le proposte e le tue correzioni — in un file JSON locale accanto alla foto, per migliorare il riconoscimento. Mai caricato online; esportazione dal visualizzatore foto. Disattivato di default.",
   "contrastThresholdLabel": "Soglia di contrasto dei fori: {value}",

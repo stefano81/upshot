@@ -23,6 +23,8 @@
   "languageSystemDefault": "Sistem varsayılanı",
   "developerModeTitle": "Geliştirici modu",
   "developerModeDescription": "Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.",
+  "keepPhotosTitle": "Keep photos on device",
+  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Tanıma verilerini kaydet",
   "recordRecognitionDescription": "Her tanıma çalışmasını — önerileri ve düzeltmelerini — fotoğrafın yanında yerel bir JSON olarak kaydeder, tanımayı iyileştirmek için. Asla yüklenmez; fotoğraf görüntüleyiciden dışa aktarılır. Varsayılan olarak kapalı.",
   "contrastThresholdLabel": "Delik kontrast eşiği: {value}",
