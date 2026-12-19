@@ -679,11 +679,41 @@
         "type": "String"
       }
     }
-  }
-,
+  },
   "recognitionDataTitle": "Erkennungsdaten",
   "recognitionDataToggleTitle": "Erkennungsdaten teilen",
   "recognitionDataToggleDescription": "Optional — der Zustimmungsbildschirm zeigt genau, was gesendet würde",
   "consentPolicyLink": "Vollständige Datenschutzerklärung",
-  "consentEnable": "Aktivieren"
+  "consentEnable": "Aktivieren",
+  "sheetCalibrationPrompt": "Tippe die {edge}-Kante des äußeren Rings von {spot} an ({index} von {total})",
+  "@sheetCalibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "spot": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetSpotTop": "vom oberen Ziel",
+  "sheetSpotMiddle": "vom mittleren Ziel",
+  "sheetSpotBottom": "vom unteren Ziel",
+  "sheetSpotBottomLeft": "vom unteren linken Ziel",
+  "sheetSpotBottomRight": "vom unteren rechten Ziel",
+  "spotsFromLayout": "{count, plural, one{{count} Ziel aus dem Aufbau des Bogenblatts platziert} other{{count} Ziele aus dem Aufbau des Bogenblatts platziert}}",
+  "@spotsFromLayout": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }

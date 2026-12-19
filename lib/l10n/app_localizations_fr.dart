@@ -1213,4 +1213,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
     return '$countString objets supprimés du service';
   }
+
+  @override
+  String sheetCalibrationPrompt(
+    String edge,
+    String spot,
+    int index,
+    int total,
+  ) {
+    return 'Touchez le bord $edge de l\'anneau extérieur de la cible $spot ($index sur $total)';
+  }
+
+  @override
+  String get sheetSpotTop => 'du haut';
+
+  @override
+  String get sheetSpotMiddle => 'du milieu';
+
+  @override
+  String get sheetSpotBottom => 'du bas';
+
+  @override
+  String get sheetSpotBottomLeft => 'en bas à gauche';
+
+  @override
+  String get sheetSpotBottomRight => 'en bas à droite';
+
+  @override
+  String spotsFromLayout(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString cibles placées d\'après la disposition de la feuille',
+      one: '$countString cible placée d\'après la disposition de la feuille',
+    );
+    return '$_temp0';
+  }
 }

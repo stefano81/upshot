@@ -762,5 +762,36 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "sheetCalibrationPrompt": "Tap the {edge} edge of the {spot}'s outer ring ({index} of {total})",
+  "@sheetCalibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "spot": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetSpotTop": "top spot",
+  "sheetSpotMiddle": "middle spot",
+  "sheetSpotBottom": "bottom spot",
+  "sheetSpotBottomLeft": "bottom-left spot",
+  "sheetSpotBottomRight": "bottom-right spot",
+  "spotsFromLayout": "{count, plural, one{{count} spot placed from the sheet layout} other{{count} spots placed from the sheet layout}}",
+  "@spotsFromLayout": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

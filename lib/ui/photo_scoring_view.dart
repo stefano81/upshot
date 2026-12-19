@@ -15,8 +15,9 @@ import '../photos/homography.dart';
 import '../photos/rectify.dart';
 import '../photos/run_record.dart';
 import '../recognition/engine.dart';
-import '../recognition/open_cv_engine.dart';
 import '../recognition/auto_calibration.dart';
+import '../recognition/open_cv_engine.dart';
+import '../recognition/sheet_calibration.dart';
 import 'settings_controller.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
@@ -48,8 +49,13 @@ import 'settings_controller.dart';
 /// by matching the current end's arrows against the candidates, so
 /// removing an arrow restores its proposal.
 ///
-/// Limitation (v1): on multi-spot faces the calibration covers the
-/// spot you calibrate on (arrows are recorded with spot 0).
+/// Multi-spot faces (#24): calibration fits the whole printed
+/// sheet — automatically through the sheet-level joint fit, or
+/// manually with four taps spanning the sheet — recognition runs
+/// per spot (candidates carry their spot), and a manual tap
+/// attributes the spot whose calibrated face it lands nearest.
+/// Spots whose rim the fit never saw are placed from the printed
+/// layout and flagged in the status chip.
 
 /// Where recognition work runs. The pipeline — JPEG decode, the
 /// rectification warp, detection — is seconds of pure CPU on a real
@@ -169,8 +175,18 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// Calibration taps, in photo-pixel space.
   final List<Offset> _calibrationPoints = [];
 
-  /// Photo-pixel space → face space.
-  Homography? _homography;
+  /// Photo-pixel space → face space, one entry per spot (a
+  /// single-entry list on single-spot faces — the flow is the
+  /// same either way).
+  List<Homography>? _spotHomographies;
+
+  /// Photo-pixel space → sheet centimeters; multi-spot faces only.
+  Homography? _sheetHomography;
+
+  /// How the sheet fit obtained each spot; multi-spot only, null
+  /// for manual calibrations.
+  List<SpotProvenance>? _spotProvenance;
+
   String? _calibrationError;
 
   /// Recognition results and state.
@@ -226,7 +242,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// estimator is unavailable or unconvinced.
   Future<void> _autoCalibrate() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_homography != null || !OpenCvEngine.isAvailable) {
+    if (_spotHomographies != null || !OpenCvEngine.isAvailable) {
       _noteAutoFailure(l10n.autoCalibrationUnavailable);
       return;
     }
@@ -236,11 +252,44 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     });
     try {
       final bytes = widget.photoBytes;
+      final face = widget.face;
+      if (face.spotCount > 1) {
+        // The sheet-level joint fit: every rim matched to the
+        // printed layout, unseen spots placed from it.
+        final sheet = await widget.runWork(() {
+          final photo = img.decodeImage(bytes);
+          return photo == null
+              ? null
+              : const SheetCalibrationEstimator().estimate(photo, face);
+        });
+        if (!mounted) return;
+        setState(() => _autoCalibrating = false);
+        if (sheet == null || !sheet.accepted) {
+          final reason = sheet?.rejection;
+          _noteAutoFailure(
+            widget.developerMode && reason != null
+                ? l10n.autoCalibrationFailedReason(reason)
+                : l10n.autoCalibrationFailed,
+          );
+          return;
+        }
+        setState(() {
+          _spotHomographies = [for (final spot in sheet.spots) spot.homography];
+          _sheetHomography = sheet.sheetHomography;
+          _spotProvenance = [for (final spot in sheet.spots) spot.provenance];
+          _calibrationFromAuto = true;
+          _autoEstimator = 'sheetFit';
+          _autoFailed = false;
+          _autoFailureReason = null;
+        });
+        unawaited(_startRecognition());
+        return;
+      }
       final result = await widget.runWork(() {
         final photo = img.decodeImage(bytes);
         return photo == null
             ? null
-            : const AutoCalibration().estimate(photo, widget.face);
+            : const AutoCalibration().estimate(photo, face);
       });
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
@@ -255,7 +304,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         return;
       }
       setState(() {
-        _homography = homography;
+        _spotHomographies = [homography];
         _calibrationFromAuto = true;
         _autoEstimator = result.stage.name;
         _autoFailed = false;
@@ -294,7 +343,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       setState(() {
         _photoInfo = _decodeInfo(widget.photoBytes);
         _calibrationPoints.clear();
-        _homography = null;
+        _spotHomographies = null;
+        _sheetHomography = null;
+        _spotProvenance = null;
         _calibrationError = null;
         _resetRecognition();
       });
@@ -302,14 +353,14 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     // Settings load asynchronously, so the view can mount with the
     // loading defaults (any engine, manual calibration) before the
     // saved selection arrives — react when it does.
-    if (oldWidget.engine != widget.engine && _homography != null) {
+    if (oldWidget.engine != widget.engine && _spotHomographies != null) {
       // Proposals from the previous engine must not linger: they
       // would misattribute arrows to the wrong provider.
       unawaited(_startRecognition());
     }
     if (oldWidget.calibrationMode != widget.calibrationMode &&
         widget.calibrationMode == CalibrationMode.automatic &&
-        _homography == null) {
+        _spotHomographies == null) {
       unawaited(_autoCalibrate());
     }
     // The end completed around the current run: its leftover
@@ -337,19 +388,25 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// The calibration as the current run sees it: the transform, how
   /// it was obtained, and what happened along the way.
   RunCalibration? get _calibrationSnapshot {
-    final homography = _homography;
-    if (homography == null) return null;
+    final spotHomographies = _spotHomographies;
+    if (spotHomographies == null) return null;
+    // Multi-spot records serialize the sheet transform (photo →
+    // sheet cm); single-spot records the face transform, as ever.
+    final matrix = (_sheetHomography ?? spotHomographies.single).matrix;
     return RunCalibration(
       mode: _calibrationFromAuto
           ? RunCalibrationMode.automatic
           : RunCalibrationMode.manual,
       taps: [for (final tap in _calibrationPoints) (tap.dx, tap.dy)],
-      homography: homography.matrix,
+      homography: matrix,
       autoAttempted: _autoAttempted,
       autoFailed: _autoFailed,
       failureReason: _autoFailureReason,
       redone: _recalibrated,
       estimator: _calibrationFromAuto ? _autoEstimator : null,
+      spotProvenance: _spotProvenance == null
+          ? null
+          : [for (final provenance in _spotProvenance!) provenance.name],
     );
   }
 
@@ -386,7 +443,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     );
   }
 
-  bool get _calibrating => _homography == null;
+  bool get _calibrating => _spotHomographies == null;
 
   void _resetRecognition() {
     // Whatever run was in flight dies here (a new photo, a
@@ -409,8 +466,8 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// candidates against the known holes (the current end's confirmed
   /// arrows included, so re-runs subtract them).
   Future<void> _startRecognition() async {
-    final homography = _homography;
-    if (homography == null || _recognizing) return;
+    final spotHomographies = _spotHomographies;
+    if (spotHomographies == null || _recognizing) return;
     // The run being replaced — its outcomes are final as of now.
     _finalizeRun(endCompleted: false);
     setState(() {
@@ -432,14 +489,29 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final candidates = await widget.runWork(() async {
         final photo = img.decodeImage(bytes);
         if (photo == null) throw ArgumentError('undecodable photo');
-        final rectified = rectifyToFace(
-          photo,
-          homography,
-          resolution: recognitionResolution(face),
-        );
-        return engine.detectArrows(
-          RecognitionImage(image: rectified, face: face),
-        );
+        final found = <ArrowCandidate>[];
+        for (var spot = 0; spot < spotHomographies.length; spot++) {
+          final rectified = rectifyToFace(
+            photo,
+            spotHomographies[spot],
+            resolution: recognitionResolution(face),
+          );
+          final spotCandidates = await engine.detectArrows(
+            RecognitionImage(image: rectified, face: face),
+          );
+          // The engines are spot-agnostic (they see one rectified
+          // spot); the spot index is this loop's to assign.
+          found.addAll([
+            for (final candidate in spotCandidates)
+              ArrowCandidate(
+                spot: spot,
+                x: candidate.x,
+                y: candidate.y,
+                confidence: candidate.confidence,
+              ),
+          ]);
+        }
+        return found;
       });
       if (!mounted) return;
       setState(() {
@@ -477,6 +549,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       for (final match in _matches) {
         if (match.matchesKnown) continue;
         final candidate = match.candidate;
+        if (candidate.spot != arrow.spot) continue;
         final distance = math.sqrt(
           (candidate.x - arrow.x!) * (candidate.x - arrow.x!) +
               (candidate.y - arrow.y!) * (candidate.y - arrow.y!),
@@ -525,15 +598,38 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _calibrationPoints.add(pixel);
       if (_calibrationPoints.length == _facePoints.length) {
         try {
-          _homography = Homography.fromPointPairs([
-            for (var i = 0; i < _facePoints.length; i++)
-              HomographyPointPair(
-                photoX: _calibrationPoints[i].dx,
-                photoY: _calibrationPoints[i].dy,
-                faceX: _facePoints[i].$1,
-                faceY: _facePoints[i].$2,
-              ),
-          ]);
+          if (widget.face.spotCount > 1) {
+            // Four taps spanning the sheet; the printed layout
+            // places every spot from them.
+            final points = widget.face.sheetCalibrationPointsCm;
+            final sheet = Homography.fromPointPairs([
+              for (var i = 0; i < points.length; i++)
+                HomographyPointPair(
+                  photoX: _calibrationPoints[i].dx,
+                  photoY: _calibrationPoints[i].dy,
+                  faceX: points[i].x,
+                  faceY: points[i].y,
+                ),
+            ]);
+            _sheetHomography = sheet;
+            _spotProvenance = null; // Manual: taps placed everything.
+            _spotHomographies = [
+              for (var spot = 0; spot < widget.face.spotCount; spot++)
+                spotFromUnitCircle(widget.face, spot).inverse.compose(sheet),
+            ];
+          } else {
+            _spotHomographies = [
+              Homography.fromPointPairs([
+                for (var i = 0; i < _facePoints.length; i++)
+                  HomographyPointPair(
+                    photoX: _calibrationPoints[i].dx,
+                    photoY: _calibrationPoints[i].dy,
+                    faceX: _facePoints[i].$1,
+                    faceY: _facePoints[i].$2,
+                  ),
+              ]),
+            ];
+          }
           _calibrationError = null;
           _calibrationFromAuto = false;
           _autoEstimator = null;
@@ -545,7 +641,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         }
       }
     });
-    if (_homography != null) {
+    if (_spotHomographies != null) {
       unawaited(_startRecognition());
     }
   }
@@ -582,15 +678,27 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       return;
     }
 
-    // A tap away from every proposal positions an arrow by hand.
+    // A tap away from every proposal positions an arrow by hand —
+    // on a multi-spot face, the spot whose calibrated face the tap
+    // lands nearest (its center at that face's origin).
     final display = _display!;
     final pixel = display.toPixel(position);
-    final (u, v) = _homography!.apply(pixel.dx, pixel.dy);
+    var spot = 0;
+    var bestRadial = double.infinity;
+    for (var i = 0; i < _spotHomographies!.length; i++) {
+      final (tu, tv) = _spotHomographies![i].apply(pixel.dx, pixel.dy);
+      final radial = math.sqrt(tu * tu + tv * tv);
+      if (radial < bestRadial) {
+        bestRadial = radial;
+        spot = i;
+      }
+    }
+    final (u, v) = _spotHomographies![spot].apply(pixel.dx, pixel.dy);
     final score = scoreArrow(widget.face, u, v);
     _emitArrow(
       score.value,
       score.isX,
-      0,
+      spot,
       u,
       v,
       // Once recognition has run, hand-positioned arrows are its
@@ -662,19 +770,20 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
 
   // Face-space helpers over the current calibration.
 
-  /// A face-space point in view coordinates.
-  Offset _toView(double x, double y) {
-    final (px, py) = _homography!.inverse.apply(x, y);
+  /// A spot-local face-space point in view coordinates.
+  Offset _spotToView(int spot, double x, double y) {
+    final (px, py) = _spotHomographies![spot].inverse.apply(x, y);
     return _display!.toWidget(Offset(px, py));
   }
 
   Offset _candidateView(ArrowCandidate candidate) =>
-      _toView(candidate.x, candidate.y);
+      _spotToView(candidate.spot, candidate.x, candidate.y);
 
   /// One hole radius in view pixels — the snap radius: how close a
   /// tap must be to a proposal to confirm it.
   double get _snapRadiusView =>
-      (_toView(0, 0) - _toView(holeTolerance(widget.face), 0)).distance;
+      (_spotToView(0, 0, 0) - _spotToView(0, holeTolerance(widget.face), 0))
+          .distance;
 
   // -- Build ---------------------------------------------------------------
 
@@ -710,7 +819,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 painter: _PhotoOverlayPainter(
                   calibrationPoints: List.of(_calibrationPoints),
                   display: _display,
-                  homography: _homography,
+                  spotHomographies: _spotHomographies == null
+                      ? null
+                      : List.of(_spotHomographies!),
                   face: widget.face,
                   currentArrows: widget.currentArrows,
                   knownHoles: widget.knownHoles,
@@ -740,9 +851,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                       onPressed: () => setState(() {
                         // A redo of an accepted calibration — one of
                         // the signals the run record cares about.
-                        _recalibrated = _homography != null;
+                        _recalibrated = _spotHomographies != null;
                         _calibrationPoints.clear();
-                        _homography = null;
+                        _spotHomographies = null;
+                        _sheetHomography = null;
+                        _spotProvenance = null;
                         _calibrationError = null;
                         _resetRecognition();
                       }),
@@ -797,8 +910,14 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       return l10n.recognitionFailed;
     }
     final missing = widget.remainingArrows - _pending.length;
-    if (missing <= 0) return null;
-    return l10n.arrowsMissing(missing);
+    if (missing > 0) return l10n.arrowsMissing(missing);
+    final placed =
+        _spotProvenance
+            ?.where((provenance) => provenance == SpotProvenance.derived)
+            .length ??
+        0;
+    if (placed > 0) return l10n.spotsFromLayout(placed);
+    return null;
   }
 
   String get _calibrationPrompt {
@@ -806,12 +925,35 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     if (_autoCalibrating) return l10n.calibrating;
     if (_calibrationError != null) return _calibrationError!;
     final next = _calibrationPoints.length;
+    if (widget.face.spotCount > 1) {
+      // The taps span the sheet, so the prompt names the spot each
+      // edge belongs to.
+      final points = widget.face.sheetCalibrationPointsCm;
+      return l10n.sheetCalibrationPrompt(
+        _labels(l10n)[next],
+        _sheetSpotName(l10n, points[next].spot),
+        next + 1,
+        points.length,
+      );
+    }
     return l10n.calibrationPrompt(
       _labels(l10n)[next],
       next + 1,
       _facePoints.length,
     );
   }
+
+  /// The localized positional name of a spot, for the manual sheet
+  /// calibration prompts.
+  String _sheetSpotName(AppLocalizations l10n, int spot) =>
+      switch ((widget.face.spotArrangement, spot)) {
+        (SpotArrangement.triangular, 0) => l10n.sheetSpotTop,
+        (SpotArrangement.triangular, 1) => l10n.sheetSpotBottomLeft,
+        (SpotArrangement.triangular, 2) => l10n.sheetSpotBottomRight,
+        (_, 0) => l10n.sheetSpotTop,
+        (_, 1) => l10n.sheetSpotMiddle,
+        (_, _) => l10n.sheetSpotBottom,
+      };
 }
 
 /// The `BoxFit.contain` mapping between photo pixels and widget
@@ -855,7 +997,7 @@ class _PhotoOverlayPainter extends CustomPainter {
   const _PhotoOverlayPainter({
     required this.calibrationPoints,
     required this.display,
-    required this.homography,
+    required this.spotHomographies,
     required this.face,
     required this.currentArrows,
     required this.knownHoles,
@@ -868,8 +1010,8 @@ class _PhotoOverlayPainter extends CustomPainter {
   final List<Offset> calibrationPoints;
   final _PhotoDisplayTransform? display;
 
-  /// Photo-pixel space → face space.
-  final Homography? homography;
+  /// Photo-pixel space → face space, one per spot.
+  final List<Homography>? spotHomographies;
   final TargetFace face;
   final List<ScoredArrow> currentArrows;
   final List<ArrowHole> knownHoles;
@@ -882,46 +1024,56 @@ class _PhotoOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final homography = this.homography;
+    final spotHomographies = this.spotHomographies;
     final display = this.display;
-    if (homography == null || display == null) {
+    if (spotHomographies == null || display == null) {
       _paintCalibrationCrosses(canvas, display);
       return;
     }
 
-    // The face's rings, warped through the calibration, as feedback
-    // that it is correct.
-    final toPhoto = homography.inverse;
+    // Every spot's rings, warped through that spot's calibration,
+    // as feedback that it is correct — on a multi-spot face the
+    // whole printed layout lights up.
     final ringPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = const Color(0x99FFFFFF);
-    for (var zone = 1; zone <= face.zoneCount; zone++) {
-      _paintWarpedCircle(
-        canvas,
-        toPhoto,
-        display,
-        zone / face.zoneCount,
-        ringPaint,
-      );
-    }
-    if (face.hasXRing) {
-      _paintWarpedCircle(
-        canvas,
-        toPhoto,
-        display,
-        0.5 / face.zoneCount,
-        ringPaint,
-      );
+    for (var spot = 0; spot < spotHomographies.length; spot++) {
+      final toPhoto = spotHomographies[spot].inverse;
+      for (var zone = 1; zone <= face.zoneCount; zone++) {
+        _paintWarpedCircle(
+          canvas,
+          toPhoto,
+          display,
+          zone / face.zoneCount,
+          ringPaint,
+        );
+      }
+      if (face.hasXRing) {
+        _paintWarpedCircle(
+          canvas,
+          toPhoto,
+          display,
+          0.5 / face.zoneCount,
+          ringPaint,
+        );
+      }
     }
 
     for (final hole in knownHoles) {
-      _paintMarker(canvas, toPhoto, display, hole.x, hole.y, dimmed: true);
+      _paintMarker(
+        canvas,
+        spotHomographies[hole.spot].inverse,
+        display,
+        hole.x,
+        hole.y,
+        dimmed: true,
+      );
     }
     for (final candidate in promotable) {
       _paintMarker(
         canvas,
-        toPhoto,
+        spotHomographies[candidate.spot].inverse,
         display,
         candidate.x,
         candidate.y,
@@ -932,7 +1084,7 @@ class _PhotoOverlayPainter extends CustomPainter {
       if (arrow.hasPosition) {
         _paintMarker(
           canvas,
-          toPhoto,
+          spotHomographies[arrow.spot].inverse,
           display,
           arrow.x!,
           arrow.y!,
@@ -941,7 +1093,12 @@ class _PhotoOverlayPainter extends CustomPainter {
       }
     }
     for (final candidate in pending) {
-      _paintProposal(canvas, toPhoto, display, candidate);
+      _paintProposal(
+        canvas,
+        spotHomographies[candidate.spot].inverse,
+        display,
+        candidate,
+      );
     }
   }
 
@@ -1045,7 +1202,7 @@ class _PhotoOverlayPainter extends CustomPainter {
   bool shouldRepaint(_PhotoOverlayPainter oldDelegate) =>
       oldDelegate.calibrationPoints.length != calibrationPoints.length ||
       oldDelegate.display != display ||
-      oldDelegate.homography != homography ||
+      oldDelegate.spotHomographies != spotHomographies ||
       oldDelegate.currentArrows != currentArrows ||
       oldDelegate.knownHoles != knownHoles ||
       oldDelegate.pending != pending ||

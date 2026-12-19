@@ -1948,6 +1948,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} objects deleted from the service'**
   String enrollmentDeleted(int count);
+
+  /// No description provided for @sheetCalibrationPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the {edge} edge of the {spot}\'s outer ring ({index} of {total})'**
+  String sheetCalibrationPrompt(String edge, String spot, int index, int total);
+
+  /// No description provided for @sheetSpotTop.
+  ///
+  /// In en, this message translates to:
+  /// **'top spot'**
+  String get sheetSpotTop;
+
+  /// No description provided for @sheetSpotMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'middle spot'**
+  String get sheetSpotMiddle;
+
+  /// No description provided for @sheetSpotBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom spot'**
+  String get sheetSpotBottom;
+
+  /// No description provided for @sheetSpotBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom-left spot'**
+  String get sheetSpotBottomLeft;
+
+  /// No description provided for @sheetSpotBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom-right spot'**
+  String get sheetSpotBottomRight;
+
+  /// No description provided for @spotsFromLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} spot placed from the sheet layout} other{{count} spots placed from the sheet layout}}'**
+  String spotsFromLayout(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -1223,4 +1223,44 @@ class AppLocalizationsGa extends AppLocalizations {
 
     return 'Scriosadh $countString réad ón tseirbhís';
   }
+
+  @override
+  String sheetCalibrationPrompt(
+    String edge,
+    String spot,
+    int index,
+    int total,
+  ) {
+    return 'Tap the $edge edge of the $spot\'s outer ring ($index of $total)';
+  }
+
+  @override
+  String get sheetSpotTop => 'top spot';
+
+  @override
+  String get sheetSpotMiddle => 'middle spot';
+
+  @override
+  String get sheetSpotBottom => 'bottom spot';
+
+  @override
+  String get sheetSpotBottomLeft => 'bottom-left spot';
+
+  @override
+  String get sheetSpotBottomRight => 'bottom-right spot';
+
+  @override
+  String spotsFromLayout(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString spots placed from the sheet layout',
+      one: '$countString spot placed from the sheet layout',
+    );
+    return '$_temp0';
+  }
 }

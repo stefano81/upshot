@@ -762,5 +762,36 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "sheetCalibrationPrompt": "Touchez le bord {edge} de l'anneau extérieur de la cible {spot} ({index} sur {total})",
+  "@sheetCalibrationPrompt": {
+    "placeholders": {
+      "edge": {
+        "type": "String"
+      },
+      "spot": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetSpotTop": "du haut",
+  "sheetSpotMiddle": "du milieu",
+  "sheetSpotBottom": "du bas",
+  "sheetSpotBottomLeft": "en bas à gauche",
+  "sheetSpotBottomRight": "en bas à droite",
+  "spotsFromLayout": "{count, plural, one{{count} cible placée d'après la disposition de la feuille} other{{count} cibles placées d'après la disposition de la feuille}}",
+  "@spotsFromLayout": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

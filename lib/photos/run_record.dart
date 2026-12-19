@@ -141,17 +141,23 @@ class RunCalibration {
     this.failureReason,
     required this.redone,
     this.estimator,
+    this.spotProvenance,
   });
 
   final RunCalibrationMode mode;
 
   /// The four ring-extreme taps (top, right, bottom, left) as
   /// (x, y) pairs — the manual flow's raw input, and the ground
-  /// truth labels for a learned aligner.
+  /// truth labels for a learned aligner. On multi-spot faces the
+  /// taps span the sheet (the topmost spot's top, the rightmost
+  /// spot's right, …) instead of one spot.
   final List<(double, double)> taps;
 
-  /// Row-major 3×3, photo pixels → face space
-  /// (`Homography.matrix`).
+  /// Row-major 3×3 (`Homography.matrix`). Single-spot faces: photo
+  /// pixels → face space. Multi-spot faces: photo pixels → sheet
+  /// centimeters, with the per-spot transforms derivable from the
+  /// face's template — [spotProvenance] marks which spots the fit
+  /// actually saw.
   final List<double> homography;
 
   /// Whether automatic estimation was tried, and whether it failed
@@ -166,11 +172,16 @@ class RunCalibration {
   final bool redone;
 
   /// Which auto-calibration chain stage produced the transform
-  /// ('rimContour' | 'gradientVote' | 'zoneProfile'), when
-  /// automatic succeeded — the field stats that decide the chain
-  /// order (#32 step 3). Null for manual calibrations and
+  /// ('rimContour' | 'gradientVote' | 'zoneProfile' | 'sheetFit'),
+  /// when automatic succeeded — the field stats that decide the
+  /// chain order (#32 step 3). Null for manual calibrations and
   /// pre-chain records.
   final String? estimator;
+
+  /// Per spot (reading order), how the sheet fit obtained it:
+  /// 'seenRefined' | 'seen' | 'derived'. Null on single-spot faces
+  /// and pre-#24 records.
+  final List<String>? spotProvenance;
 
   Map<String, Object?> toJson() => {
     'mode': mode.name,
@@ -183,6 +194,7 @@ class RunCalibration {
     if (failureReason != null) 'failureReason': failureReason,
     'redone': redone,
     if (estimator != null) 'estimator': estimator,
+    if (spotProvenance != null) 'spotProvenance': spotProvenance,
   };
 
   factory RunCalibration.fromJson(Map<String, Object?> json) => RunCalibration(
@@ -200,6 +212,9 @@ class RunCalibration {
     failureReason: json['failureReason'] as String?,
     redone: _required<bool>(json, 'redone'),
     estimator: json['estimator'] as String?,
+    spotProvenance: (json['spotProvenance'] as List?)
+        ?.map((value) => value as String)
+        .toList(),
   );
 }
 

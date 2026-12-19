@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/session.dart';
+import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
@@ -37,6 +38,8 @@ Future<T> _runInline<T>(FutureOr<T> Function() work) => Future.sync(work);
 /// An engine that finds nothing, successfully — the plain
 /// tap-to-score flow with recognition in the loop.
 class _NoopEngine implements ArrowRecognitionEngine {
+  const _NoopEngine();
+
   @override
   RecognitionEngineId get id => RecognitionEngineId.dartCv;
 
@@ -53,18 +56,38 @@ final photoBytes = Uint8List.fromList(
 PhotoScoringView _view(
   void Function(int, bool, int, double, double, ArrowSource) onArrow, {
   List<ScoredArrow> currentArrows = const [],
+  TargetFace face = metricFace122,
+  ArrowRecognitionEngine engine = const _NoopEngine(),
 }) => PhotoScoringView(
   photoBytes: photoBytes,
-  face: metricFace122,
+  face: face,
   currentArrows: currentArrows,
   knownHoles: const [],
   knownHolesForRecognition: const [],
   remainingArrows: 6,
-  engine: _NoopEngine(),
+  engine: engine,
   calibrationMode: CalibrationMode.manual,
   runWork: _runInline,
   onArrow: onArrow,
 );
+
+/// Calibrates the sheet on a multi-spot view: the vertical 3-spot's
+/// span-the-sheet taps (top spot's top, middle's right, bottom
+/// spot's bottom, middle's left) at 5 px/cm around the widget
+/// center — spot centers land at (200, 95), (200, 200) and
+/// (200, 305), rims at 50 px.
+Future<void> _calibrateSheet(WidgetTester tester) async {
+  final rect = tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
+  await tester.tapAt(rect.topLeft + const Offset(200, 45)); // top spot, top
+  await tester.pump();
+  await tester.tapAt(rect.topLeft + const Offset(250, 200)); // middle, right
+  await tester.pump();
+  await tester.tapAt(rect.topLeft + const Offset(200, 355)); // bottom, bottom
+  await tester.pump();
+  await tester.tapAt(rect.topLeft + const Offset(150, 200)); // middle, left
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
 
 /// Calibrates the view with the face as a circle of radius 100 around
 /// the widget center: top, right, bottom, left edge taps.
@@ -80,6 +103,22 @@ Future<void> _calibrate(WidgetTester tester) async {
   await tester.pump();
   // The fourth tap starts recognition; let it settle.
   await tester.pumpAndSettle();
+}
+
+/// An engine that proposes one fixed candidate per rectified spot —
+/// three proposals on a 3-spot face, one per spot, each stamped by
+/// the view's per-spot loop.
+class _FixedCandidateEngine implements ArrowRecognitionEngine {
+  int calls = 0;
+
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.dartCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async {
+    calls++;
+    return const [ArrowCandidate(spot: 0, x: 0.2, y: -0.1, confidence: 0.9)];
+  }
 }
 
 void main() {
@@ -257,5 +296,114 @@ void main() {
     await tester.pump();
     expect(capture.x, closeTo(0.5, 0.01));
     expect(capture.y, closeTo(0, 0.01));
+  });
+
+  testWidgets('multi-spot: sheet taps calibrate, prompts name spots', (
+    tester,
+  ) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..spot = spot
+            ..x = x
+            ..y = y;
+        }, face: face40Triple),
+      ),
+    );
+
+    // The sheet prompt names the spot each edge belongs to.
+    expect(find.textContaining('top spot'), findsOneWidget);
+    await _calibrateSheet(tester);
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+  });
+
+  testWidgets('multi-spot: taps attribute the nearest spot', (tester) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..spot = spot
+            ..x = x
+            ..y = y;
+        }, face: face40Triple),
+      ),
+    );
+    await _calibrateSheet(tester);
+
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+    // The top spot's center: (200, 95).
+    await tester.tapAt(rect.topLeft + const Offset(200, 95));
+    await tester.pump();
+    expect(capture.spot, 0);
+    expect(capture.value, 10); // 5-zone spot: dead center is a 10.
+    expect(capture.x, closeTo(0, 0.01));
+    expect(capture.y, closeTo(0, 0.01));
+
+    // The bottom spot's center: (200, 305).
+    await tester.tapAt(rect.topLeft + const Offset(200, 305));
+    await tester.pump();
+    expect(capture.spot, 2);
+    expect(capture.value, 10);
+
+    // Between the middle and bottom spots, one rim-radius out from
+    // the middle: the middle spot wins the attribution and scores
+    // the outermost zone.
+    await tester.tapAt(rect.topLeft + const Offset(200, 250));
+    await tester.pump();
+    expect(capture.spot, 1);
+    expect(capture.value, 6);
+    expect(capture.y, closeTo(1.0, 0.01));
+  });
+
+  testWidgets('multi-spot: proposals carry their spot through confirmation', (
+    tester,
+  ) async {
+    final capture = _ArrowCapture();
+    // One candidate per rectified spot — the loop stamps each with
+    // its spot index.
+    final engine = _FixedCandidateEngine();
+    await tester.pumpWidget(
+      _harness(
+        _view(
+          (value, isX, spot, x, y, source) {
+            capture
+              ..value = value
+              ..spot = spot
+              ..x = x
+              ..y = y
+              ..source = source;
+          },
+          face: face40Triple,
+          engine: engine,
+        ),
+      ),
+    );
+    await _calibrateSheet(tester);
+
+    // Three proposals, one per spot.
+    expect(engine.calls, 3);
+
+    // The spot-2 proposal sits at sheet (2, 20) -> view (210, 300).
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+    await tester.tapAt(rect.topLeft + const Offset(210, 300));
+    await tester.pump();
+
+    expect(capture.spot, 2);
+    expect(capture.source, ArrowSource.recognized);
+    // Radial 0.224 on a 5-zone spot sits ON the 9-ring line — and
+    // the shaft (4.65 mm ≈ 0.047 of the 10 cm spot radius) touches
+    // it, so the line-breaker rule scores the 10.
+    expect(capture.value, 10);
+    expect(capture.x, closeTo(0.2, 0.01));
+    expect(capture.y, closeTo(-0.1, 0.01));
   });
 }

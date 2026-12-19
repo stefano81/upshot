@@ -282,7 +282,7 @@ class SheetCalibrationEstimator {
     final spots = <SpotCalibration>[];
     final matched = <int>[];
     for (var spot = 0; spot < template.length; spot++) {
-      final spotFromUnit = _spotFromUnit(face, spot);
+      final spotFromUnit = spotFromUnitCircle(face, spot);
       final candidateIndex = kept[spot];
       final localFit = refined.localFits[spot];
       spots.add(
@@ -776,20 +776,23 @@ class SheetCalibrationEstimator {
     if (pairs.length < minRefinedDirections) return null;
     return pairs;
   }
+}
 
-  /// The template transform mapping a spot's unit circle to its
-  /// printed circle in sheet centimeters.
-  Homography _spotFromUnit(TargetFace face, int spot) {
-    final centers = face.sheetSpotCentersCm;
-    final r = face.radiusCm;
-    final (cx, cy) = centers[spot];
-    return Homography.fromPointPairs([
-      HomographyPointPair(photoX: 0, photoY: -1, faceX: cx, faceY: cy - r),
-      HomographyPointPair(photoX: 1, photoY: 0, faceX: cx + r, faceY: cy),
-      HomographyPointPair(photoX: 0, photoY: 1, faceX: cx, faceY: cy + r),
-      HomographyPointPair(photoX: -1, photoY: 0, faceX: cx - r, faceY: cy),
-    ]);
-  }
+/// The template transform mapping a spot's unit circle to its
+/// printed circle in sheet centimeters — the bridge between
+/// spot-local face space (what the engines and scoring consume) and
+/// sheet space (what the layout fit produces). Public for the
+/// photo-scoring flow's manual calibration and tap attribution.
+Homography spotFromUnitCircle(TargetFace face, int spot) {
+  final centers = face.sheetSpotCentersCm;
+  final r = face.radiusCm;
+  final (cx, cy) = centers[spot];
+  return Homography.fromPointPairs([
+    HomographyPointPair(photoX: 0, photoY: -1, faceX: cx, faceY: cy - r),
+    HomographyPointPair(photoX: 1, photoY: 0, faceX: cx + r, faceY: cy),
+    HomographyPointPair(photoX: 0, photoY: 1, faceX: cx, faceY: cy + r),
+    HomographyPointPair(photoX: -1, photoY: 0, faceX: cx - r, faceY: cy),
+  ]);
 }
 
 /// A similarity transform (template cm → photo px) derived from two

@@ -1212,4 +1212,44 @@ class AppLocalizationsDe extends AppLocalizations {
 
     return '$countString objects deleted from the service';
   }
+
+  @override
+  String sheetCalibrationPrompt(
+    String edge,
+    String spot,
+    int index,
+    int total,
+  ) {
+    return 'Tippe die $edge-Kante des äußeren Rings von $spot an ($index von $total)';
+  }
+
+  @override
+  String get sheetSpotTop => 'vom oberen Ziel';
+
+  @override
+  String get sheetSpotMiddle => 'vom mittleren Ziel';
+
+  @override
+  String get sheetSpotBottom => 'vom unteren Ziel';
+
+  @override
+  String get sheetSpotBottomLeft => 'vom unteren linken Ziel';
+
+  @override
+  String get sheetSpotBottomRight => 'vom unteren rechten Ziel';
+
+  @override
+  String spotsFromLayout(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Ziele aus dem Aufbau des Bogenblatts platziert',
+      one: '$countString Ziel aus dem Aufbau des Bogenblatts platziert',
+    );
+    return '$_temp0';
+  }
 }
