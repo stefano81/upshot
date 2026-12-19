@@ -25,20 +25,20 @@
   <div class="cell"><div class="squircle"><img src="app_icon.png" width="32" height="32"></div><small>32</small></div>
 </div>
 
-<h2>Android adaptive (circle mask, green background layer + foreground)</h2>
+<h2>Android adaptive (circle mask, obsidian background layer + foreground)</h2>
 <div class="row">
   <div class="cell">
-    <div class="circle adaptive" style="width:192px;height:192px;background:#3E7C3A">
+    <div class="circle adaptive" style="width:192px;height:192px;background:#0E0E0E">
       <img src="app_icon_adaptive_fg.png" width="192" height="192">
-    </div><small>192 — target inside the safe zone</small>
+    </div><small>192 — the coin inside the safe zone</small>
   </div>
   <div class="cell">
-    <div class="circle adaptive" style="width:96px;height:96px;background:#3E7C3A">
+    <div class="circle adaptive" style="width:96px;height:96px;background:#0E0E0E">
       <img src="app_icon_adaptive_fg.png" width="96" height="96">
     </div><small>96</small>
   </div>
   <div class="cell">
-    <div class="circle adaptive" style="width:48px;height:48px;background:#3E7C3A">
+    <div class="circle adaptive" style="width:48px;height:48px;background:#0E0E0E">
       <img src="app_icon_adaptive_fg.png" width="48" height="48">
     </div><small>48</small>
   </div>
@@ -54,7 +54,7 @@
 
 <h2>What to check</h2>
 <ul>
-  <li>All five rings readable at 48 px; arrow visible in the gold at 32 px.</li>
-  <li>Adaptive circle: the white outer ring should survive the mask with margin.</li>
-  <li>Monochrome: concentric outlines + arrow still read as a target.</li>
+  <li>Coin: white rim and the figure readable at 48 px; still a medallion at 32 px.</li>
+  <li>Adaptive circle: the whole coin survives the mask with margin (safe zone).</li>
+  <li>Monochrome: a solid disk with the dark figure knocked out — reads as the same mark.</li>
 </ul>

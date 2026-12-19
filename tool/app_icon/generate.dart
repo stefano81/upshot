@@ -1,26 +1,38 @@
-/// Generates the app icon sources in tool/app_icon/:
+/// Generates the app icon set from the brand logo,
+/// `tool/app_icon/logo_2.png` — the Millennium Archers mark the app
+/// theme is derived from (lib/ui/app_theme.dart: obsidian black,
+/// brushed gold, off-white). The logo is a full-bleed circle on
+/// transparency — white rim, light plate, gold rings, a dark figure
+/// — so every platform renders the same composition: the medallion
+/// on obsidian black (`brandBlack`, which replaces the pre-rebrand
+/// green the launcher icon still carried).
 ///
-/// - `app_icon.png` — 1024×1024, opaque: the app's seed green, a
-///   WA five-ring target and a white arrow in the gold. iOS and
-///   Android legacy launcher icon.
-/// - `app_icon_adaptive_fg.png` — the same target+arrow scaled into
-///   the Android adaptive-icon safe zone, transparent background.
-/// - `app_icon_monochrome.png` — outline version for Android 13+
-///   themed icons, white on transparent.
+/// - `app_icon.png` — 1024×1024, the coin at 96% over opaque black:
+///   the iOS AppIcon set and the Android legacy launcher icon. RGB
+///   only — iOS rejects an alpha channel in the marketing icon.
+/// - `app_icon_adaptive_fg.png` — the coin scaled into the Android
+///   adaptive-icon safe zone (66/108 of the canvas), on
+///   transparency; the obsidian background layer is the
+///   `ic_launcher_background` color resource.
+/// - `app_icon_monochrome.png` — the Android 13+ themed-icon layer:
+///   the logo's bright plate as a white silhouette (luminance ≥ 64
+///   keeps the plate solid and knocks out the dark figure), in the
+///   same safe-zone layout.
 ///
-/// The palette is the app's own target-face rendering
-/// (lib/ui/target_face_view.dart) over the seed green from
-/// lib/main.dart, so the icon matches what users see in-app.
+/// `--install <repo root>` additionally writes the iOS AppIcon set
+/// (sizes parsed from its Contents.json), the Android legacy and
+/// adaptive launcher icons, and the in-app logo asset
+/// (`assets/icons/logo.png` — the raw mark, shown by the startup
+/// splash in lib/ui/splash_screen.dart).
 ///
 /// Run from the repository root:
 ///
 ///     dart run tool/app_icon/generate.dart --install .
 ///
 /// `--output <dir>` (default `tool/app_icon`) is where the source
-/// PNGs land; `--install <repo root>` additionally writes the iOS
-/// AppIcon set (sizes parsed from its Contents.json) and the Android
-/// legacy and adaptive launcher icons. If `dart run` fails building
-/// the dartcv4 native hooks (the CLT/CMake issue, fixed upstream in
+/// PNGs land and where `logo_2.png` is read from. If `dart run`
+/// fails building the dartcv4 native hooks (the CLT/CMake issue,
+/// fixed upstream in
 /// https://github.com/rainyl/native_toolchain_cmake/pull/53), run
 /// the script from a hooks-free scratch package instead: copy it
 /// next to a pubspec that depends on `image`, `dart pub get` there,
@@ -29,30 +41,28 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:image/image.dart';
 
-const _size = 1024.0;
+const _size = 1024;
 
-/// Supersampling factor; the canvas is rendered at _size × _ss and
-/// downscaled with area averaging for smooth edges.
-const _ss = 2;
+/// The coin's share of the full icon (iOS, Android legacy): a hair
+/// of black breathing room, so the white rim never touches the
+/// platform's mask edge.
+const _fullIconCoin = 0.96;
 
-// Target-face palette, shared with lib/ui/target_face_view.dart.
-final _gold = ColorRgb8(0xFF, 0xD5, 0x4F);
-final _red = ColorRgb8(0xF4, 0x43, 0x36);
-final _blue = ColorRgb8(0x42, 0xA5, 0xF5);
-final _black = ColorRgb8(0x21, 0x21, 0x21);
-final _white = ColorRgb8(0xFA, 0xFA, 0xFA);
+/// The Android adaptive-icon safe zone — the visible-diameter
+/// guarantee across launcher masks (66 dp of the 108 dp canvas).
+const _adaptiveSafeZone = 66 / 108;
 
-// App seed color (lib/main.dart).
-final _green = ColorRgb8(0x3E, 0x7C, 0x3A);
+/// The themed-icon silhouette threshold. Measured on the logo: the
+/// plate is solid down to luminance 64 everywhere outside the dark
+/// figure, and the figure sits below it — so this cut keeps the
+/// plate whole and knocks the figure out.
+const _monoLuminanceFloor = 64;
 
-// WA equal-width zones: five rings from 80 (gold) to 400 (white) in
-// design space (a 1024 canvas centered at 512).
-const _ringRadii = [400.0, 320.0, 240.0, 160.0, 80.0];
-final _ringColors = [_white, _black, _blue, _red, _gold];
+/// Obsidian black — the theme's `brandBlack` (lib/ui/app_theme.dart).
+final _black = ColorRgb8(0x0E, 0x0E, 0x0E);
 
 void main(List<String> args) {
   var outDir = 'tool/app_icon';
@@ -64,18 +74,76 @@ void main(List<String> args) {
       installDir = args[++i];
     }
   }
-  final full = _icon(background: _green, scale: 1);
-  // Adaptive foreground: whole target inside the 66/108 safe zone.
-  final adaptiveFg = _icon(scale: 0.75);
-  final monochrome = _monochrome();
+  final logo = decodePng(File('$outDir/logo_2.png').readAsBytesSync());
+  if (logo == null) {
+    stderr.writeln('cannot decode $outDir/logo_2.png');
+    exit(1);
+  }
+  final full = _fullIcon(logo);
+  final adaptiveFg = _adaptiveLayer(logo, monochrome: false);
+  final monochrome = _adaptiveLayer(logo, monochrome: true);
   _write(outDir, 'app_icon.png', full);
   _write(outDir, 'app_icon_adaptive_fg.png', adaptiveFg);
   _write(outDir, 'app_icon_monochrome.png', monochrome);
   if (installDir != null) {
     _installIos(installDir, full);
     _installAndroid(installDir, full, adaptiveFg, monochrome);
+    _installLogoAsset(installDir, outDir);
   }
 }
+
+/// The full-square icon: the coin centered over obsidian black,
+/// flattened to RGB (iOS rejects alpha in the marketing icon).
+Image _fullIcon(Image logo) {
+  final coin = _coin(logo, (_size * _fullIconCoin).round());
+  final canvas = Image(width: _size, height: _size, numChannels: 4);
+  fillRect(canvas, x1: 0, y1: 0, x2: _size - 1, y2: _size - 1, color: _black);
+  compositeImage(
+    canvas,
+    coin,
+    dstX: (_size - coin.width) ~/ 2,
+    dstY: (_size - coin.height) ~/ 2,
+  );
+  return canvas.convert(numChannels: 3);
+}
+
+/// One adaptive-icon layer: the coin scaled into the safe zone on
+/// transparency — the full-color foreground, or the white silhouette
+/// the Android 13+ themed icon tints.
+Image _adaptiveLayer(Image logo, {required bool monochrome}) {
+  final coin = _coin(logo, (_size * _adaptiveSafeZone).round());
+  final canvas = Image(width: _size, height: _size, numChannels: 4);
+  compositeImage(
+    canvas,
+    coin,
+    dstX: (_size - coin.width) ~/ 2,
+    dstY: (_size - coin.height) ~/ 2,
+  );
+  if (!monochrome) return canvas;
+  final silhouette = Image(width: _size, height: _size, numChannels: 4);
+  for (final p in canvas) {
+    // Plate pixels pass the floor and keep their (anti-aliased)
+    // alpha; the dark figure and the transparent corners drop out.
+    final luminance = 0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b;
+    silhouette.setPixelRgba(
+      p.x,
+      p.y,
+      255,
+      255,
+      255,
+      luminance >= _monoLuminanceFloor ? p.a : 0,
+    );
+  }
+  return silhouette;
+}
+
+/// The logo circle rescaled to [diameter] px, area-averaged.
+Image _coin(Image logo, int diameter) => copyResize(
+  logo,
+  width: diameter,
+  height: diameter,
+  interpolation: Interpolation.average,
+);
 
 /// iOS: one PNG per entry of the existing AppIcon Contents.json.
 void _installIos(String repo, Image full) {
@@ -136,9 +204,18 @@ void _installAndroid(String repo, Image full, Image fg, Image mono) {
   File('$res/values/ic_launcher_background.xml').writeAsStringSync('''
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#3E7C3A</color>
+    <color name="ic_launcher_background">#0E0E0E</color>
 </resources>
 ''');
+}
+
+/// The in-app logo asset: the raw mark, byte-for-byte — what the
+/// startup splash shows.
+void _installLogoAsset(String repo, String outDir) {
+  final dst = File('$repo/assets/icons/logo.png');
+  dst.writeAsBytesSync(File('$outDir/logo_2.png').readAsBytesSync());
+  // ignore: avoid_print — CLI progress output, not app code.
+  print('wrote ${dst.path} (${dst.lengthSync()} bytes)');
 }
 
 void _writeResized(Image src, int size, String path) {
@@ -155,121 +232,6 @@ void _writeResized(Image src, int size, String path) {
   // ignore: avoid_print — CLI progress output, not app code.
   print('wrote $path ($size x $size)');
 }
-
-Image _icon({ColorRgb8? background, required double scale}) {
-  // Without a background the adaptive foreground must stay transparent,
-  // which needs an alpha channel (the default canvas is opaque RGB).
-  final img = _canvas(transparent: background == null);
-  if (background != null) {
-    fillRect(
-      img,
-      x1: 0,
-      y1: 0,
-      x2: img.width - 1,
-      y2: img.height - 1,
-      color: background,
-    );
-  }
-  for (var i = 0; i < _ringRadii.length; i++) {
-    fillCircle(
-      img,
-      x: img.width ~/ 2,
-      y: img.height ~/ 2,
-      radius: (_ringRadii[i] * scale * _ss).round(),
-      color: _ringColors[i],
-      antialias: true,
-    );
-  }
-  _arrow(img, scale, outlined: true);
-  return _downscale(img);
-}
-
-Image _monochrome() {
-  final img = _canvas(transparent: true);
-  const scale = 0.75;
-  for (final r in _ringRadii) {
-    _ring(img, r * scale * _ss, 22 * scale * _ss);
-  }
-  _arrow(img, scale, outlined: false);
-  return _downscale(img);
-}
-
-/// The scoring arrow, flying into the gold from the top right: shaft
-/// from the bullseye to the black ring, arrowhead chevron in the gold,
-/// fletching chevron at the tail. `outlined` adds a dark under-stroke
-/// so the white core stays readable on the light rings too.
-void _arrow(Image img, double scale, {required bool outlined}) {
-  const u = 0.70710678; // unit vector towards the top-right corner
-  const length = 220.0; // tail lands in the black ring
-  const headArm = 96.0; // arrowhead chevron arms, inside the gold
-  const fletchArm = 64.0; // fletching arms, inside the black ring
-  const outlineWidth = 80.0, coreWidth = 48.0;
-
-  final c = img.width / 2;
-  double map(double v) => c + v * scale * _ss;
-
-  final qx = length * u, qy = -length * u;
-  final hx = headArm * u, hy = -headArm * u;
-  final segments = <List<double>>[
-    [0, 0, qx, qy], // shaft
-    [hx - headArm, hy, hx, hy], // arrowhead
-    [hx, hy, hx, hy + headArm],
-    [qx, qy, qx + fletchArm, qy], // fletching
-    [qx, qy, qx, qy - fletchArm],
-  ];
-
-  void stroke(List<double> s, Color color, double width) {
-    drawLine(
-      img,
-      x1: map(s[0]).round(),
-      y1: map(s[1]).round(),
-      x2: map(s[2]).round(),
-      y2: map(s[3]).round(),
-      color: color,
-      thickness: width * scale * _ss,
-      antialias: true,
-    );
-  }
-
-  if (outlined) {
-    for (final s in segments) {
-      stroke(s, _black, outlineWidth);
-    }
-  }
-  for (final s in segments) {
-    stroke(s, _white, outlined ? coreWidth : coreWidth + 8);
-  }
-}
-
-/// Anti-aliased ring outline (drawCircle has no thickness parameter).
-void _ring(Image img, double radius, double thickness) {
-  final c = img.width / 2;
-  final outer = radius + thickness / 2, inner = radius - thickness / 2;
-  for (var y = (c - outer).floor(); y <= (c + outer).ceil(); y++) {
-    for (var x = (c - outer).floor(); x <= (c + outer).ceil(); x++) {
-      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
-      final d = math.sqrt((x - c) * (x - c) + (y - c) * (y - c));
-      final coverage = (math.min(d + 0.5, outer) - math.max(d - 0.5, inner))
-          .clamp(0.0, 1.0);
-      if (coverage > 0) {
-        drawPixel(img, x, y, _white, alpha: coverage);
-      }
-    }
-  }
-}
-
-Image _canvas({required bool transparent}) => Image(
-  width: (_size * _ss).round(),
-  height: (_size * _ss).round(),
-  numChannels: transparent ? 4 : 3,
-);
-
-Image _downscale(Image img) => copyResize(
-  img,
-  width: _size.round(),
-  height: _size.round(),
-  interpolation: Interpolation.average,
-);
 
 void _write(String outDir, String name, Image img) {
   final file = File('$outDir/$name');

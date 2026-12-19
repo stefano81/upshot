@@ -11,6 +11,14 @@ All glyphs — `equipment_barebow.svg`, `equipment_compound.svg`,
 `equipment_recurve.svg`, and `equipment_traditional.svg` — are original
 drawings designed by Fabio Lorenzi (maintainer).
 
+## App logo
+
+`logo.png` is the brand mark itself — the Millennium Archers logo
+the app theme is derived from (lib/ui/app_theme.dart). The source
+art lives at `tool/app_icon/logo_2.png`; the icon generator
+(`tool/app_icon/generate.dart --install .`) installs this copy
+alongside the launcher icons it renders from the same mark.
+
 ## About-screen brand marks
 
 `logo_github.svg` and `logo_sponsors.svg` are the GitHub and

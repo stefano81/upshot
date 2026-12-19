@@ -400,3 +400,11 @@ durable design decisions in DESIGN.md "Decided".
   and left as the English term where the communities use it
   (spine, tiller, let-off, scope, clicker in several locales).
   Best effort throughout; #51's native passes own the refinement.
+- App icon → the brand logo — the Millennium Archers mark
+  (tool/app_icon/logo_2.png, the one the theme derives from)
+  replaces the generated target-and-arrow mark: the coin on
+  obsidian (brandBlack — retiring the pre-rebrand green the
+  launcher icon still carried), one generator covering iOS, the
+  Android legacy icon, the adaptive layers, and the Android 13+
+  monochrome silhouette; the raw mark also lands as the in-app
+  logo asset (assets/icons/logo.png).
