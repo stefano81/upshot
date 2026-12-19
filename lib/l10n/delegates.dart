@@ -18,3 +18,18 @@ const List<LocalizationsDelegate<dynamic>> appLocalizationDelegates = [
   AppLocalizations.delegate,
   ...GlobalMaterialLocalizations.delegates,
 ];
+
+/// The supported locales with English pinned first: it is the
+/// app's fallback language. Flutter's basicLocaleListResolution
+/// falls back to the FIRST supported locale when the device
+/// locale matches none, and the generated list is alphabetical —
+/// Czech first — so without this reorder any unsupported device
+/// locale (Korean, Japanese, …) would come up Czech. The app
+/// should meet its users in English, not in a language neither
+/// of them chose.
+final List<Locale> appSupportedLocales = [
+  const Locale('en'),
+  ...AppLocalizations.supportedLocales.where(
+    (locale) => locale.languageCode != 'en',
+  ),
+];

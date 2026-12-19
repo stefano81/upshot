@@ -204,11 +204,13 @@ class AppSettings {
   }
 
   /// The selectable UI languages, with their endonym for the
-  /// picker. English (the app's default language) first, then
-  /// Gaeilge, Italiano, Français — the club locales, the reviewed
-  /// translations the app shipped with; the rest follow
-  /// alphabetically. Each label shows in its own language on
-  /// purpose.
+  /// picker. The dialog leads with the system default (the null
+  /// override — the actual default), then English — the fallback
+  /// for system locales the app does not support
+  /// (appSupportedLocales in l10n/delegates.dart) — then
+  /// Gaeilge, Italiano, Français, the club locales the app
+  /// shipped with; the rest follow alphabetically. Each label
+  /// shows in its own language on purpose.
   static const List<({String code, String endonym})> languages = [
     (code: 'en', endonym: 'English'),
     (code: 'ga', endonym: 'Gaeilge'),

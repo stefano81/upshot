@@ -378,9 +378,16 @@ durable design decisions in DESIGN.md "Decided".
   as `app.theme` and fed to MaterialApp's `themeMode` beside the
   locale override; both color schemes already existed, this adds
   the user's choice between them.
-- Language picker reorder — English (the default) first, then
-  Gaeilge, Italiano, Français, the rest alphabetical; the order
-  is pinned by a widget test.
+- Language picker reorder — the picker runs the system default
+  (the actual default choice) first, then English, Gaeilge,
+  Italiano, Français, the rest alphabetical; the order is pinned
+  by a widget test.
+- English as the explicit system-locale fallback — the generated
+  supportedLocales list is alphabetical (Czech first) and Flutter's
+  resolution falls back to the first entry, so any device locale
+  outside the thirteen came up Czech; the app now passes an
+  English-first list (appSupportedLocales in l10n/delegates.dart),
+  pinned by a Korean-locale test.
 - Translation completion — all thirteen locales now carry the
   full string surface: the nine widened locales gained the
   consent, enrollment, About and spot clusters; keep-photos

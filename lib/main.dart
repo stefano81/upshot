@@ -22,7 +22,7 @@ class ArcheryScorerApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Upshot',
       localizationsDelegates: appLocalizationDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      supportedLocales: appSupportedLocales,
       locale: ref.watch(settingsProvider).value?.localeOverride,
       themeMode: ref.watch(settingsProvider).value?.themeMode,
       theme: AppTheme.light,

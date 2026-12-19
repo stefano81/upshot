@@ -908,6 +908,20 @@ void main() {
     expect(find.text('Histórico'), findsOneWidget);
   });
 
+  testWidgets('an unmatched system locale falls back to English', (
+    tester,
+  ) async {
+    // Korean matches no supported language; the app must come up
+    // in English — the declared fallback — not in whatever locale
+    // happens to sort first in the generated list (Czech).
+    tester.platformDispatcher.localeTestValue = const Locale('ko');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('New session'), findsOneWidget);
+  });
+
   testWidgets('an Irish override localizes too (five-way plurals)', (
     tester,
   ) async {
