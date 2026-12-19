@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#
+# Commit-msg gate: DCO sign-off. The commit message must carry a
+# Signed-off-by: trailer matching the committer identity — exactly
+# the line `git commit -s` writes (CONTRIBUTING.md, "Sign-off
+# (DCO)"). Signed trailers survive rebase and cherry-pick, so
+# replaying already-signed commits passes.
+# Bypass with --no-verify like the pre-commit hook; CI is the
+# backstop for pushed history.
+#
+# One-time install per clone: git config core.hooksPath .githooks
+
+set -euo pipefail
+
+msg_file="$1"
+
+# GIT_COMMITTER_IDENT: "Name <email> timestamp tz" — the same source
+# `git commit -s` uses, so a plain `-s` always satisfies this check.
+ident="$(git var GIT_COMMITTER_IDENT)"
+expected="Signed-off-by: ${ident%> *}>"
+
+if ! grep -qFx "$expected" "$msg_file"; then
+  echo "commit-msg: no committer sign-off found (DCO, see CONTRIBUTING.md)" >&2
+  echo "  expected: $expected" >&2
+  echo "  fix with: git commit --amend -s" >&2
+  echo "  chain:    git rebase --signoff <base>" >&2
+  echo "  merge:    git merge --signoff" >&2
+  exit 1
+fi

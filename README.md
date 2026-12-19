@@ -69,7 +69,10 @@ commit), and staging `service/` files runs the Worker's biome
 format check and `tsc --noEmit` — the same steps worker-ci runs —
 only when `service/` has no unstaged edits, since both see the
 working tree rather than the commit; they defer to CI otherwise.
-Enable the hook once per clone:
+A commit-msg hook additionally requires the DCO `Signed-off-by:`
+trailer (`git commit -s`) on every commit — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+Enable the hooks once per clone:
 
 ```sh
 git config core.hooksPath .githooks
