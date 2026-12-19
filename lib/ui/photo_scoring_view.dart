@@ -238,7 +238,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final bytes = widget.photoBytes;
       final result = await widget.runWork(() {
         final photo = img.decodeImage(bytes);
-        return photo == null ? null : const AutoCalibration().estimate(photo);
+        return photo == null
+            ? null
+            : const AutoCalibration().estimate(photo, widget.face);
       });
       if (!mounted) return;
       setState(() => _autoCalibrating = false);

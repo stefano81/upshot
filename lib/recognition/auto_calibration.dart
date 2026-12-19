@@ -16,6 +16,7 @@ library;
 
 import 'package:image/image.dart' as img;
 
+import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'gradient_voting.dart';
 import 'ring_homography.dart';
@@ -63,8 +64,10 @@ class AutoCalibration {
   final GradientVotingEstimator voting;
   final ZoneProfileEstimator zoneProfile;
 
-  /// Runs the chain on [photo].
-  AutoCalibrationResult estimate(img.Image photo) {
+  /// Runs the chain on [photo]. The zone-profile stage derives its
+  /// ink-run geometry from [face]; the contour and voting stages
+  /// measure the rim directly and stay face-agnostic.
+  AutoCalibrationResult estimate(img.Image photo, TargetFace face) {
     final fromContour = contour.estimate(photo);
     if (fromContour != null) {
       return AutoCalibrationResult(
@@ -79,7 +82,7 @@ class AutoCalibration {
         stage: AutoCalibrationStage.gradientVote,
       );
     }
-    final fromZones = zoneProfile.estimateDetailed(photo);
+    final fromZones = zoneProfile.estimateDetailed(photo, face);
     return AutoCalibrationResult(
       homography: fromZones.homography,
       stage: AutoCalibrationStage.zoneProfile,

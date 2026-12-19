@@ -337,7 +337,10 @@ Homography _calibrate(
           return voted.homography!;
         }
         print('falling through to the zone-color profile (chain stage 3)');
-        final zoned = const ZoneProfileEstimator().estimateDetailed(photo);
+        final zoned = const ZoneProfileEstimator().estimateDetailed(
+          photo,
+          face,
+        );
         _printZoneTrace(zoned);
         if (zoned.homography != null) {
           files.add(
@@ -389,7 +392,7 @@ Homography _calibrate(
       );
       return voted.homography!;
     case 'zone':
-      final zoned = const ZoneProfileEstimator().estimateDetailed(photo);
+      final zoned = const ZoneProfileEstimator().estimateDetailed(photo, face);
       _printZoneTrace(zoned);
       if (zoned.homography == null) {
         throw StateError(

@@ -113,7 +113,7 @@ void main() {
       paintFace(face40Single, resolution: resolution),
       margin,
     );
-    final result = estimator.estimateDetailed(photo);
+    final result = estimator.estimateDetailed(photo, face40Single);
     expect(result.rejection, isNull, reason: result.rejection);
     expect(result.homography, isNotNull);
 
@@ -151,7 +151,7 @@ void main() {
     final ty = -10 + center - (m21 * center + m22 * center);
     final tilted = _warpAffine(flat, m11, m12, tx, m21, m22, ty);
 
-    final result = estimator.estimateDetailed(tilted);
+    final result = estimator.estimateDetailed(tilted, face40Single);
     expect(result.rejection, isNull, reason: result.rejection);
 
     // The estimate must undo the tilt: a face point, tilted then
@@ -189,7 +189,7 @@ void main() {
     final voted = const GradientVotingEstimator().estimateDetailed(photo);
     expect(voted.homography, isNull, reason: 'voting was expected to fail');
 
-    final result = estimator.estimateDetailed(photo);
+    final result = estimator.estimateDetailed(photo, face40Single);
     expect(result.rejection, isNull, reason: result.rejection);
     final center = margin + (resolution - 1) / 2;
     final rimRadius = (resolution - 1) / 2;
@@ -227,7 +227,7 @@ void main() {
     final voted = const GradientVotingEstimator().estimateDetailed(closeUp);
     expect(voted.homography, isNull, reason: 'voting was expected to fail');
 
-    final result = estimator.estimateDetailed(closeUp);
+    final result = estimator.estimateDetailed(closeUp, face40Single);
     expect(result.rejection, isNull, reason: result.rejection);
     final cropCenter = half;
     final rimRadius = (resolution - 1) / 2;
@@ -243,6 +243,67 @@ void main() {
     );
     expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.07));
   });
+
+  test(
+    'a 5-ring 3-spot spot calibrates with the ink run ending at the rim',
+    () {
+      // Face-derived ink-run geometry (#24): on the 3-spot's 5-ring
+      // spots the gold→red→blue ink tiles the FULL radius, so the
+      // boundary the profile measures is the rim itself (ink end
+      // 1.0, not the 10-zone faces' 0.6). An estimator still
+      // dividing by 0.6 would push the rim out to 1.67 face radii.
+      const resolution = 400;
+      const margin = 40;
+      final photo = _withBossMargin(
+        paintFace(face40Triple, resolution: resolution),
+        margin,
+      );
+      final result = estimator.estimateDetailed(photo, face40Triple);
+      expect(result.rejection, isNull, reason: result.rejection);
+      expect(result.homography, isNotNull);
+      final center = margin + (resolution - 1) / 2;
+      final rimRadius = (resolution - 1) / 2;
+      final (x, y) = result.homography!.apply(center, center);
+      expect(x, closeTo(0, 0.05));
+      expect(y, closeTo(0, 0.05));
+      // The rim is the boundary ÷ 1.0: the painted rim must land at
+      // face radius 1, not at 0.6 (boundary taken as rim) or 1.67
+      // (the stale 10-zone division).
+      final (edgeX, edgeY) = result.homography!.apply(
+        center + rimRadius,
+        center,
+      );
+      expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
+    },
+  );
+
+  test(
+    'a 6-ring compound face calibrates with the ink run ending at the rim',
+    () {
+      // The same face-derived geometry on the compound face: six
+      // equal rings with gold+red+blue tiling the whole print, ink
+      // end 1.0 — the boundary is the rim.
+      const resolution = 400;
+      const margin = 40;
+      final photo = _withBossMargin(
+        paintFace(compoundFace80, resolution: resolution),
+        margin,
+      );
+      final result = estimator.estimateDetailed(photo, compoundFace80);
+      expect(result.rejection, isNull, reason: result.rejection);
+      expect(result.homography, isNotNull);
+      final center = margin + (resolution - 1) / 2;
+      final rimRadius = (resolution - 1) / 2;
+      final (x, y) = result.homography!.apply(center, center);
+      expect(x, closeTo(0, 0.05));
+      expect(y, closeTo(0, 0.05));
+      final (edgeX, edgeY) = result.homography!.apply(
+        center + rimRadius,
+        center,
+      );
+      expect(math.sqrt(edgeX * edgeX + edgeY * edgeY), closeTo(1, 0.05));
+    },
+  );
 
   test('arrow holes through the ink do not end the run early', () {
     // Holes punch through zones; the persist window must walk past
@@ -264,7 +325,7 @@ void main() {
       ),
       margin,
     );
-    final result = estimator.estimateDetailed(photo);
+    final result = estimator.estimateDetailed(photo, face40Single);
     expect(result.rejection, isNull, reason: result.rejection);
     final center = margin + (resolution - 1) / 2;
     final rimRadius = (resolution - 1) / 2;
@@ -300,7 +361,7 @@ void main() {
       radius: 36,
       color: img.ColorRgb8(112, 102, 92),
     );
-    final result = estimator.estimateDetailed(photo);
+    final result = estimator.estimateDetailed(photo, face40Single);
     expect(result.homography, isNull);
     expect(result.rejection, isNotNull);
     expect(result.rejection, contains('run'));
@@ -317,7 +378,7 @@ void main() {
       y2: 299,
       color: img.ColorRgb8(120, 120, 120),
     );
-    final uniformResult = estimator.estimateDetailed(uniform);
+    final uniformResult = estimator.estimateDetailed(uniform, face40Single);
     expect(uniformResult.homography, isNull);
     expect(uniformResult.rejection, contains('census too thin'));
 
@@ -334,7 +395,7 @@ void main() {
         255,
       );
     }
-    final noiseResult = estimator.estimateDetailed(noise);
+    final noiseResult = estimator.estimateDetailed(noise, face40Single);
     expect(noiseResult.homography, isNull);
     expect(noiseResult.rejection, isNotNull);
   });
@@ -348,7 +409,7 @@ void main() {
       paintFace(face40Single, resolution: resolution),
       40,
     );
-    final homography = estimator.estimate(photo);
+    final homography = estimator.estimate(photo, face40Single);
     expect(homography, isNotNull);
     final rectified = rectifyToFace(photo, homography!, resolution: 200);
     final center = (rectified.width - 1) ~/ 2;

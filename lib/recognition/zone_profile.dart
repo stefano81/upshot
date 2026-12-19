@@ -12,9 +12,12 @@
 /// measures the INNER zone boundaries directly, reading where the
 /// gold→red→blue ink run ends — the radial color profile that
 /// tool/photo_stats_test.dart validated on the debug photos. On a
-/// standard 10-zone face that boundary sits at 0.6 of the rim, a
-/// fixed geometric ratio, so the measured boundary ellipse pins
-/// the rim (and the calibration) by division — #21 and #32
+/// standard 10-zone face that boundary sits at 0.6 of the rim; on
+/// the 5-ring 3-spot and 6-ring compound faces the ink tiles the
+/// full radius and the boundary IS the rim. The ratio is the
+/// face's ([TargetFace.inkRunEndRadius]), so the measured
+/// boundary ellipse pins the rim (and the calibration) by
+/// division — #21 and #32
 /// converged on the zone-color direction by design, and this is
 /// that direction operating on its own, rim-free.
 ///
@@ -35,7 +38,7 @@
 /// the coarse center was materially off (the census centroid is
 /// weaker evidence than the voting accumulator) → the family's
 /// plausibility gates and the same four-correspondence homography,
-/// with the rim derived as boundary ÷ 0.6.
+/// with the rim derived as boundary ÷ the face's ink-run end.
 ///
 /// What it needs and what it catches: classifiable ink. A
 /// moderately dim photo keeps saturated ink within tolerance while
@@ -48,8 +51,10 @@
 /// too broken to run — rejected with the reason; the voting
 /// stage's color-blind path owns very dim photos anyway.
 ///
-/// Pure Dart (package:image only), single-spot standard 10-zone
-/// faces like the rest of the v1 recognition scope. v1 is affine
+/// Pure Dart (package:image only), one spot in frame like the rest
+/// of the v1 recognition scope — the face parameter carries the
+/// ink-run geometry, so 5-ring 3-spot and 6-ring compound spots
+/// calibrate exactly like 10-zone ones. v1 is affine
 /// like its siblings — a second concentric boundary measured per
 /// ray is the open perspective follow-up. Contract: [estimate]
 /// returns a homography, or null so the chain falls through to
@@ -60,6 +65,7 @@ import 'dart:math' as math;
 
 import 'package:image/image.dart' as img;
 
+import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'gradient_voting.dart';
 import 'ring_fit.dart';
@@ -155,7 +161,7 @@ class ZoneProfileEstimator {
     this.fitIterations = 3,
     this.minArcFraction = 0.2,
     this.minArcSpanDeg = 90,
-    this.inkEndFaceRadius = 0.6,
+    this.inkEndFaceRadius,
     this.refineCenterBeyond = 0.1,
     this.minInkShare = 0.002,
   });
@@ -226,9 +232,13 @@ class ZoneProfileEstimator {
   final int minArcSpanDeg;
 
   /// Where the ink run ends as a fraction of the rim on the face
-  /// geometry: 0.6 on a standard 10-zone face (blue/black
-  /// boundary). The rim is derived as boundary ÷ this.
-  final double inkEndFaceRadius;
+  /// geometry — the rim is derived as boundary ÷ this. Null (the
+  /// default) derives it per estimate from the face
+  /// ([TargetFace.inkRunEndRadius]): 0.6 on a standard 10-zone face
+  /// (blue/black boundary), 1.0 on the 5-ring 3-spot and 6-ring
+  /// compound faces whose ink tiles the full radius. An explicit
+  /// value overrides the face, for tests.
+  final double? inkEndFaceRadius;
 
   /// Re-measure from the fitted center when the first fit's
   /// center offset exceeds this many boundary radii.
@@ -238,11 +248,14 @@ class ZoneProfileEstimator {
   final double minInkShare;
 
   /// Estimates the photo-pixel → face-space homography, or null
-  /// (see [estimateDetailed] for the full trace).
-  Homography? estimate(img.Image photo) => estimateDetailed(photo).homography;
+  /// (see [estimateDetailed] for the full trace). [face] supplies
+  /// the ink-run geometry the rim is derived from.
+  Homography? estimate(img.Image photo, TargetFace face) =>
+      estimateDetailed(photo, face).homography;
 
   /// The full estimate, trace numbers included.
-  ZoneProfileResult estimateDetailed(img.Image photo) {
+  ZoneProfileResult estimateDetailed(img.Image photo, TargetFace face) {
+    final inkEnd = inkEndFaceRadius ?? face.inkRunEndRadius;
     final factor = math.max(
       1,
       (math.max(photo.width, photo.height) / maxWorkingSize).ceil(),
@@ -477,9 +490,10 @@ class ZoneProfileEstimator {
     }
     // Photo-pixel geometry: normalized units × boundary radius
     // (working px) × downsample factor; the rim is the boundary on
-    // the face geometry (0.6 of the rim on a standard face).
+    // the face geometry (0.6 of the rim on a standard 10-zone face,
+    // the rim itself on the 5-ring/6-ring faces).
     final boundaryPhotoRadius = boundaryMedian * factor;
-    final rimPhotoRadius = boundaryPhotoRadius / inkEndFaceRadius;
+    final rimPhotoRadius = boundaryPhotoRadius / inkEnd;
     final majorPhoto = 2 * semiMajor * rimPhotoRadius;
     if (majorPhoto < math.min(photo.width, photo.height) / 8) {
       return gate(
