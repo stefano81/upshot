@@ -185,6 +185,28 @@ export async function consumeAttempt(
 }
 
 /**
+ * Refunds one attempt — the valid-code exemption (2026-12-19
+ * security review, W2): a code-door success proves possession of
+ * an operator-issued single-use code, an authorization rather than
+ * a flood, so it must not spend the shared-IP bucket (the club
+ * enrollment evening must not lock out at the cap). Guarded like
+ * every counter write: it can never go below zero, and amounts
+ * commute, so concurrent requests cannot make a refund eat
+ * another request's attempt. A crash between the consume and the
+ * refund overcounts by one — bounded, the same accepted failure
+ * mode as the fuse rollback (quotas.ts).
+ */
+export async function refundAttempt(env: Env, ip: string, now: Date = new Date()): Promise<void> {
+  const bucket = await attemptBucket(ip, now);
+  await env.DB.prepare(
+    `UPDATE rate_counters SET count = count - 1
+     WHERE bucket = ? AND day = ? AND count > 0`,
+  )
+    .bind(bucket, utcDay(now))
+    .run();
+}
+
+/**
  * GET /v1/enrollment/status — the request path's polling endpoint.
  * Signed with the *pending* key: the same Ed25519 header scheme as
  * /v1/runs, but the key is looked up against `enrollments` — an

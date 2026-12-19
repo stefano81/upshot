@@ -335,9 +335,12 @@ their worker) stays noted under "Open decisions".
 
 ### Caps
 
-- Per-IP daily attempts (~20), keyed on a salted hash of
-  `CF-Connecting-IP` — no raw IPs stored. Bounds code brute-force
-  and codeless pending-request flooding alike.
+- Per-IP daily attempts (~50 since 2026-12-19, was ~20), keyed on a
+  salted hash of `CF-Connecting-IP` — no raw IPs stored. Bounds code
+  brute-force and codeless pending-request flooding alike; a redeemed
+  enrollment code refunds its attempt (2026-12-19 review, W2: an
+  authorization is not a flood — a shared-IP club enrollment evening
+  must not lock out at the cap).
 - Global 100 successful enrollments (approvals) per day, a
   guarded meta counter — the fuse pattern.
 - Pending rows expire and are lazily purged; failed attempts
@@ -390,7 +393,7 @@ throwaway work.
   identity (revoked/deleted) is refused in every path — sticky
   deletion. Typed codes normalize (case, Crockford illegible
   letters, separators); every attempt counts against the per-IP
-  daily cap.
+  daily cap — except a redeemed code, which refunds its attempt.
 - `GET /v1/enrollment/status` — bearer auth + the pending key's
   Ed25519 signature (the same header scheme as `/v1/runs`, verified
   against `enrollments`): the request door's polling endpoint.

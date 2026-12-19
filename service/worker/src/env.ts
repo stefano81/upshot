@@ -40,8 +40,13 @@ export const MAX_ADMIN_BYTES = 8 * 1024;
 /** Default budget fuse. */
 export const DEFAULT_MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024;
 /** Per-IP daily register attempts — bounds code brute-force and
- * codeless pending-request flooding alike (enrollment procedure). */
-export const ENROLLMENT_ATTEMPTS_PER_IP = 20;
+ * codeless pending-request flooding alike (enrollment procedure).
+ * 50 since 2026-12-19 (security review W2; was 20): a shared-IP
+ * enrollment event at the design's own club scale (~50 archers)
+ * locked out past the old cap, and the brute-force bound is the
+ * code's ~50 bits of entropy, not this number — the cap is about
+ * flooding, and valid-code redemptions are refunded anyway. */
+export const ENROLLMENT_ATTEMPTS_PER_IP = 50;
 /** Global successful enrollments (approvals, both doors) per UTC day. */
 export const APPROVALS_PER_DAY = 100;
 /** Default TTL for enrollment codes and pending enrollments (~14 days). */

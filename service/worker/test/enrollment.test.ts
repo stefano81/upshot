@@ -5,11 +5,21 @@
 
 import { env, SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';
-import { codeHash } from '../src/enrollment';
+import { attemptBucket, codeHash } from '../src/enrollment';
 import { utcDay } from '../src/quotas';
 import { APP_AUTH, deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice } from './helpers';
 
 const now = () => Math.floor(Date.now() / 1000);
+
+/** The attempt count [ip]'s bucket holds right now (0 = never
+ * spent, or fully refunded). */
+async function attemptsSpent(ip: string): Promise<number> {
+  const bucket = await attemptBucket(ip);
+  const row = await env.DB.prepare('SELECT count FROM rate_counters WHERE bucket = ? AND day = ?')
+    .bind(bucket, utcDay())
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
 
 async function mintCode(): Promise<string> {
   const minted = await SELF.fetch('https://example.com/v1/admin/codes', {
@@ -201,19 +211,59 @@ test('typed codes normalize: case, illegible letters, separators', async () => {
 
 // ---- caps ----
 
-test('per-IP attempts cap at 20/day; the 21st is refused', async () => {
+test('per-IP attempts cap at 50/day; the 51st is refused', async () => {
   const ip = '203.0.113.7';
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 50; i++) {
     const device = await newTestDevice();
     const response = await register(device, { ip });
     expect(response.status).toBe(202);
   }
-  const twentyFirst = await newTestDevice();
-  const response = await register(twentyFirst, { ip });
+  const fiftyFirst = await newTestDevice();
+  const response = await register(fiftyFirst, { ip });
   expect(response.status).toBe(429);
   expect(response.headers.get('retry-after')).not.toBeNull();
   // The refused attempt wrote nothing.
-  expect(await countDevices(twentyFirst.deviceId)).toBe(0);
+  expect(await countDevices(fiftyFirst.deviceId)).toBe(0);
+});
+
+// 2026-12-19 security review, W2 — the club enrollment evening:
+// valid-code redemptions are refunded (an authorization is not a
+// flood), so a shared-IP event never locks out. More than the cap
+// (50) to pin the refund itself, not just the headroom: without
+// the refund the 51st of these would be refused.
+test('valid-code enrollments never spend the shared IP bucket (the club evening)', async () => {
+  const ip = '203.0.113.7';
+  for (let i = 0; i < 55; i++) {
+    const device = await newTestDevice();
+    const response = await register(device, { code: await mintCode(), ip });
+    expect(response.status).toBe(204);
+  }
+  // Every consume was refunded: the bucket is where it started.
+  expect(await attemptsSpent(ip)).toBe(0);
+});
+
+test('wrong codes still spend the bucket — the brute-force bound', async () => {
+  const ip = '203.0.113.7';
+  const device = await newTestDevice();
+  for (let i = 0; i < 50; i++) {
+    const response = await register(device, { code: '0000000000', ip });
+    expect(response.status).toBe(403); // invalid_enrollment_code
+  }
+  // The 51st is refused at the gate, before its (valid) code is
+  // even looked at — the bucket gates before validation.
+  const response = await register(device, { code: await mintCode(), ip });
+  expect(response.status).toBe(429);
+});
+
+test('only the code door is exempt: an idempotent re-registration still spends the bucket', async () => {
+  const ip = '203.0.113.7';
+  const device = await newTestDevice();
+  await register(device, { code: await mintCode(), ip });
+  expect(await attemptsSpent(ip)).toBe(0); // the code door's refund
+
+  const again = await register(device, { ip });
+  expect(again.status).toBe(204);
+  expect(await attemptsSpent(ip)).toBe(1); // the 204 path counts
 });
 
 test('the approvals cap refuses the code door without burning the code', async () => {

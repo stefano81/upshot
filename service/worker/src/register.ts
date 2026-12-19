@@ -13,7 +13,10 @@
 /// is refused in every path — sticky deletion; a fresh keypair is the
 /// only way back in. Per-IP daily attempts and the global daily
 /// approvals cap bound brute force and flooding (enrollment.ts);
-/// capped or failed attempts write no registry rows.
+/// capped or failed attempts write no registry rows. A redeemed
+/// code refunds its attempt (2026-12-19 review, W2): an
+/// authorization is not a flood, and a shared-IP club enrollment
+/// evening must not lock out at the cap.
 
 import { z } from 'zod';
 import { base64Decode, deviceIdFromSpki } from './auth';
@@ -23,6 +26,7 @@ import {
   consumeApproval,
   consumeAttempt,
   normalizeEnrollmentCode,
+  refundAttempt,
   upsertPendingEnrollment,
 } from './enrollment';
 import type { Env } from './env';
@@ -57,7 +61,9 @@ const registerBodySchema = z.object({
 export async function handleRegister(request: Request, env: Env): Promise<Response> {
   // Every attempt past the bearer gate counts against the per-IP
   // daily cap — before validation, so flooding never reaches a
-  // registry write. A capped attempt increments nothing.
+  // registry write. A capped attempt increments nothing. The one
+  // exemption: a redeemed code refunds its attempt (below) — an
+  // authorization is not a flood.
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const attempt = await consumeAttempt(env, ip);
   if (!attempt.ok) return ipRateLimited(attempt.retryAfterSeconds);
@@ -150,6 +156,13 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
     // the safe direction for a fuse.
     return invalidEnrollmentCode();
   }
+
+  // The W2 exemption (2026-12-19 review): a redeemed code is an
+  // authorization, not a flood — give the shared-IP attempt back,
+  // so a club enrollment evening on one NAT never locks out. Only
+  // this path refunds: wrong codes, codeless requests, and the
+  // idempotent re-registration below all still spend the bucket.
+  await refundAttempt(env, ip);
 
   // Born approved: insert or flip the enrollment row (a pending or
   // rejected row redeems a code), then the shared devices upsert.
