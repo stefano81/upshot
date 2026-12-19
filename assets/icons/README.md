@@ -18,7 +18,9 @@ the app theme is derived from (lib/ui/app_theme.dart). The source
 art lives at `tool/app_icon/logo_2.png`; the icon generator
 (`tool/app_icon/generate.dart --install .`) installs this copy
 alongside the launcher icons it renders from the same mark. Shown
-by the startup splash (lib/ui/splash_screen.dart).
+by the startup splash (lib/ui/splash_screen.dart). Like the
+equipment glyphs, the mark is an original drawing by Fabio
+Lorenzi (maintainer) — florenzi002 on GitHub.
 
 ## About-screen brand marks
 
