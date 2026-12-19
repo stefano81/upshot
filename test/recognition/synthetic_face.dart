@@ -117,6 +117,12 @@ img.ColorRgb8 _holeColor(TargetFace face, double x, double y) {
   return zoneIsBlack ? img.ColorRgb8(196, 176, 148) : img.ColorRgb8(28, 25, 22);
 }
 
+/// The WA zone color for [face]'s zone [zone] (0 = innermost) —
+/// the painter's own palette, public for tests that repaint spots
+/// (the paper-bow test displaces one).
+img.ColorRgb8 zoneColor(TargetFace face, int zone) =>
+    _zoneColors[10 - (face.maxValue - zone)];
+
 /// The paper multi-spot sheets are printed on — the color between
 /// spots (kept identical by the occlusion tests, which must leave
 /// no edge).

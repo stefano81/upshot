@@ -22,15 +22,20 @@
 ///    (translation + rotation + scale); remaining spots claim the
 ///    nearest unclaimed candidate within tolerance — the hypothesis
 ///    with the most assigned spots and least residual wins;
-/// 3. per-rim homographies ([homographyFromEllipse]) composed with
-///    the template's spot transforms give candidate photo → sheet
-///    transforms, merged by per-sample-point medians (robust to one
-///    bad rim) into the consensus sheet homography — a rim whose
-///    images deviate from the consensus beyond
-///    [consensusDropRadii] is dropped and the merge redone;
+/// 3. the matched rims' cardinal support points (paired along the
+///    winning hypothesis's rotation) merge into one least-squares
+///    sheet homography — a rim whose extremes the fit misses beyond
+///    [consensusDropRadii] drops and the merge redoes;
 /// 4. per-spot homographies from the merged transform — the direct
 ///    evidence of every agreeing rim, unlike a single spot's
-///    zero-redundancy fit.
+///    zero-redundancy fit;
+/// 5. the refinement cascade: each seen spot's rim is re-measured by
+///    windowed ink-anchored rays seeded with the sheet fit (the
+///    coarse→refined pass the design decided for paper bow and
+///    keystone), refined spots get local homographies and
+///    [SpotProvenance.seenRefined], and the sheet transform re-merges
+///    over the measured pairs. A dim spot whose rays find no ink
+///    keeps the sheet-fit prediction.
 ///
 /// Requires the OpenCV native library; the chain falls back to
 /// manual calibration when [estimate] reports a rejection.
@@ -43,6 +48,7 @@ import 'package:image/image.dart' as img;
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'ring_homography.dart';
+import 'wa_ink.dart';
 
 /// How a spot's calibration was obtained.
 enum SpotProvenance {
@@ -111,6 +117,10 @@ class SheetCalibrationEstimator {
     this.centerToleranceRadii = 0.35,
     this.radiusTolerance = 0.2,
     this.consensusDropRadii = 0.35,
+    this.refineWindowLow = 0.7,
+    this.refineWindowHigh = 1.25,
+    this.refineDirections = 8,
+    this.minRefinedDirections = 6,
   });
 
   /// Reject absurdly eccentric rim fits — the single-spot
@@ -137,6 +147,27 @@ class SheetCalibrationEstimator {
   /// deviate from the per-point median by more than this many of
   /// its own radii on average.
   final double consensusDropRadii;
+
+  /// The refinement cascade's ray window, as a fraction of the
+  /// sheet-fit-predicted rim radius: rays search for the ink's
+  /// outer edge only inside
+  /// [refineWindowLow, refineWindowHigh] × the prediction — the
+  /// constrained neighborhood the design decided on. The high side
+  /// stays below the gap to a neighboring spot's ink (spots sit
+  /// 2.1 radii apart, so a neighbor's ink begins 1.1 radii out and
+  /// each ray stops at ITS spot's first ink-to-paper transition).
+  final double refineWindowLow;
+
+  /// See [refineWindowLow].
+  final double refineWindowHigh;
+
+  /// How many directions the refinement walks per spot.
+  final int refineDirections;
+
+  /// A spot refines only when at least this many of its rays found
+  /// a confirmed ink boundary — fewer means the rim is dim or
+  /// mostly occluded, and the spot keeps the sheet-fit prediction.
+  final int minRefinedDirections;
 
   /// Fits [face]'s printed layout to the photo's rims. Fails loudly
   /// (rejection set, no homographies) when fewer than two rims agree
@@ -225,22 +256,45 @@ class SheetCalibrationEstimator {
             'not a ${face.name} sheet?',
       );
     }
-    final (sheetFromPhoto, kept) = merged;
+    final (unrefinedSheet, kept) = merged;
 
-    // -- 4. Per-spot homographies from the merged transform. -------
+    // -- 4. The refinement cascade. --------------------------------
+    // Each seen spot's rim is re-measured by windowed ink rays
+    // seeded with the sheet fit; refined spots get local
+    // photo → sheet fits (paper bow and keystone land here), the
+    // sheet transform re-merges over the measured pairs, and spots
+    // whose rays found nothing keep the predictions.
+    final refined = _refineSeenSpots(
+      photo,
+      face,
+      kept,
+      gated,
+      unrefinedSheet,
+      best.hypothesis,
+    );
+    final sheetFromPhoto = refined.reMergedSheet ?? unrefinedSheet;
+
+    // -- 5. Per-spot homographies. ---------------------------------
     // A rim dropped by the merge demotes its spot to derived — the
-    // layout places it, not the rejected measurement.
+    // layout places it, not the rejected measurement. A refined
+    // spot uses its local fit; everything else the merged sheet
+    // transform.
     final spots = <SpotCalibration>[];
     final matched = <int>[];
     for (var spot = 0; spot < template.length; spot++) {
       final spotFromUnit = _spotFromUnit(face, spot);
       final candidateIndex = kept[spot];
+      final localFit = refined.localFits[spot];
       spots.add(
         SpotCalibration(
-          homography: spotFromUnit.inverse.compose(sheetFromPhoto),
-          provenance: candidateIndex == null
-              ? SpotProvenance.derived
-              : SpotProvenance.seen,
+          homography: localFit != null
+              ? spotFromUnit.inverse.compose(localFit)
+              : spotFromUnit.inverse.compose(sheetFromPhoto),
+          provenance: localFit != null
+              ? SpotProvenance.seenRefined
+              : (candidateIndex == null
+                    ? SpotProvenance.derived
+                    : SpotProvenance.seen),
         ),
       );
       matched.add(candidateIndex ?? -1);
@@ -562,6 +616,164 @@ class SheetCalibrationEstimator {
         ),
       );
     }
+    return pairs;
+  }
+
+  // -- The refinement cascade ------------------------------------------------
+
+  /// Re-measures each seen spot's rim with windowed ink-anchored
+  /// rays seeded by the sheet fit ([_inkRayPairs]): refined spots
+  /// get local photo → sheet fits from their own measured pairs,
+  /// and the sheet transform re-merges over every measured pair
+  /// (unrefined seen spots keep contributing their cardinal pairs,
+  /// so their evidence is not lost). Returns the local fits and the
+  /// re-merged sheet transform — null when no spot refined, leaving
+  /// the caller on the unrefined merge.
+  ({Map<int, Homography> localFits, Homography? reMergedSheet})
+  _refineSeenSpots(
+    img.Image photo,
+    TargetFace face,
+    Map<int, int> kept,
+    Map<int, RimCandidate> gated,
+    Homography sheetFromPhoto,
+    _Similarity hypothesis,
+  ) {
+    final radiusCm = face.radiusCm;
+    final localFits = <int, Homography>{};
+    final reMergePairs = <HomographyPointPair>[];
+    for (final entry in kept.entries) {
+      final spot = entry.key;
+      final (cx, cy) = face.sheetSpotCentersCm[spot];
+      // The prediction: the spot's center in photo pixels and the
+      // local rim radius, both from the sheet fit.
+      final (centerX, centerY) = sheetFromPhoto.inverse.apply(cx, cy);
+      final (edgeX, edgeY) = sheetFromPhoto.inverse.apply(cx + radiusCm, cy);
+      final seed = math.sqrt(
+        (edgeX - centerX) * (edgeX - centerX) +
+            (edgeY - centerY) * (edgeY - centerY),
+      );
+      var pairs = _inkRayPairs(
+        photo,
+        centerX,
+        centerY,
+        seed,
+        cx,
+        cy,
+        radiusCm,
+        hypothesis,
+      );
+      if (pairs == null && seed >= 4) {
+        // One more chance at the ellipse's own scale — the sheet
+        // fit can misplace the center enough on a bowed sheet that
+        // the seeded rays miss; the rim candidate's measurement is
+        // independent of the sheet fit.
+        final candidate = gated[entry.value]!;
+        final ellipseCenter = candidate.ellipse.center;
+        pairs = _inkRayPairs(
+          photo,
+          ellipseCenter.x,
+          ellipseCenter.y,
+          candidate.meanRadius,
+          cx,
+          cy,
+          radiusCm,
+          hypothesis,
+        );
+      }
+      if (pairs == null) {
+        // Dim or occluded rim: keep the sheet fit's prediction and
+        // its cardinal-pair evidence in the re-merge.
+        reMergePairs.addAll(
+          _cardinalPairs(gated[entry.value]!, (cx, cy), radiusCm, hypothesis),
+        );
+        continue;
+      }
+      try {
+        localFits[spot] = Homography.fromPointPairsLeastSquares(pairs);
+        reMergePairs.addAll(pairs);
+      } on ArgumentError {
+        // Degenerate measured geometry — keep the prediction.
+        reMergePairs.addAll(
+          _cardinalPairs(gated[entry.value]!, (cx, cy), radiusCm, hypothesis),
+        );
+      }
+    }
+    if (localFits.isEmpty) {
+      return (localFits: localFits, reMergedSheet: null);
+    }
+    try {
+      return (
+        localFits: localFits,
+        reMergedSheet: Homography.fromPointPairsLeastSquares(reMergePairs),
+      );
+    } on ArgumentError {
+      return (localFits: localFits, reMergedSheet: null);
+    }
+  }
+
+  /// Walks [refineDirections] rays from ([centerX], [centerY]) and
+  /// pairs each confirmed ink-to-paper boundary with the sheet
+  /// point in the corresponding direction — the measured twin of
+  /// [_cardinalPairs]' ellipse support points. A boundary counts
+  /// only when the ink actually ended (a three-pixel paper gap)
+  /// inside the window, not when the ray ran out of window while
+  /// still on ink. Null when too few directions measured.
+  List<HomographyPointPair>? _inkRayPairs(
+    img.Image photo,
+    double centerX,
+    double centerY,
+    double seedRadius,
+    double spotX,
+    double spotY,
+    double radiusCm,
+    _Similarity hypothesis,
+  ) {
+    if (seedRadius < 4) return null; // too small to walk a ray into
+    final pairs = <HomographyPointPair>[];
+    for (var i = 0; i < refineDirections; i++) {
+      final sheetAngle = 2 * math.pi * i / refineDirections;
+      final ux = math.cos(sheetAngle);
+      final uy = math.sin(sheetAngle);
+      // The photo direction this sheet direction maps to under the
+      // winning hypothesis (a rotation — a camera cannot mirror).
+      final dx = hypothesis.cos * ux - hypothesis.sin * uy;
+      final dy = hypothesis.sin * ux + hypothesis.cos * uy;
+      var rho = seedRadius * refineWindowLow;
+      final rhoMax = seedRadius * refineWindowHigh;
+      var seenInk = false;
+      var boundary = -1.0;
+      var confirmed = false;
+      var paperGap = 0;
+      while (rho <= rhoMax) {
+        final x = (centerX + rho * dx).round();
+        final y = (centerY + rho * dy).round();
+        if (x < 0 || y < 0 || x >= photo.width || y >= photo.height) {
+          break;
+        }
+        if (isColoredInk(photo, x, y)) {
+          seenInk = true;
+          paperGap = 0;
+          boundary = rho;
+        } else if (seenInk) {
+          paperGap++;
+          if (paperGap >= 3) {
+            confirmed = true;
+            break;
+          }
+        }
+        rho += 1;
+      }
+      if (!confirmed || boundary < 0) continue;
+      pairs.add(
+        HomographyPointPair(
+          photoX: centerX + boundary * dx,
+          photoY: centerY + boundary * dy,
+          faceX: spotX + radiusCm * ux,
+          faceY: spotY + radiusCm * uy,
+        ),
+      );
+    }
+    if (pairs.length < minRefinedDirections) return null;
     return pairs;
   }
 

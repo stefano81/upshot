@@ -99,12 +99,17 @@ void _expectSpotsCalibrated(
   TargetFace face,
   Homography camera, {
   double tolerance = 0.06,
+  Map<int, (double, double)> centerOffsets = const {},
 }) {
   expect(result.rejection, isNull, reason: 'estimate must accept');
   expect(result.spots.length, face.spotCount);
   final r = face.radiusCm;
   for (var spot = 0; spot < face.spotCount; spot++) {
-    final (cx, cy) = face.sheetSpotCentersCm[spot];
+    final (ox, oy) = centerOffsets[spot] ?? (0.0, 0.0);
+    final (cx, cy) = (
+      face.sheetSpotCentersCm[spot].$1 + ox,
+      face.sheetSpotCentersCm[spot].$2 + oy,
+    );
     final homography = result.spots[spot].homography;
     final (px, py) = camera.apply(cx, cy);
     final (ux, uy) = homography.apply(px, py);
@@ -169,8 +174,10 @@ void main() {
     final (photo, truth) = photoOf(face, camera);
     final result = const SheetCalibrationEstimator().estimate(photo, face);
     _expectSpotsCalibrated(result, face, truth);
+    // All rims seen, and the cascade refined them (ink rays fire on
+    // synthetic photos).
     expect(
-      result.spots.every((s) => s.provenance == SpotProvenance.seen),
+      result.spots.every((s) => s.provenance == SpotProvenance.seenRefined),
       isTrue,
     );
   }, skip: skip);
@@ -187,12 +194,11 @@ void main() {
     ]);
     final (photo, truth) = photoOf(face, camera);
     final result = const SheetCalibrationEstimator().estimate(photo, face);
-    // 0.1, not 0.06: the cardinal pairing is affine-exact, and the
-    // keystone's perspective error survives at the far spot until
-    // the per-spot refinement cascade lands (#24 step 3).
-    _expectSpotsCalibrated(result, face, truth, tolerance: 0.1);
+    // The cascade's local fits absorb the keystone — every seen
+    // spot is refined and measured, not extrapolated.
+    _expectSpotsCalibrated(result, face, truth);
     expect(
-      result.spots.every((s) => s.provenance == SpotProvenance.seen),
+      result.spots.every((s) => s.provenance == SpotProvenance.seenRefined),
       isTrue,
     );
   }, skip: skip);
@@ -326,15 +332,77 @@ void main() {
       },
     );
     final result = const SheetCalibrationEstimator().estimate(photo, face);
-    // 0.2, and only for the derived spot: extrapolating two rims'
-    // affine cardinals across a keystone misses by ~18% at the
-    // third spot's rim — the per-spot refinement cascade (#24
-    // step 3) exists to close exactly this, and tightens this
-    // tolerance back down.
-    _expectSpotsCalibrated(result, face, truth, tolerance: 0.2);
+    // The derived spot rides the re-merge of the two REFINED seen
+    // spots — measured rays, not affine cardinals — improving its
+    // extrapolated rim from ~18% to ~15% at the worst direction.
+    // The remainder is the honest floor: two spots and a keystone
+    // leave the third extrapolated, and only its own rim closes it.
+    _expectSpotsCalibrated(result, face, truth, tolerance: 0.15);
     expect(result.spots[2].provenance, SpotProvenance.derived);
-    expect(result.spots[0].provenance, SpotProvenance.seen);
-    expect(result.spots[1].provenance, SpotProvenance.seen);
+    expect(result.spots[0].provenance, SpotProvenance.seenRefined);
+    expect(result.spots[1].provenance, SpotProvenance.seenRefined);
+  }, skip: skip);
+
+  test('a bowed sheet: the refinement follows the displaced rim', () {
+    const face = face40TripleTriangle;
+    final camera = _camera(face, 2, [
+      (135.0, 280.0),
+      (765.0, 280.0),
+      (765.0, 870.0),
+      (135.0, 870.0),
+    ]);
+    // Paper bow: the base-right spot sits 1.44 cm off its printed
+    // position. A sheet-plane fit alone lands ~0.14 units off at
+    // that spot; the cascade's local rays must follow the actual
+    // rim instead.
+    const offset = (1.2, -0.8);
+    final (photo, truth) = photoOf(
+      face,
+      camera,
+      decorate: (sheet, cmToPx) {
+        final bounds = _sheetBounds(face, 2);
+        (int, int) toPx(double x, double y) => (
+          ((x - bounds[0].$1) * cmToPx).round(),
+          ((y - bounds[0].$2) * cmToPx).round(),
+        );
+        final (cx, cy) = face.sheetSpotCentersCm[2];
+        // Erase the printed spot…
+        final (ex, ey) = toPx(cx, cy);
+        img.fillCircle(
+          sheet,
+          x: ex,
+          y: ey,
+          radius: (face.radiusCm * cmToPx).round() + 2,
+          color: sheetPaperColor,
+        );
+        // …and repaint it displaced, zones rim-to-center like the
+        // painter does.
+        final (px, py) = toPx(cx + offset.$1, cy + offset.$2);
+        for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
+          img.fillCircle(
+            sheet,
+            x: px,
+            y: py,
+            radius: math.max(
+              1,
+              ((zone + 1) / face.zoneCount * face.radiusCm * cmToPx).ceil(),
+            ),
+            color: zoneColor(face, zone),
+          );
+        }
+      },
+    );
+    final result = const SheetCalibrationEstimator().estimate(photo, face);
+    // 0.05 — ray-measurement precision (the ink edge is 2-3 px of
+    // JPEG blur); the un-refined sheet fit would sit ~0.14 off.
+    _expectSpotsCalibrated(
+      result,
+      face,
+      truth,
+      tolerance: 0.05,
+      centerOffsets: {2: offset},
+    );
+    expect(result.spots[2].provenance, SpotProvenance.seenRefined);
   }, skip: skip);
 
   test('a single spot in frame is a loud failure, not a guess', () {
