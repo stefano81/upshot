@@ -204,15 +204,16 @@ class AppSettings {
   }
 
   /// The selectable UI languages, with their endonym for the
-  /// picker. The four club-relevant locales come first (the ones
-  /// the app shipped with — reviewed translations); the rest
-  /// follow alphabetically. Each label shows in its own language
-  /// on purpose.
+  /// picker. English (the app's default language) first, then
+  /// Gaeilge, Italiano, Français — the club locales, the reviewed
+  /// translations the app shipped with; the rest follow
+  /// alphabetically. Each label shows in its own language on
+  /// purpose.
   static const List<({String code, String endonym})> languages = [
     (code: 'en', endonym: 'English'),
+    (code: 'ga', endonym: 'Gaeilge'),
     (code: 'it', endonym: 'Italiano'),
     (code: 'fr', endonym: 'Français'),
-    (code: 'ga', endonym: 'Gaeilge'),
     (code: 'de', endonym: 'Deutsch'),
     (code: 'es', endonym: 'Español'),
     (code: 'nl', endonym: 'Nederlands'),

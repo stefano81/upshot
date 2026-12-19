@@ -375,3 +375,6 @@ durable design decisions in DESIGN.md "Decided".
   as `app.theme` and fed to MaterialApp's `themeMode` beside the
   locale override; both color schemes already existed, this adds
   the user's choice between them.
+- Language picker reorder — English (the default) first, then
+  Gaeilge, Italiano, Français, the rest alphabetical; the order
+  is pinned by a widget test.

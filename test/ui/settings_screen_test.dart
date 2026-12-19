@@ -794,6 +794,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('language-choice')));
     await tester.pumpAndSettle();
 
+    // The picker leads with the club locales — English (the
+    // default) first — then the rest alphabetically.
+    final options = tester
+        .widgetList<SimpleDialogOption>(find.byType(SimpleDialogOption))
+        .toList();
+    expect(options.take(5).map((o) => (o.child as Text).data).toList(), [
+      'System default',
+      'English',
+      'Gaeilge',
+      'Italiano',
+      'Français',
+    ]);
+
     // Every option shows in its own language, plus the system
     // default (which is also the row's current value — two finds).
     expect(find.text('System default'), findsWidgets);
