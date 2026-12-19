@@ -69,7 +69,7 @@ worse than no release.
 - **App content → Privacy policy**: Play asks for a URL even on
   the internal track — point it at
   [docs/PRIVACY.md](PRIVACY.md)'s GitHub page
-  (`https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md`),
+  (`https://github.com/stefano81/upshot/blob/main/docs/PRIVACY.md`),
   after filling in the contact address in it.
 - **The first AAB upload is manual, through the console** — the
   API cannot create the app, and the console is where the

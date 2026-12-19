@@ -36,7 +36,7 @@ The app ships thirteen locales; all but English still need a
 native speaker's eye — the consent and enrollment wording
 especially must read naturally and precisely before a locale sees
 consented traffic. If you speak one (or want to add a locale), see
-[#58](https://github.com/stefano81/archery-scorer/issues/58) —
+[#58](https://github.com/stefano81/upshot/issues/58) —
 the strings live in [lib/l10n/](lib/l10n/) `.arb` files, keyed by
 locale with English as the template.
 

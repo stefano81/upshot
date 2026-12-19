@@ -320,7 +320,10 @@ Entities:
   *Sagitta* (fitting the CV/geometry soul, but obscure), *FaceValue*
   (nice target-face pun, too cute). Repo/directory name
   `archery-scorer` stays — cosmetic, and renaming the checkout
-  costs a session.
+  costs a session. (The GitHub repo itself was renamed to `upshot`
+  on 2026-12-19 with the rebrand — old URLs redirect, and the
+  links now name the canonical repo; the checkout directory and
+  the sqlite filename deliberately keep theirs.)
 - **Recognition data flywheel → opt-in telemetry, thin Worker+R2,
   device-key identity** (2026-12-16). Extends the 2026-12-15 cloud
   decisions to club scale: both recognition tasks (hole detection,

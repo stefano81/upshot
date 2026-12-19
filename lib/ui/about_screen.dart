@@ -144,7 +144,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                   key: ValueKey('logo-github'),
                 ),
                 title: Text(l10n.sourceCodeTitle),
-                subtitle: const Text('github.com/stefano81/archery-scorer'),
+                subtitle: const Text('github.com/stefano81/upshot'),
                 onTap: () => launchUrl(
                   Uri.parse(sourceRepoUrl),
                   mode: LaunchMode.externalApplication,

@@ -4,10 +4,10 @@ Effective date: 2026-12-19.
 
 Upshot is a personal archery scoring and training app, developed by
 Stefano Braghin (the data controller for everything below). It is
-open source: [github.com/stefano81/archery-scorer](https://github.com/stefano81/archery-scorer).
+open source: [github.com/stefano81/upshot](https://github.com/stefano81/upshot).
 
 **How to reach the developer.** General questions: the
-[repository's issue tracker](https://github.com/stefano81/archery-scorer/issues)
+[repository's issue tracker](https://github.com/stefano81/upshot/issues)
 (public — a GitHub account is needed, and GitHub processes what you
 post under its own terms). Data requests (deletion, access,
 anything privacy-related): **527806+stefano81@users.noreply.github.com** —
@@ -145,6 +145,6 @@ write to the private email address above and it will be deleted.
 ## Changes to this policy
 
 This policy lives in the repository
-([docs/PRIVACY.md](https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md));
+([docs/PRIVACY.md](https://github.com/stefano81/upshot/blob/main/docs/PRIVACY.md));
 every change is tracked in its git history. Material changes to how
 data is handled are also shown in the app before they take effect.

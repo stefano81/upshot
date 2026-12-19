@@ -156,7 +156,7 @@ dart run tool/app_icon/generate.dart --install .
 Issues and PRs are welcome — the ground rules live in
 [CONTRIBUTING.md](CONTRIBUTING.md). Native speakers of the twelve
 non-English locales can especially help: validating or improving
-translations ([#58](https://github.com/stefano81/archery-scorer/issues/58)).
+translations ([#58](https://github.com/stefano81/upshot/issues/58)).
 
 ## License
 

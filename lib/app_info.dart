@@ -28,12 +28,12 @@ String appVersionString(PackageInfo info) =>
     '${info.version}+${info.buildNumber}';
 
 /// The project's public home, linked from the About section.
-const String sourceRepoUrl = 'https://github.com/stefano81/archery-scorer';
+const String sourceRepoUrl = 'https://github.com/stefano81/upshot';
 
 /// The full privacy policy, linked from the consent screen — the
 /// screen is the gist; this is the detail.
 const String privacyPolicyUrl =
-    'https://github.com/stefano81/archery-scorer/blob/main/docs/PRIVACY.md';
+    'https://github.com/stefano81/upshot/blob/main/docs/PRIVACY.md';
 
 /// The project's support entry — GitHub Sponsors. The campaign is
 /// the operator's to create; the URL is stable and goes live with
