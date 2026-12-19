@@ -44,10 +44,12 @@ library;
 import 'dart:math' as math;
 
 import 'package:image/image.dart' as img;
+import 'package:opencv_dart/opencv_dart.dart' as cv;
 
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'ring_homography.dart';
+import 'ring_fit.dart';
 import 'wa_ink.dart';
 
 /// How a spot's calibration was obtained.
@@ -138,9 +140,15 @@ class SheetCalibrationEstimator {
 
   /// …and when its mean radius agrees with the predicted spot's
   /// radius within this fraction. Perspective stretches rims (the
-  /// 2026-12-18 photos measured ~18% apex/base radius spread), but
-  /// an inner zone ring masquerading as a spot is off by ≥20% —
-  /// the tolerance walks that line.
+  /// 2026-12-18 photos measured ~18% apex/base radius spread), so
+  /// the band cannot be tight; 0.2 sits just under the ink-blob
+  /// measurement's center contraction (~13-20% of a radius on
+  /// asymmetric classification, which shrinks the pair-implied
+  /// scale) — the follow-up that ports the zone-profile ray
+  /// machinery per blob (#24 follow-up) exists to remove that
+  /// contraction. The contour-era inner-ring masquerade cannot
+  /// occur under blob seeding: a spot's zones form ONE connected
+  /// ink disk, so no inner ring ever exists as a candidate.
   final double radiusTolerance;
 
   /// A rim drops from the consensus when its sample-point images
@@ -184,7 +192,13 @@ class SheetCalibrationEstimator {
     final height = photo.height;
 
     // -- 1. Plausible rim candidates (original indices kept). ------
-    final all = rimCandidates(photo);
+    // Ink blobs, not contour ellipses: on exactly the soft indoor
+    // photos where 3-spot sheets live, the rim edge is too blurred
+    // for Canny to close (the 2026-12-18 round measured photo 2's
+    // rims never forming contours at any threshold), while the
+    // ink classification reads them cleanly — the same split the
+    // zone-profile estimator (#21) is built on.
+    final all = inkBlobCandidates(photo);
     final gated = <int, RimCandidate>{};
     final dropped = <int>[];
     for (var i = 0; i < all.length; i++) {
@@ -342,14 +356,18 @@ class SheetCalibrationEstimator {
   ) {
     final indices = gated.keys.toList();
     ({Map<int, int> assignment, _Similarity hypothesis})? best;
-    // Scored lexicographically: most spots assigned, least
-    // residual, then the smallest rotation — symmetric layouts (a
-    // column of identical circles, a triangle of them) admit
-    // several geometrically equivalent assignments, and a camera
+    // Scored lexicographically: most spots assigned, then the
+    // smallest rotation, then residual. Rotation outranks residual
+    // because symmetric layouts (a column of identical circles, a
+    // triangle of them) admit several geometrically equivalent
+    // assignments whose residuals differ only by keystone noise —
+    // residual-first lets a rotated equivalence win by a
+    // microsecond of fit (measured: the 120° reading of the
+    // perspective synthetic beat the true one that way). A camera
     // cannot mirror, so the least-rotated reading is the upright
-    // one. Beyond ±90° of upright the spot indices permute; the
-    // per-session anchoring that would pin them across photos is
-    // noted in the class docs.
+    // one; beyond ±90° of upright the spot indices permute, and
+    // the per-session anchoring that would pin them across photos
+    // is the documented follow-up.
     var bestCount = -1;
     var bestResidual = double.infinity;
     var bestRotation = double.infinity;
@@ -379,14 +397,14 @@ class SheetCalibrationEstimator {
             final rotation = hypothesis.rotationAngle.abs();
             final better =
                 outcome.$1 > bestCount ||
-                (outcome.$1 == bestCount && outcome.$2 < bestResidual) ||
+                (outcome.$1 == bestCount && rotation < bestRotation) ||
                 (outcome.$1 == bestCount &&
-                    outcome.$2 == bestResidual &&
-                    rotation < bestRotation);
+                    rotation == bestRotation &&
+                    outcome.$2 < bestResidual);
             if (better) {
               bestCount = outcome.$1;
-              bestResidual = outcome.$2;
               bestRotation = rotation;
+              bestResidual = outcome.$2;
               best = (assignment: outcome.$3, hypothesis: hypothesis);
             }
           }
@@ -711,13 +729,17 @@ class SheetCalibrationEstimator {
     }
   }
 
-  /// Walks [refineDirections] rays from ([centerX], [centerY]) and
-  /// pairs each confirmed ink-to-paper boundary with the sheet
-  /// point in the corresponding direction — the measured twin of
-  /// [_cardinalPairs]' ellipse support points. A boundary counts
-  /// only when the ink actually ended (a three-pixel paper gap)
-  /// inside the window, not when the ray ran out of window while
-  /// still on ink. Null when too few directions measured.
+  /// Measures [refineDirections] rim points from ([centerX],
+  /// [centerY]) and pairs each with the sheet point in the
+  /// corresponding direction — the measured twin of
+  /// [_cardinalPairs]' ellipse support points. Each direction's
+  /// rim radius is where its wedge's ANGULAR INK SHARE collapses
+  /// (the last radius with at least half the wedge inky): single
+  /// rays stop at unclassified blotches inside a spot, but a
+  /// patchy sector still holds 60-90% share inside the rim and
+  /// ~0 outside — the same reason the 2026-12-18 round's radial
+  /// profiles read these rims cleanly. Null when too few
+  /// directions measured.
   List<HomographyPointPair>? _inkRayPairs(
     img.Image photo,
     double centerX,
@@ -728,7 +750,7 @@ class SheetCalibrationEstimator {
     double radiusCm,
     _Similarity hypothesis,
   ) {
-    if (seedRadius < 4) return null; // too small to walk a ray into
+    if (seedRadius < 4) return null; // too small to measure into
     final pairs = <HomographyPointPair>[];
     for (var i = 0; i < refineDirections; i++) {
       final sheetAngle = 2 * math.pi * i / refineDirections;
@@ -738,36 +760,32 @@ class SheetCalibrationEstimator {
       // winning hypothesis (a rotation — a camera cannot mirror).
       final dx = hypothesis.cos * ux - hypothesis.sin * uy;
       final dy = hypothesis.sin * ux + hypothesis.cos * uy;
-      var rho = seedRadius * refineWindowLow;
-      final rhoMax = seedRadius * refineWindowHigh;
-      var seenInk = false;
-      var boundary = -1.0;
-      var confirmed = false;
-      var paperGap = 0;
-      while (rho <= rhoMax) {
-        final x = (centerX + rho * dx).round();
-        final y = (centerY + rho * dy).round();
-        if (x < 0 || y < 0 || x >= photo.width || y >= photo.height) {
-          break;
-        }
-        if (isColoredInk(photo, x, y)) {
-          seenInk = true;
-          paperGap = 0;
-          boundary = rho;
-        } else if (seenInk) {
-          paperGap++;
-          if (paperGap >= 3) {
-            confirmed = true;
-            break;
+      final photoAngle = math.atan2(dy, dx);
+      var cliff = -1.0;
+      for (
+        var rho = seedRadius * refineWindowLow;
+        rho <= seedRadius * refineWindowHigh;
+        rho += 2
+      ) {
+        var inky = 0;
+        const wedgeAngles = 9; // ±11.25° around the direction
+        for (var w = 0; w < wedgeAngles; w++) {
+          final wedge =
+              photoAngle + (w - (wedgeAngles - 1) / 2) * 2 * math.pi / 64;
+          final x = (centerX + rho * math.cos(wedge)).round();
+          final y = (centerY + rho * math.sin(wedge)).round();
+          if (x < 0 || y < 0 || x >= photo.width || y >= photo.height) {
+            continue;
           }
+          if (isColoredInk(photo, x, y)) inky++;
         }
-        rho += 1;
+        if (inky >= wedgeAngles / 2) cliff = rho;
       }
-      if (!confirmed || boundary < 0) continue;
+      if (cliff < 0) continue;
       pairs.add(
         HomographyPointPair(
-          photoX: centerX + boundary * dx,
-          photoY: centerY + boundary * dy,
+          photoX: centerX + cliff * dx,
+          photoY: centerY + cliff * dy,
           faceX: spotX + radiusCm * ux,
           faceY: spotY + radiusCm * uy,
         ),
@@ -776,6 +794,229 @@ class SheetCalibrationEstimator {
     if (pairs.length < minRefinedDirections) return null;
     return pairs;
   }
+}
+
+/// Ink-blob rim candidates for the sheet fit: connected components
+/// of classified WA ink ([isColoredInk]), each spot's colored disk
+/// (or ring, on a washed-out face) forming one blob. The blob's
+/// centroid seeds the center and its furthest ink pixel the rim
+/// radius — wrapped as a circle-shaped [RimCandidate], so the
+/// layout assignment and cardinal pairing treat it exactly like a
+/// fitted rim (and the refinement cascade re-measures it with rays
+/// regardless). Largest first.
+///
+/// This is the multi-spot twin of the zone-profile estimator's
+/// color-first stance: contour ellipses need crisp rims, ink blobs
+/// need only the colors — and on soft indoor photos the colors
+/// survive when the edges do not.
+List<RimCandidate> inkBlobCandidates(img.Image photo) {
+  final width = photo.width;
+  final height = photo.height;
+  // Blob labeling at a working resolution: the blobs span tens of
+  // pixels at full resolution already, and the walk is pure Dart.
+  final scale = math.min(1.0, 768 / math.max(width, height));
+  final workWidth = math.max(1, (width * scale).round());
+  final workHeight = math.max(1, (height * scale).round());
+  final ink = List<bool>.filled(workWidth * workHeight, false);
+  for (var y = 0; y < workHeight; y++) {
+    final photoY = (y / scale).round();
+    for (var x = 0; x < workWidth; x++) {
+      ink[y * workWidth + x] = isColoredInk(
+        photo,
+        (x / scale).round().clamp(0, width - 1),
+        photoY.clamp(0, height - 1),
+      );
+    }
+  }
+
+  // Flood-fill components, collecting centroid and outer radius.
+  // Pixels carry their blob's id: blobs' bounding boxes overlap
+  // (the spots of a triangle do), so a shared visited flag would
+  // let one blob's radius walk count a neighbor's pixels.
+  final labels = List<int>.filled(workWidth * workHeight, -1);
+  final stack = <int>[];
+  final blobs = <({double x, double y, double radius, int pixels})>[];
+  var blobId = 0;
+  for (var start = 0; start < ink.length; start++) {
+    if (labels[start] >= 0 || !ink[start]) continue;
+    final id = blobId++;
+    var count = 0;
+    var sumX = 0.0;
+    var sumY = 0.0;
+    var minX = workWidth, maxX = 0, minY = workHeight, maxY = 0;
+    labels[start] = id;
+    stack.add(start);
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      final x = i % workWidth;
+      final y = i ~/ workWidth;
+      count++;
+      sumX += x;
+      sumY += y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      void push(int neighbor) {
+        if (neighbor >= 0 &&
+            neighbor < ink.length &&
+            labels[neighbor] < 0 &&
+            ink[neighbor]) {
+          labels[neighbor] = id;
+          stack.add(neighbor);
+        }
+      }
+
+      if (x > 0) push(i - 1);
+      if (x < workWidth - 1) push(i + 1);
+      if (y > 0) push(i - workWidth);
+      if (y < workHeight - 1) push(i + workWidth);
+    }
+    final centerX = sumX / count;
+    final centerY = sumY / count;
+    if (maxX <= minX || maxY <= minY) continue; // Degenerate speck.
+    // The seed radius from the blob's radial histogram: the
+    // densest shell. A disk's pixel count per radius grows
+    // linearly to the rim and collapses past it, so the
+    // maximum-count bin sits just inside the rim — robust to
+    // missing sectors, unlike a distance percentile.
+    final maxDistance = math.sqrt(
+      (maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY),
+    );
+    const bins = 64;
+    final histogram = List<int>.filled(bins + 1, 0);
+    for (var y = minY; y <= maxY; y++) {
+      for (var x = minX; x <= maxX; x++) {
+        final i = y * workWidth + x;
+        if (labels[i] != id) continue;
+        final dx = x - centerX;
+        final dy = y - centerY;
+        final bin = (math.sqrt(dx * dx + dy * dy) * bins / maxDistance)
+            .floor()
+            .clamp(0, bins);
+        histogram[bin]++;
+      }
+    }
+    var maxBin = 0;
+    for (var bin = 1; bin <= bins; bin++) {
+      if (histogram[bin] > histogram[maxBin]) maxBin = bin;
+    }
+    final seedRadius = (maxBin + 0.5) * maxDistance / bins;
+
+    // The blob's centroid is biased wherever shading drops a
+    // sector of the ink (the 2026-12-18 photos classify 60-90% of
+    // a real spot's ink — centroids read 25-50% of a radius off),
+    // and single rays stop at unclassified blotches INSIDE a spot.
+    // What reads the rim through patchiness is the ANGULAR SHARE:
+    // per radius, the fraction of a direction's wedge that is
+    // inky — 60-90% inside the rim, ~0 outside, patches and all
+    // (the technique behind the 2026-12-18 round's radial
+    // profiles). Per direction, the share's cliff gives that
+    // direction's rim radius; the harmonic ring fit (#21's
+    // machinery, built for partial arcs) turns the cliff radii
+    // into the center and radius the layout assignment needs.
+    //
+    // The measurement iterates: cliffs taken from a biased center
+    // contract the fitted ring inward (the wedges facing the
+    // unclassified sector read short), so each round re-measures
+    // from the previous fit — the contraction shrinks
+    // geometrically.
+    var ringCenterX = centerX;
+    var ringCenterY = centerY;
+    var ringRadius = seedRadius;
+    for (var iteration = 0; iteration < 3; iteration++) {
+      final points = <RingPoint>[];
+      const directions = 16;
+      const wedgeAngles = 9; // ±11.25° around each direction
+      // Windows always track the HISTOGRAM seed, never the
+      // previous fit: one bad fit would otherwise move the next
+      // window off the rim and the iteration diverges (measured:
+      // a 155-px rim fit at 107 px steered round two off the
+      // edge entirely).
+      final windowLow = iteration == 0 ? 0.3 : 0.55;
+      final windowHigh = iteration == 0 ? 1.4 : 1.3;
+      final windowRadius = seedRadius;
+      for (var d = 0; d < directions; d++) {
+        final angle = 2 * math.pi * d / directions;
+        final dx = math.cos(angle);
+        final dy = math.sin(angle);
+        var cliff = -1.0;
+        for (
+          var rho = windowLow * windowRadius;
+          rho <= windowHigh * windowRadius;
+          rho += 2
+        ) {
+          var inky = 0;
+          for (var w = 0; w < wedgeAngles; w++) {
+            final wedge =
+                angle + (w - (wedgeAngles - 1) / 2) * 2 * math.pi / 64;
+            final x = (ringCenterX + rho * math.cos(wedge)).round();
+            final y = (ringCenterY + rho * math.sin(wedge)).round();
+            if (x < 0 || y < 0 || x >= workWidth || y >= workHeight) {
+              continue;
+            }
+            if (ink[y * workWidth + x]) inky++;
+          }
+          if (inky >= wedgeAngles / 2) cliff = rho;
+        }
+        if (cliff < 0) continue;
+        points.add(RingPoint(cliff * dx, cliff * dy));
+      }
+      if (points.length < 6) break;
+      var fit = fitRing(points);
+      if (fit == null) break;
+      var kept = points;
+      for (var round = 0; round < 2 && fit != null; round++) {
+        final (trimmed, _) = trimRing(fit, kept);
+        if (trimmed.length < 6) break;
+        kept = trimmed;
+        fit = fitRing(kept);
+      }
+      if (fit == null) break;
+      final nextCenterX = ringCenterX + fit.centerX;
+      final nextCenterY = ringCenterY + fit.centerY;
+      final nextRadius = (fit.semiMajor + fit.semiMinor) / 2;
+      // Divergence guard: a fit outside the seed's neighborhood
+      // is a bad round, not a better measurement.
+      if (nextRadius < 0.7 * seedRadius || nextRadius > 1.3 * seedRadius) {
+        break;
+      }
+      final moved = math.sqrt(
+        (nextCenterX - ringCenterX) * (nextCenterX - ringCenterX) +
+            (nextCenterY - ringCenterY) * (nextCenterY - ringCenterY),
+      );
+      ringCenterX = nextCenterX;
+      ringCenterY = nextCenterY;
+      ringRadius = nextRadius;
+      if (moved < 1) break;
+    }
+    blobs.add((
+      x: ringCenterX / scale,
+      y: ringCenterY / scale,
+      radius: ringRadius / scale,
+      pixels: count,
+    ));
+  }
+
+  // Wrap each blob as a circle candidate; the size floor matches
+  // the estimator's rim gate (a blob that small cannot be a spot).
+  final areaFloor = math.min(width, height) * math.min(width, height) / 100;
+  final candidates = <RimCandidate>[];
+  for (final blob in blobs) {
+    final diameter = 2 * blob.radius;
+    if (blob.pixels < areaFloor * scale * scale) continue;
+    candidates.add(
+      RimCandidate(
+        ellipse: cv.RotatedRect(cv.Point2f(blob.x, blob.y), (
+          diameter,
+          diameter,
+        ), 0),
+        area: blob.pixels / (scale * scale),
+      ),
+    );
+  }
+  candidates.sort((a, b) => b.area.compareTo(a.area));
+  return candidates;
 }
 
 /// The template transform mapping a spot's unit circle to its

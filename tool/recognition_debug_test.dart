@@ -67,7 +67,19 @@ import 'package:upshot/recognition/gradient_voting.dart';
 import 'package:upshot/recognition/open_cv_engine.dart';
 import 'package:upshot/recognition/peak_engine.dart';
 import 'package:upshot/recognition/ring_homography.dart';
+import 'package:upshot/recognition/sheet_calibration.dart';
 import 'package:upshot/recognition/zone_profile.dart';
+
+/// One calibrated spot from the harness's calibration stage: the
+/// spot index (candidate tables stamp it), its photo → face-space
+/// homography, and how the sheet fit obtained it.
+class _CalibratedSpot {
+  const _CalibratedSpot(this.spot, this.homography, this.provenance);
+
+  final int spot;
+  final Homography homography;
+  final String provenance;
+}
 
 const _photoPath = String.fromEnvironment('PHOTO');
 const _faceArg = String.fromEnvironment('FACE', defaultValue: '40');
@@ -156,122 +168,166 @@ Future<void> _run() async {
   // -- 2. Calibration ---------------------------------------------------
 
   section('2. calibration (${_calibArg.split(':').first})');
-  final homography = _calibrate(photo, face, outDir, files);
+  final calibrations = _calibrate(photo, face, outDir, files);
 
-  // -- 3. Rectify -------------------------------------------------------
-
-  section('3. rectifyToFace (resolution $resolution)');
-  final rectified = rectifyToFace(photo, homography, resolution: resolution);
-  files.add(_save(outDir, '02_rectified.png', img.encodePng(rectified)));
-  final recognition = RecognitionImage(image: rectified, face: face);
-  final hole = recognition.holeDiameterPx;
-  final holeArea = math.pi * hole * hole / 4;
-  print(
-    'hole diameter: ${hole.toStringAsFixed(1)} px, '
-    'hole area: ${holeArea.toStringAsFixed(0)} px²',
-  );
-  _grayStats(rectified);
-
-  // -- 4. The real engines ----------------------------------------------
-
-  section('4. real engines (contrastThreshold $threshold)');
+  // -- 3-6. Per-spot pipelines -------------------------------------------
+  // One calibration, one pipeline. Single-spot faces and pinned-rim
+  // runs use the output root (the established artifact names); a
+  // sheet fit fans out into spot0/spot1/spot2 subdirectories.
   final wantDart = _engineArg == 'dart' || _engineArg == 'both';
   final wantOpenCv = _engineArg == 'opencv' || _engineArg == 'both';
   final wantPeak = _engineArg == 'peak' || _engineArg == 'all';
+  final spotFiles = <String>[];
+  for (final calibration in calibrations) {
+    final perSpot = calibrations.length > 1;
+    if (perSpot) {
+      section(
+        'spots ${calibration.spot} (${calibration.provenance}) '
+        '— artifacts in spot${calibration.spot}/',
+      );
+    }
+    final spotOut = perSpot
+        ? (Directory('${outDir.path}/spot${calibration.spot}')
+            ..createSync(recursive: true))
+        : outDir;
+    final tracked = perSpot ? spotFiles : files;
 
-  var dartCandidates = const <ArrowCandidate>[];
-  if (wantDart) {
-    dartCandidates = await DartCvEngine(contrastThreshold: threshold)
-        .detectArrows(recognition);
-    print('\nDartCvEngine: ${dartCandidates.length} candidates');
-    _printCandidates(dartCandidates);
-    files.add(
-      _save(
-        outDir,
-        '09_candidates_dart.png',
-        _encodeCandidateOverlay(rectified, dartCandidates, hole),
-      ),
-    );
-  }
-  if (wantOpenCv) {
-    final cvCandidates = await OpenCvEngine(contrastThreshold: threshold)
-        .detectArrows(recognition);
-    print('\nOpenCvEngine: ${cvCandidates.length} candidates');
-    _printCandidates(cvCandidates);
-    files.add(
-      _save(
-        outDir,
-        '10_candidates_opencv.png',
-        _encodeCandidateOverlay(rectified, cvCandidates, hole),
-      ),
-    );
-  }
+    // -- 3. Rectify -----------------------------------------------------
 
-  if (wantPeak) {
-    final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
-    final peakCandidates = await PeakEngine(
-      contrastThreshold: threshold,
-      scoreThreshold: peakScore,
-    ).detectArrows(recognition);
+    section('3. rectifyToFace (resolution $resolution)');
+    final rectified = rectifyToFace(
+      photo,
+      calibration.homography,
+      resolution: resolution,
+    );
+    tracked.add(_save(spotOut, '02_rectified.png', img.encodePng(rectified)));
+    final recognition = RecognitionImage(image: rectified, face: face);
+    final hole = recognition.holeDiameterPx;
+    final holeArea = math.pi * hole * hole / 4;
     print(
-      '\nPeakEngine (score $peakScore): ${peakCandidates.length} candidates',
+      'hole diameter: ${hole.toStringAsFixed(1)} px, '
+      'hole area: ${holeArea.toStringAsFixed(0)} px²',
     );
-    _printCandidates(peakCandidates);
-    files.add(
-      _save(
-        outDir,
-        '15_candidates_peak.png',
-        _encodeCandidateOverlay(rectified, peakCandidates, hole),
-      ),
-    );
-  }
+    _grayStats(rectified);
 
-  // -- 5. Instrumented Dart pass ----------------------------------------
+    // -- 4. The real engines --------------------------------------------
 
-  section('5. instrumented Dart pass');
-  final dartVerdicts = _instrumentedDartPass(
-    rectified,
-    hole,
-    threshold,
-    outDir,
-    files,
-  );
-  if (wantDart) {
-    _crossCheck('Dart', dartVerdicts, dartCandidates);
-  }
+    section('4. real engines (contrastThreshold $threshold)');
+    // The engines see one rectified spot; this loop stamps the
+    // index — the same contract the app's flow applies.
+    List<ArrowCandidate> stamped(List<ArrowCandidate> found) => [
+      for (final candidate in found)
+        ArrowCandidate(
+          spot: calibration.spot,
+          x: candidate.x,
+          y: candidate.y,
+          confidence: candidate.confidence,
+        ),
+    ];
 
-  // -- 5b. Instrumented PeakEngine pass -----------------------------------
+    var dartCandidates = const <ArrowCandidate>[];
+    if (wantDart) {
+      dartCandidates = stamped(
+        await DartCvEngine(contrastThreshold: threshold)
+            .detectArrows(recognition),
+      );
+      print('\nDartCvEngine: ${dartCandidates.length} candidates');
+      _printCandidates(dartCandidates);
+      tracked.add(
+        _save(
+          spotOut,
+          '09_candidates_dart.png',
+          _encodeCandidateOverlay(rectified, dartCandidates, hole),
+        ),
+      );
+    }
+    if (wantOpenCv) {
+      final cvCandidates = stamped(
+        await OpenCvEngine(contrastThreshold: threshold)
+            .detectArrows(recognition),
+      );
+      print('\nOpenCvEngine: ${cvCandidates.length} candidates');
+      _printCandidates(cvCandidates);
+      tracked.add(
+        _save(
+          spotOut,
+          '10_candidates_opencv.png',
+          _encodeCandidateOverlay(rectified, cvCandidates, hole),
+        ),
+      );
+    }
 
-  if (_peaksArg == '1') {
-    section('5b. instrumented PeakEngine pass');
-    final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
-    final realPeak = await PeakEngine(
-      contrastThreshold: threshold,
-      scoreThreshold: peakScore,
-    ).detectArrows(recognition);
-    final instrumentedPeak = _instrumentedPeakPass(
+    if (wantPeak) {
+      final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
+      final peakCandidates = stamped(
+        await PeakEngine(
+          contrastThreshold: threshold,
+          scoreThreshold: peakScore,
+        ).detectArrows(recognition),
+      );
+      print(
+        '\nPeakEngine (score $peakScore): ${peakCandidates.length} candidates',
+      );
+      _printCandidates(peakCandidates);
+      tracked.add(
+        _save(
+          spotOut,
+          '15_candidates_peak.png',
+          _encodeCandidateOverlay(rectified, peakCandidates, hole),
+        ),
+      );
+    }
+
+    // -- 5. Instrumented Dart pass ----------------------------------------
+
+    section('5. instrumented Dart pass');
+    final dartVerdicts = _instrumentedDartPass(
       rectified,
-      face,
       hole,
       threshold,
-      peakScore,
-      outDir,
-      files,
+      spotOut,
+      tracked,
     );
-    _crossCheckPeak(
-      instrumentedPeak,
-      realPeak,
-      rectified.width,
-      rectified.height,
-    );
-  }
+    if (wantDart) {
+      _crossCheck('Dart', dartVerdicts, dartCandidates);
+    }
 
-  // -- 6. Instrumented OpenCV pass --------------------------------------
+    // -- 5b. Instrumented PeakEngine pass -----------------------------------
 
-  if (wantOpenCv) {
-    section('6. instrumented OpenCV pass');
-    _instrumentedOpenCvPass(rectified, hole, threshold, outDir, files);
+    if (_peaksArg == '1') {
+      section('5b. instrumented PeakEngine pass');
+      final peakScore = _scoreArg.isEmpty ? 0.45 : double.parse(_scoreArg);
+      final realPeak = stamped(
+        await PeakEngine(
+          contrastThreshold: threshold,
+          scoreThreshold: peakScore,
+        ).detectArrows(recognition),
+      );
+      final instrumentedPeak = _instrumentedPeakPass(
+        rectified,
+        face,
+        hole,
+        threshold,
+        peakScore,
+        spotOut,
+        tracked,
+      );
+      _crossCheckPeak(
+        instrumentedPeak,
+        realPeak,
+        rectified.width,
+        rectified.height,
+      );
+    }
+
+    // -- 6. Instrumented OpenCV pass --------------------------------------
+
+    if (wantOpenCv) {
+      section('6. instrumented OpenCV pass');
+      _instrumentedOpenCvPass(rectified, hole, threshold, spotOut, tracked);
+    }
   }
+  files.addAll(spotFiles);
 
   // -- Manifest ----------------------------------------------------------
 
@@ -288,7 +344,7 @@ Future<void> _run() async {
 
 // -- Calibration ----------------------------------------------------------
 
-Homography _calibrate(
+List<_CalibratedSpot> _calibrate(
   img.Image photo,
   TargetFace face,
   Directory outDir,
@@ -310,6 +366,52 @@ Homography _calibrate(
   final spec = _calibArg.split(':');
   switch (spec.first) {
     case 'auto':
+      // The sheet-level joint fit owns multi-spot faces (#24):
+      // every rim matched to the printed layout, unseen spots
+      // placed from it, per-spot tables below.
+      if (face.spotCount > 1) {
+        final sheet = const SheetCalibrationEstimator().estimate(photo, face);
+        if (!sheet.accepted) {
+          throw StateError(
+            'the sheet fit rejected the photo '
+            '(${sheet.rejection}) — rerun with CALIB=rim:cx,cy,r '
+            'to pin one spot',
+          );
+        }
+        print(
+          'sheet: ${sheet.candidateCount} rim candidates; '
+          'matched per spot ${sheet.matchedCandidateIndices}; '
+          'dropped ${sheet.droppedCandidates}',
+        );
+        for (var spot = 0; spot < sheet.spots.length; spot++) {
+          print(
+            'sheet: spot $spot — ${sheet.spots[spot].provenance.name} '
+            '(rim candidate ${sheet.matchedCandidateIndices[spot]})',
+          );
+        }
+        files.add(
+          _save(
+            outDir,
+            '11_calib.png',
+            _encodeCalibOverlay(
+              photo,
+              sheet.sheetHomography!,
+              zoneCount: face.zoneCount,
+              spotHomographies: [
+                for (final spot in sheet.spots) spot.homography,
+              ],
+            ),
+          ),
+        );
+        return [
+          for (var spot = 0; spot < sheet.spots.length; spot++)
+            _CalibratedSpot(
+              spot,
+              sheet.spots[spot].homography,
+              sheet.spots[spot].provenance.name,
+            ),
+        ];
+      }
       // The chain, mirroring the app: contour estimator first,
       // gradient voting when the contour fails. The replay mirrors
       // ring_homography.dart's estimate() step by step, printing why
@@ -334,7 +436,7 @@ Homography _calibrate(
               calibOverlay(voted.homography!, voteEllipse: voted.ellipse),
             ),
           );
-          return voted.homography!;
+          return [_CalibratedSpot(0, voted.homography!, 'vote')];
         }
         print('falling through to the zone-color profile (chain stage 3)');
         final zoned = const ZoneProfileEstimator().estimateDetailed(
@@ -350,7 +452,7 @@ Homography _calibrate(
               calibOverlay(zoned.homography!, voteEllipse: zoned.ellipse),
             ),
           );
-          return zoned.homography!;
+          return [_CalibratedSpot(0, zoned.homography!, 'zone')];
         }
         if (replay == null) {
           throw StateError(
@@ -372,7 +474,7 @@ Homography _calibrate(
           calibOverlay(homography, ellipse: replay?.ellipse),
         ),
       );
-      return homography;
+      return [_CalibratedSpot(0, homography, 'auto:contour')];
     case 'vote':
       final voted = _votingEstimator().estimateDetailed(photo);
       _printVoteTrace(voted);
@@ -390,7 +492,7 @@ Homography _calibrate(
           calibOverlay(voted.homography!, voteEllipse: voted.ellipse),
         ),
       );
-      return voted.homography!;
+      return [_CalibratedSpot(0, voted.homography!, 'vote')];
     case 'zone':
       final zoned = const ZoneProfileEstimator().estimateDetailed(photo, face);
       _printZoneTrace(zoned);
@@ -408,17 +510,17 @@ Homography _calibrate(
           calibOverlay(zoned.homography!, voteEllipse: zoned.ellipse),
         ),
       );
-      return zoned.homography!;
+      return [_CalibratedSpot(0, zoned.homography!, 'zone')];
     case 'none':
       print('identity transform: the photo is treated as rectified');
-      return Homography.identity();
+      return [_CalibratedSpot(0, Homography.identity(), 'none')];
     case 'rim':
       final parts = spec[1].split(',').map(double.parse).toList();
       final (cx, cy, r) = (parts[0], parts[1], parts[2]);
       final homography = _homographyFromCircle(cx, cy, r);
       print('rim circle calibration: center ($cx, $cy), radius $r');
       files.add(_save(outDir, '11_calib.png', calibOverlay(homography)));
-      return homography;
+      return [_CalibratedSpot(0, homography, 'rim')];
     case 'manual':
       final points = spec[1]
           .split(';')
@@ -439,7 +541,7 @@ Homography _calibrate(
       ]);
       print('manual calibration: 4 points accepted');
       files.add(_save(outDir, '11_calib.png', calibOverlay(homography)));
-      return homography;
+      return [_CalibratedSpot(0, homography, 'manual')];
     default:
       throw ArgumentError('unknown CALIB "${spec.first}"');
   }
@@ -1545,7 +1647,8 @@ void _printCandidates(List<ArrowCandidate> candidates) {
   }
   for (final candidate in candidates) {
     print(
-      '  face(${candidate.x.toStringAsFixed(3)}, '
+      '  spot ${candidate.spot}  '
+      'face(${candidate.x.toStringAsFixed(3)}, '
       '${candidate.y.toStringAsFixed(3)})  '
       'confidence ${candidate.confidence.toStringAsFixed(2)}',
     );
@@ -1628,6 +1731,7 @@ Uint8List _encodeCalibOverlay(
   required int zoneCount,
   cv.RotatedRect? ellipse,
   FittedEllipse? voteEllipse,
+  List<Homography>? spotHomographies,
 }) {
   final overlay = img.Image(
     width: photo.width,
@@ -1784,8 +1888,8 @@ void _setPixelClamped(img.Image image, num x, num y, img.ColorRgb8 color) {
   image.setPixelRgba(xi, yi, color.r, color.g, color.b, 255);
 }
 
-String _save(Directory dir, String name, Uint8List bytes) {
-  final file = File('${dir.path}/$name');
+String _save(Directory outDir, String name, Uint8List bytes) {
+  final file = File('${outDir.path}/$name');
   file.writeAsBytesSync(bytes);
   return file.path;
 }

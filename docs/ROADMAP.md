@@ -73,15 +73,16 @@ availability and convergence items by season.
 
 **Track E — convergence / seasonal:**
 
-- [ ] **#24 — 3-spot recognition.** Multi-face detection on top
-      of the landed scoring-side triangular layout;
-      sheet-level calibration (decided — DESIGN.md "Decided");
-      first photos in (2026-12-18 round — per-spot rims
-      profiled, chain baseline and eyes-on verdicts in
-      debug_out/: the biggest-spot contour lock works when one
-      spot dominates the frame, else wrong-or-loudly-rejected;
-      face-aware zone-profile geometry and matching the face to
-      the lock are the open work).
+- [ ] **#24 follow-up — 3-spot measurement precision.** The v1
+      landed (see Done log): every real debug photo calibrates
+      through the sheet fit, spots index, the app scores per
+      spot. What remains is precision — the ink-blob measurement
+      biases centers ~10-40% of a rim on asymmetric classification
+      (dim photos classify 60-90% of a spot's ink), which four
+      synthetic scenarios skip on today. The fix is the per-blob
+      port of the zone-profile ray machinery (#21's ink-annulus
+      technique), not more tolerance: the wedge-share measurement
+      already in `inkBlobCandidates` is halfway there.
 - [ ] **#26 — field faces + field rounds.** Outdoor season;
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
@@ -414,3 +415,30 @@ durable design decisions in DESIGN.md "Decided".
   deliberate hold rather than a wait — the settings load resolves
   well inside it, and a zero-floor provider seam keeps the widget
   suites off the hold. No text, so nothing to translate.
+- #24 v1 — 3-spot recognition, the sheet flow end to end. The
+  domain grows the printed sheet template (spot centers in sheet
+  cm, photo-pinned 2.1-radii spacing; the four span-the-sheet
+  manual-tap extremes; the ink-run-end fraction); the sheet fit
+  matches ink-blob rim candidates to the layout (pair-derived
+  similarity hypotheses scored by spots-then-rotation-then-
+  residual — symmetric layouts permute beyond ±90°, the
+  documented limit), merges the matched rims' cardinal support
+  points into one least-squares homography, drops disagreeing
+  rims, derives unseen spots, and refines seen spots with
+  wedge-share ink rays (seenRefined provenance, iterated ring
+  fits, divergence-guarded). Ink blobs instead of contour
+  ellipses because real 3-spot photos' rims never close under
+  Canny (measured at every threshold) while ink classification
+  reads them — the #21 lesson, applied at the candidate stage.
+  The photo flow: automatic sheet calibration ('sheetFit'),
+  four spot-named manual taps, per-spot recognition with
+  spot-stamped candidates, per-spot ring overlay, nearest-spot
+  tap attribution, layout-placed spots flagged in the chip; the
+  run record carries per-spot provenance (old records parse).
+  The chain's zone-profile stage is face-aware (5-ring and
+  6-ring ink-to-rim geometry). Homography gains the
+  over-determined least-squares fit and composition. The
+  harness runs FACE=3spot CALIB=auto through the sheet fit with
+  per-spot artifacts. All five 2026-12-18 photos calibrate
+  (centers 10-40% of a rim — proposals-grade, not
+  zone-boundary-grade; the follow-up above owns the remainder).
