@@ -49,6 +49,18 @@ availability and convergence items by season.
       photos + telemetry + device IDs actually flow (consent-gated,
       opt-in): the console form declares them, mirroring
       PRIVACY.md. Rides #44's first Play release.
+- [ ] **#64 — synthetic 3-spot sheet scenes.** Task B's
+      pretraining shows only 10-zone singles while the field is
+      half sheets. The `zones=5` painting rule is already correct
+      — this is arrangement: spots at the printed spacing, both
+      layouts, per-spot rim keypoints exact under keystone.
+- [ ] **#65 — task-B cold-start labeling.** The learned-alignment
+      cold start wants 150–300 tapped real photos; the first batch
+      waits in the debug set, inventoried and verdicted. Four taps
+      per photo (CVAT + pre-annotations until M0 lands), the
+      no-target photos in as negatives, and the rounds' gates:
+      derived calibrations never label, #62's verdict runs at
+      ingestion.
 - [ ] **M4 → LearnedLocalEngine → M5** (trigger-gated) — the
       training loop, learned engines, and dataset publication.
       Fires on the accuracy signal plus corpus size, and only if
