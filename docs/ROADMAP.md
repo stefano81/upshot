@@ -18,9 +18,9 @@ How this file works:
   DESIGN.md "Decided".
 
 Deliberately unfiled as issues: the M4 → LearnedLocalEngine → M5
-chain, `RemoteRecognitionEngine`, and the store listing —
-trigger-gated contingencies whose designs live in TRAINING.md and
-DATA_SERVICE.md, not scheduled work.
+chain, `RemoteRecognitionEngine`, face-type detection, and the store
+listing — trigger-gated contingencies whose designs live in
+TRAINING.md and DATA_SERVICE.md, not scheduled work.
 
 ## The board
 

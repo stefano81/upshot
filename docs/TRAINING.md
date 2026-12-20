@@ -151,6 +151,21 @@ Deployment is ROADMAP Phase 3(d): `LearnedLocalEngine` via
 `tflite_flutter`, engine id `learned`, selectable in Settings;
 `PeakEngine` stays the default until the gate passes in the field.
 
+## Parked — task C: face-type detection
+
+The photo flow infers the face type (40/60/80/122, 3-spot vertical
+or triangular, compound variants) instead of asking the user to pick
+one. Parked, not scheduled (2026-12-20): a convenience, not a
+measured classical weakness — tasks A and B exist because the
+classical port demonstrably fails there, and nothing of the sort is
+true of a settings pick.
+
+The cheap seat it occupies: task B's detector must already find the
+face as an instance, so typing its detection classes as face *types*
+turns task C into a class-head change on task B's model — no third
+network, no new pipeline stage. When task B ships, task C is a
+follow-on, not a project.
+
 ## Architecture decision
 
 **YOLO11n for both tasks** — standard, not exotic:
