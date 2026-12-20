@@ -70,6 +70,7 @@ class TargetFaceView extends StatefulWidget {
     required this.knownHoles,
     required this.onArrow,
     this.groupOverlay,
+    this.lensSize = LensSize.large,
   });
 
   /// The face to paint and score against (an input-time variant with
@@ -99,6 +100,10 @@ class TargetFaceView extends StatefulWidget {
 
   /// Optional evolving-group overlay (replay view). Null hides it.
   final GroupOverlay? groupOverlay;
+
+  /// The long-press lens's size — the user's setting, defaulting
+  /// to large.
+  final LensSize lensSize;
 
   /// The shared placement path — the tap and the lens's release
   /// both land here, so the lens is a precise tap, nothing more.
@@ -149,52 +154,42 @@ class _TargetFaceViewState extends State<TargetFaceView> {
         );
         return Semantics(
           label: AppLocalizations.of(context)!.targetFaceSemantics,
-          child: GestureDetector(
+          child: LensGestureDetector(
             key: const ValueKey('target-view'),
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) =>
-                widget._handleTap(details.localPosition, layout),
             // #61: press-and-hold opens the lens above the finger;
             // the drag moves the crosshair; release scores at it —
             // the exact tap path, so nothing about scoring changes.
-            onLongPressStart: (details) =>
-                setState(() => _lensFocal = details.localPosition),
-            onLongPressMoveUpdate: (details) =>
-                setState(() => _lensFocal = details.localPosition),
-            onLongPressEnd: (details) {
-              final focal = _lensFocal ?? details.localPosition;
+            onTap: (position) => widget._handleTap(position, layout),
+            onFocalChange: (focal) => setState(() => _lensFocal = focal),
+            onPlace: (focal) {
               setState(() => _lensFocal = null);
               widget._handleTap(focal, layout);
             },
-            onLongPressCancel: () => setState(() => _lensFocal = null),
             child: Stack(
               fit: StackFit.expand,
               children: [
                 facePaint(),
                 if (_lensFocal case final focal?)
                   Positioned(
-                    left: (focal.dx - MagnifierLens.defaultDiameter / 2).clamp(
+                    left: (focal.dx - widget.lensSize.diameter / 2).clamp(
                       0,
-                      math.max(
-                        0,
-                        contentSize.width - MagnifierLens.defaultDiameter,
-                      ),
+                      math.max(0, contentSize.width - widget.lensSize.diameter),
                     ),
                     top:
                         (focal.dy -
-                                MagnifierLens.lift -
-                                MagnifierLens.defaultDiameter / 2)
+                                widget.lensSize.lift -
+                                widget.lensSize.diameter / 2)
                             .clamp(
                               0,
                               math.max(
                                 0,
-                                contentSize.height -
-                                    MagnifierLens.defaultDiameter,
+                                contentSize.height - widget.lensSize.diameter,
                               ),
                             ),
                     child: MagnifierLens(
                       focalPoint: focal,
                       contentSize: contentSize,
+                      diameter: widget.lensSize.diameter,
                       // The same painter, re-rendered: vector content,
                       // crisp at any magnification. The crosshair stays
                       // glued to the focal point even when the clamps

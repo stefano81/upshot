@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/target_face_view.dart';
 import 'package:upshot/l10n/delegates.dart';
 
@@ -198,5 +199,33 @@ void main() {
     // topLeft + (10, 10) is exactly (-1, -1) in face-normalized units.
     expect(capture.x, closeTo(-1.0, 0.01));
     expect(capture.y, closeTo(-1.0, 0.01));
+  });
+
+  // The size setting's whole job: the circle the user picked is
+  // the circle that opens. Small here — far from the default — so
+  // the assertion can't pass by accident.
+  testWidgets('the lens opens at the configured size', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: metricFace122,
+          currentArrows: const [],
+          knownHoles: const [],
+          lensSize: LensSize.small,
+          onArrow: (value, isX, spot, x, y, source) {},
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(MagnifierLens)),
+      Size(LensSize.small.diameter, LensSize.small.diameter),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }

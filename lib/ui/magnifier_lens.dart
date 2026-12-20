@@ -15,8 +15,15 @@
 /// finger never covers the crosshair. Not clamped in v1 — pointing
 /// at the very top of a surface lets the lens overflow the view;
 /// that region is background in practice.
+///
+/// [LensGestureDetector] is the lens's gesture half: the tap and
+/// the fast press-and-hold that opens it. [LensSize] is its size
+/// vocabulary — the words the settings speak, the pixels it maps
+/// them to.
 library;
 
+import 'package:flutter/gestures.dart'
+    show LongPressGestureRecognizer, TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
 
 /// The magnifier overlay. Pure presentation: no gestures, no
@@ -28,8 +35,8 @@ class MagnifierLens extends StatelessWidget {
     required this.focalPoint,
     required this.contentSize,
     required this.child,
+    required this.diameter,
     this.scale = 3.0,
-    this.diameter = defaultDiameter,
   });
 
   /// The effective point, in [child]'s coordinate space — what the
@@ -45,20 +52,14 @@ class MagnifierLens extends StatelessWidget {
   /// photo's Image is a decode-cache hit).
   final Widget child;
 
-  /// Magnification. 3× ≈ one scoring zone filling a third of the
-  /// lens on a phone-sized face — enough to split neighboring
-  /// arrow holes.
+  /// Magnification. 3× on a phone-sized face ≈ one scoring zone
+  /// and its neighbors filling the lens — enough to split
+  /// neighboring arrow holes.
   final double scale;
 
-  /// Lens diameter, logical pixels. The static is what callers
-  /// position with; the instance field allows a one-off resize.
+  /// Lens diameter, logical pixels — a [LensSize] diameter. The
+  /// caller positions with it (and the matching lift).
   final double diameter;
-
-  static const double defaultDiameter = 112;
-
-  /// How far the lens floats above the focal point — the caller
-  /// positions with this; exposed so tests can compute the same.
-  static const double lift = 96;
 
   @override
   Widget build(BuildContext context) {
@@ -109,8 +110,144 @@ class MagnifierLens extends StatelessWidget {
   }
 }
 
-/// The crosshair at the lens center — a thin light cross with a
-/// dark under-stroke so it reads on any face color, gold or black.
+/// The lens's size, in the words the settings speak — the pixel
+/// mapping is the lens's own business. Small is the original v1
+/// circle; Large — a whole scoring spot plus margin on a
+/// phone-sized face — is the default after device feedback said
+/// the v1 circle read as a peephole. XLarge starts pulling the
+/// neighboring spots into the circle; useful on single-spot
+/// faces, busy on vertical 3-spots.
+enum LensSize {
+  small(144),
+  medium(176),
+  large(208),
+  xlarge(240);
+
+  const LensSize(this.diameter);
+
+  /// Lens diameter, logical pixels.
+  final double diameter;
+
+  /// How far the lens floats above the focal point. Grows with
+  /// the diameter so the finger's clearance below the circle
+  /// (lift − diameter / 2) stays at forty pixels.
+  double get lift => diameter / 2 + 40;
+}
+
+/// The lens's gesture half (#61): a quick tap, and a fast
+/// press-and-hold whose drag is the crosshair and whose release
+/// places at it. [GestureDetector] would be the natural fit, but
+/// its long-press deadline is the framework's fixed 500ms — on
+/// device that read as lag before the lens appeared, so this
+/// detector recognizes the hold at [pressDuration] instead, via
+/// the recognizer [GestureDetector] itself uses underneath.
+///
+/// The callbacks are the lens's language: [onFocalChange] is the
+/// crosshair's position while the press holds (null when it was
+/// canceled — open, move, and close with this alone), and
+/// [onPlace] is the release, the caller's own tap semantics at
+/// the crosshair. The lens never scores; it aims.
+///
+/// Semantics parity with [GestureDetector]: [RawGestureDetector]
+/// alone would drop the screen-reader mapping, so an assistive
+/// tap fires [onTap] at the surface's center and an assistive
+/// long-press fires [onPlace] there — what the framework's own
+/// delegate does for a [GestureDetector].
+class LensGestureDetector extends StatefulWidget {
+  const LensGestureDetector({
+    super.key,
+    required this.onTap,
+    required this.onFocalChange,
+    required this.onPlace,
+    this.child,
+  });
+
+  /// A quick tap — the surface's plain tap semantics at the
+  /// position.
+  final void Function(Offset position) onTap;
+
+  /// The crosshair's position while the press holds, or null when
+  /// the press was canceled.
+  final void Function(Offset? focal) onFocalChange;
+
+  /// The press released — the surface's tap semantics at the
+  /// crosshair's position. The lens is still open; closing it is
+  /// the caller's [onFocalChange] duty, matching its cancel path.
+  final void Function(Offset position) onPlace;
+
+  final Widget? child;
+
+  /// How long the press must hold before the lens opens. The
+  /// framework's 500ms default read as lag on device; 300ms is
+  /// still far beyond a tap's lifetime, so quick taps stay taps.
+  static const Duration pressDuration = Duration(milliseconds: 300);
+
+  @override
+  State<LensGestureDetector> createState() => _LensGestureDetectorState();
+}
+
+class _LensGestureDetectorState extends State<LensGestureDetector> {
+  /// The crosshair while the press holds — the release's position,
+  /// with the recognizer's end position as the fallback.
+  Offset? _focal;
+
+  void _update(Offset? focal) {
+    _focal = focal;
+    widget.onFocalChange(focal);
+  }
+
+  /// The surface's center, where assistive actions land — the
+  /// framework's own semantics delegate does the same.
+  Offset _center() {
+    final size = context.size;
+    return size == null ? Offset.zero : size.center(Offset.zero);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      onTap: () => widget.onTap(_center()),
+      onLongPress: () => widget.onPlace(_center()),
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        gestures: {
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                () => TapGestureRecognizer(),
+                (recognizer) =>
+                    recognizer.onTapUp = (details) =>
+                        widget.onTap(details.localPosition),
+              ),
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(
+                  duration: LensGestureDetector.pressDuration,
+                ),
+                (recognizer) {
+                  recognizer.onLongPressStart = (details) =>
+                      _update(details.localPosition);
+                  recognizer.onLongPressMoveUpdate = (details) =>
+                      _update(details.localPosition);
+                  recognizer.onLongPressEnd = (details) {
+                    final focal = _focal ?? details.localPosition;
+                    _update(null);
+                    widget.onPlace(focal);
+                  };
+                  recognizer.onLongPressCancel = () => _update(null);
+                },
+              ),
+        },
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The + at the lens center, naming the effective point — where
+/// the release will land. Four bold arms around a central gap, so
+/// the mark points at the hit without covering it: the hole being
+/// aimed at stays visible. A white stroke over a dark under-stroke
+/// reads on any face color, gold or black.
 class _Crosshair extends StatelessWidget {
   const _Crosshair();
 
@@ -123,26 +260,32 @@ class _CrosshairPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    const arm = 10.0;
-    void stroke(double strokeWidth, Color color) {
+    // One arm: from `gap` out to `reach` of center, along
+    // [direction]. The gap keeps the marked point itself visible.
+    const gap = 7.0;
+    const reach = 22.0;
+    void stroke(Offset direction, double strokeWidth, Color color) {
       final paint = Paint()
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round
         ..color = color;
       canvas.drawLine(
-        center - const Offset(arm, 0),
-        center + const Offset(arm, 0),
-        paint,
-      );
-      canvas.drawLine(
-        center - const Offset(0, arm),
-        center + const Offset(0, arm),
+        center + direction * gap,
+        center + direction * reach,
         paint,
       );
     }
 
-    stroke(4, Colors.black54); // the under-stroke
-    stroke(1.5, Colors.white);
+    const directions = [
+      Offset(1, 0),
+      Offset(-1, 0),
+      Offset(0, 1),
+      Offset(0, -1),
+    ];
+    for (final direction in directions) {
+      stroke(direction, 5, Colors.black54); // the under-stroke
+      stroke(direction, 2, Colors.white);
+    }
   }
 
   @override

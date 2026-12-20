@@ -485,6 +485,27 @@ void main() {
     expect(lensed.source, ArrowSource.manual);
   });
 
+  // Device feedback on #61: the framework's 500ms long-press
+  // deadline read as lag before the lens appeared. The detector
+  // opens at 300ms now — still far beyond a tap's lifetime, so a
+  // quick tap never triggers it.
+  testWidgets('the lens opens before the framework deadline', (tester) async {
+    await pumpApp(tester);
+    await startRound(tester);
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    final gesture = await tester.startGesture(rect.center);
+    // Short of 300ms: still just a finger on the glass.
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(MagnifierLens), findsNothing);
+    // Past 300ms, still well short of the framework's 500ms.
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('two arrows on one spot of a triple face score one M', (
     tester,
   ) async {

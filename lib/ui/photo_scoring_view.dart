@@ -98,6 +98,7 @@ class PhotoScoringView extends StatefulWidget {
     this.developerMode = false,
     this.recordRuns = false,
     this.runWork = _runInIsolate,
+    this.lensSize = LensSize.large,
     required this.onArrow,
     this.onRunSnapshot,
   });
@@ -129,6 +130,10 @@ class PhotoScoringView extends StatefulWidget {
   /// first (falling back to manual taps when it fails), or manual
   /// four-point taps only.
   final CalibrationMode calibrationMode;
+
+  /// The long-press lens's size — the user's setting, defaulting
+  /// to large.
+  final LensSize lensSize;
 
   /// Whether failures explain themselves: the technical reason joins
   /// the status text, and stack traces reach the console. Wired from
@@ -773,21 +778,16 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return GestureDetector(
+    return LensGestureDetector(
       key: const ValueKey('photo-scoring-view'),
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => _handleTap(details.localPosition),
+      onTap: _handleTap,
       // #61: the lens owns long-press — press-and-hold opens it
       // above the finger, the drag moves the crosshair, and the
       // release runs the tap semantics at the crosshair: the same
       // snap-to-proposal confirm or hand placement a tap there
       // would do. Dismissal moved to the ✕ chip on each proposal.
-      onLongPressStart: (details) =>
-          setState(() => _lensFocal = details.localPosition),
-      onLongPressMoveUpdate: (details) =>
-          setState(() => _lensFocal = details.localPosition),
-      onLongPressEnd: (details) {
-        final focal = _lensFocal ?? details.localPosition;
+      onFocalChange: (focal) => setState(() => _lensFocal = focal),
+      onPlace: (focal) {
         setState(() => _lensFocal = null);
         final display = _display;
         if (display == null) return;
@@ -799,7 +799,6 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           _handleScoringTap(focal);
         }
       },
-      onLongPressCancel: () => setState(() => _lensFocal = null),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final info = _photoInfo;
@@ -874,28 +873,25 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 }(),
               if (_lensFocal case final focal?)
                 Positioned(
-                  left: (focal.dx - MagnifierLens.defaultDiameter / 2).clamp(
+                  left: (focal.dx - widget.lensSize.diameter / 2).clamp(
                     0,
-                    math.max(
-                      0,
-                      contentSize.width - MagnifierLens.defaultDiameter,
-                    ),
+                    math.max(0, contentSize.width - widget.lensSize.diameter),
                   ),
                   top:
                       (focal.dy -
-                              MagnifierLens.lift -
-                              MagnifierLens.defaultDiameter / 2)
+                              widget.lensSize.lift -
+                              widget.lensSize.diameter / 2)
                           .clamp(
                             0,
                             math.max(
                               0,
-                              contentSize.height -
-                                  MagnifierLens.defaultDiameter,
+                              contentSize.height - widget.lensSize.diameter,
                             ),
                           ),
                   child: MagnifierLens(
                     focalPoint: focal,
                     contentSize: contentSize,
+                    diameter: widget.lensSize.diameter,
                     // Photo pixels soften past native resolution at
                     // 3× — expected; the rings stay readable.
                     child: photoContent(),
