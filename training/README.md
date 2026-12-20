@@ -9,14 +9,18 @@ preparation and the training runs.
 
 ## Status
 
-Architecture skeletons, smoke-runnable — the models instantiate,
-forward, and assert their output contracts (see each `model.py`'s
-`__main__`). Training loop, dataset preparation and LiteRT export
-are follow-ups, one task per commit.
+Architecture skeletons (smoke-runnable — each `model.py`'s
+`__main__` asserts its output contract) plus the training
+mechanics: task losses (`arrow_engine/loss.py`,
+`rim_estimator/loss.py`), a data-agnostic trainer
+(`common/trainer.py`), impulse-noise augmentation
+(`common/augment.py`), unit-tested. Dataset preparation and LiteRT
+export are the follow-ups, one task per commit.
 
 ```
-uv sync                       # creates .venv, pins uv.lock
-uv run python -m arrow_engine.model
+uv sync                                # creates .venv, pins uv.lock
+uv run python -m pytest tests/ -q      # the unit tests
+uv run python -m arrow_engine.model    # the model smokes
 uv run python -m rim_estimator.model
 ```
 

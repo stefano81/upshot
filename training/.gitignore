@@ -1,0 +1,7 @@
+# Python artifacts — the pinned env is uv.lock, everything else is local
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Trainer output (training runs write best.pt / last.pt here)
+checkpoints/
