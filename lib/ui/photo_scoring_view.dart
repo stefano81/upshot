@@ -502,12 +502,21 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final bytes = widget.photoBytes;
       final face = widget.face;
       final engine = widget.engine;
+      // #62's derived-spot gate: only geometry-placed spots must
+      // earn a layout pass — rim-confirmed (seenRefined) and
+      // hand-tapped (manual: no provenance list) spots keep the
+      // check's can't-verify tolerance.
+      final requireLayoutPass = [
+        for (final provenance in _spotProvenance ?? const <SpotProvenance>[])
+          provenance == SpotProvenance.derived,
+      ];
       final candidates = await widget.runWork(
         recognitionWork(
           bytes: bytes,
           face: face,
           engine: engine,
           spotHomographies: spotHomographies,
+          requireLayoutPass: requireLayoutPass,
         ),
       );
       if (!mounted) return;
