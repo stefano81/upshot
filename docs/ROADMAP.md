@@ -97,7 +97,12 @@ availability and convergence items by season.
       once aimed). Candidates scored by #62's layout measurement
       plus a center prior; ambiguity or gate-fail asks one
       question (numbered circles — which target?), and the capture
-      reticle phases in after.
+      reticle phases in after. Ships as an advisory
+      selection-result seam over the existing chain (relax on
+      failure); the formal restructuring — the chain's stages
+      consuming the selection as region-refiners — stays the
+      tracked end-state, paced by the fallback rate the telemetry
+      reports.
 - [ ] **#23 — HEIC captures.** Jump ahead if the camera shoots
       HEIC, else rides.
 
