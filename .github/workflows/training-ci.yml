@@ -1,0 +1,27 @@
+# Training CI (docs/TRAINING.md, "Cross-cutting"). Test job only —
+# the training runs themselves happen in a separate environment
+# (TRAINING.md's providers), never on GH runners; this workflow
+# only keeps the pinned environment and the test suite honest.
+
+name: training
+
+on:
+  push:
+    branches: [main]
+    paths: ['training/**', '.github/workflows/training-ci.yml']
+  pull_request:
+    paths: ['training/**', '.github/workflows/training-ci.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: training
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run python -m pytest tests/ -q
