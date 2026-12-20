@@ -1,0 +1,343 @@
+/// Post-rectification layout check (#62): does the rectified face
+/// match the selected face type's printed zone layout?
+///
+/// Runs on the rectified image (the rim spans the canvas edge, per
+/// `rectifyToFace`'s contract) after calibration, before scoring.
+/// The measurement is the radial zone-color profile — circles
+/// sampled at face radii 0.05…0.95, each sample classified against
+/// the WA zone palette — compared against the boundaries implied by
+/// the selected [TargetFace]: the metric family paints two zones
+/// per color from gold inward (gold 10+9, red 8+7, blue 6+5, black
+/// 4+3, white 2+1), so a face's expected boundaries derive from
+/// `zoneCount` alone. The 5-zone 3-spot spot (gold to 0.4, red to
+/// 0.8, blue to the rim) and the 6-zone compound face (thirds) are
+/// the same rule at smaller zone counts.
+///
+/// Verdicts (#62's three):
+///
+/// - **pass** — the measured boundaries sit within tolerance of the
+///   expected ones; proceed.
+/// - **mismatch** — *positive* evidence of the wrong target or type
+///   (a boundary displaced beyond tolerance, a non-gold classified
+///   center, an inverted color order, or gold running past its zone
+///   into classified colors): hard reject into the recovery sheet.
+/// - **cantVerify** — too dim to judge, or not the metric color
+///   family: proceed without prompt. Dim photos must keep working;
+///   they are the reason task B exists.
+///
+/// Mismatch is displacement-driven, not band-count-driven: on the
+/// user-verified debug regression set (2026-12-20) good
+/// calibrations displace boundaries by at most 0.05 of the face
+/// radius (keystone smears band dominants without meaning
+/// wrongness), while wrong locks — inner rings, spots locked as
+/// singles — displace by 0.12 or more yet can still match most
+/// bands. The tolerance sits between, at 0.075; the dim share at
+/// 0.50 (a spot rectified to >50% unclassifiable is the canonical
+/// can't-verify case).
+library;
+
+import 'dart:math' as math;
+
+import 'package:image/image.dart' as img;
+
+import '../domain/target_face.dart';
+
+/// One expected color boundary: [color] becomes dominant at [at]
+/// (a fraction of the face radius).
+typedef LayoutBoundary = ({String color, double at});
+
+/// The check's verdicts. See the library docs for semantics.
+enum LayoutVerdict { pass, mismatch, cantVerify }
+
+/// Tunable thresholds; the defaults are tuned on the debug
+/// regression set — see the library docs before changing them.
+class LayoutCheckThresholds {
+  const LayoutCheckThresholds({
+    this.boundaryTolerance = 0.075,
+    this.dimShare = 0.50,
+  });
+
+  /// How far a measured boundary may sit from its expected
+  /// position, in face radii. Verified-good ≤ 0.05, wrong locks
+  /// ≥ 0.12.
+  final double boundaryTolerance;
+
+  /// Above this share of unclassifiable samples the check gives up
+  /// (cantVerify) rather than judges.
+  final double dimShare;
+}
+
+/// What the check found, for the chain's decision and the run
+/// record's telemetry (#62 records the verdict per spot, on pass
+/// too — the field-success rate needs its denominator).
+class LayoutCheckResult {
+  const LayoutCheckResult({
+    required this.verdict,
+    required this.reason,
+    required this.expected,
+    required this.measured,
+    required this.unclassifiableShare,
+    required this.bandMatchRate,
+  });
+
+  final LayoutVerdict verdict;
+
+  /// Human-readable one-liner for logs and the recovery sheet.
+  final String reason;
+
+  /// The expected boundaries for the selected face, in order.
+  final List<LayoutBoundary> expected;
+
+  /// The measured first-dominance radius per color, where readable.
+  final Map<String, double> measured;
+
+  /// Share of samples that classified against no palette color.
+  final double unclassifiableShare;
+
+  /// Share of sampled bands whose dominant color matched the
+  /// expectation — telemetry only; the verdict is
+  /// displacement-driven (see the library docs).
+  final double bandMatchRate;
+}
+
+/// The WA zone palette with black and white — the full set the
+/// check verifies. Unlike `wa_ink.dart`'s colored-ink-only palette
+/// (kept background-safe for calibration anchoring), the check runs
+/// on the rectified canvas where the rim is the canvas edge: the
+/// black and white bands are part of what must be verified on
+/// 10-zone faces.
+const Map<String, (int, int, int)> _zonePalette = {
+  'G': (255, 214, 10), // gold (10/9)
+  'R': (227, 28, 35), // red (8/7)
+  'B': (0, 158, 224), // blue (6/5)
+  'K': (24, 24, 24), // black (4/3)
+  'W': (248, 248, 242), // white (2/1)
+};
+
+/// The classification tolerance wa_ink has proven on the real debug
+/// photos: shading and JPEG must not break it.
+const double _tolerance = 80.0;
+
+const List<String> _paletteOrder = ['G', 'R', 'B', 'K', 'W'];
+
+/// The boundaries the metric family implies for [face]: gold ends
+/// at 2/zoneCount, red at 4/zoneCount, blue at its ink-run end,
+/// black (10-zone faces only) at 8/zoneCount. White begins where
+/// black ends and runs to the rim.
+List<LayoutBoundary> expectedBoundaries(TargetFace face) {
+  final zc = face.zoneCount;
+  final boundaries = <LayoutBoundary>[
+    (color: 'R', at: math.min(2 / zc, 1.0)),
+    (color: 'B', at: math.min(4 / zc, 1.0)),
+  ];
+  if (zc > 6) {
+    boundaries.add((color: 'K', at: math.min(6 / zc, 1.0)));
+    boundaries.add((color: 'W', at: math.min(8 / zc, 1.0)));
+  }
+  return boundaries;
+}
+
+String? _classify(int r, int g, int b) {
+  String? best;
+  var bestDistance = _tolerance;
+  for (final entry in _zonePalette.entries) {
+    final (zr, zg, zb) = entry.value;
+    final d = math.sqrt(
+      (r - zr) * (r - zr) + (g - zg) * (g - zg) + (b - zb) * (b - zb),
+    );
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = entry.key;
+    }
+  }
+  return best;
+}
+
+/// Runs the layout check on [rectified] (the output of
+/// `rectifyToFace`) against the selected [face].
+LayoutCheckResult checkLayout(
+  img.Image rectified,
+  TargetFace face, {
+  LayoutCheckThresholds thresholds = const LayoutCheckThresholds(),
+}) {
+  final expected = expectedBoundaries(face);
+  if (face.maxValue != 10) {
+    return LayoutCheckResult(
+      verdict: LayoutVerdict.cantVerify,
+      reason: 'not the metric color family (maxValue ${face.maxValue})',
+      expected: expected,
+      measured: const {},
+      unclassifiableShare: 0,
+      bandMatchRate: 0,
+    );
+  }
+
+  final centerX = (rectified.width - 1) / 2;
+  final centerY = (rectified.height - 1) / 2;
+  final faceRadius = (math.min(rectified.width, rectified.height) - 1) / 2;
+
+  // Sample circles at 0.05…0.95 like the debug tool these rules
+  // were tuned with: 19 bands × 72 samples.
+  const bands = 19;
+  const samples = 72;
+  final dominant = List<String>.filled(bands, 'other');
+  var unclassifiable = 0;
+  var total = 0;
+  var matches = 0;
+
+  for (var band = 0; band < bands; band++) {
+    final radius = (band + 1) * 0.05;
+    final counts = <String, int>{};
+    for (var s = 0; s < samples; s++) {
+      final angle = 2 * math.pi * s / samples;
+      final x = (centerX + radius * faceRadius * math.cos(angle)).round();
+      final y = (centerY + radius * faceRadius * math.sin(angle)).round();
+      if (x < 0 || y < 0 || x >= rectified.width || y >= rectified.height) {
+        continue;
+      }
+      final p = rectified.getPixel(x, y);
+      final label = _classify(p.r.round(), p.g.round(), p.b.round()) ?? 'other';
+      counts[label] = (counts[label] ?? 0) + 1;
+      total++;
+      if (label == 'other') unclassifiable++;
+    }
+    final winner = counts.entries.isNotEmpty
+        ? (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+              .first
+              .key
+        : 'other';
+    dominant[band] = winner;
+    if (winner != 'other' && winner == _expectedColorAt(radius, expected)) {
+      matches++;
+    }
+  }
+
+  // First-dominance radius per color, in measurement order.
+  final measured = <String, double>{};
+  String? previous;
+  for (var band = 0; band < bands; band++) {
+    final color = dominant[band];
+    if (color == 'other' || color == previous || measured.containsKey(color)) {
+      continue;
+    }
+    measured[color] = (band + 1) * 0.05;
+    previous = color;
+  }
+
+  final unclassifiableShare = total == 0 ? 1.0 : unclassifiable / total;
+  final bandMatchRate = matches / bands;
+  LayoutCheckResult result({
+    required LayoutVerdict verdict,
+    required String reason,
+  }) => LayoutCheckResult(
+    verdict: verdict,
+    reason: reason,
+    expected: expected,
+    measured: measured,
+    unclassifiableShare: unclassifiableShare,
+    bandMatchRate: bandMatchRate,
+  );
+
+  if (unclassifiableShare > thresholds.dimShare) {
+    return result(
+      verdict: LayoutVerdict.cantVerify,
+      reason:
+          'too dim to judge: '
+          '${(100 * unclassifiableShare).round()}% unclassifiable',
+    );
+  }
+
+  // Positive wrongness — any one of these is a mismatch.
+
+  // The center must be gold — within the inner three bands, because
+  // a shot-up face's very center can legitimately read black (a
+  // cluster of arrow holes) while gold dominates around it.
+  final centerColors = dominant.take(3).toSet();
+  if (!centerColors.contains('G') && centerColors.any((c) => c != 'other')) {
+    return result(
+      verdict: LayoutVerdict.mismatch,
+      reason: 'center reads ${dominant[0]}, not gold',
+    );
+  }
+
+  // The measured colors must appear in palette order — considering
+  // only the colors this face actually has: a spurious black inside
+  // the gold is a cluster of arrow holes, not a ring.
+  final expectedColors = {'G', ...expected.map((b) => b.color)};
+  final measuredOrder = measured.keys.where(expectedColors.contains).toList();
+  for (var i = 1; i < measuredOrder.length; i++) {
+    if (_paletteOrder.indexOf(measuredOrder[i]) <=
+        _paletteOrder.indexOf(measuredOrder[i - 1])) {
+      return result(
+        verdict: LayoutVerdict.mismatch,
+        reason: 'color order inverted: ${measuredOrder.join('→')}',
+      );
+    }
+  }
+
+  // Every readable boundary must sit within tolerance.
+  for (final boundary in expected) {
+    final at = measured[boundary.color];
+    if (at == null) continue;
+    if ((at - boundary.at).abs() > thresholds.boundaryTolerance) {
+      return result(
+        verdict: LayoutVerdict.mismatch,
+        reason:
+            '${_boundaryName(boundary.color)} at '
+            '${at.toStringAsFixed(2)}, want ${boundary.at.toStringAsFixed(2)}',
+      );
+    }
+  }
+
+  // Gold must not run past its zone into classified colors when the
+  // gold→red boundary never became readable.
+  final goldEnd = expected.first.at;
+  if (!measured.containsKey('R')) {
+    for (var band = 0; band < bands; band++) {
+      final radius = (band + 1) * 0.05;
+      if (radius > goldEnd + thresholds.boundaryTolerance &&
+          dominant[band] == 'G') {
+        return result(
+          verdict: LayoutVerdict.mismatch,
+          reason:
+              'gold runs past ${goldEnd.toStringAsFixed(2)} '
+              'with no red boundary',
+        );
+      }
+    }
+  }
+
+  // Thin evidence — half or fewer of the expected boundaries
+  // readable — is can't-verify, not pass: the label is telemetry
+  // (#62 records it per spot), and both verdicts proceed.
+  final readable = expected.where((b) => measured[b.color] != null).length;
+  if (readable * 2 <= expected.length) {
+    return result(
+      verdict: LayoutVerdict.cantVerify,
+      reason: 'only $readable of ${expected.length} boundaries readable',
+    );
+  }
+
+  return result(
+    verdict: LayoutVerdict.pass,
+    reason: 'boundaries within tolerance ($readable/${expected.length})',
+  );
+}
+
+String _expectedColorAt(double radius, List<LayoutBoundary> expected) {
+  var color = 'G';
+  for (final boundary in expected) {
+    if (radius > boundary.at) {
+      color = boundary.color;
+    }
+  }
+  return color;
+}
+
+String _boundaryName(String code) => switch (code) {
+  'R' => 'gold→red',
+  'B' => 'red→blue',
+  'K' => 'blue→black',
+  'W' => 'black→white',
+  _ => code,
+};
