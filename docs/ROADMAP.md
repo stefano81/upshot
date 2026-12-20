@@ -104,21 +104,6 @@ availability and convergence items by season.
       sibling of #28: no physical-face identity, the archer
       declares the baseline — and it raises `knownHoleCoverage` on
       club-shared faces, disambiguating `dismissed` in the corpus.
-- [ ] **#61 — precise scoring: the long-press magnifier lens.**
-      At phone scale a scoring zone is a few mm and the finger
-      covers the point it places — sloppy taps degrade the
-      grouping stats and the corpus labels alike (hand-placed
-      arrows are the recognizer's ground truth). Long-press opens
-      a zoom lens above the finger; drag to fine-position, release
-      to place at the crosshair — reusing tap semantics, so the
-      same domain scoring and snap-to-proposal confirm run at the
-      precise point. The lens absorbs long-press on the photo
-      surface: dismissal (today's long-press) moves to a ✕ chip on
-      each pending proposal, the `dismissed` outcome unchanged.
-      The four-point calibration taps get the lens too (precise
-      ring extremes → a better homography). One shared lens
-      widget: vector-crisp on the painted face, photo-cropped on
-      the image.
 - [ ] **#28 — cross-session face continuity** (open decision
       below).
 - [ ] **#30 — iOS for real**; **store listing** — both want
@@ -477,3 +462,16 @@ durable design decisions in DESIGN.md "Decided".
 - Sponsors campaign live — `FUNDING.yml` points the repo's Sponsor
   button at the maintainer's GitHub Sponsors; with the campaign
   created, #47's About-screen support entry resolves end to end.
+- #61 — precise scoring, the long-press magnifier lens: one
+  shared lens widget (a circular zoom floating above the finger,
+  crosshair naming the effective point), wired into both surfaces.
+  On the painted face it re-renders the face painter (crisp at any
+  magnification); on the photo it magnifies the image plus its
+  overlays. Release reuses tap semantics exactly — the equivalence
+  test persists a tap-placed and a lens-placed arrow at the same
+  point and asserts they match to the digit. The lens absorbs
+  long-press on the photo surface: dismissal moved to a ✕ chip per
+  pending proposal (a full snap radius clear of the marker — small
+  snap radii on big faces taught the first placement a lesson),
+  the `dismissed` outcome unchanged; the four calibration taps
+  place through the lens too.
