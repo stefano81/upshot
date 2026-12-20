@@ -348,7 +348,11 @@ String _boundaryName(String code) => switch (code) {
 /// The flow's existing failure handling carries it: fall back to
 /// tap-to-score, show the reason in developer mode.
 class LayoutMismatchException implements Exception {
-  const LayoutMismatchException({required this.spot, required this.result});
+  const LayoutMismatchException({
+    required this.spot,
+    required this.result,
+    this.reason,
+  });
 
   /// The spot whose rectified face mismatched (0 on single faces).
   final int spot;
@@ -356,6 +360,12 @@ class LayoutMismatchException implements Exception {
   /// What the check measured.
   final LayoutCheckResult result;
 
+  /// Overrides [result]'s reason when the failure isn't the
+  /// measurement itself — the derived-spot gate names what it
+  /// rejected ("derived calibration unverifiable — …").
+  final String? reason;
+
   @override
-  String toString() => 'layout mismatch on spot $spot: ${result.reason}';
+  String toString() =>
+      'layout mismatch on spot $spot: ${reason ?? result.reason}';
 }

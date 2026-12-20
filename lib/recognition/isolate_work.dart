@@ -53,11 +53,20 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
 /// Recognition: decode once, rectify per spot, run the engine per
 /// rectified spot. The engines are spot-agnostic (they see one
 /// rectified spot); the spot index is this loop's to assign.
+///
+/// [requireLayoutPass] names spots whose calibration nothing has
+/// measured — the sheet fit's derived placements (#62's gate): a
+/// rim-confirmed or hand-tapped spot tolerates the check's
+/// can't-verify, but a spot placed by geometry alone must earn a
+/// pass, because an unverifiable derivation is an unconfirmed
+/// calibration. Defaults to none (every existing caller), and a
+/// list shorter than the spot count reads as false beyond its end.
 FutureOr<List<ArrowCandidate>> Function() recognitionWork({
   required Uint8List bytes,
   required TargetFace face,
   required ArrowRecognitionEngine engine,
   required List<Homography> spotHomographies,
+  List<bool> requireLayoutPass = const [],
 }) => () async {
   final photo = img.decodeImage(bytes);
   if (photo == null) throw ArgumentError('undecodable photo');
@@ -76,6 +85,18 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
     final layout = checkLayout(rectified, face);
     if (layout.verdict == LayoutVerdict.mismatch) {
       throw LayoutMismatchException(spot: spot, result: layout);
+    }
+    // The derived-spot gate: a spot placed by geometry alone must
+    // earn a pass — can't-verify is enough for a rim-confirmed or
+    // hand-tapped spot, never for an unconfirmed derivation.
+    final requiresPass =
+        spot < requireLayoutPass.length && requireLayoutPass[spot];
+    if (requiresPass && layout.verdict != LayoutVerdict.pass) {
+      throw LayoutMismatchException(
+        spot: spot,
+        result: layout,
+        reason: 'derived calibration unverifiable — ${layout.reason}',
+      );
     }
     final spotCandidates = await engine.detectArrows(
       RecognitionImage(image: rectified, face: face),

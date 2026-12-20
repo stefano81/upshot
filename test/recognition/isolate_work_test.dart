@@ -9,6 +9,7 @@ import 'package:upshot/photos/homography.dart';
 import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
+import 'package:upshot/recognition/layout_check.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 
 /// An engine that finds nothing, successfully — plain data, so the
@@ -66,5 +67,76 @@ void main() {
       ),
     );
     expect(found, isEmpty);
+  });
+
+  group('the derived-spot gate (#62)', () {
+    // A featureless mid-gray photo rectifies to nothing
+    // classifiable: the check's can't-verify case.
+    final grayBytes = () {
+      final photo = img.Image(width: 400, height: 400, numChannels: 3);
+      img.fillRect(
+        photo,
+        x1: 0,
+        y1: 0,
+        x2: 399,
+        y2: 399,
+        color: img.ColorRgb8(128, 128, 128),
+      );
+      return Uint8List.fromList(img.encodeJpg(photo));
+    }();
+
+    test(
+      'an unconfirmed spot must earn a pass; can\'t-verify fails it',
+      () async {
+        await expectLater(
+          recognitionWork(
+            bytes: grayBytes,
+            face: metricFace122,
+            engine: const _NoopEngine(),
+            spotHomographies: [_identityHomography()],
+            requireLayoutPass: [true],
+          )(),
+          throwsA(
+            isA<LayoutMismatchException>().having(
+              (e) => e.toString(),
+              'toString',
+              contains('derived calibration unverifiable'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test('a measured spot tolerates can\'t-verify, as before', () async {
+      final found = await recognitionWork(
+        bytes: grayBytes,
+        face: metricFace122,
+        engine: const _NoopEngine(),
+        spotHomographies: [_identityHomography()],
+        requireLayoutPass: [false],
+      )();
+      expect(found, isEmpty);
+    });
+
+    test('the default flags no spot — existing callers unchanged', () async {
+      final found = await recognitionWork(
+        bytes: grayBytes,
+        face: metricFace122,
+        engine: const _NoopEngine(),
+        spotHomographies: [_identityHomography()],
+      )();
+      expect(found, isEmpty);
+    });
+
+    test('a flag past the list\'s end reads as false', () async {
+      final found = await recognitionWork(
+        bytes: grayBytes,
+        face: metricFace122,
+        engine: const _NoopEngine(),
+        spotHomographies: [_identityHomography()],
+        requireLayoutPass: [],
+      )();
+      expect(found, isEmpty);
+    });
   });
 }
