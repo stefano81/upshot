@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/photos/photo_store.dart';
 import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/ui/photo_scoring_view.dart'
+    show recognitionRunnerProvider;
 import 'package:upshot/ui/session_controller.dart';
 
 import 'fake_repository.dart';
@@ -108,6 +111,12 @@ Uint8List _grayPhoto() {
   return Uint8List.fromList(img.encodeJpg(photo));
 }
 
+/// Widget tests run under fake-async, which cannot host the real
+/// isolates the app runs recognition in — recognitionRunnerProvider
+/// is the app-level seam for the inline substitute (the view-level
+/// tests hand theirs to the constructor).
+Future<T> _runInline<T>(FutureOr<T> Function() work) => Future.sync(work);
+
 void main() {
   testWidgets('capturing an end photo runs the full pipeline', (tester) async {
     final repository = FakeSessionRepository();
@@ -122,6 +131,7 @@ void main() {
       extraOverrides: [
         photoStoreProvider.overrideWithValue(photoStore),
         durablePhotoStoreProvider.overrideWithValue(photoStore),
+        recognitionRunnerProvider.overrideWithValue(_runInline),
       ],
     );
     await startRound(tester);
@@ -228,6 +238,7 @@ void main() {
       extraOverrides: [
         photoStoreProvider.overrideWithValue(photoStore),
         durablePhotoStoreProvider.overrideWithValue(photoStore),
+        recognitionRunnerProvider.overrideWithValue(_runInline),
       ],
     );
     await startRound(tester);
@@ -271,11 +282,11 @@ void main() {
     expect(record.candidates, isEmpty);
     expect(record.arrows, hasLength(3));
     expect(record.arrows.every((a) => a.candidateIndex == null), isTrue);
-    // Not asserted: degradedToManual — the app's real Isolate.run
-    // recognition does not behave under the test VM's fake clock, so
-    // the engine's fate here is an environment artifact (the record
-    // honestly captured the failure). The recognition-success path
-    // is covered by the inline-engine tests in photo_recognition_test.
+    // The inline runner makes the engine's fate deterministic here:
+    // the featureless photo yields no candidates, so the run
+    // succeeded — not degraded to manual. (Failure-path records are
+    // covered by the inline-engine tests in photo_recognition_test.)
+    expect(record.context.degradedToManual, isFalse);
     expect(record.context.arrowsPerEnd, 3);
     expect(record.calibration.mode.name, 'manual');
     expect(record.calibration.taps, hasLength(4));
@@ -296,6 +307,7 @@ void main() {
       extraOverrides: [
         photoStoreProvider.overrideWithValue(photoStore),
         durablePhotoStoreProvider.overrideWithValue(photoStore),
+        recognitionRunnerProvider.overrideWithValue(_runInline),
       ],
     );
     await startRound(tester);

@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,16 @@ import 'magnifier_lens.dart';
 typedef RecognitionRunner = Future<T> Function<T>(FutureOr<T> Function() work);
 
 Future<T> _runInIsolate<T>(FutureOr<T> Function() work) => Isolate.run(work);
+
+/// Where the app runs recognition work. The isolate is the only
+/// production answer; the provider exists as the app-level seam so
+/// widget tests can substitute an inline runner — fake-async cannot
+/// host real isolates, so the default there leaves every recognition
+/// future pending and no run ever finalizes. (View-level tests hand
+/// their runner to the constructor directly.)
+final recognitionRunnerProvider = Provider<RecognitionRunner>(
+  (ref) => _runInIsolate,
+);
 
 class PhotoScoringView extends StatefulWidget {
   const PhotoScoringView({

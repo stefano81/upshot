@@ -329,6 +329,7 @@ Widget _targetSection(
             // screen it is redundant friction — a consented device
             // produces sidecars, or the queue ships idle.
             recordRuns: settings?.recognitionDataConsent ?? false,
+            runWork: ref.watch(recognitionRunnerProvider),
             onRunSnapshot: (snapshot) => _completeRunRecord(
               session,
               photo.contentHash,
