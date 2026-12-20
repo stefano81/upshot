@@ -70,8 +70,8 @@ availability and convergence items by season.
       photos are still pending.
 - [ ] **#62 — post-rectification layout check.** A wrong face-type
       pick calibrates confidently to the wrong target instead of
-      failing — four confirmed classes from the 2026-12-20 photo
-      walk, one of which passed both numeric and eyes-on
+      failing — four confirmed classes from the real-photo debug
+      rounds, one of which passed both numeric and eyes-on
       verification. The check compares the rectified face's
       zone-color profile against the selected face's boundaries:
       mismatch hard-rejects into a recovery sheet (change type /
@@ -79,13 +79,13 @@ availability and convergence items by season.
       proceeds. The user-verified regression set is in hand, so
       this is ready when picked up.
 - [ ] **#63 — crowded-photo target selection.** Multi-target
-      frames pick the wrong target with confidence (the
-      2026-12-20 walk locked spots over singles; the mixed
-      photo's pinned main face calibrates to nominal — the
-      machinery works once aimed). Candidates scored by #62's
-      layout measurement plus a center prior; ambiguity or
-      gate-fail asks one question (numbered circles — which
-      target?), and the capture reticle phases in after.
+      frames pick the wrong target with confidence (the debug
+      rounds locked spots over singles; a rim pinned on the
+      correct target calibrates to nominal — the machinery works
+      once aimed). Candidates scored by #62's layout measurement
+      plus a center prior; ambiguity or gate-fail asks one
+      question (numbered circles — which target?), and the capture
+      reticle phases in after.
 - [ ] **#23 — HEIC captures.** Jump ahead if the camera shoots
       HEIC, else rides.
 
