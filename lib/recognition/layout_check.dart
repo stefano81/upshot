@@ -341,3 +341,21 @@ String _boundaryName(String code) => switch (code) {
   'W' => 'black→white',
   _ => code,
 };
+
+/// Thrown by the photo flow when a spot's rectified face fails the
+/// layout check — the entry into #62's recovery path (change face
+/// type, analyze another target, retake, or calibrate manually).
+/// The flow's existing failure handling carries it: fall back to
+/// tap-to-score, show the reason in developer mode.
+class LayoutMismatchException implements Exception {
+  const LayoutMismatchException({required this.spot, required this.result});
+
+  /// The spot whose rectified face mismatched (0 on single faces).
+  final int spot;
+
+  /// What the check measured.
+  final LayoutCheckResult result;
+
+  @override
+  String toString() => 'layout mismatch on spot $spot: ${result.reason}';
+}

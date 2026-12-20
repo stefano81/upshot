@@ -12,6 +12,8 @@ import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/l10n/delegates.dart';
 
+import '../recognition/synthetic_face.dart';
+
 import 'dart:async';
 
 class _ArrowCapture {
@@ -48,18 +50,23 @@ class _NoopEngine implements ArrowRecognitionEngine {
       const [];
 }
 
-/// The photo every test scores on: a plain 400×400 JPEG.
-final photoBytes = Uint8List.fromList(
-  img.encodeJpg(img.Image(width: 400, height: 400)),
-);
+/// The photo every test scores on: a painted face at the
+/// tap-circle rim — the layout check (#62) runs before the engine
+/// now, so the fixture must be a real face, not a blank canvas.
+final photoBytes = paintedFacePhotoBytes(metricFace122);
+
+/// The sheet photo for the 3-spot tests: rims at 50 px, spot
+/// centers where _calibrateSheet's taps put them.
+final sheetPhotoBytes = paintedSheetPhotoBytes(face40Triple);
 
 PhotoScoringView _view(
   void Function(int, bool, int, double, double, ArrowSource) onArrow, {
   List<ScoredArrow> currentArrows = const [],
   TargetFace face = metricFace122,
   ArrowRecognitionEngine engine = const _NoopEngine(),
+  Uint8List? photo,
 }) => PhotoScoringView(
-  photoBytes: photoBytes,
+  photoBytes: photo ?? photoBytes,
   face: face,
   currentArrows: currentArrows,
   knownHoles: const [],
@@ -304,13 +311,17 @@ void main() {
     final capture = _ArrowCapture();
     await tester.pumpWidget(
       _harness(
-        _view((value, isX, spot, x, y, source) {
-          capture
-            ..value = value
-            ..spot = spot
-            ..x = x
-            ..y = y;
-        }, face: face40Triple),
+        _view(
+          (value, isX, spot, x, y, source) {
+            capture
+              ..value = value
+              ..spot = spot
+              ..x = x
+              ..y = y;
+          },
+          face: face40Triple,
+          photo: sheetPhotoBytes,
+        ),
       ),
     );
 
@@ -324,13 +335,17 @@ void main() {
     final capture = _ArrowCapture();
     await tester.pumpWidget(
       _harness(
-        _view((value, isX, spot, x, y, source) {
-          capture
-            ..value = value
-            ..spot = spot
-            ..x = x
-            ..y = y;
-        }, face: face40Triple),
+        _view(
+          (value, isX, spot, x, y, source) {
+            capture
+              ..value = value
+              ..spot = spot
+              ..x = x
+              ..y = y;
+          },
+          face: face40Triple,
+          photo: sheetPhotoBytes,
+        ),
       ),
     );
     await _calibrateSheet(tester);
@@ -382,6 +397,7 @@ void main() {
           },
           face: face40Triple,
           engine: engine,
+          photo: sheetPhotoBytes,
         ),
       ),
     );

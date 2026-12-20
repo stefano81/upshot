@@ -90,14 +90,30 @@ Icon captureIcon(WidgetTester tester) => tester.widget<Icon>(
   ),
 );
 
+/// Featureless mid-gray JPEG: processPhoto accepts it, the
+/// calibration chain finds nothing, and the layout check reads
+/// can't-verify — proceed (#62) — so the record-pipeline tests
+/// exercise the flow, not the face. (Black would classify as the
+/// black zone and the check would reject the "face".)
+Uint8List _grayPhoto() {
+  final photo = img.Image(width: 640, height: 480, numChannels: 3);
+  img.fillRect(
+    photo,
+    x1: 0,
+    y1: 0,
+    x2: 639,
+    y2: 479,
+    color: img.ColorRgb8(128, 128, 128),
+  );
+  return Uint8List.fromList(img.encodeJpg(photo));
+}
+
 void main() {
   testWidgets('capturing an end photo runs the full pipeline', (tester) async {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
     // A real (tiny) JPEG so processPhoto accepts it.
-    final jpeg = Uint8List.fromList(
-      img.encodeJpg(img.Image(width: 640, height: 480)),
-    );
+    final jpeg = _grayPhoto();
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
     await pumpApp(
@@ -203,9 +219,7 @@ void main() {
     // Recording follows consent alone (#44: the record switch
     // retired; the consent screen is the opt-in).
     SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
-    final jpeg = Uint8List.fromList(
-      img.encodeJpg(img.Image(width: 640, height: 480)),
-    );
+    final jpeg = _grayPhoto();
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
     await pumpApp(
@@ -228,7 +242,7 @@ void main() {
     expect(view, findsOneWidget);
     final rect = tester.getRect(view);
 
-    // Manual calibration around the view center; the blank photo
+    // Manual calibration around the view center; the featureless
     // yields no candidates, so recognition succeeds empty — the
     // total-miss telemetry case.
     for (final offset in const [
@@ -273,9 +287,7 @@ void main() {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
     SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
-    final jpeg = Uint8List.fromList(
-      img.encodeJpg(img.Image(width: 640, height: 480)),
-    );
+    final jpeg = _grayPhoto();
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
     await pumpApp(

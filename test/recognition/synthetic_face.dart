@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
@@ -241,4 +242,48 @@ img.Image warpThrough(
     }
   }
   return out;
+}
+
+/// A painted [face] photo, boss-padded, with the rim [rimPx] from
+/// the canvas center — the geometry the UI tests' manual
+/// calibration taps assume (the tap circle is the rim). JPEG like
+/// a camera photo, so the layout check classifies it the way it
+/// classifies real captures.
+Uint8List paintedFacePhotoBytes(
+  TargetFace face, {
+  int rimPx = 100,
+  int canvasPx = 400,
+}) {
+  final painted = paintFace(face, resolution: rimPx * 2);
+  final image = img.Image(width: canvasPx, height: canvasPx, numChannels: 3);
+  img.fillRect(
+    image,
+    x1: 0,
+    y1: 0,
+    x2: canvasPx - 1,
+    y2: canvasPx - 1,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  final offset = (canvasPx - rimPx * 2) ~/ 2;
+  img.compositeImage(image, painted, dstX: offset, dstY: offset);
+  return Uint8List.fromList(img.encodeJpg(image));
+}
+
+/// The vertical 3-spot sheet photo the UI tests' sheet taps assume:
+/// rims at 50 px, spot centers at (200, 95), (200, 200) and
+/// (200, 305) on the 400×400 canvas (5 px/cm, the sheet's printed
+/// 2.1-radii spacing).
+Uint8List paintedSheetPhotoBytes(TargetFace face, {int canvasPx = 400}) {
+  final sheet = paintSheet(face, cmToPx: 5);
+  final image = img.Image(width: canvasPx, height: canvasPx, numChannels: 3);
+  img.fillRect(
+    image,
+    x1: 0,
+    y1: 0,
+    x2: canvasPx - 1,
+    y2: canvasPx - 1,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  img.compositeImage(image, sheet, dstX: 80, dstY: 35);
+  return Uint8List.fromList(img.encodeJpg(image));
 }

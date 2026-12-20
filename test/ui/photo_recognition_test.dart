@@ -43,6 +43,29 @@ Uint8List _paintedFacePhoto() {
   return Uint8List.fromList(img.encodeJpg(padded));
 }
 
+/// A painted 5-zone 3-spot spot at the manual-tap rim geometry —
+/// what the flow sees when the wrong face type is selected (#62's
+/// mismatch case: the spot's gold-to-0.4 layout cannot match a
+/// 10-zone table).
+Uint8List _paintedSpotPhoto() => paintedFacePhotoBytes(face40Triple);
+
+/// A featureless mid-gray photo: no rings for the automatic chain,
+/// and nothing classifiable for the layout check — can't-verify,
+/// proceed. (Black would not do: it classifies as the black zone,
+// and the check would reject the "face".)
+Uint8List _grayPhoto() {
+  final photo = img.Image(width: 400, height: 400, numChannels: 3);
+  img.fillRect(
+    photo,
+    x1: 0,
+    y1: 0,
+    x2: 399,
+    y2: 399,
+    color: img.ColorRgb8(128, 128, 128),
+  );
+  return Uint8List.fromList(img.encodeJpg(photo));
+}
+
 /// The recognition confirmation flow (docs/DESIGN.md, "Hole
 /// subtraction"): proposals after calibration, snap-confirm as
 /// recognized, promote known-hole matches, gap-fill taps as
@@ -141,9 +164,11 @@ class _FlowHarness extends StatefulWidget {
 }
 
 class _FlowHarnessState extends State<_FlowHarness> {
+  // A painted face at the tap-circle rim — not a blank canvas: the
+  // layout check (#62) runs before the engine now, and a blank
+  // rectification is a legitimate mismatch.
   late final photoBytes =
-      widget.photoBytes ??
-      Uint8List.fromList(img.encodeJpg(img.Image(width: 400, height: 400)));
+      widget.photoBytes ?? paintedFacePhotoBytes(metricFace122);
   List<ScoredArrow> arrows = const [];
   late int remaining = widget.remainingArrows;
   late ArrowRecognitionEngine engine = widget.engine;
@@ -520,6 +545,40 @@ void main() {
     );
   });
 
+  testWidgets('a spot calibrated as a single fails the layout check', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(_harness(capture, photoBytes: _paintedSpotPhoto()));
+    await _calibrate(tester);
+
+    // #62: the rectified face contradicts the selected 10-zone
+    // type, so recognition refuses rather than scores the wrong
+    // layout — the same fallback-to-manual path engine failures
+    // take.
+    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
+
+    // The recovery is the manual flow: taps still score.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(200, 260));
+    await tester.pumpAndSettle();
+
+    expect(capture.value, 5);
+    expect(capture.source, ArrowSource.manual);
+  });
+
+  testWidgets('developer mode names the displaced boundary', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, photoBytes: _paintedSpotPhoto(), developerMode: true),
+    );
+    await _calibrate(tester);
+
+    // The chip carries the check's measurement: the gold→red
+    // boundary sits where the 10-zone table cannot have it.
+    expect(find.textContaining('Recognition failed'), findsOneWidget);
+    expect(find.textContaining('gold→red'), findsOneWidget);
+  });
+
   testWidgets('automatic mode calibrates from the rings', (tester) async {
     // A real painted face photo (with boss margin, so the rim is
     // inside the frame) and a candidate at the center: the view must
@@ -599,9 +658,13 @@ void main() {
               width: 400,
               height: 400,
               child: PhotoScoringView(
-                photoBytes: Uint8List.fromList(
-                  img.encodeJpg(img.Image(width: 400, height: 400)),
-                ),
+                // A featureless mid-gray photo: no rings for the
+                // automatic chain (its failure is the premise), and
+                // nothing classifiable for the layout check either —
+                // can't-verify, proceed — so the manual flow scores.
+                // (Black would not do: it classifies as the black
+                // zone, and the check would reject the "face".)
+                photoBytes: _grayPhoto(),
                 face: face40Single,
                 currentArrows: const [],
                 knownHoles: const [],

@@ -26,6 +26,7 @@ import '../photos/homography.dart';
 import '../photos/rectify.dart';
 import 'auto_calibration.dart';
 import 'engine.dart';
+import 'layout_check.dart';
 import 'sheet_calibration.dart';
 
 /// Multi-spot calibration: the sheet-level joint fit — every rim
@@ -67,6 +68,15 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
       spotHomographies[spot],
       resolution: recognitionResolution(face),
     );
+    // #62: the rectified face must agree with the selected
+    // type before the engine scores it — mismatch aborts the
+    // run into the flow's failure path (retype, another
+    // target, retake, or recalibrate); too-dim-to-verify
+    // proceeds by design, and the verdict is per spot.
+    final layout = checkLayout(rectified, face);
+    if (layout.verdict == LayoutVerdict.mismatch) {
+      throw LayoutMismatchException(spot: spot, result: layout);
+    }
     final spotCandidates = await engine.detectArrows(
       RecognitionImage(image: rectified, face: face),
     );
