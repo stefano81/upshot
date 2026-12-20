@@ -4,11 +4,13 @@ Design for training the two learned on-device tasks (defined in
 [DATA_SERVICE.md](DATA_SERVICE.md)): **task B — alignment** (photo →
 face homography) and **task A — hole detection**. Companion to
 ROADMAP.md Phase 3 (app-side items, 3(d)) and DESIGN.md "Decided"
-(2026-12-16). Drafted 2026-12-17; back-of-the-envelope numbers carry
-±2× uncertainty — the shipping decision is always the held-out eval
-against the incumbent, never a corpus size.
+(2026-12-16). Drafted 2026-12-17, architecture refreshed 2026-12-20
+(the skeletons and their settled decisions live in `training/`);
+back-of-the-envelope numbers carry ±2× uncertainty — the shipping
+decision is always the held-out eval against the incumbent, never a
+corpus size.
 
-## Status: contingency design, data-triggered (2026-12-17)
+## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20)
 
 Revised after the model-vs-classical discussion: the classical
 auto-calibration port (ROADMAP Phase 2 / Track D — zone colors +
@@ -24,14 +26,21 @@ the likelier failure (the current rim estimator fails outright on
 dim photos), while hole detection must beat `PeakEngine` — a harder
 gate fed by the same corpus.
 
+The architecture track started early (2026-12-20): the two model
+skeletons, their losses and the settled design decisions live in
+`training/` — smoke- and test-runnable, no trained weights yet.
+That changes nothing about the gates below: skeletons existing does
+not decide when a learned engine replaces a classical one; the
+field-measured ship gates do.
+
 ## Recommendation summary
 
 | | Task B — alignment | Task A — hole detection |
 |---|---|---|
-| Formulation | face detection + 4 rim-extreme **keypoints** on the raw photo → `Homography.fromPointPairs` | single-class (`hole`) detection on the **rectified** face image |
-| Architecture | YOLO11n-pose (COCO-pretrained) | YOLO11n (COCO-pretrained) |
-| Size / export | ~2.6M params, TFLite ~5 MB (fp16) | ~2.6M params, TFLite 3–6 MB (int8/fp16) |
-| Real photos, cold start | **150–300** | **300–600 rectified ≈ 3–8k hole instances** |
+| Formulation | face detection + 4 rim-extreme **keypoints** on the raw photo → `Homography.fromPointPairs` | **stride-2 center heatmap + sub-pixel offset** on the **rectified** face image (the learned PeakEngine) |
+| Architecture | RimKeypointNet: shared TinyFpn + keypoint head, **windowed soft-argmax in-model** | ArrowHeatmapNet: shared TinyFpn + heatmap/offset heads |
+| Size / export | ~400k params, LiteRT ~1–2 MB fp32 (<1 MB int8) | ~400k params, LiteRT ~1–2 MB fp32 (<1 MB int8) |
+| Real photos, cold start | external bootstrap pool (pseudo-labels) + **150–300 tapped** for the held-out set | **300–600 rectified ≈ 3–8k hole instances** |
 | Synthetic pretraining | 2–5k images | 2–5k images (incl. synthesized crease/tear negatives) |
 | Mature corpus (flywheel) | 1k+ (every manual calibration is recorded) | interesting runs ≈55% of ends early, decaying |
 | Ship gate | beats `RingHomographyEstimator` on held-out taps, especially dim photos | beats `PeakEngine` on held-out corrections |
@@ -53,6 +62,17 @@ A later extension to eight keypoints (rim + one inner ring)
 overdetermines the homography and delivers true perspective — the
 open ROADMAP item — without changing the training stack. Start with
 four; add the inner ring when the first model is in the field.
+
+Decided 2026-12-20 (skeleton: `training/rim_estimator`): the
+readout is a **windowed soft-argmax inside the model** — hard peak
+per keypoint channel, then the probability-weighted expectation
+within an 8-cell window, so a second face in frame cannot pull the
+average between modes. The Dart side receives four points plus one
+confidence float (low confidence declines; the chain falls through
+to the classical estimators), the response heatmaps ride along as
+secondary debug outputs for the harness overlays, and a geometric
+quadrilateral sanity check in the Dart wrapper backstops the
+accept.
 
 ### Deployment shape (hybrid)
 
@@ -86,11 +106,24 @@ rather than a subpixel regression net.
   weaker, ring-overlay-confirmed pseudo-labels. The corpus grows for
   free and is biased toward exactly the hard cases (photos where
   automatic calibration failed).
+- **Label staging (decided 2026-12-20):** synthetic pretraining
+  (labels exact by construction) → an external labeled pool as a
+  BOOTSTRAP only — circle-accuracy pseudo-labels (a face's bbox
+  center is exact under affine views; the radius comes from
+  arrow-anchored fits), eccentricity-gated on bbox aspect, and
+  deliberately a warm-up: too small after the gate to evaluate on →
+  the flywheel as the load-bearing source for both training and the
+  held-out eval set (a confirmed run's recorded homography maps the
+  face-space unit circle to the photo-space rim exactly). The
+  tapped-photos cold start above remains the way to accelerate the
+  flywheel on purpose.
 
 ### Training and eval
 
 Synthetic pretrain → fine-tune on real (early stopping on held-out
-taps) → TFLite fp16 export. Laptop-hour scale at this corpus size
+taps) → LiteRT export via `litert-torch` (int8/CPU-first — the
+GPU/NPU fp16 paths carry documented precision caveats and are not
+the v1 target). Laptop-hour scale at this corpus size
 (DATA_SERVICE.md providers table); Kaggle stays the escape hatch.
 
 Gate, on held-out manual-tap photos: (a) face+keypoint detection
@@ -119,6 +152,17 @@ learned engine earns its place. If single-class precision on
 dismissed candidates disappoints, add an explicit second class
 `damage` — the labels exist either way (see below).
 
+Decided 2026-12-20 (skeleton: `training/arrow_engine`): the
+formulation is a **stride-2 center heatmap + sub-pixel offset head**
+with the decode in Dart — the same peaks → offset → NMS-at-hole-
+diameter funnel `PeakEngine` runs, so the learned engine enters the
+same scenario suites. Stride 2 over the CenterNet-standard 4: holes
+are 8–13 px by the recognition contract, so touching holes sit
+8–13 px apart — 2–3 cells at stride 4, near-one-hot Gaussian
+territory — while stride 2 gives 4–6-cell spacing and trainable
+σ ≈ hole radius. The thin stride-2 lateral costs ~30–40% more
+FLOPs, absorbed by the width dial.
+
 ### Data
 
 - **Labels from the flywheel — the point of the whole corpus**
@@ -135,12 +179,21 @@ dismissed candidates disappoints, add an explicit second class
 - **Real (300–600 rectified photos ≈ 3–8k hole instances):** photos
   accumulate holes across ends — 3–6 per fresh face, 10–40 on a
   shot-up one — so the instance count compounds faster than the
-  photo count. Fine-tune from COCO-pretrained weights at
-  imgsz 512–640.
+  photo count. Fine-tune from the synthetic-pretrained weights.
+- **Label correction (decided 2026-12-20):** labels anchored on
+  fletchings (arrow-in photos) sit ~0.07 face radii outward of the
+  impact point — a measured true displacement, flat across rings
+  where measurement inflation would decay. External
+  fletching-anchored labels shift toward the exact bbox center by
+  that offset (tunable on held-out score agreement); flywheel labels
+  are user-confirmed hit points and get no shift; the preparation
+  code tracks provenance. Without the shift, scoring carries a
+  ~0.7-ring systematic bias and hole subtraction mismatches (0.07
+  displacement against a 0.047 tolerance).
 
 ### Training and eval
 
-Same procedure as task B (synthetic pretrain → fine-tune → TFLite).
+Same procedure as task B (synthetic pretrain → fine-tune → LiteRT).
 Gate, on held-out corrections: precision on dismissed, recall on
 missed, overall F1 vs `PeakEngine` on the same set. The debug
 harness (tool/recognition_debug_test.dart) doubles as the
@@ -148,8 +201,10 @@ qualitative eval rig — the learned engine slots in as another
 `ENGINE=` choice, with overlay PNGs and per-candidate tables.
 
 Deployment is ROADMAP Phase 3(d): `LearnedLocalEngine` via
-`tflite_flutter`, engine id `learned`, selectable in Settings;
-`PeakEngine` stays the default until the gate passes in the field.
+`flutter_litert` (`tflite_flutter` is discontinued; google.dev
+publishes the source-compatible successor), engine id `learned`,
+selectable in Settings; `PeakEngine` stays the default until the
+gate passes in the field.
 
 ## Parked — task C: face-type detection
 
@@ -168,29 +223,40 @@ follow-on, not a project.
 
 ## Architecture decision
 
-**YOLO11n for both tasks** — standard, not exotic:
+**Custom task-shaped heads on a shared tiny pyramid** (refreshed
+2026-12-20; supersedes the 2026-12-17 YOLO11n draft — the skeletons
+live in `training/`):
 
-- One training stack (Ultralytics: detection and pose variants share
-  the backbone, the data pipeline and the TFLite export path), two
-  ~2.6M-parameter models, 3–6 MB each on device.
-- **Smaller** (NanoDet-class, ~1M params): only if on-device latency
-  disappoints on target hardware. Not expected — YOLO11n at 512² is
-  tens of ms with the CPU/GPU delegate — and the ecosystem maturity
-  is worth more than the megabytes saved.
-- **Better** (RT-DETR / RF-DETR-class): only if the eval proves we
-  are accuracy-bound rather than data-bound. Unlikely, because the
-  rectified formulation removes most scale and clutter variance that
-  those models pay their compute for. If it ever happens, that is
-  also the Kaggle escape-hatch trigger (imgsz 1280+).
-- Re-verify the exact Ultralytics release when training starts; the
-  decision that matters is family + size class, not the version
-  number.
+- One shared backbone (`TinyFpn`, ~400k params at width 1.0:
+  MobileNetV2-style inverted residuals down to stride 16, thin
+  lateral fusion back to stride 2), two heads — keypoints + windowed
+  soft-argmax + confidence for the rim, center heatmap + sub-pixel
+  offset for holes. Conv-only graphs, float arithmetic through every
+  readout: clean LiteRT conversion, int8-ready, CPU/XNNPACK first.
+- The rectified-domain formulation removes most scale and clutter
+  variance that generic detectors pay their compute for, so the
+  heads can be small and task-shaped: hole size is fixed by the
+  recognition contract (no size regression to learn), the four rim
+  points are the manual-tap quadruple (no box hierarchy to decode).
+  A YOLO-class detector would regress structure the contract
+  already fixes.
+- **Licensing is a constraint, not a preference:** Ultralytics
+  (YOLO11n, AGPL-3.0) is out — upshot is MIT and distributed. The
+  stack is PyTorch (BSD) → `litert-torch` (Apache-2.0) →
+  `flutter_litert` (Apache-2.0; `tflite_flutter` is discontinued,
+  this is its official successor), verified 2026-12-20.
+- **Width is the device dial:** `TinyFpn(width)` scales channels;
+  the on-device performance probe picks model variants, never
+  thresholds.
+- **Bigger** (RT-DETR / RF-DETR-class) only if the eval proves
+  accuracy-bound rather than data-bound — same reasoning as before;
+  that is also the Kaggle escape-hatch trigger.
 
 ## Cross-cutting
 
-- **Pinned environment** for the training stack in-repo (uv lock or
-  Dockerfile) so any contributor can reproduce a run — DATA_SERVICE
-  M5.
+- **Pinned environment:** done (2026-12-20) — `training/` pins
+  PyTorch via `uv.lock` (Python ≥3.12), pulled ahead of DATA_SERVICE
+  M5 because the lock was cheap once the skeletons existed.
 - **Untrusted-data hygiene:** training artifacts come from R2 and
   are untrusted by the DATA_SERVICE threat model — parse in
   sandboxes, never execute.
