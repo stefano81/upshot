@@ -660,6 +660,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'WA szabályok: a vonalat érintő nyél a magasabb értéket kapja. Kikapcsolva: szigorúan a nyílhegy szerinti pontozás.';
 
   @override
+  String get xRingTitle => 'X-gyűrű (belső tízes)';
+
+  @override
+  String get xRingDescription =>
+      'A belső tízesbe talált nyilakat X-ként számolja. Alapértelmezésben a lapot követi: a World Archery csak 122/80 cm-es lapokon nyomtat X-gyűrűt.';
+
+  @override
   String get start => 'Indítás';
 
   @override
@@ -1196,6 +1203,13 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Állapot ellenőrzése';
+
+  @override
+  String get enrollmentContact => 'Kapcsolatfelvétel a kezelővel';
+
+  @override
+  String get enrollmentContactHint =>
+      'Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.';
 
   @override
   String get enrollmentNotConfigured =>

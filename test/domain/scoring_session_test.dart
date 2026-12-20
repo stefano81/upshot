@@ -433,4 +433,61 @@ void main() {
       );
     });
   });
+
+  group('X-ring override', () {
+    test('null follows the face: none at 18 m, ring at 70 m', () {
+      final indoor = ScoringSession.forRound(wa18mRecurve, id: 'x-def');
+      expect(indoor.xRing, isNull);
+      expect(indoor.hasXRing, isFalse); // 40 cm 3-spot has no ring (#17)
+
+      final outdoor = ScoringSession.forRound(wa720Recurve, id: 'x-out');
+      expect(outdoor.xRing, isNull);
+      expect(outdoor.hasXRing, isTrue); // 122 cm face
+    });
+
+    test('an explicit override wins in both directions', () {
+      // Vegas-style rulesets count inner tens at 18 m.
+      final vegas = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'x-vegas',
+        xRing: true,
+      );
+      expect(vegas.hasXRing, isTrue);
+
+      final strict = ScoringSession.forRound(
+        wa720Recurve,
+        id: 'x-strict',
+        xRing: false,
+      );
+      expect(strict.hasXRing, isFalse);
+    });
+
+    test('the override rides along arrows, undo and restore', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'x-carry',
+        xRing: true,
+      );
+      session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      session = session.undo();
+      expect(session.hasXRing, isTrue);
+
+      final restored = ScoringSession.restore(
+        id: 'x-carry',
+        startedAt: DateTime(2026, 12, 20),
+        round: wa18mRecurve,
+        xRing: true,
+      );
+      expect(restored.hasXRing, isTrue);
+    });
+
+    test('free practice carries the override too', () {
+      final session = ScoringSession.forFreePractice(
+        FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+        id: 'x-free',
+        xRing: true,
+      );
+      expect(session.hasXRing, isTrue);
+    });
+  });
 }

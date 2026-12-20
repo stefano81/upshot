@@ -239,6 +239,10 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
   int _practiceArrowsPerEnd = 3;
   bool _lineBreaker = true;
 
+  // The face's own ring is the default (WA prints X only on 122/80
+  // cm — #17); Vegas-style rulesets flip it on for the short faces.
+  late bool _xRing = widget.round.segments.single.face.hasXRing;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -305,6 +309,14 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
               value: _lineBreaker,
               onChanged: (value) => setState(() => _lineBreaker = value),
             ),
+            SwitchListTile(
+              key: const ValueKey('x-ring-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.xRingTitle),
+              subtitle: Text(l10n.xRingDescription),
+              value: _xRing,
+              onChanged: (value) => setState(() => _xRing = value),
+            ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () {
@@ -316,6 +328,7 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
                       practiceEnds: _practiceEnds,
                       practiceArrowsPerEnd: _practiceArrowsPerEnd,
                       lineBreaker: _lineBreaker,
+                      xRing: _xRing,
                     );
                 // Pop the sheet *and* this setup screen: the home
                 // route underneath now shows the scoring screen.
@@ -344,6 +357,11 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
   TargetFace _face = face40Triple;
   int _arrowsPerEnd = 3;
   bool _lineBreaker = true;
+
+  /// The face's own ring by default (#17); re-derived whenever the
+  /// face changes — the toggle describes the selected face's
+  /// ruleset, not a stale one.
+  bool _xRing = face40Triple.hasXRing;
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +409,10 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                       for (final face in _faces)
                         DropdownMenuItem(value: face, child: Text(face.name)),
                     ],
-                    onChanged: (face) => setState(() => _face = face!),
+                    onChanged: (face) => setState(() {
+                      _face = face!;
+                      _xRing = face.hasXRing;
+                    }),
                   ),
                 ),
               ],
@@ -415,6 +436,14 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
               value: _lineBreaker,
               onChanged: (value) => setState(() => _lineBreaker = value),
             ),
+            SwitchListTile(
+              key: const ValueKey('x-ring-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.xRingTitle),
+              subtitle: Text(l10n.xRingDescription),
+              value: _xRing,
+              onChanged: (value) => setState(() => _xRing = value),
+            ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () {
@@ -428,6 +457,7 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                       ),
                       equipment: widget.equipment,
                       lineBreaker: _lineBreaker,
+                      xRing: _xRing,
                     );
                 // Pop the sheet *and* this setup screen: the home
                 // route underneath now shows the scoring screen.

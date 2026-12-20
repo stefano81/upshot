@@ -664,6 +664,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zasady WA: drzecik dotykający linii dostaje wyższą wartość. Wyłączone: punktowanie ściśle wg końca strzały.';
 
   @override
+  String get xRingTitle => 'Pierścień X (dziesiątka wewnętrzna)';
+
+  @override
+  String get xRingDescription =>
+      'Liczy strzały w wewnętrzną dziesiątkę jako X. Domyślnie zgodnie z tarczą: World Archery drukuje pierścień X tylko na tarczach 122/80 cm.';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -1202,6 +1209,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Sprawdź status';
+
+  @override
+  String get enrollmentContact => 'Skontaktuj się z operatorem';
+
+  @override
+  String get enrollmentContactHint =>
+      'Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.';
 
   @override
   String get enrollmentNotConfigured =>

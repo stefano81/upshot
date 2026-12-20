@@ -666,6 +666,13 @@ class AppLocalizationsGa extends AppLocalizations {
       'Rialacha WA: faigheann slat a bhriseann líne an luach is airde. As, scóráiltear go docht de réir binn na saighead.';
 
   @override
+  String get xRingTitle => 'Fáinne X (deich lár)';
+
+  @override
+  String get xRingDescription =>
+      'Áiríonn saigheada sa deich lár mar X. Leanann an sprioc de réir réamhshocraithe: ní chlódhann World Archery an fáinne X ach ar spriocanna 122/80 cm.';
+
+  @override
   String get start => 'Tosaigh';
 
   @override
@@ -1208,6 +1215,13 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Seiceáil an stádas';
+
+  @override
+  String get enrollmentContact => 'Déan teagmháil leis an oibreoir';
+
+  @override
+  String get enrollmentContactHint =>
+      'Luaigh aitheantas do ghléis (léirithe thuas) le go bhfaighidh an t-oibreoir d\'iarratas.';
 
   @override
   String get enrollmentNotConfigured =>

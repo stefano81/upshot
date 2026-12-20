@@ -660,6 +660,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Reglas WA: un astil que toca una línea recibe el valor superior. Desactivado, se puntúa estrictamente por la punta de la flecha.';
 
   @override
+  String get xRingTitle => 'Anillo X (diez interior)';
+
+  @override
+  String get xRingDescription =>
+      'Cuenta las flechas en el diez interior como X. Por defecto sigue la cara: World Archery solo imprime el anillo X en las caras de 122/80 cm.';
+
+  @override
   String get start => 'Empezar';
 
   @override
@@ -1197,6 +1204,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Comprobar estado';
+
+  @override
+  String get enrollmentContact => 'Contactar con el operador';
+
+  @override
+  String get enrollmentContactHint =>
+      'Menciona el ID de tu dispositivo (mostrado arriba) para que el operador encuentre tu solicitud.';
 
   @override
   String get enrollmentNotConfigured =>

@@ -660,6 +660,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Regole WA: un\'asta che tocca una linea riceve il punteggio superiore. Disattivato, si punteggia strettamente per la punta della freccia.';
 
   @override
+  String get xRingTitle => 'Anello X (dieci interno)';
+
+  @override
+  String get xRingDescription =>
+      'Conta le frecce nel dieci interno come X. Segue la faccia: la World Archery stampa l\'anello X solo sulle facce da 122/80 cm.';
+
+  @override
   String get start => 'Avvia';
 
   @override
@@ -1198,6 +1205,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Verifica stato';
+
+  @override
+  String get enrollmentContact => 'Contatta l\'operatore';
+
+  @override
+  String get enrollmentContactHint =>
+      'Menziona l\'ID del tuo dispositivo (mostrato sopra) così che l\'operatore trovi la tua richiesta.';
 
   @override
   String get enrollmentNotConfigured =>

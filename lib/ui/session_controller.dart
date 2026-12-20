@@ -212,6 +212,7 @@ class SessionController extends Notifier<ScoringSession?> {
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
     bool lineBreaker = true,
+    bool? xRing,
   }) {
     state = ScoringSession.forRound(
       round,
@@ -220,6 +221,7 @@ class SessionController extends Notifier<ScoringSession?> {
       practiceEnds: practiceEnds,
       practiceArrowsPerEnd: practiceArrowsPerEnd,
       lineBreaker: lineBreaker,
+      xRing: xRing,
     );
     _persist();
   }
@@ -228,12 +230,14 @@ class SessionController extends Notifier<ScoringSession?> {
     FreePracticeSpec spec, {
     EquipmentProfile? equipment,
     bool lineBreaker = true,
+    bool? xRing,
   }) {
     state = ScoringSession.forFreePractice(
       spec,
       id: _newId(),
       equipment: equipment,
       lineBreaker: lineBreaker,
+      xRing: xRing,
     );
     _persist();
   }
@@ -377,7 +381,7 @@ class SessionController extends Notifier<ScoringSession?> {
 
   /// Restarts the round from scratch as a *new* session (the previous
   /// attempt stays in the database), keeping equipment, practice
-  /// configuration and the scoring rule.
+  /// configuration and the scoring rules.
   void restartRound() {
     final session = state;
     final round = session?.round;
@@ -389,6 +393,7 @@ class SessionController extends Notifier<ScoringSession?> {
       practiceEnds: session.practiceEndsTotal,
       practiceArrowsPerEnd: session.practiceArrowsPerEnd,
       lineBreaker: session.lineBreaker,
+      xRing: session.xRing,
     );
     _persist();
   }

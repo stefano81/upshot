@@ -384,6 +384,29 @@ void main() {
     expect((await repo.loadSession('lb-2'))!.lineBreaker, isTrue);
   });
 
+  test('the X-ring override round-trips', () async {
+    // A Vegas-style 18 m session: X on where the face has none.
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 'x-1', xRing: true),
+    );
+    final vegas = (await repo.loadSession('x-1'))!;
+    expect(vegas.xRing, isTrue);
+    expect(vegas.hasXRing, isTrue);
+
+    // Null follows the face: no ring at 18 m, ring at 70 m.
+    await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'x-2'));
+    expect((await repo.loadSession('x-2'))!.hasXRing, isFalse);
+    await repo.syncSession(ScoringSession.forRound(wa720Recurve, id: 'x-3'));
+    expect((await repo.loadSession('x-3'))!.hasXRing, isTrue);
+
+    // The history tile's X count appears only under the session's
+    // own rule — the override decides, not the face alone.
+    final summaries = await repo.watchSessionSummaries().first;
+    expect(summaries.singleWhere((s) => s.id == 'x-1').hasXRing, isTrue);
+    expect(summaries.singleWhere((s) => s.id == 'x-2').hasXRing, isFalse);
+    expect(summaries.singleWhere((s) => s.id == 'x-3').hasXRing, isTrue);
+  });
+
   test('upsert preserves createdAt and bumps modifiedAt', () async {
     await repo.upsertEquipment(
       const EquipmentProfile(

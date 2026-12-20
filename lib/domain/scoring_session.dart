@@ -88,6 +88,7 @@ class ScoringSession {
     this.scoringStarted = false,
     this.faceChangedAfterPractice = true,
     this.lineBreaker = true,
+    this.xRing,
     this.newFaceFromEnd,
     this.arrows = const [],
   }) : assert(
@@ -102,6 +103,7 @@ class ScoringSession {
     int practiceEnds = 0,
     int practiceArrowsPerEnd = 3,
     bool lineBreaker = true,
+    bool? xRing,
     DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
@@ -111,6 +113,7 @@ class ScoringSession {
     practiceEndsTotal: practiceEnds,
     practiceArrowsPerEnd: practiceArrowsPerEnd,
     lineBreaker: lineBreaker,
+    xRing: xRing,
   );
 
   /// Free practice is scoring from the first arrow; it has no practice
@@ -120,6 +123,7 @@ class ScoringSession {
     required String id,
     EquipmentProfile? equipment,
     bool lineBreaker = true,
+    bool? xRing,
     DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
@@ -128,6 +132,7 @@ class ScoringSession {
     freeSpec: spec,
     equipment: equipment,
     lineBreaker: lineBreaker,
+    xRing: xRing,
     scoringStarted: true,
   );
 
@@ -144,6 +149,7 @@ class ScoringSession {
     bool scoringStarted = false,
     bool faceChangedAfterPractice = true,
     bool lineBreaker = true,
+    bool? xRing,
     int? newFaceFromEnd,
     List<ScoredArrow> arrows = const [],
   }) => ScoringSession._(
@@ -158,6 +164,7 @@ class ScoringSession {
     scoringStarted: scoringStarted,
     faceChangedAfterPractice: faceChangedAfterPractice,
     lineBreaker: lineBreaker,
+    xRing: xRing,
     newFaceFromEnd: newFaceFromEnd,
     arrows: arrows,
   );
@@ -198,6 +205,21 @@ class ScoringSession {
   /// UI preference, so resuming preserves it and one round never
   /// mixes rules across ends.
   final bool lineBreaker;
+
+  /// Whether the X (inner-10) ring scores on this session's face.
+  ///
+  /// WA prints the ring only on the 122/80 cm faces (#17), but other
+  /// rulesets count inner tens on the short faces too — Vegas-style
+  /// events (Kings of Archery et al.) score X at 18 m. The toggle is
+  /// chosen when the session is created and immutable after, like
+  /// [lineBreaker]: null follows the face's own ring (the pre-override
+  /// rows and any caller that does not care), a concrete value is the
+  /// shooter's ruleset. Read it through [hasXRing], never directly.
+  final bool? xRing;
+
+  /// The X rule this session scores under: the override when set,
+  /// otherwise the face's own ring.
+  bool get hasXRing => xRing ?? face.hasXRing;
 
   /// Scoring arrows of the round (or all arrows, for free practice).
   final List<ScoredArrow> arrows;
@@ -496,6 +518,7 @@ class ScoringSession {
     faceChangedAfterPractice:
         faceChangedAfterPractice ?? this.faceChangedAfterPractice,
     lineBreaker: lineBreaker,
+    xRing: xRing,
     newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
     arrows: arrows ?? this.arrows,
   );

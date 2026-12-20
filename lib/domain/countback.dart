@@ -15,11 +15,13 @@
 /// elimination-entry ties at events, so comparison stops at
 /// *equal*.
 ///
-/// The distance class is keyed on the face's X ring
-/// ([CountbackRule.forFace]): every seeded long-distance round
+/// The distance class is keyed on the session's effective X ring
+/// ([CountbackRule.forSession]): every seeded long-distance round
 /// shoots a 122/80 cm face and every short-distance round a face
 /// without one, and a face without an X ring cannot rank by Xs at
-/// all. Free practice follows its face the same way.
+/// all. A session that overrides X on ([ScoringSession.xRing]) —
+/// Vegas-style rulesets count inner tens at 18 m — counts them for
+/// the countback too: Xs first, then 10s.
 library;
 
 import 'scoring_session.dart';
@@ -33,11 +35,17 @@ enum CountbackRule {
   /// Short distances (18/25 m): 10s, then 9s — the faces without.
   short;
 
-  /// The rule [face] shoots under. Every seeded round maps the
-  /// rulebook's distance classes exactly this way (#17 made
-  /// `hasXRing` honest per face).
+  /// The rule [face] shoots under — the primitive mapping. Every
+  /// seeded round maps the rulebook's distance classes exactly this
+  /// way (#17 made `hasXRing` honest per face).
   static CountbackRule forFace(TargetFace face) =>
       face.hasXRing ? CountbackRule.long : CountbackRule.short;
+
+  /// The rule [session] shoots under: its X-ring override when set,
+  /// otherwise its face's own ring — a Vegas-style session that
+  /// counts inner tens at 18 m ranks by them too.
+  static CountbackRule forSession(ScoringSession session) =>
+      session.hasXRing ? CountbackRule.long : CountbackRule.short;
 }
 
 /// The criteria one completed round carries into a countback

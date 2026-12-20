@@ -65,6 +65,12 @@ class Sessions extends Table {
   /// vs strict point), fixed at creation (#12).
   BoolColumn get lineBreaker => boolean().withDefault(const Constant(true))();
 
+  /// The session's X-ring override: null follows the face's own ring
+  /// (WA prints X only on 122/80 cm — #17); a concrete value is the
+  /// shooter's ruleset (Vegas-style events count inner tens at 18 m).
+  /// Fixed at creation, like [lineBreaker].
+  BoolColumn get xRing => boolean().nullable()();
+
   TextColumn get equipmentId => text().nullable()();
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get createdAt => dateTime()();

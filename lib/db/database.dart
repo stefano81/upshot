@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,13 @@ class AppDatabase extends _$AppDatabase {
         // v6: mid-session new-paper marker — fresh paper from this
         // scoring end on (hole tracking resets there).
         await m.addColumn(sessions, sessions.newFaceFromEnd);
+      }
+      if (from < 7) {
+        // v7: the session's X-ring override. Nullable on purpose:
+        // null keeps following the face's own ring, so pre-override
+        // rows behave exactly as before — no backfill, no rewrite
+        // (#17's "data is not rewritten" holds).
+        await m.addColumn(sessions, sessions.xRing);
       }
     },
   );

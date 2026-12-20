@@ -133,7 +133,7 @@ class _PracticeView extends ConsumerWidget {
             else ...[
               const Spacer(),
               _ValuePad(
-                face: session.face,
+                face: _effectiveFace(session),
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
@@ -228,7 +228,7 @@ class _ScoringView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            _StatsRow(stats: stats, face: session.face),
+            _StatsRow(stats: stats, face: _effectiveFace(session)),
             const Divider(height: 1),
             if (targetMode)
               Expanded(
@@ -260,7 +260,7 @@ class _ScoringView extends ConsumerWidget {
                 ),
               ),
               _ValuePad(
-                face: session.face,
+                face: _effectiveFace(session),
                 onKey: (value, isX) => _addArrowToSession(ref, value, isX),
               ),
             ],
@@ -581,13 +581,16 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
   );
 }
 
-/// The face to paint and score against, with the user's line-breaker
-/// preference applied (painting ignores it; scoring does not).
 /// The face as this session scores it: the session's line-breaker
-/// rule applied. Chosen at creation, immutable after — one round
-/// never mixes scoring rules.
-TargetFace _effectiveFace(ScoringSession session) =>
-    session.face.copyWith(lineBreaker: session.lineBreaker);
+/// and X-ring rules applied. Chosen at creation, immutable after —
+/// one round never mixes scoring rules. The X-ring override rides
+/// along for painting too: the small ring is physically printed on
+/// the short faces (it is the compound 10-ring there), so showing it
+/// matches the paper.
+TargetFace _effectiveFace(ScoringSession session) => session.face.copyWith(
+  lineBreaker: session.lineBreaker,
+  hasXRing: session.hasXRing,
+);
 
 /// Records an arrow, attaching the active recognition engine's id to
 /// non-manual provenance — that is what makes per-engine accuracy
@@ -1291,8 +1294,10 @@ class _SummaryView extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      // X only where the face has a ring (122/80 cm).
-                      if (session.face.hasXRing) l10n.xCountShort(stats.xCount),
+                      // X only where the session's ruleset has the
+                      // ring (the face's own, or the shooter's
+                      // override).
+                      if (session.hasXRing) l10n.xCountShort(stats.xCount),
                       l10n.avgShort(stats.average.toStringAsFixed(1)),
                       l10n.arrowsShort(stats.arrowCount),
                     ].join(' · '),
@@ -1396,7 +1401,7 @@ class _PersonalBest extends ConsumerWidget {
         .watch(allSessionsProvider)
         .maybeWhen(
           data: (all) {
-            final rule = CountbackRule.forFace(session.face);
+            final rule = CountbackRule.forSession(session);
             CountbackRecord? best;
             for (final other in all) {
               if (other.id == session.id) continue;

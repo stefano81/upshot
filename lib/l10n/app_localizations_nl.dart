@@ -660,6 +660,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'WA-regels: een shaft die een lijn raakt krijgt de hogere waarde. Uit: strikt scoren op de pijlpunt.';
 
   @override
+  String get xRingTitle => 'X-ring (innerste tien)';
+
+  @override
+  String get xRingDescription =>
+      'Telt pijlen in de innerste tien als X. Volgt standaard het blazoen: World Archery drukt de X-ring alleen op 122/80 cm-blazoenen.';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -1197,6 +1204,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Status controleren';
+
+  @override
+  String get enrollmentContact => 'Contact opnemen met de beheerder';
+
+  @override
+  String get enrollmentContactHint =>
+      'Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.';
 
   @override
   String get enrollmentNotConfigured =>

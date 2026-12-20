@@ -532,3 +532,19 @@ durable design decisions in DESIGN.md "Decided".
   `LensGestureDetector` runs the same recognizers at the shorter
   deadline while keeping GestureDetector's screen-reader mapping
   (assistive tap and long-press at the surface's center).
+- Session X-ring override — the X (inner-ten) rule is the
+  shooter's, per session: a switch beside the line-breaker one at
+  session creation, defaulting to the face's own ring (WA prints
+  X only on 122/80 cm — #17 stands as the default) and
+  overridable both ways, for the rulesets that count inner tens
+  on the short faces (Vegas-style series such as Kings of
+  Archery score X at 18 m). Chosen at creation, immutable after
+  (#12's pattern); schema v7 adds `sessions.x_ring` nullable on
+  purpose — null follows the face, so pre-override rows keep
+  #17's "data is not rewritten" without a backfill. The pad's X
+  key, the X stats, history tiles and the countback's distance
+  class all follow the session's effective rule: an X-on 18 m
+  session ranks Xs-then-10s, like the events that score it. The
+  run-record sidecar still carries no X field — isX is recorded
+  per arrow, and a RunContext addition is a versioned-format
+  change that rides the next sidecar touch.

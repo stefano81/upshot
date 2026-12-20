@@ -258,6 +258,7 @@ class DriftSessionRepository implements SessionRepository {
               scoringStarted: Value(session.scoringStarted),
               faceChangedAfterPractice: Value(session.faceChangedAfterPractice),
               lineBreaker: Value(session.lineBreaker),
+              xRing: Value(session.xRing),
               newFaceFromEnd: Value(session.newFaceFromEnd),
               equipmentId: Value(session.equipment?.id),
               date: Value(existing?.date ?? session.startedAt),
@@ -397,6 +398,7 @@ class DriftSessionRepository implements SessionRepository {
       scoringStarted: row.scoringStarted,
       faceChangedAfterPractice: row.faceChangedAfterPractice,
       lineBreaker: row.lineBreaker,
+      xRing: row.xRing,
       newFaceFromEnd: row.newFaceFromEnd,
       arrows: scoringArrows,
     );
@@ -549,6 +551,7 @@ class DriftSessionRepository implements SessionRepository {
           sessions.faceId,
           sessions.freeArrowsPerEnd,
           sessions.scoringStarted,
+          sessions.xRing,
           ends.id,
           arrows.value,
           arrows.isX,
@@ -591,7 +594,9 @@ class DriftSessionRepository implements SessionRepository {
             roundArrowCount: round?.arrowCount,
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
             spotCount: face?.spotCount ?? 1,
-            hasXRing: face?.hasXRing ?? false,
+            // The session's X rule: the override when the shooter
+            // chose one, otherwise the face's own ring.
+            hasXRing: row.read(sessions.xRing) ?? face?.hasXRing ?? false,
           );
         });
         final value = row.read(arrows.value);
@@ -676,8 +681,9 @@ class _SessionHeader {
   /// rule when folding the summary totals (1 = never penalized).
   final int spotCount;
 
-  /// Whether the session's face has an X ring (122/80 cm) — the
-  /// summary carries it so the history tile can hide X counts that
-  /// do not exist at that distance (#17).
+  /// Whether this session scores an X ring — the session's override
+  /// when the shooter chose one, otherwise the face's own ring
+  /// (122/80 cm, #17). The summary carries it so the history tile
+  /// hides X counts the ruleset does not have.
   final bool hasXRing;
 }

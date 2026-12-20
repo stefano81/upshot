@@ -181,7 +181,7 @@ class FakeSessionRepository implements SessionRepository {
         title: session.title,
         total: session.stats.total,
         xCount: session.stats.xCount,
-        hasXRing: session.face.hasXRing,
+        hasXRing: session.hasXRing,
         arrowCount: session.stats.arrowCount,
         roundArrowCount: session.round?.arrowCount,
         scoringStarted: session.scoringStarted,

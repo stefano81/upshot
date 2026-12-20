@@ -665,6 +665,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'Pravidla WA: shaft dotýkající se linky dostává vyšší hodnotu. Vypnuto: boduje se přísně podle hrotu šípu.';
 
   @override
+  String get xRingTitle => 'Prstenec X (vnitřní desítka)';
+
+  @override
+  String get xRingDescription =>
+      'Počítá šípy ve vnitřní desítce jako X. Ve výchozím stavu odpovídá terči: World Archery tiskne prstenec X jen na terčích 122/80 cm.';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -1200,6 +1207,13 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Zkontrolovat stav';
+
+  @override
+  String get enrollmentContact => 'Kontaktovat provozovatele';
+
+  @override
+  String get enrollmentContactHint =>
+      'Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.';
 
   @override
   String get enrollmentNotConfigured =>

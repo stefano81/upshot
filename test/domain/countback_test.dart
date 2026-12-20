@@ -230,5 +230,26 @@ void main() {
       expect(record.tens, 2); // the X counts as a 10
       expect(record.nines, 1);
     });
+
+    test('a session with X overridden on ranks long', () {
+      // A Vegas-style 18 m session counts inner tens — and ranks by
+      // them — where WA's own short-distance countback would not.
+      final vegas = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'vegas',
+        xRing: true,
+      );
+      expect(CountbackRule.forSession(vegas), CountbackRule.long);
+
+      // Without the override the face decides, as ever.
+      final standard = ScoringSession.forRound(wa18mRecurve, id: 'standard');
+      expect(CountbackRule.forSession(standard), CountbackRule.short);
+      expect(
+        CountbackRule.forSession(
+          ScoringSession.forRound(wa720Recurve, id: 'outdoor'),
+        ),
+        CountbackRule.long,
+      );
+    });
   });
 }

@@ -1109,6 +1109,18 @@ abstract class AppLocalizations {
   /// **'WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.'**
   String get lineBreakerDescription;
 
+  /// No description provided for @xRingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'X ring (inner ten)'**
+  String get xRingTitle;
+
+  /// No description provided for @xRingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts arrows in the inner ten as X. Defaults to the face: World Archery prints the X ring only on 122/80 cm faces.'**
+  String get xRingDescription;
+
   /// No description provided for @start.
   ///
   /// In en, this message translates to:
@@ -1942,6 +1954,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check status'**
   String get enrollmentCheck;
+
+  /// No description provided for @enrollmentContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact the operator'**
+  String get enrollmentContact;
+
+  /// No description provided for @enrollmentContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention your device ID (shown above) so the operator can find your request.'**
+  String get enrollmentContactHint;
 
   /// No description provided for @enrollmentNotConfigured.
   ///

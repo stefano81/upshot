@@ -660,6 +660,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.';
 
   @override
+  String get xRingTitle => 'X ring (inner ten)';
+
+  @override
+  String get xRingDescription =>
+      'Counts arrows in the inner ten as X. Defaults to the face: World Archery prints the X ring only on 122/80 cm faces.';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -1187,6 +1194,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Check status';
+
+  @override
+  String get enrollmentContact => 'Contact the operator';
+
+  @override
+  String get enrollmentContactHint =>
+      'Mention your device ID (shown above) so the operator can find your request.';
 
   @override
   String get enrollmentNotConfigured =>

@@ -661,6 +661,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Règles WA : un tube touchant une ligne reçoit la valeur supérieure. Désactivé, on compte strictement sur la pointe de la flèche.';
 
   @override
+  String get xRingTitle => 'Anneau X (dix central)';
+
+  @override
+  String get xRingDescription =>
+      'Compte les flèches dans le dix central comme X. Suit la cible par défaut : la World Archery n\'imprime l\'anneau X que sur les cibles de 122/80 cm.';
+
+  @override
   String get start => 'Démarrer';
 
   @override
@@ -1197,6 +1204,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Vérifier l\'état';
+
+  @override
+  String get enrollmentContact => 'Contacter l\'opérateur';
+
+  @override
+  String get enrollmentContactHint =>
+      'Mentionnez l\'identifiant de votre appareil (affiché ci-dessus) pour que l\'opérateur retrouve votre demande.';
 
   @override
   String get enrollmentNotConfigured =>

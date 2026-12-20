@@ -41,8 +41,9 @@ class SessionStatsScreen extends ConsumerWidget {
             Text(
               [
                 l10n.pointsShort(stats.total),
-                // X only where the face has a ring (122/80 cm — #17).
-                if (face.hasXRing) l10n.xCountShort(stats.xCount),
+                // X only where the session's ruleset has the ring —
+                // the face's own, or the shooter's override.
+                if (session.hasXRing) l10n.xCountShort(stats.xCount),
                 l10n.avgShort(stats.average.toStringAsFixed(1)),
                 l10n.arrowsShort(stats.arrowCount),
               ].join(' · '),

@@ -965,6 +965,65 @@ void main() {
     );
   });
 
+  testWidgets('the X ring follows the shooter\'s ruleset, chosen at creation', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+
+    // An 18 m round with X on — a Vegas-style ruleset on a face WA
+    // gives no ring (#17).
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
+    await tester.pumpAndSettle();
+    // No practice ends: straight to the scoring pad.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<int>),
+        matching: find.text('None'),
+      ),
+    );
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('x-ring-switch')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('x-ring-switch')));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // The pad gained the X key.
+    expect(find.byKey(const ValueKey('pad-X')), findsOneWidget);
+
+    // Entering X records a 10-value inner ten.
+    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    await tester.pumpAndSettle();
+    final session = repo.sessions.values.single;
+    expect(session.arrows.single.value, 10);
+    expect(session.arrows.single.isX, isTrue);
+
+    // End and resume: the ruleset travels with the session.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+    expect(repo.sessions.values.single.hasXRing, isTrue);
+
+    final tile = find.byKey(
+      ValueKey('history-${repo.sessions.values.single.id}'),
+    );
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pad-X')), findsOneWidget);
+  });
+
   testWidgets('deleting a history session asks, then removes it for good', (
     tester,
   ) async {

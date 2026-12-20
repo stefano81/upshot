@@ -660,6 +660,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'WA kuralları: bir çizgiye değen ok üst değeri alır. Kapalıyken, sadece ok ucuna göre katı puanlama.';
 
   @override
+  String get xRingTitle => 'X halkası (iç on)';
+
+  @override
+  String get xRingDescription =>
+      'İç onluk isabetleri X olarak sayar. Varsayılan olarak hedefe uyar: World Archery X halkasını yalnızca 122/80 cm hedeflerde basar.';
+
+  @override
   String get start => 'Başlat';
 
   @override
@@ -1192,6 +1199,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Durumu kontrol et';
+
+  @override
+  String get enrollmentContact => 'İşleticiyle iletişime geç';
+
+  @override
+  String get enrollmentContactHint =>
+      'İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.';
 
   @override
   String get enrollmentNotConfigured =>

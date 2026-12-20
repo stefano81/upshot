@@ -660,6 +660,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Regras WA: um tubo que toca uma linha recebe o valor maior. Desligado, pontua estritamente pela ponta da flecha.';
 
   @override
+  String get xRingTitle => 'Anel X (dez interno)';
+
+  @override
+  String get xRingDescription =>
+      'Conta as flechas no dez interno como X. Por defeito segue a face: a World Archery só imprime o anel X nas faces de 122/80 cm.';
+
+  @override
   String get start => 'Iniciar';
 
   @override
@@ -1196,6 +1203,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Verificar estado';
+
+  @override
+  String get enrollmentContact => 'Contactar o operador';
+
+  @override
+  String get enrollmentContactHint =>
+      'Mencione o ID do dispositivo (mostrado acima) para que o operador encontre o seu pedido.';
 
   @override
   String get enrollmentNotConfigured =>
@@ -1954,6 +1968,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Regras WA: um tubo que toca uma linha recebe o valor maior. Desligado, pontua estritamente pela ponta da flecha.';
 
   @override
+  String get xRingTitle => 'Anel X (dez interno)';
+
+  @override
+  String get xRingDescription =>
+      'Conta as flechas no dez interno como X. Por padrão segue a face: a World Archery só imprime o anel X nas faces de 122/80 cm.';
+
+  @override
   String get start => 'Começar';
 
   @override
@@ -2491,6 +2512,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get enrollmentCheck => 'Verificar status';
+
+  @override
+  String get enrollmentContact => 'Contatar o operador';
+
+  @override
+  String get enrollmentContactHint =>
+      'Mencione o ID do seu dispositivo (mostrado acima) para que o operador encontre a sua solicitação.';
 
   @override
   String get enrollmentNotConfigured =>

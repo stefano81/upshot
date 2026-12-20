@@ -518,6 +518,24 @@ measured against the same scenario.
   adaptive switching on detected noise level (a second detector to
   get wrong, for no benefit — the median is harmless on clean
   photos).
+- **The X ring is session state, not face law** (2026-12-20).
+  #17 made `hasXRing` honest per face against the WA rulebook;
+  that stands as the *default*, with the shooter's override on
+  top: non-WA rulesets are real competitions the app should score
+  as shot — Vegas-style series (Kings of Archery / the JVD Open)
+  count inner tens at 18 m, where WA prints no X. The override is
+  chosen at session creation and immutable after, exactly like
+  the line-breaker rule (#12) — a scoring rule is session state,
+  not a preference. Persistence is a nullable bool (`x_ring`,
+  schema v7): null follows the face — pre-override rows unchanged,
+  no backfill, #17's "data is not rewritten" holds — and a
+  concrete value is the shooter's ruleset. The countback's
+  distance class keys on the session's effective rule for the
+  same reason: a session that scores Xs ranks by them. Deliberately
+  *not* in scope: the KOA recurve twist (the whole gold scoring
+  10) needs per-zone value tables in `scoreArrow` — the linear
+  `maxValue − zoneIndex` model stands until that lands as its own
+  piece of work.
 
 ## Open decisions
 

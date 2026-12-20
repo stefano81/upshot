@@ -660,6 +660,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'WA-Regeln: Ein Schaft, der eine Linie berührt, erhält den höheren Wert. Aus: strikte Wertung nach Pfeilspitze.';
 
   @override
+  String get xRingTitle => 'X-Ring (innerer Zehner)';
+
+  @override
+  String get xRingDescription =>
+      'Zählt Pfeile im inneren Zehner als X. Folgt standardmäßig der Auflage: Die World Archery druckt den X-Ring nur auf 122/80-cm-Auflagen.';
+
+  @override
   String get start => 'Starten';
 
   @override
@@ -1199,6 +1206,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get enrollmentCheck => 'Status prüfen';
+
+  @override
+  String get enrollmentContact => 'Verwaltung kontaktieren';
+
+  @override
+  String get enrollmentContactHint =>
+      'Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.';
 
   @override
   String get enrollmentNotConfigured =>
