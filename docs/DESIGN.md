@@ -257,6 +257,31 @@ Entities:
 - **Domain logic** (scoring rules, round math, stats) lives in a pure Dart
   package with no Flutter imports, so it is unit-testable without widgets.
 
+### Noise-aware prefiltering
+
+Real range photos carry impulse noise — isolated extreme pixels,
+sensor speckle on dim indoor shots; the salt-and-pepper model is the
+honest worst case. For a contrast-based hole detector this noise
+attacks in both directions at once: isolated extremes ride the
+box-mean contrast response into its tails and threshold into
+hole-scale artifact blobs, while specks landing on real holes erode
+their edges and contrast. Threshold tuning cannot fix both at once —
+a lower threshold finds more true holes and more artifacts, a higher
+one the reverse.
+
+The `DartCvEngine` therefore medians the luminance plane (3×3,
+edge-replicated borders) before any contrast math. The median is the
+one cheap filter that separates the two signal classes at issue:
+isolated impulses (a value survives only when ≥5 of its 9-window are
+impulses too — deleted outright) and step edges (hole rims, zone
+boundaries — passed through at full contrast, where a Gaussian would
+smear both). It runs unconditionally, with no knob to leave off,
+because the recognition contract guarantees holes ≥ 8 px in
+diameter (`recognitionResolution`), a scale a 3×3 window cannot
+damage. The other engines (`OpenCvEngine`, `PeakEngine`) keep their
+own pipelines for now; prefiltering them the same way is a follow-up
+measured against the same scenario.
+
 ## Decided
 
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
@@ -483,6 +508,16 @@ Entities:
   load resolves well inside it, a zero-floor provider seam keeps
   the widget suites off the hold, and there is no text, so nothing
   to translate.
+- **DartCvEngine impulse-noise handling → 3×3 median prefilter**
+  (2026-12-19). Salt-and-pepper speckle both fakes hole-scale
+  candidates and erodes real holes; thresholds can't fix both
+  directions at once, so the luminance plane is medianed before the
+  contrast response (see "Noise-aware prefiltering" above). Rejected:
+  raising `contrastThreshold` (trades recall for precision, the wrong
+  axis); Gaussian smoothing (smears hole rims along with the noise);
+  adaptive switching on detected noise level (a second detector to
+  get wrong, for no benefit — the median is harmless on clean
+  photos).
 
 ## Open decisions
 

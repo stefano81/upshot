@@ -29,6 +29,19 @@
 /// area, eccentricity and radial-position filters keep the plausible
 /// ones; the response peak scales into the confidence.
 ///
+/// Impulse noise — isolated extreme pixels, the salt-and-pepper
+/// model of sensor speckle — is removed BEFORE any contrast math: a
+/// 3×3 median over the luminance plane (see DESIGN.md,
+/// "Noise-aware prefiltering"). The median is the one cheap filter
+/// that deletes impulses outright (a value survives it only when ≥5
+/// of its 9 neighbors are impulses too) while passing step edges —
+/// hole rims, zone boundaries — through untouched, where a Gaussian
+/// would smear both. And at the contract's minimum hole scale
+/// (`recognitionResolution` keeps holes ≥ 8 px in diameter) a 3×3
+/// window cannot damage a hole, so the prefilter runs
+/// unconditionally — there is no knob because there is no regime in
+/// which leaving it on hurts.
+///
 /// Scope v1 (docs/DESIGN.md): single-spot faces with standard WA
 /// coloring — the rectified image is the calibrated spot, so
 /// candidates always carry spot 0. Non-goals, per the engine
@@ -71,7 +84,15 @@ class DartCvEngine implements ArrowRecognitionEngine {
     final image = recognition.image;
     final width = image.width;
     final height = image.height;
-    final integral = _IntegralImage(image);
+    // Impulse-noise prefilter before any contrast math (see the
+    // library docs): salt-and-pepper pixels would otherwise ride the
+    // box means into the response tails and surface as hole-scale
+    // artifact blobs.
+    final integral = _IntegralImage.fromLuminance(
+      _medianFilter3(_luminance(image), width, height),
+      width,
+      height,
+    );
 
     final hole = recognition.holeDiameterPx;
     final innerHalf = math.max(1, (hole / 2).round());
@@ -235,12 +256,49 @@ class _Blob {
   final double peak;
 }
 
-/// Prefix sums of Rec. 601 luminance: O(1) box means over the image.
+/// Rec. 601 luminance of [image] as a row-major plane.
+Float32List _luminance(img.Image image) {
+  final values = Float32List(image.width * image.height);
+  var i = 0;
+  for (var y = 0; y < image.height; y++) {
+    for (var x = 0; x < image.width; x++) {
+      final p = image.getPixel(x, y);
+      values[i++] = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+    }
+  }
+  return values;
+}
+
+/// 3×3 median with edge-replicated borders. A pixel survives as an
+/// impulse value only when at least 5 of its 9-window are impulses
+/// too, so isolated salt-and-pepper specks vanish while step edges
+/// (hole rims, zone boundaries) pass through at full contrast.
+Float32List _medianFilter3(Float32List values, int width, int height) {
+  final out = Float32List(values.length);
+  final window = List<double>.filled(9, 0);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      var i = 0;
+      for (var dy = -1; dy <= 1; dy++) {
+        final wy = (y + dy).clamp(0, height - 1);
+        for (var dx = -1; dx <= 1; dx++) {
+          final wx = (x + dx).clamp(0, width - 1);
+          window[i++] = values[wy * width + wx];
+        }
+      }
+      window.sort();
+      out[y * width + x] = window[4];
+    }
+  }
+  return out;
+}
+
+/// Prefix sums of a luminance plane: O(1) box means over the image.
 class _IntegralImage {
-  _IntegralImage(img.Image image)
-    : _width = image.width,
-      _height = image.height,
-      _sum = _build(image);
+  _IntegralImage.fromLuminance(Float32List luminance, int width, int height)
+    : _width = width,
+      _height = height,
+      _sum = _build(luminance, width, height);
 
   final int _width;
   final int _height;
@@ -248,17 +306,14 @@ class _IntegralImage {
   /// (width + 1) × (height + 1); row and column 0 are zero padding.
   final Float64List _sum;
 
-  static Float64List _build(img.Image image) {
-    final w = image.width;
-    final h = image.height;
-    final sum = Float64List((w + 1) * (h + 1));
-    for (var y = 0; y < h; y++) {
-      final rowBase = (y + 1) * (w + 1);
-      final previousBase = y * (w + 1);
+  static Float64List _build(Float32List luminance, int width, int height) {
+    final sum = Float64List((width + 1) * (height + 1));
+    for (var y = 0; y < height; y++) {
+      final rowBase = (y + 1) * (width + 1);
+      final previousBase = y * (width + 1);
       var rowSum = 0.0;
-      for (var x = 0; x < w; x++) {
-        final p = image.getPixel(x, y);
-        rowSum += 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+      for (var x = 0; x < width; x++) {
+        rowSum += luminance[y * width + x];
         sum[rowBase + x + 1] = sum[previousBase + x + 1] + rowSum;
       }
     }
