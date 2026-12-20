@@ -145,6 +145,15 @@ class OpenCvEngine implements ArrowRecognitionEngine {
           // points; smaller specks die on the area floor first.
           if (contour.length < 5) continue;
           final ellipse = cv.fitEllipse(contour);
+          // Degenerate (near-collinear) contours fit to NaN geometry,
+          // and NaN fails every comparison below — guard explicitly
+          // or the .round() at the sampling site throws.
+          if (!ellipse.center.x.isFinite ||
+              !ellipse.center.y.isFinite ||
+              !ellipse.size.width.isFinite ||
+              !ellipse.size.height.isFinite) {
+            continue;
+          }
           final major = math.max(ellipse.size.width, ellipse.size.height);
           final minor = math.min(ellipse.size.width, ellipse.size.height);
           if (minor <= 0 || major / minor > 2.2) continue;
