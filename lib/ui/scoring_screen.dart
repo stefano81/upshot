@@ -19,6 +19,7 @@ import '../photos/run_record.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
 import 'settings_controller.dart';
+import 'magnifier_lens.dart';
 import 'photo_scoring_view.dart';
 import 'target_face_view.dart';
 import 'units.dart';
@@ -292,10 +293,14 @@ Widget _targetSection(
   )
   onArrow,
 }) {
+  final settings = ref.watch(settingsProvider).value;
+  // The lens size setting feeds both surfaces' long-press zoom.
+  final lensSize = settings?.lensSize ?? LensSize.large;
   Widget faceView() => TargetFaceView(
     face: _effectiveFace(session),
     currentArrows: currentArrows,
     knownHoles: _displayHoles(session),
+    lensSize: lensSize,
     onArrow: onArrow,
   );
 
@@ -303,7 +308,6 @@ Widget _targetSection(
   if (photo == null || !ref.watch(photoScoringProvider)) {
     return faceView();
   }
-  final settings = ref.watch(settingsProvider).value;
   // Captured at build time, not read at fire time: finalization can
   // fire while the view is being disposed, when WidgetRef is off
   // limits. The session context and photo identity are stable for
@@ -324,6 +328,7 @@ Widget _targetSection(
             engine: ref.watch(recognitionEngineProvider),
             calibrationMode: settings?.calibration ?? CalibrationMode.manual,
             developerMode: settings?.developerMode ?? false,
+            lensSize: lensSize,
             // Recording follows consent alone (#44): the M0 record
             // switch was the pre-consent opt-in; with #43's consent
             // screen it is redundant friction — a consented device

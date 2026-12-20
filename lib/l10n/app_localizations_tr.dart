@@ -75,6 +75,25 @@ class AppLocalizationsTr extends AppLocalizations {
       'Uygulamanın görünümü: açık, koyu ya da sistem ayarına göre.';
 
   @override
+  String get lensSizeTitle => 'Büyüteç';
+
+  @override
+  String get lensSizeSmall => 'Küçük';
+
+  @override
+  String get lensSizeMedium => 'Orta';
+
+  @override
+  String get lensSizeLarge => 'Büyük';
+
+  @override
+  String get lensSizeExtraLarge => 'Çok büyük';
+
+  @override
+  String get lensSizeDescription =>
+      'Uzun basışla ok yerleştirirken büyüteç dairesinin ne kadar büyük olduğu.';
+
+  @override
   String get languageTitle => 'Dil';
 
   @override

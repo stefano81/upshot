@@ -75,6 +75,25 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wygląd aplikacji: jasny, ciemny albo zgodny z systemem.';
 
   @override
+  String get lensSizeTitle => 'Lupa';
+
+  @override
+  String get lensSizeSmall => 'Mała';
+
+  @override
+  String get lensSizeMedium => 'Średnia';
+
+  @override
+  String get lensSizeLarge => 'Duża';
+
+  @override
+  String get lensSizeExtraLarge => 'Bardzo duża';
+
+  @override
+  String get lensSizeDescription =>
+      'Rozmiar koła lupy przy umieszczaniu strzał długim naciśnięciem.';
+
+  @override
   String get languageTitle => 'Język';
 
   @override

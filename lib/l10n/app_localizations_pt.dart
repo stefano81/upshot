@@ -75,6 +75,25 @@ class AppLocalizationsPt extends AppLocalizations {
       'O aspeto da aplicação: claro, escuro ou de acordo com o sistema.';
 
   @override
+  String get lensSizeTitle => 'Lupa';
+
+  @override
+  String get lensSizeSmall => 'Pequena';
+
+  @override
+  String get lensSizeMedium => 'Média';
+
+  @override
+  String get lensSizeLarge => 'Grande';
+
+  @override
+  String get lensSizeExtraLarge => 'Muito grande';
+
+  @override
+  String get lensSizeDescription =>
+      'O tamanho do círculo da lupa ao colocar flechas com um toque longo.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override
@@ -1348,6 +1367,25 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get themeDescription =>
       'A aparência do aplicativo: claro, escuro ou de acordo com o sistema.';
+
+  @override
+  String get lensSizeTitle => 'Lupa';
+
+  @override
+  String get lensSizeSmall => 'Pequena';
+
+  @override
+  String get lensSizeMedium => 'Média';
+
+  @override
+  String get lensSizeLarge => 'Grande';
+
+  @override
+  String get lensSizeExtraLarge => 'Muito grande';
+
+  @override
+  String get lensSizeDescription =>
+      'O tamanho do círculo da lupa ao posicionar flechas com um toque longo.';
 
   @override
   String get languageTitle => 'Idioma';

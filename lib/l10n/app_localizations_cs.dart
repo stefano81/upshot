@@ -75,6 +75,25 @@ class AppLocalizationsCs extends AppLocalizations {
       'Vzhled aplikace: světlý, tmavý nebo podle systému.';
 
   @override
+  String get lensSizeTitle => 'Lupa';
+
+  @override
+  String get lensSizeSmall => 'Malá';
+
+  @override
+  String get lensSizeMedium => 'Střední';
+
+  @override
+  String get lensSizeLarge => 'Velká';
+
+  @override
+  String get lensSizeExtraLarge => 'Velmi velká';
+
+  @override
+  String get lensSizeDescription =>
+      'Jak velký je kruh lupy při umísťování šípů dlouhým stiskem.';
+
+  @override
   String get languageTitle => 'Jazyk';
 
   @override

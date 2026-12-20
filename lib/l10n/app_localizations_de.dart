@@ -75,6 +75,25 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Erscheinungsbild der App: hell, dunkel oder wie vom System eingestellt.';
 
   @override
+  String get lensSizeTitle => 'Lupe';
+
+  @override
+  String get lensSizeSmall => 'Klein';
+
+  @override
+  String get lensSizeMedium => 'Mittel';
+
+  @override
+  String get lensSizeLarge => 'Groß';
+
+  @override
+  String get lensSizeExtraLarge => 'Sehr groß';
+
+  @override
+  String get lensSizeDescription =>
+      'Wie groß der Lupenkreis ist, wenn du Pfeile mit langem Drücken platzierst.';
+
+  @override
   String get languageTitle => 'Sprache';
 
   @override

@@ -514,3 +514,16 @@ durable design decisions in DESIGN.md "Decided".
   consent, recording, and the upload queue are untouched; a
   consented device keeps its receipt, the section returns when
   the toggle comes back on).
+- #61 device feedback — the lens tuned to how it felt in the
+  hand, after a Pixel-8-sized preview ladder settled the sizes:
+  the circle is a setting now (a four-step slider, the term
+  shown above it — small/medium/large/x-large, 144–240 logical
+  px, large the default at a whole scoring spot plus margin; the
+  lift tracks the diameter so the finger's forty-pixel clearance
+  below never shrinks), the crosshair became a bold gapped +
+  that names the hit point without covering it, and the press
+  opens at 300ms instead of the framework's fixed 500ms —
+  GestureDetector cannot shorten its long-press, so a shared
+  `LensGestureDetector` runs the same recognizers at the shorter
+  deadline while keeping GestureDetector's screen-reader mapping
+  (assistive tap and long-press at the surface's center).

@@ -16,6 +16,7 @@ import '../service/admin_gate.dart';
 import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'enrollment_screen.dart';
+import 'magnifier_lens.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
 import 'session_controller.dart';
@@ -25,6 +26,14 @@ import 'session_controller.dart';
 /// and — in developer mode — the detector's thresholds. The engines
 /// are kept explorable by design: the per-arrow engine id records
 /// the choice so accuracy can be compared in real use.
+/// The localized word for a lens size — the slider's term label.
+String _lensSizeTerm(AppLocalizations l10n, LensSize size) => switch (size) {
+  LensSize.small => l10n.lensSizeSmall,
+  LensSize.medium => l10n.lensSizeMedium,
+  LensSize.large => l10n.lensSizeLarge,
+  LensSize.xlarge => l10n.lensSizeExtraLarge,
+};
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -187,6 +196,41 @@ class SettingsScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         l10n.themeDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.lensSizeTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // The term above the slider — where Material 3
+                      // puts a slider's value — and again in the
+                      // bubble on the thumb while dragging.
+                      Text(
+                        _lensSizeTerm(l10n, settings.lensSize),
+                        key: const ValueKey('lens-size-term'),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      Slider(
+                        key: const ValueKey('lens-size-choice'),
+                        max: LensSize.values.length - 1,
+                        divisions: LensSize.values.length - 1,
+                        value: settings.lensSize.index.toDouble(),
+                        label: _lensSizeTerm(l10n, settings.lensSize),
+                        onChanged: (value) => ref
+                            .read(settingsProvider.notifier)
+                            .setLensSize(LensSize.values[value.round()]),
+                      ),
+                      Text(
+                        l10n.lensSizeDescription,
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

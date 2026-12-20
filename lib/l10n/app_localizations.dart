@@ -239,6 +239,42 @@ abstract class AppLocalizations {
   /// **'How the app looks: light, dark, or following the system setting.'**
   String get themeDescription;
 
+  /// No description provided for @lensSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnifier'**
+  String get lensSizeTitle;
+
+  /// No description provided for @lensSizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get lensSizeSmall;
+
+  /// No description provided for @lensSizeMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get lensSizeMedium;
+
+  /// No description provided for @lensSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get lensSizeLarge;
+
+  /// No description provided for @lensSizeExtraLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra large'**
+  String get lensSizeExtraLarge;
+
+  /// No description provided for @lensSizeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How large the magnifier circle is while placing arrows with a long press.'**
+  String get lensSizeDescription;
+
   /// No description provided for @languageTitle.
   ///
   /// In en, this message translates to:

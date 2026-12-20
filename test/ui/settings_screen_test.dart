@@ -17,6 +17,7 @@ import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/settings_controller.dart';
 import 'package:upshot/ui/settings_screen.dart';
 import 'package:url_launcher_platform_interface/link.dart';
@@ -872,6 +873,42 @@ void main() {
       find.byKey(const ValueKey('theme-choice')),
     );
     expect(themeButton.selected, {ThemeMode.dark});
+  });
+
+  testWidgets('the lens size choice persists and reloads', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    // Small is a real override — large is the default.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lens-size-choice')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('lens-size-choice')));
+    await tester.pumpAndSettle();
+    // Drag the slider to its far-left stop.
+    await tester.drag(
+      find.byKey(const ValueKey('lens-size-choice')),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Small'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('scoring.lensSize'), 'small');
+
+    // A fresh screen (and settings controller) shows the stored
+    // choice.
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lens-size-choice')),
+      200,
+    );
+    final slider = tester.widget<Slider>(
+      find.byKey(const ValueKey('lens-size-choice')),
+    );
+    expect(slider.value, LensSize.small.index);
   });
 
   testWidgets('a stored language override localizes the whole app', (

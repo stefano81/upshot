@@ -75,6 +75,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'How the app looks: light, dark, or following the system setting.';
 
   @override
+  String get lensSizeTitle => 'Magnifier';
+
+  @override
+  String get lensSizeSmall => 'Small';
+
+  @override
+  String get lensSizeMedium => 'Medium';
+
+  @override
+  String get lensSizeLarge => 'Large';
+
+  @override
+  String get lensSizeExtraLarge => 'Extra large';
+
+  @override
+  String get lensSizeDescription =>
+      'How large the magnifier circle is while placing arrows with a long press.';
+
+  @override
   String get languageTitle => 'Language';
 
   @override

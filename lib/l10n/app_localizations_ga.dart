@@ -75,6 +75,25 @@ class AppLocalizationsGa extends AppLocalizations {
       'Cuma na haipe: geal, dorcha, nó socraithe ag an gcóras.';
 
   @override
+  String get lensSizeTitle => 'Gloine mhéadaithe';
+
+  @override
+  String get lensSizeSmall => 'Beag';
+
+  @override
+  String get lensSizeMedium => 'Measartha';
+
+  @override
+  String get lensSizeLarge => 'Mór';
+
+  @override
+  String get lensSizeExtraLarge => 'An-mhór';
+
+  @override
+  String get lensSizeDescription =>
+      'Cé chomh mór is atá ciorcal na gloine méadaithe nuair a chuirtear saigheada le brú fada.';
+
+  @override
   String get languageTitle => 'Teanga';
 
   @override

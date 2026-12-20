@@ -75,6 +75,25 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het uiterlijk van de app: licht, donker of volgens het systeem.';
 
   @override
+  String get lensSizeTitle => 'Loep';
+
+  @override
+  String get lensSizeSmall => 'Klein';
+
+  @override
+  String get lensSizeMedium => 'Middel';
+
+  @override
+  String get lensSizeLarge => 'Groot';
+
+  @override
+  String get lensSizeExtraLarge => 'Zeer groot';
+
+  @override
+  String get lensSizeDescription =>
+      'Hoe groot de loepcirkel is wanneer je pijlen plaatst met een lange druk.';
+
+  @override
   String get languageTitle => 'Taal';
 
   @override

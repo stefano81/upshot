@@ -75,6 +75,25 @@ class AppLocalizationsHu extends AppLocalizations {
       'Az app megjelenése: világos, sötét vagy a rendszer beállítása szerint.';
 
   @override
+  String get lensSizeTitle => 'Nagyító';
+
+  @override
+  String get lensSizeSmall => 'Kis';
+
+  @override
+  String get lensSizeMedium => 'Közepes';
+
+  @override
+  String get lensSizeLarge => 'Nagy';
+
+  @override
+  String get lensSizeExtraLarge => 'Nagyon nagy';
+
+  @override
+  String get lensSizeDescription =>
+      'A nagyító körének mérete, amikor hosszú nyomással helyezel el nyilakat.';
+
+  @override
   String get languageTitle => 'Nyelv';
 
   @override

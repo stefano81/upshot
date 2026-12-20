@@ -75,6 +75,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'El aspecto de la aplicación: claro, oscuro o según el sistema.';
 
   @override
+  String get lensSizeTitle => 'Lupa';
+
+  @override
+  String get lensSizeSmall => 'Pequeña';
+
+  @override
+  String get lensSizeMedium => 'Mediana';
+
+  @override
+  String get lensSizeLarge => 'Grande';
+
+  @override
+  String get lensSizeExtraLarge => 'Muy grande';
+
+  @override
+  String get lensSizeDescription =>
+      'El tamaño del círculo de la lupa al colocar flechas con una pulsación larga.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override

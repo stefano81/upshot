@@ -75,6 +75,25 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'apparence de l\'application : claire, sombre, ou selon le réglage du système.';
 
   @override
+  String get lensSizeTitle => 'Loupe';
+
+  @override
+  String get lensSizeSmall => 'Petite';
+
+  @override
+  String get lensSizeMedium => 'Moyenne';
+
+  @override
+  String get lensSizeLarge => 'Grande';
+
+  @override
+  String get lensSizeExtraLarge => 'Très grande';
+
+  @override
+  String get lensSizeDescription =>
+      'La taille du cercle de la loupe lorsque vous placez des flèches avec un appui long.';
+
+  @override
   String get languageTitle => 'Langue';
 
   @override

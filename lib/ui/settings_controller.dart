@@ -28,6 +28,8 @@ import '../recognition/engine.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/peak_engine.dart';
 
+import 'magnifier_lens.dart';
+
 /// Which hole-detection engine proposes arrows.
 enum RecognitionEngineChoice {
   /// `PeakEngine` — disk-template peak detection; the default and
@@ -67,6 +69,7 @@ class AppSettings {
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
     this.languageCode,
+    this.lensSize = LensSize.large,
     this.developerMode = defaultDeveloperMode,
     this.keepPhotosOnDevice = false,
     this.recognitionDataConsent = false,
@@ -97,6 +100,12 @@ class AppSettings {
   /// ('en', 'it', 'fr', 'ga'), or null to follow the system
   /// locale (#22).
   final String? languageCode;
+
+  /// The long-press magnifier lens's size — how large the zoom
+  /// circle is while placing arrows. Large (a whole scoring spot
+  /// plus margin) is the default; the setting is words, the
+  /// pixel mapping lives with the lens.
+  final LensSize lensSize;
 
   /// Whether the app shows its work: failures report their
   /// technical reason in the UI (status chips, snackbars) and their
@@ -150,6 +159,7 @@ class AppSettings {
     CalibrationMode? calibration,
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
+    LensSize? lensSize,
     bool? developerMode,
     bool? keepPhotosOnDevice,
     bool? recognitionDataConsent,
@@ -162,6 +172,7 @@ class AppSettings {
     calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
+    lensSize: lensSize ?? this.lensSize,
     developerMode: developerMode ?? this.developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice ?? this.keepPhotosOnDevice,
     recognitionDataConsent:
@@ -182,6 +193,7 @@ class AppSettings {
     unitSystem: unitSystem,
     themeMode: themeMode,
     languageCode: code,
+    lensSize: lensSize,
     developerMode: developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice,
     recognitionDataConsent: recognitionDataConsent,
@@ -240,6 +252,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _unitsKey = 'units.system';
   static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
+  static const _lensSizeKey = 'scoring.lensSize';
   static const _developerKey = 'debug.developerMode';
   static const _keepPhotosKey = 'debug.keepPhotos';
   static const _consentKey = 'recognition.dataConsent';
@@ -272,6 +285,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           ThemeMode.system,
       // Absent key = follow the system locale.
       languageCode: prefs.getString(_languageKey),
+      lensSize:
+          LensSize.values.asNameMap()[prefs.getString(_lensSizeKey)] ??
+          LensSize.large,
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
       keepPhotosOnDevice: prefs.getBool(_keepPhotosKey) ?? false,
@@ -318,6 +334,12 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           await prefs.setString(_languageKey, code);
         }
       });
+
+  /// Sets the magnifier lens's size (the long-press zoom circle).
+  Future<void> setLensSize(LensSize lensSize) => _mutate(
+    (settings) => settings.copyWith(lensSize: lensSize),
+    (prefs) => prefs.setString(_lensSizeKey, lensSize.name),
+  );
 
   Future<void> setDeveloperMode(bool value) => _mutate(
     (settings) => settings.copyWith(developerMode: value),

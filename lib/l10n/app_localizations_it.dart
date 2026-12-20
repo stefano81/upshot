@@ -75,6 +75,25 @@ class AppLocalizationsIt extends AppLocalizations {
       'L\'aspetto dell\'app: chiaro, scuro, o come da impostazione di sistema.';
 
   @override
+  String get lensSizeTitle => 'Lente d\'ingrandimento';
+
+  @override
+  String get lensSizeSmall => 'Piccola';
+
+  @override
+  String get lensSizeMedium => 'Media';
+
+  @override
+  String get lensSizeLarge => 'Grande';
+
+  @override
+  String get lensSizeExtraLarge => 'Molto grande';
+
+  @override
+  String get lensSizeDescription =>
+      'Quanto è grande il cerchio della lente quando piazzi le frecce con una pressione prolungata.';
+
+  @override
   String get languageTitle => 'Lingua';
 
   @override
