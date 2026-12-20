@@ -14,6 +14,7 @@ import 'package:upshot/main.dart';
 
 import 'fake_repository.dart';
 
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/equipment_icon.dart';
 import 'package:upshot/ui/session_controller.dart';
 import 'package:upshot/ui/target_face_view.dart';
@@ -428,6 +429,60 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('End 1'), findsOneWidget);
+  });
+
+  // #61: the magnifier lens. The contract is equivalence — a lens
+  // release at the crosshair scores exactly what a tap at that
+  // position scores, down to the stored face-space point. Two
+  // sessions in one app (the end-session menu between them), one
+  // tap and one lens-drag to the same spot, must persist the same
+  // arrow.
+  testWidgets('the lens places exactly where the crosshair lands', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+    await startRound(tester);
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    // A point off-center — the movement is the point of the test.
+    final point = rect.center + const Offset(4, 42);
+
+    // Session 1: the plain tap.
+    await tester.tapAt(point);
+    await tester.pumpAndSettle();
+    final tapped = repo.sessions.values.single.currentEndArrows.single;
+
+    // Between sessions: end through the menu (a second pumpApp
+    // would reuse the container and its live session). The input
+    // mode is an app preference — it survives the switch, no
+    // second toggle.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+    await startRound(tester);
+    await tester.pumpAndSettle();
+
+    // Session 2: press-and-hold away from the point, drag the
+    // crosshair onto it, release.
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    await gesture.moveBy(point - rect.center);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    final lensed = repo.sessions.values.last.currentEndArrows.single;
+
+    expect(lensed.value, tapped.value);
+    expect(lensed.isX, tapped.isX);
+    expect(lensed.spot, tapped.spot);
+    // Target-mode arrows are always positioned; a null here is a
+    // test failure by construction.
+    expect(lensed.x, closeTo(tapped.x!, 1e-9));
+    expect(lensed.y, closeTo(tapped.y!, 1e-9));
+    expect(lensed.source, ArrowSource.manual);
   });
 
   testWidgets('two arrows on one spot of a triple face score one M', (

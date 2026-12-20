@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'magnifier_lens.dart';
+
 import '../domain/holes.dart';
 import '../domain/scoring.dart';
 import '../domain/session.dart';
@@ -60,7 +62,7 @@ class GroupOverlay {
 ///
 /// This is both the manual tap-to-score input and, later, the
 /// recognition-correction canvas — the marker rendering is shared.
-class TargetFaceView extends StatelessWidget {
+class TargetFaceView extends StatefulWidget {
   const TargetFaceView({
     super.key,
     required this.face,
@@ -98,33 +100,8 @@ class TargetFaceView extends StatelessWidget {
   /// Optional evolving-group overlay (replay view). Null hides it.
   final GroupOverlay? groupOverlay;
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = _SpotLayout.of(constraints.biggest, face);
-        return Semantics(
-          label: AppLocalizations.of(context)!.targetFaceSemantics,
-          child: GestureDetector(
-            key: const ValueKey('target-view'),
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => _handleTap(details.localPosition, layout),
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _FacePainter(
-                face: face,
-                layout: layout,
-                currentArrows: currentArrows,
-                knownHoles: knownHoles,
-                groupOverlay: groupOverlay,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
+  /// The shared placement path — the tap and the lens's release
+  /// both land here, so the lens is a precise tap, nothing more.
   void _handleTap(Offset position, _SpotLayout layout) {
     // Nearest spot wins; the tap position is stored relative to it.
     var spot = 0;
@@ -141,6 +118,96 @@ class TargetFaceView extends StatelessWidget {
     final y = (position.dy - center.dy) / layout.radius;
     final score = scoreArrow(face, x, y);
     onArrow(score.value, score.isX, spot, x, y, ArrowSource.manual);
+  }
+
+  @override
+  State<TargetFaceView> createState() => _TargetFaceViewState();
+}
+
+class _TargetFaceViewState extends State<TargetFaceView> {
+  /// The magnifier lens (#61): the crosshair's position while a
+  /// long-press drags, or null while it doesn't. The lens floats
+  /// above the finger; the crosshair is the effective point and
+  /// starts where the press landed.
+  Offset? _lensFocal;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = _SpotLayout.of(constraints.biggest, widget.face);
+        final contentSize = constraints.biggest;
+        Widget facePaint() => CustomPaint(
+          size: Size.infinite,
+          painter: _FacePainter(
+            face: widget.face,
+            layout: layout,
+            currentArrows: widget.currentArrows,
+            knownHoles: widget.knownHoles,
+            groupOverlay: widget.groupOverlay,
+          ),
+        );
+        return Semantics(
+          label: AppLocalizations.of(context)!.targetFaceSemantics,
+          child: GestureDetector(
+            key: const ValueKey('target-view'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) =>
+                widget._handleTap(details.localPosition, layout),
+            // #61: press-and-hold opens the lens above the finger;
+            // the drag moves the crosshair; release scores at it —
+            // the exact tap path, so nothing about scoring changes.
+            onLongPressStart: (details) =>
+                setState(() => _lensFocal = details.localPosition),
+            onLongPressMoveUpdate: (details) =>
+                setState(() => _lensFocal = details.localPosition),
+            onLongPressEnd: (details) {
+              final focal = _lensFocal ?? details.localPosition;
+              setState(() => _lensFocal = null);
+              widget._handleTap(focal, layout);
+            },
+            onLongPressCancel: () => setState(() => _lensFocal = null),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                facePaint(),
+                if (_lensFocal case final focal?)
+                  Positioned(
+                    left: (focal.dx - MagnifierLens.defaultDiameter / 2).clamp(
+                      0,
+                      math.max(
+                        0,
+                        contentSize.width - MagnifierLens.defaultDiameter,
+                      ),
+                    ),
+                    top:
+                        (focal.dy -
+                                MagnifierLens.lift -
+                                MagnifierLens.defaultDiameter / 2)
+                            .clamp(
+                              0,
+                              math.max(
+                                0,
+                                contentSize.height -
+                                    MagnifierLens.defaultDiameter,
+                              ),
+                            ),
+                    child: MagnifierLens(
+                      focalPoint: focal,
+                      contentSize: contentSize,
+                      // The same painter, re-rendered: vector content,
+                      // crisp at any magnification. The crosshair stays
+                      // glued to the focal point even when the clamps
+                      // shift the circle — it is relative to the lens.
+                      child: facePaint(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
