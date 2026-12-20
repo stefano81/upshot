@@ -1,0 +1,10 @@
+[project]
+name = "upshot-training"
+version = "0.1.0"
+description = "Dev-time training for upshot's two on-device recognition nets (docs/TRAINING.md tasks A and B)."
+requires-python = ">=3.12"
+dependencies = ["torch>=2.16"]
+
+[tool.uv]
+# Dev-time tooling only — nothing here builds or ships with the app.
+package = false

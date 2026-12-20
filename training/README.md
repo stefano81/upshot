@@ -1,0 +1,79 @@
+# Training — the two on-device nets
+
+Dev-time training for upshot's two learned recognition tasks
+(docs/TRAINING.md, tasks A and B). Nothing here ships in the app:
+the trained model exports to LiteRT and is served by the Flutter
+side (`flutter_litert`, the successor of the discontinued
+`tflite_flutter`); this folder owns the architectures, the data
+preparation and the training runs.
+
+## Status
+
+Architecture skeletons, smoke-runnable — the models instantiate,
+forward, and assert their output contracts (see each `model.py`'s
+`__main__`). Training loop, dataset preparation and LiteRT export
+are follow-ups, one task per commit.
+
+```
+uv sync                       # creates .venv, pins uv.lock
+uv run python -m arrow_engine.model
+uv run python -m rim_estimator.model
+```
+
+## The two nets and their contracts
+
+| | `arrow_engine` (task A) | `rim_estimator` (task B) |
+|---|---|---|
+| Seam | `ArrowRecognitionEngine` (a fourth engine, same tests as DartCv/OpenCv/Peak) | stage 0 of the auto-calibration chain; declines with a reason on low confidence |
+| Input | rectified face, RGB, recognition resolution (512 or ~1024 by face — the net is fully convolutional) | processed photo, letterboxed to a fixed square, aspect preserved |
+| Output | stride-2 center heatmap + 2-channel sub-pixel offset; decode in Dart (peaks → offset → NMS at hole diameter) | 4 rim keypoints (top/right/bottom/left) + confidence via windowed soft-argmax in-model; response heatmaps ride along as secondary debug outputs; the Dart wrapper backstops the accept with a quadrilateral sanity check |
+| Dart side | PeakEngine-shaped funnel | `Homography.fromPointPairs`, the manual-taps path |
+
+Design decisions settled 2026-12-20: **stride 2** via a thin
+stem-lateral (stride 4 puts 8 px touching holes 2 cells apart —
+near-one-hot targets; the ~30–40% FLOP cost is absorbed by the
+width dial); **fletching-offset label shift** — dataset labels
+shift ~0.07 face radii toward the GT bbox center (true
+displacement, not measurement inflation: the offset stays flat at
+~+0.07 from the 10-ring to the 3-ring, where noise inflation would
+collapse to ~+0.01), flywheel labels are hit points by construction
+and get no shift, the preparation code tracks label provenance, and
+the magnitude is tuned on held-out score agreement; **windowed
+soft-argmax in-model** for the rim net (hard peak, then expectation
+within an 8-cell window — a second face in frame cannot pull the
+average between modes; the response heatmaps ship as secondary
+debug outputs so the harness keeps its overlays; a classical
+quadrilateral sanity check in the Dart wrapper backstops the
+accept); **staged rim labels** — synthetic pretraining (labels
+exact by construction) fine-tuned on the external pool as a
+BOOTSTRAP (circle pseudo-labels: exact bbox center + arrow-anchored
+radius, eccentricity-gated on bbox aspect; the gated pool is
+deliberately a warm-up, too small to evaluate on) → flywheel exact
+labels as the load-bearing source for both training and the
+held-out eval set (a confirmed run's recorded homography maps the
+face-space unit circle to the photo-space rim exactly; a club
+afternoon of calibration taps accelerates it if wanted).
+
+## Stack and licensing
+
+PyTorch (BSD) → `litert-torch` (Apache-2.0) → `flutter_litert`
+(Apache-2.0). Conv-only graphs: clean conversion, int8-ready,
+CPU/XNNPACK first (the device performance probe picks engine
+defaults; GPU/NPU paths have documented precision caveats and are
+not the v1 target). **No AGPL trainers** — this supersedes the
+YOLO11n/Ultralytics draft in TRAINING.md (2026-12-17); that doc's
+architecture section is due a refresh.
+
+## Rules
+
+- **No datasets in this repo or its history.** Labeled data lives
+  outside; loaders take paths as arguments. Nothing in this folder
+  may encode dataset-specific label semantics.
+- **The referee is the app.** Python-side metrics iterate; shipping
+  decisions come from the Dart harness and the real-photo
+  regression set through the engine seams — the learned engine must
+  pass the same scenario suites as the classical engines
+  (test/recognition/hole_detector_scenarios.dart).
+- One task per commit; environment pinned via `uv.lock` (the
+  TRAINING.md cross-cutting requirement, pulled early because the
+  lock is cheap).

@@ -52,6 +52,9 @@ app.*.map.json
 /debug_photos/
 /debug_out/
 
+# Training (training/) — the pinned env is uv.lock; the venv is not
+training/.venv/
+
 # Collection service (service/) — Node tooling
 service/worker/node_modules/
 service/worker/.wrangler/
