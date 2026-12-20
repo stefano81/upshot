@@ -52,9 +52,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:image/image.dart' as img;
-
 import 'engine.dart';
+import 'noise_prefilter.dart';
 
 class DartCvEngine implements ArrowRecognitionEngine {
   const DartCvEngine({
@@ -89,7 +88,7 @@ class DartCvEngine implements ArrowRecognitionEngine {
     // box means into the response tails and surface as hole-scale
     // artifact blobs.
     final integral = _IntegralImage.fromLuminance(
-      _medianFilter3(_luminance(image), width, height),
+      medianFilter3(luminancePlane(image), width, height),
       width,
       height,
     );
@@ -254,43 +253,6 @@ class _Blob {
   final double centroidY;
   final double eccentricity;
   final double peak;
-}
-
-/// Rec. 601 luminance of [image] as a row-major plane.
-Float32List _luminance(img.Image image) {
-  final values = Float32List(image.width * image.height);
-  var i = 0;
-  for (var y = 0; y < image.height; y++) {
-    for (var x = 0; x < image.width; x++) {
-      final p = image.getPixel(x, y);
-      values[i++] = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
-    }
-  }
-  return values;
-}
-
-/// 3×3 median with edge-replicated borders. A pixel survives as an
-/// impulse value only when at least 5 of its 9-window are impulses
-/// too, so isolated salt-and-pepper specks vanish while step edges
-/// (hole rims, zone boundaries) pass through at full contrast.
-Float32List _medianFilter3(Float32List values, int width, int height) {
-  final out = Float32List(values.length);
-  final window = List<double>.filled(9, 0);
-  for (var y = 0; y < height; y++) {
-    for (var x = 0; x < width; x++) {
-      var i = 0;
-      for (var dy = -1; dy <= 1; dy++) {
-        final wy = (y + dy).clamp(0, height - 1);
-        for (var dx = -1; dx <= 1; dx++) {
-          final wx = (x + dx).clamp(0, width - 1);
-          window[i++] = values[wy * width + wx];
-        }
-      }
-      window.sort();
-      out[y * width + x] = window[4];
-    }
-  }
-  return out;
 }
 
 /// Prefix sums of a luminance plane: O(1) box means over the image.

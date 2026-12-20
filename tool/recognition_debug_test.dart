@@ -68,6 +68,8 @@ import 'package:upshot/photos/rectify.dart';
 import 'package:upshot/recognition/dart_cv_engine.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/gradient_voting.dart';
+import 'package:upshot/recognition/layout_check.dart';
+import 'package:upshot/recognition/noise_prefilter.dart';
 import 'package:upshot/recognition/open_cv_engine.dart';
 import 'package:upshot/recognition/peak_engine.dart';
 import 'package:upshot/recognition/ring_homography.dart';
@@ -214,6 +216,14 @@ Future<void> _run() async {
       'hole area: ${holeArea.toStringAsFixed(0)} px²',
     );
     _grayStats(rectified);
+    // #62's layout check, the same call the flow makes per spot —
+    // the harness doubles as the eval rig's verdict column.
+    final layout = checkLayout(rectified, face);
+    print(
+      'layout check: ${layout.verdict.name} — ${layout.reason} '
+      '(rate ${(100 * layout.bandMatchRate).round()}%, '
+      'unclassifiable ${(100 * layout.unclassifiableShare).round()}%)',
+    );
 
     // -- 4. The real engines --------------------------------------------
 
@@ -829,7 +839,13 @@ List<_DiagBlob> _instrumentedDartPass(
 ) {
   final width = rectified.width;
   final height = rectified.height;
-  final integral = _IntegralImage(rectified);
+  // The engine's noise-aware pipeline (577e188): luminance, median,
+  // integral — shared code now, so this copy cannot drift again.
+  final integral = _IntegralImage.fromLuminance(
+    medianFilter3(luminancePlane(rectified), width, height),
+    width,
+    height,
+  );
 
   final innerHalf = math.max(1, (hole / 2).round());
   final outerHalf = math.max(innerHalf + 1, (1.5 * hole).round());
@@ -1062,13 +1078,20 @@ double _eccentricityCopy(
   return math.sqrt(large / small);
 }
 
-/// Prefix sums of Rec. 601 luminance. Verbatim copy of
-/// DartCvEngine._IntegralImage. KEEP IN SYNC.
+/// Prefix sums of a luminance plane. Verbatim copy of
+/// DartCvEngine._IntegralImage (the luminance and median stages
+/// are shared code now — noise_prefilter.dart — so only this
+/// prefix-sum half remains a copy). KEEP IN SYNC.
 class _IntegralImage {
   _IntegralImage(img.Image image)
     : _width = image.width,
       _height = image.height,
       _sum = _build(image);
+
+  _IntegralImage.fromLuminance(Float32List luminance, int width, int height)
+    : _width = width,
+      _height = height,
+      _sum = _buildLuminance(luminance, width, height);
 
   final int _width;
   final int _height;
@@ -1085,6 +1108,20 @@ class _IntegralImage {
       for (var x = 0; x < w; x++) {
         final p = image.getPixel(x, y);
         rowSum += 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+        sum[rowBase + x + 1] = sum[previousBase + x + 1] + rowSum;
+      }
+    }
+    return sum;
+  }
+
+  static Float64List _buildLuminance(Float32List luminance, int w, int h) {
+    final sum = Float64List((w + 1) * (h + 1));
+    for (var y = 0; y < h; y++) {
+      final rowBase = (y + 1) * (w + 1);
+      final previousBase = y * (w + 1);
+      var rowSum = 0.0;
+      for (var x = 0; x < w; x++) {
+        rowSum += luminance[y * w + x];
         sum[rowBase + x + 1] = sum[previousBase + x + 1] + rowSum;
       }
     }
