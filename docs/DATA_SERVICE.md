@@ -376,7 +376,9 @@ request, last-known state persists across an offline cold start,
 and a 401 re-hides. Reachability, not a boundary: the Worker's
 own auth was always the gate; this replaces #46's developer-mode
 placement for the entry, and #50 then took the consent half
-first-class — dissolving that section.
+first-class — dissolving that section — until 2026-12-20 re-gated
+the consent/enrollment section behind developer mode (placement
+only, both directions; stored consent untouched).
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -670,7 +672,9 @@ and remote usage only becomes corpus through the upload path.
       2026-12-18 (#49 — `me` against stored credentials, no call
       without them) and the consent/enrollment section went
       first-class the same day (#50, placement only — a regular
-      archer can opt in without developer mode). The upload queue
+      archer can opt in without developer mode) and back behind
+      the developer-mode gate on 2026-12-20 (placement only,
+      both ways). The upload queue
       landed 2026-12-19 (#44): the M0 record switch retired —
       recording follows consent alone, so consented devices
       produce sidecars; the queue enumerates them, applies the

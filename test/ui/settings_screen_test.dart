@@ -270,12 +270,15 @@ void main() {
           .value,
       isFalse,
     );
-    // The diagnostics stay hidden until the toggle flips on.
+    // The diagnostics stay hidden until the toggle flips on — the
+    // recognition-data section included, developer-mode territory
+    // again.
     expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
     expect(
       find.byKey(const ValueKey('record-recognition-toggle')),
       findsNothing,
     );
+    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
 
     // Switched on, the sliders appear — the developer-mode sliders
     // sit below the fold in the test viewport. (The M0 record
@@ -401,19 +404,22 @@ void main() {
     );
   });
 
-  // The recognition-data section is first-class (#50 — it takes no
-  // developer-mode gate; with #49's admin gate the section #46
-  // created is dissolved): a regular archer can opt in. Placement
-  // only — stored consent is untouched by the move.
-  testWidgets('the recognition-data section needs no developer mode', (
+  // The recognition-data section sits behind the developer-mode
+  // toggle (reversing #50's first-class placement): the regular
+  // archer's panel never shows it. Placement only — the consent
+  // act and its stored receipt are unchanged.
+  testWidgets('the recognition-data section needs developer mode', (
     tester,
   ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode defaults off — the regular user's panel. The
-    // consent toggle stays reachable; only the diagnostics keep
-    // the developer-mode gate.
+    // Developer mode defaults off — the section is absent.
+    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
+
+    // Flipped on at the bottom of the panel, the section appears
+    // above the developer block — a negative delta scrolls back up
+    // to it.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -422,24 +428,11 @@ void main() {
       find.byKey(const ValueKey('developer-mode-toggle')),
     );
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('developer-mode-toggle')),
-          )
-          .value,
-      isFalse,
-    );
-    expect(
-      find.byKey(const ValueKey('record-recognition-toggle')),
-      findsNothing,
-    );
-
-    // The consent screen is reachable and records the stored
-    // receipt exactly as before.
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
-      200,
+      -200,
     );
     await tester.ensureVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
@@ -449,6 +442,9 @@ void main() {
       find.byKey(const ValueKey('recognition-data-toggle')),
       findsOneWidget,
     );
+
+    // The consent screen is reachable and records the stored
+    // receipt exactly as before.
     await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('consent-agree')));
@@ -625,6 +621,9 @@ void main() {
   // The enrollment entry (#42) appears only once consent is
   // granted — no network call before the opt-in.
   testWidgets('the enrollment entry follows consent', (tester) async {
+    // The section lives behind the developer-mode gate — seed it
+    // on so the consent flow is reachable.
+    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
@@ -667,6 +666,9 @@ void main() {
   testWidgets(
     'the recognition-data consent toggle gates through the consent screen',
     (tester) async {
+      // The section lives behind the developer-mode gate — seed it
+      // on so the consent flow is reachable.
+      SharedPreferences.setMockInitialValues({'debug.developerMode': true});
       await tester.pumpWidget(_harness());
       await tester.pumpAndSettle();
 
@@ -753,6 +755,9 @@ void main() {
     UrlLauncherPlatform.instance = _RecordingLauncher(launches);
     addTearDown(() => UrlLauncherPlatform.instance = realLauncher);
 
+    // The section lives behind the developer-mode gate — seed it
+    // on so the consent flow is reachable.
+    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 

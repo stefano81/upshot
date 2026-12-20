@@ -505,3 +505,12 @@ durable design decisions in DESIGN.md "Decided".
   snap radii on big faces taught the first placement a lesson),
   the `dismissed` outcome unchanged; the four calibration taps
   place through the lens too.
+
+### 2026-12-20
+
+- Recognition-data section re-gated — the consent toggle and the
+  enrollment entry sit behind the developer-mode toggle again,
+  reversing #50's first-class placement (placement only: stored
+  consent, recording, and the upload queue are untouched; a
+  consented device keeps its receipt, the section returns when
+  the toggle comes back on).

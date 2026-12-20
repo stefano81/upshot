@@ -237,63 +237,65 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            // The recognition-data section (#50: first-class — the
-            // consent toggle is a user concern, not operator
-            // territory, so it takes no developer-mode gate; with
-            // #49's service-verified admin gate this dissolves the
-            // section #46 created). Placement only: stored consent
-            // is untouched by the move.
-            SettingsSection(
-              label: l10n.recognitionDataTitle,
-              children: [
-                // The consent gate (#43): off until agreed through
-                // the consent screen, revocable anytime. Nothing
-                // uploads without it.
-                SwitchListTile(
-                  key: const ValueKey('recognition-data-toggle'),
-                  title: Text(l10n.recognitionDataToggleTitle),
-                  subtitle: Text(l10n.recognitionDataToggleDescription),
-                  value: settings.recognitionDataConsent,
-                  onChanged: (value) {
-                    if (value) {
-                      _showConsent(context, ref);
-                    } else {
-                      ref
-                          .read(settingsProvider.notifier)
-                          .revokeRecognitionData();
-                      // #44: revocation drops not-yet-uploaded queue
-                      // entries — records collected under the revoked
-                      // consent never ride a later consent act.
-                      // Uploaded ones stay the service's until
-                      // delete-my-data.
-                      ref.read(uploadQueueProvider).dropPending();
-                    }
-                  },
-                ),
-                // The archer's half (#42): both enrollment doors,
-                // reachable only once consent is granted — no
-                // network call before the opt-in.
-                if (settings.recognitionDataConsent) ...[
-                  const SettingsDivider(),
-                  ListTile(
-                    key: const ValueKey('enrollment-entry'),
-                    leading: const Icon(Icons.qr_code),
-                    title: Text(l10n.enrollmentTitle),
-                    subtitle: Text(l10n.enrollmentDescription),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EnrollmentScreen(),
-                        ),
-                      );
-                      // A promotion (or the fresh start) may have
-                      // changed this device's credentials — re-check.
-                      ref.invalidate(adminGateProvider);
+            // The recognition-data section behind the developer-mode
+            // toggle (reversing #50's first-class placement): the
+            // consent toggle and the enrollment doors leave the
+            // regular archer's panel. Placement only: stored
+            // consent is untouched by the gate — a consented device
+            // keeps its receipt, and the section returns when the
+            // toggle comes back on.
+            if (settings.developerMode)
+              SettingsSection(
+                label: l10n.recognitionDataTitle,
+                children: [
+                  // The consent gate (#43): off until agreed through
+                  // the consent screen, revocable anytime. Nothing
+                  // uploads without it.
+                  SwitchListTile(
+                    key: const ValueKey('recognition-data-toggle'),
+                    title: Text(l10n.recognitionDataToggleTitle),
+                    subtitle: Text(l10n.recognitionDataToggleDescription),
+                    value: settings.recognitionDataConsent,
+                    onChanged: (value) {
+                      if (value) {
+                        _showConsent(context, ref);
+                      } else {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .revokeRecognitionData();
+                        // #44: revocation drops not-yet-uploaded queue
+                        // entries — records collected under the revoked
+                        // consent never ride a later consent act.
+                        // Uploaded ones stay the service's until
+                        // delete-my-data.
+                        ref.read(uploadQueueProvider).dropPending();
+                      }
                     },
                   ),
+                  // The archer's half (#42): both enrollment doors,
+                  // reachable only once consent is granted — no
+                  // network call before the opt-in.
+                  if (settings.recognitionDataConsent) ...[
+                    const SettingsDivider(),
+                    ListTile(
+                      key: const ValueKey('enrollment-entry'),
+                      leading: const Icon(Icons.qr_code),
+                      title: Text(l10n.enrollmentTitle),
+                      subtitle: Text(l10n.enrollmentDescription),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const EnrollmentScreen(),
+                          ),
+                        );
+                        // A promotion (or the fresh start) may have
+                        // changed this device's credentials — re-check.
+                        ref.invalidate(adminGateProvider);
+                      },
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
             // The operator surface (#36), reachable only on devices
             // the service itself verifies as admins (#49 — the gate
             // above; this supersedes #46's developer-mode placement
