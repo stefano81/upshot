@@ -13,10 +13,9 @@ import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import '../photos/homography.dart';
-import '../photos/rectify.dart';
 import '../photos/run_record.dart';
 import '../recognition/engine.dart';
-import '../recognition/auto_calibration.dart';
+import '../recognition/isolate_work.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/sheet_calibration.dart';
 import 'settings_controller.dart';
@@ -65,6 +64,11 @@ import 'magnifier_lens.dart';
 /// Android's ANR timeout and never paint the progress chips. The
 /// default runs it in a background isolate; widget tests inject an
 /// inline runner because fake-async cannot host real isolates.
+///
+/// The work closures come pre-built from isolate_work.dart: one
+/// written inline here would share its context with the setState
+/// callbacks of the same method, dragging the State — and the
+/// element tree — into a message `Isolate.run` refuses to send.
 typedef RecognitionRunner = Future<T> Function<T>(FutureOr<T> Function() work);
 
 Future<T> _runInIsolate<T>(FutureOr<T> Function() work) => Isolate.run(work);
@@ -262,12 +266,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       if (face.spotCount > 1) {
         // The sheet-level joint fit: every rim matched to the
         // printed layout, unseen spots placed from it.
-        final sheet = await widget.runWork(() {
-          final photo = img.decodeImage(bytes);
-          return photo == null
-              ? null
-              : const SheetCalibrationEstimator().estimate(photo, face);
-        });
+        final sheet = await widget.runWork(sheetCalibrationWork(bytes, face));
         if (!mounted) return;
         setState(() => _autoCalibrating = false);
         if (sheet == null || !sheet.accepted) {
@@ -291,12 +290,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         unawaited(_startRecognition());
         return;
       }
-      final result = await widget.runWork(() {
-        final photo = img.decodeImage(bytes);
-        return photo == null
-            ? null
-            : const AutoCalibration().estimate(photo, face);
-      });
+      final result = await widget.runWork(faceCalibrationWork(bytes, face));
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
       final homography = result?.homography;
@@ -492,33 +486,14 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final bytes = widget.photoBytes;
       final face = widget.face;
       final engine = widget.engine;
-      final candidates = await widget.runWork(() async {
-        final photo = img.decodeImage(bytes);
-        if (photo == null) throw ArgumentError('undecodable photo');
-        final found = <ArrowCandidate>[];
-        for (var spot = 0; spot < spotHomographies.length; spot++) {
-          final rectified = rectifyToFace(
-            photo,
-            spotHomographies[spot],
-            resolution: recognitionResolution(face),
-          );
-          final spotCandidates = await engine.detectArrows(
-            RecognitionImage(image: rectified, face: face),
-          );
-          // The engines are spot-agnostic (they see one rectified
-          // spot); the spot index is this loop's to assign.
-          found.addAll([
-            for (final candidate in spotCandidates)
-              ArrowCandidate(
-                spot: spot,
-                x: candidate.x,
-                y: candidate.y,
-                confidence: candidate.confidence,
-              ),
-          ]);
-        }
-        return found;
-      });
+      final candidates = await widget.runWork(
+        recognitionWork(
+          bytes: bytes,
+          face: face,
+          engine: engine,
+          spotHomographies: spotHomographies,
+        ),
+      );
       if (!mounted) return;
       setState(() {
         _matches = matchAgainstKnownHoles(

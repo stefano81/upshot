@@ -1,0 +1,84 @@
+/// The photo-scoring work that runs in a background isolate, built
+/// where nothing unsendable can leak into it.
+///
+/// `Isolate.run` sends the work closure across a port, and the send
+/// refuses anything rooted in the widget tree. The trap: Dart gives
+/// every closure created in the same method scope one shared
+/// context, so a closure that only reads its locals still carries
+/// `this` when any sibling closure in that method — a `setState`
+/// callback, say — needs it. Work closures written inline in the
+/// State's methods therefore drag the element tree along, and the
+/// isolate dies at spawn with "object is unsendable".
+///
+/// Building them here — top level, from arguments alone — is the
+/// guarantee. The view hands these to its runner instead of writing
+/// the closures inline; a test pins the contract by sending each
+/// builder's closure through a real `Isolate.run`.
+library;
+
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+
+import '../domain/target_face.dart';
+import '../photos/homography.dart';
+import '../photos/rectify.dart';
+import 'auto_calibration.dart';
+import 'engine.dart';
+import 'sheet_calibration.dart';
+
+/// Multi-spot calibration: the sheet-level joint fit — every rim
+/// matched to the printed layout, unseen spots placed from it.
+FutureOr<SheetEstimateResult?> Function() sheetCalibrationWork(
+  Uint8List bytes,
+  TargetFace face,
+) => () {
+  final photo = img.decodeImage(bytes);
+  return photo == null
+      ? null
+      : const SheetCalibrationEstimator().estimate(photo, face);
+};
+
+/// Single-spot calibration: the homography from the face's rings.
+FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
+  Uint8List bytes,
+  TargetFace face,
+) => () {
+  final photo = img.decodeImage(bytes);
+  return photo == null ? null : const AutoCalibration().estimate(photo, face);
+};
+
+/// Recognition: decode once, rectify per spot, run the engine per
+/// rectified spot. The engines are spot-agnostic (they see one
+/// rectified spot); the spot index is this loop's to assign.
+FutureOr<List<ArrowCandidate>> Function() recognitionWork({
+  required Uint8List bytes,
+  required TargetFace face,
+  required ArrowRecognitionEngine engine,
+  required List<Homography> spotHomographies,
+}) => () async {
+  final photo = img.decodeImage(bytes);
+  if (photo == null) throw ArgumentError('undecodable photo');
+  final found = <ArrowCandidate>[];
+  for (var spot = 0; spot < spotHomographies.length; spot++) {
+    final rectified = rectifyToFace(
+      photo,
+      spotHomographies[spot],
+      resolution: recognitionResolution(face),
+    );
+    final spotCandidates = await engine.detectArrows(
+      RecognitionImage(image: rectified, face: face),
+    );
+    found.addAll([
+      for (final candidate in spotCandidates)
+        ArrowCandidate(
+          spot: spot,
+          x: candidate.x,
+          y: candidate.y,
+          confidence: candidate.confidence,
+        ),
+    ]);
+  }
+  return found;
+};
