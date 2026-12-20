@@ -104,6 +104,21 @@ availability and convergence items by season.
       sibling of #28: no physical-face identity, the archer
       declares the baseline — and it raises `knownHoleCoverage` on
       club-shared faces, disambiguating `dismissed` in the corpus.
+- [ ] **#61 — precise scoring: the long-press magnifier lens.**
+      At phone scale a scoring zone is a few mm and the finger
+      covers the point it places — sloppy taps degrade the
+      grouping stats and the corpus labels alike (hand-placed
+      arrows are the recognizer's ground truth). Long-press opens
+      a zoom lens above the finger; drag to fine-position, release
+      to place at the crosshair — reusing tap semantics, so the
+      same domain scoring and snap-to-proposal confirm run at the
+      precise point. The lens absorbs long-press on the photo
+      surface: dismissal (today's long-press) moves to a ✕ chip on
+      each pending proposal, the `dismissed` outcome unchanged.
+      The four-point calibration taps get the lens too (precise
+      ring extremes → a better homography). One shared lens
+      widget: vector-crisp on the painted face, photo-cropped on
+      the image.
 - [ ] **#28 — cross-session face continuity** (open decision
       below).
 - [ ] **#30 — iOS for real**; **store listing** — both want
