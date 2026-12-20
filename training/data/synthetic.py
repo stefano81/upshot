@@ -8,6 +8,10 @@ Task B (`RimSynthetic`): whole scenes — a painted face embedded in
 a random background under a random rotation/scale/keystone warp —
 with EXACT rim-keypoint labels (the four canonical rim points
 mapped through the same homography as the pixels).
+Task B sheets (`SheetSynthetic`): the same scene treatment for
+printed 3-spot sheets — three 5-zone spots on white paper at the
+printed 2.1-radii spacing, vertical column and apex-up triangle,
+one detection instance with three exact keypoint sets (#64).
 
 Deterministic per index under the dataset's seed, so a training
 run is reproducible regardless of DataLoader order. The camera
@@ -48,6 +52,13 @@ _CREASE_COLOR = (205, 200, 192)
 # Arrow geometry: shaft diameter 9.3 mm against a 40 cm face.
 _SHAFT_MM = 9.3
 _FACE_40_CM = 400.0
+# Printed 3-spot sheet geometry, mirroring the app's TargetFace:
+# spot centers sit 2.1 spot radii apart (rims nearly touch), in a
+# vertical column or an apex-up triangle; the spots printed on the
+# 40 cm triple sheets are 20 cm across.
+_SHEET_SPACING_RADII = 2.1
+_SPOT_20_CM = 200.0
+_PAPER_COLOR = (248, 248, 242)  # sheet paper — the sequence's face-white
 
 
 def _to_pil(image: torch.Tensor) -> Image.Image:
@@ -145,6 +156,69 @@ def paint_crease(image: torch.Tensor, generator: torch.Generator) -> torch.Tenso
 
 def _rand(generator: torch.Generator, low: float, high: float) -> float:
     return low + float(torch.rand(1, generator=generator)) * (high - low)
+
+
+def sheet_spot_centers(arrangement: str) -> list[tuple[float, float]]:
+    """The printed 3-spot centers in sheet space (spot radii,
+    origin at the spots' centroid, y screen-down) — mirrors the
+    app's ``TargetFace.sheetSpotCentersCm`` and its reading order:
+    top→middle→bottom for the vertical column, apex→base left→base
+    right for the triangle."""
+    spacing = _SHEET_SPACING_RADII
+    if arrangement == "vertical":
+        return [(0.0, spacing * (i - 1)) for i in range(3)]
+    if arrangement == "triangular":
+        height = spacing * math.sqrt(3) / 2
+        return [
+            (0.0, -2 * height / 3),  # apex
+            (-spacing / 2, height / 3),  # base left
+            (spacing / 2, height / 3),  # base right
+        ]
+    raise ValueError(f"unknown spot arrangement: {arrangement!r}")
+
+
+def paint_sheet(
+    spot_size: int,
+    arrangement: str,
+    paper_margin_radii: float = 0.4,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """A printed 3-spot sheet: white paper, three 5-zone spots —
+    paint_face's rule at ``zones=5`` (gold to 0.4, red to 0.8, blue
+    to the rim) — at the printed 2.1-radii spacing. Returns the
+    (3, H, W) image and the spot centers in pixels (3, 2, reading
+    order); each spot's rim radius is ``(spot_size − 1) / 2`` px,
+    paint_face's convention.
+
+    The rings are painted AT the analytic centers (no paste
+    rounding), so pixels and keypoint labels derived from the same
+    centers agree exactly."""
+    centers = sheet_spot_centers(arrangement)
+    rim = (spot_size - 1) / 2
+    max_x = max(abs(x) for x, _ in centers) + 1.0 + paper_margin_radii
+    max_y = max(abs(y) for _, y in centers) + 1.0 + paper_margin_radii
+    width = int(math.ceil(2 * max_x * rim)) + 1
+    height = int(math.ceil(2 * max_y * rim)) + 1
+    image = torch.zeros(3, height, width)
+    image[:, :] = torch.tensor(_PAPER_COLOR).float().reshape(3, 1, 1) / 255
+    ys, xs = torch.meshgrid(
+        torch.arange(height, dtype=torch.float32),
+        torch.arange(width, dtype=torch.float32),
+        indexing="ij",
+    )
+    centers_px = torch.tensor(
+        [
+            [(width - 1) / 2 + x * rim, (height - 1) / 2 + y * rim]
+            for x, y in centers
+        ]
+    )
+    for cx, cy in centers_px.tolist():
+        dist = torch.sqrt((xs - cx) ** 2 + (ys - cy) ** 2)
+        for zone in range(4, -1, -1):  # rim → center, paint_face's rule
+            mask = dist <= (zone + 1) / 5 * rim
+            image[:, mask] = (
+                torch.tensor(_ZONE_COLORS[zone]).float().reshape(3, 1) / 255
+            )
+    return image, centers_px
 
 
 class ArrowSynthetic(Dataset):
@@ -392,4 +466,200 @@ class RimSynthetic(Dataset):
             ]
         )
         keypoints = _apply_h(h, rim) / (self.canvas - 1)
+        return scene, keypoints
+
+
+def _punch_sheet_holes(
+    image: torch.Tensor,
+    centers_px: torch.Tensor,
+    rim_px: float,
+    hole_radius_px: float,
+    generator: torch.Generator,
+) -> None:
+    """0–2 arrow holes per spot, ON the spot and clear of the rim —
+    realism only, the labels are the rims. 5-zone spots have no
+    black zone, so holes are always the dark value."""
+    height, width = image.shape[-2:]
+    ys, xs = torch.meshgrid(
+        torch.arange(height, dtype=torch.float32),
+        torch.arange(width, dtype=torch.float32),
+        indexing="ij",
+    )
+    dark = torch.tensor(_HOLE_DARK).float().reshape(3, 1) / 255
+    for cx, cy in centers_px.tolist():
+        count = int(torch.randint(0, 3, (1,), generator=generator))
+        for _ in range(count):
+            angle = _rand(generator, 0.0, 2 * math.pi)
+            distance = _rand(generator, 0.1, 0.75) * rim_px
+            x = cx + math.cos(angle) * distance
+            y = cy + math.sin(angle) * distance
+            mask = (xs - x) ** 2 + (ys - y) ** 2 <= hole_radius_px**2
+            if mask.any():
+                image[:, mask] = dark
+
+
+class SheetSynthetic(Dataset):
+    """Task B sheet scenes: a printed 3-spot sheet — three 5-zone
+    spots on white paper at the printed 2.1-radii spacing, vertical
+    column and apex-up triangle — embedded in a smooth random
+    background under the same random rotation/scale/keystone warp
+    and camera model the single-face scenes get (#64).
+
+    The sheet is ONE detection instance with THREE keypoint sets:
+    labels are (3, 4, 2) floats in [0, 1] — each spot's four
+    canonical rim points (top, right, bottom, left; spots in the
+    printed reading order) mapped through the SAME homography as
+    the pixels, exact by construction. Fixed-size labels, so the
+    default collate stacks them and no renderer sentinels are
+    needed.
+    """
+
+    def __init__(
+        self,
+        length: int,
+        canvas: int = 512,
+        spot_size_range: tuple[int, int] = (80, 160),
+        rotation_deg: float = 20.0,
+        keystone: float = 0.15,
+        paper_margin_radii: float = 0.4,
+        arrangements: tuple[str, ...] = ("vertical", "triangular"),
+        impulse_share: float = 0.0,
+        seed: int = 0,
+    ):
+        if not arrangements:
+            raise ValueError("at least one spot arrangement is required")
+        for arrangement in arrangements:
+            sheet_spot_centers(arrangement)  # validates the names
+        self.length = length
+        self.canvas = canvas
+        self.spot_size_range = spot_size_range
+        self.rotation_deg = rotation_deg
+        self.keystone = keystone
+        self.paper_margin_radii = paper_margin_radii
+        self.arrangements = arrangements
+        self.impulse_share = impulse_share
+        self.seed = seed
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
+        generator = torch.Generator().manual_seed(self.seed * 100003 + index)
+        arrangement = self.arrangements[
+            int(
+                torch.randint(
+                    0, len(self.arrangements), (1,), generator=generator
+                )
+            )
+        ]
+        spot_size = int(
+            torch.randint(
+                self.spot_size_range[0],
+                self.spot_size_range[1] + 1,
+                (1,),
+                generator=generator,
+            )
+        )
+        sheet, centers_px = paint_sheet(
+            spot_size, arrangement, self.paper_margin_radii
+        )
+        height, width = sheet.shape[-2:]
+        rim_px = (spot_size - 1) / 2
+        _punch_sheet_holes(
+            sheet,
+            centers_px,
+            rim_px,
+            # 9.3 mm shaft against the 20 cm printed spot.
+            spot_size * _SHAFT_MM / _SPOT_20_CM / 2,
+            generator,
+        )
+
+        # Destination quad: the sheet rectangle's corners placed and
+        # warped exactly like the single face's square, then fitted
+        # to the canvas. Half-extents in the src's pixel convention
+        # (W−1, not W) so the no-warp map is a pure similarity — a
+        # square's W/(W−1) rounding is isotropic, a rectangle's
+        # is not.
+        cx = _rand(generator, self.canvas * 0.3, self.canvas * 0.7)
+        cy = _rand(generator, self.canvas * 0.3, self.canvas * 0.7)
+        half_w, half_h = (width - 1) / 2, (height - 1) / 2
+        angle = math.radians(
+            _rand(generator, -self.rotation_deg, self.rotation_deg)
+        )
+        cos, sin = math.cos(angle), math.sin(angle)
+        dst = []
+        for dx, dy in [
+            (-half_w, -half_h),
+            (half_w, -half_h),
+            (half_w, half_h),
+            (-half_w, half_h),
+        ]:
+            jx = _rand(generator, -self.keystone, self.keystone) * width
+            jy = _rand(generator, -self.keystone, self.keystone) * height
+            dst.append(
+                [cx + cos * dx - sin * dy + jx, cy + sin * dx + cos * dy + jy]
+            )
+        src = torch.tensor(
+            [
+                [0.0, 0.0],
+                [float(width - 1), 0.0],
+                [float(width - 1), float(height - 1)],
+                [0.0, float(height - 1)],
+            ]
+        )
+        dst = _fit_quad(torch.tensor(dst), self.canvas)
+        h = _homography_from_pairs(src, dst)
+
+        # Warp: the sheet where the inverse mapping lands inside it;
+        # the random background shows elsewhere — the single-face
+        # path, with per-axis normalization for the rectangle.
+        background = _random_background(self.canvas, generator)
+        grid_y, grid_x = torch.meshgrid(
+            torch.arange(self.canvas, dtype=torch.float32),
+            torch.arange(self.canvas, dtype=torch.float32),
+            indexing="ij",
+        )
+        pixels = torch.stack(
+            [grid_x.reshape(-1), grid_y.reshape(-1)], dim=1
+        )
+        source = _apply_h(torch.linalg.inv(h), pixels)
+        inside = (
+            (source[:, 0] >= 0)
+            & (source[:, 0] <= width - 1)
+            & (source[:, 1] >= 0)
+            & (source[:, 1] <= height - 1)
+        )
+        # grid_sample takes normalized coordinates (align_corners
+        # keeps the pixel-center convention the labels use).
+        norm = source.clone()
+        norm[:, 0] = 2 * source[:, 0] / (width - 1) - 1
+        norm[:, 1] = 2 * source[:, 1] / (height - 1) - 1
+        warped = F.grid_sample(
+            sheet.unsqueeze(0),
+            norm.reshape(1, self.canvas, self.canvas, 2),
+            mode="bilinear",
+            padding_mode="zeros",
+            align_corners=True,
+        ).squeeze(0)
+        alpha = inside.reshape(1, self.canvas, self.canvas).float()
+        scene = warped * alpha + background * (1 - alpha)
+        scene = camera_round_trip(scene)
+        if self.impulse_share > 0:
+            scene = salt_and_pepper(
+                scene.unsqueeze(0), self.impulse_share, generator
+            ).squeeze(0)
+
+        # Labels: each spot's canonical rim points through the same
+        # h — one instance, three keypoint sets.
+        offsets = (
+            torch.tensor(
+                [[0.0, -1.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0]]
+            )
+            * rim_px
+        )
+        rim = centers_px.unsqueeze(1) + offsets.unsqueeze(0)  # (3, 4, 2)
+        keypoints = (
+            _apply_h(h, rim.reshape(-1, 2)).reshape(3, 4, 2)
+            / (self.canvas - 1)
+        )
         return scene, keypoints
