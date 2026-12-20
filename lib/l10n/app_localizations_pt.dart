@@ -1211,6 +1211,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'O serviço recusou o token desta app. Se o introduziu à mão, verifique-o; caso contrário, esta versão da app é antiga demais — atualize-a.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Eliminar os seus dados do serviço';
 
   @override

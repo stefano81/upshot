@@ -1212,6 +1212,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le service a refusé le jeton de l\'application. Si vous l\'avez saisi manuellement, vérifiez-le ; sinon cette version de l\'application est trop ancienne — mettez-la à jour.';
 
   @override
+  String get dismissProposal => 'Rejeter cette proposition';
+
+  @override
   String get enrollmentDeleteData => 'Supprimer vos données du service';
 
   @override

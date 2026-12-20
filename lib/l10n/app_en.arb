@@ -756,6 +756,7 @@
   "enrollmentConfirmAction": "Connect",
   "enrollmentQrUnsupported": "This QR code needs a newer version of the app.",
   "enrollmentAppTokenRefused": "The service refused this app's token. If you entered it by hand, check it; otherwise this app version is too old — update it.",
+  "dismissProposal": "Dismiss this proposal",
   "enrollmentDeleteData": "Delete your data from the service",
   "enrollmentDeleteDataDescription": "Every uploaded run record and photo leaves the service for good; nothing on this phone is touched",
   "enrollmentDeleteConfirmTitle": "Delete everything?",

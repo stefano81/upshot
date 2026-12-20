@@ -1222,6 +1222,9 @@ class AppLocalizationsGa extends AppLocalizations {
       'Dhiúltaigh an seirbhís comhartha na haipe. Má chuir tú isteach de láimh é, seiceáil é; murar sin, tá an leagan seo den aip ró-shean — nuashonraigh é.';
 
   @override
+  String get dismissProposal => 'Diúltaigh don mholadh seo';
+
+  @override
   String get enrollmentDeleteData => 'Scrios do chuid sonraí ón tseirbhís';
 
   @override

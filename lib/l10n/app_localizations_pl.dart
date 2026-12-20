@@ -1216,6 +1216,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Usługa odrzuciła token tej aplikacji. Jeśli wpisałeś go ręcznie, sprawdź go; w przeciwnym razie ta wersja aplikacji jest zbyt stara — zaktualizuj ją.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Usuń swoje dane z usługi';
 
   @override

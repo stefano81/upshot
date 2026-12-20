@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/holes.dart';
@@ -19,6 +20,7 @@ import '../recognition/auto_calibration.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/sheet_calibration.dart';
 import 'settings_controller.dart';
+import 'magnifier_lens.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
 /// recognition proposals (docs/DESIGN.md, "Input strategy").
@@ -222,6 +224,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
+
+  /// The magnifier lens (#61): the crosshair's position while a
+  /// long-press drags, null otherwise.
+  Offset? _lensFocal;
 
   @override
   void initState() {
@@ -738,22 +744,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     }
   }
 
-  void _handleLongPress(Offset position) {
-    // Dismiss the nearest pending proposal — false positives should
-    // not nag until the end fills.
-    final snapRadius = _snapRadiusView;
-    var best = snapRadius;
-    ArrowCandidate? target;
-    for (final candidate in _pending) {
-      final distance = (position - _candidateView(candidate)).distance;
-      if (distance < best) {
-        best = distance;
-        target = candidate;
-      }
-    }
-    if (target == null) return;
-    final dismissed = target;
-    setState(() => _dismissed.add(dismissed));
+  /// Dismisses a false-positive proposal — the ✕ chip's path
+  /// (#61; formerly the long-press, which the lens now owns). The
+  /// `dismissed` run-record outcome is unchanged: only the gesture
+  /// moved.
+  void _dismiss(ArrowCandidate candidate) {
+    setState(() => _dismissed.add(candidate));
   }
 
   void _confirm(ArrowCandidate candidate, ArrowSource source) {
@@ -790,11 +786,34 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return GestureDetector(
       key: const ValueKey('photo-scoring-view'),
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) => _handleTap(details.localPosition),
-      onLongPressEnd: (details) => _handleLongPress(details.localPosition),
+      // #61: the lens owns long-press — press-and-hold opens it
+      // above the finger, the drag moves the crosshair, and the
+      // release runs the tap semantics at the crosshair: the same
+      // snap-to-proposal confirm or hand placement a tap there
+      // would do. Dismissal moved to the ✕ chip on each proposal.
+      onLongPressStart: (details) =>
+          setState(() => _lensFocal = details.localPosition),
+      onLongPressMoveUpdate: (details) =>
+          setState(() => _lensFocal = details.localPosition),
+      onLongPressEnd: (details) {
+        final focal = _lensFocal ?? details.localPosition;
+        setState(() => _lensFocal = null);
+        final display = _display;
+        if (display == null) return;
+        if (_calibrating) {
+          // The calibration taps get the lens too (#61): precise
+          // ring extremes mean a better homography for the end.
+          _handleCalibrationTap(display.toPixel(focal));
+        } else {
+          _handleScoringTap(focal);
+        }
+      },
+      onLongPressCancel: () => setState(() => _lensFocal = null),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final info = _photoInfo;
@@ -807,7 +826,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   ),
                   widgetSize: constraints.biggest,
                 );
-          return Stack(
+          final contentSize = constraints.biggest;
+          // The photo and its overlay — rendered once full-size and
+          // again inside the lens (a decode-cache hit and a cheap
+          // repaint), so the lens magnifies exactly what the eye
+          // sees, proposals included.
+          Widget photoContent() => Stack(
             fit: StackFit.expand,
             children: [
               Image.memory(
@@ -830,6 +854,67 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   proposalColor: theme.colorScheme.primary,
                 ),
               ),
+            ],
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              photoContent(),
+              // The ✕ chips (#61): one per pending proposal, at its
+              // top-right — a full snap radius plus the chip's half
+              // clear of the marker, so a confirming tap inside the
+              // snap circle can never land on the chip (the snap
+              // radius is small on big faces — a fraction of it is
+              // not enough clearance).
+              for (final (index, candidate) in _pending.indexed)
+                () {
+                  final view = _candidateView(candidate);
+                  final clear = _snapRadiusView + 14;
+                  return Positioned(
+                    key: ValueKey('dismiss-proposal-$index'),
+                    left: (view.dx + clear - 12).clamp(
+                      0,
+                      math.max(0, contentSize.width - 24),
+                    ),
+                    top: (view.dy - clear - 12).clamp(
+                      0,
+                      math.max(0, contentSize.height - 24),
+                    ),
+                    child: _DismissChip(
+                      semanticsLabel: l10n.dismissProposal,
+                      onDismiss: () => _dismiss(candidate),
+                    ),
+                  );
+                }(),
+              if (_lensFocal case final focal?)
+                Positioned(
+                  left: (focal.dx - MagnifierLens.defaultDiameter / 2).clamp(
+                    0,
+                    math.max(
+                      0,
+                      contentSize.width - MagnifierLens.defaultDiameter,
+                    ),
+                  ),
+                  top:
+                      (focal.dy -
+                              MagnifierLens.lift -
+                              MagnifierLens.defaultDiameter / 2)
+                          .clamp(
+                            0,
+                            math.max(
+                              0,
+                              contentSize.height -
+                                  MagnifierLens.defaultDiameter,
+                            ),
+                          ),
+                  child: MagnifierLens(
+                    focalPoint: focal,
+                    contentSize: contentSize,
+                    // Photo pixels soften past native resolution at
+                    // 3× — expected; the rings stay readable.
+                    child: photoContent(),
+                  ),
+                ),
               if (_calibrating)
                 Align(
                   alignment: Alignment.topCenter,
@@ -991,6 +1076,43 @@ class _PhotoDisplayTransform {
 
   /// Widget coordinate → photo pixel.
   Offset toPixel(Offset position) => (position - offset) / scale;
+}
+
+/// The ✕ chip on a pending proposal (#61): dismissal's new home —
+/// the lens took the long-press. A small circle at the proposal's
+/// top-right, outside the snap radius so confirming taps and chip
+/// taps cannot collide.
+class _DismissChip extends StatelessWidget {
+  const _DismissChip({required this.onDismiss, required this.semanticsLabel});
+
+  final VoidCallback onDismiss;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Material(
+          color: theme.colorScheme.surfaceContainerHighest,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onDismiss,
+            child: Icon(
+              Symbols.close_rounded,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PhotoOverlayPainter extends CustomPainter {

@@ -1210,6 +1210,9 @@ class AppLocalizationsHu extends AppLocalizations {
       'A szolgáltatás elutasította az app tokenjét. Ha kézzel adtad meg, ellenőrizd; különben ez az appverzió túl régi — frissítsd.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Adataid törlése a szolgáltatásból';
 
   @override

@@ -1206,6 +1206,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hizmet bu uygulamanın token\'ını reddetti. Elle girdiyseniz kontrol edin; değilse bu uygulama sürümü çok eski — güncelleyin.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Verilerinizi hizmetten silin';
 
   @override

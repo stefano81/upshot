@@ -1214,6 +1214,9 @@ class AppLocalizationsCs extends AppLocalizations {
       'Služba odmítla token této aplikace. Pokud jste ho zadali ručně, zkontrolujte ho; jinak je tato verze aplikace příliš stará — aktualizujte ji.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Smazat vaše data ze služby';
 
   @override

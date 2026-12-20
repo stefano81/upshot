@@ -756,6 +756,7 @@
   "enrollmentConfirmAction": "Connetti",
   "enrollmentQrUnsupported": "Questo codice QR richiede una versione più recente dell'app.",
   "enrollmentAppTokenRefused": "Il servizio ha rifiutato il token dell'app. Se l'hai inserito a mano, controllalo; altrimenti questa versione dell'app è troppo vecchia — aggiornala.",
+  "dismissProposal": "Scarta questa proposta",
   "enrollmentDeleteData": "Elimina i tuoi dati dal servizio",
   "enrollmentDeleteDataDescription": "Ogni dato di tiro e ogni foto caricata lascia il servizio per sempre; nulla su questo telefono viene toccato",
   "enrollmentDeleteConfirmTitle": "Eliminare tutto?",

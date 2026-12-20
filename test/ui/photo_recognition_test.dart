@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/holes.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/session.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
@@ -246,6 +247,19 @@ Future<void> _calibrate(WidgetTester tester) async {
 Rect _viewRect(WidgetTester tester) =>
     tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
 
+/// Press-and-hold opens the lens (#61); the drag moves the
+/// crosshair from [start] to [end]; the release places at it.
+Future<void> _lensPlace(WidgetTester tester, Offset start, Offset end) async {
+  final gesture = await tester.startGesture(start);
+  // Past the long-press timeout: the lens opens with the crosshair
+  // at the press position.
+  await tester.pump(const Duration(milliseconds: 600));
+  await gesture.moveBy(end - start);
+  await tester.pump();
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('proposals appear and the gap banner counts the missing', (
     tester,
@@ -361,7 +375,9 @@ void main() {
     expect(capture.source, ArrowSource.corrected);
   });
 
-  testWidgets('a long press dismisses a false proposal', (tester) async {
+  // #61: the ✕ chip is dismissal's home now — the lens took the
+  // long-press. The outcome taxonomy is unchanged.
+  testWidgets('the ✕ chip dismisses a false proposal', (tester) async {
     final capture = _CapturedArrow();
     await tester.pumpWidget(
       _harness(
@@ -373,14 +389,103 @@ void main() {
     await _calibrate(tester);
 
     expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dismiss-proposal-0')), findsOneWidget);
 
-    await tester.longPressAt(
-      _viewRect(tester).topLeft + const Offset(230, 180),
-    );
+    await tester.tap(find.byKey(const ValueKey('dismiss-proposal-0')));
     await tester.pumpAndSettle();
 
     // The dismissed proposal no longer counts toward the end.
     expect(find.text('2 arrows missing — tap where they went'), findsOneWidget);
+  });
+
+  // #61: the lens owns long-press. Press-and-hold opens it above
+  // the finger; dragging moves the crosshair; releasing on a
+  // proposal confirms it — the same snap semantics a tap there
+  // has.
+  testWidgets('a lens release on a proposal confirms it as recognized', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    final proposal = _viewRect(tester).topLeft + const Offset(230, 180);
+    // Start away from the proposal, drag the crosshair onto it.
+    await _lensPlace(tester, proposal + const Offset(-60, 40), proposal);
+
+    expect(capture.value, 7);
+    expect(capture.source, ArrowSource.recognized);
+    expect(capture.x, closeTo(0.3, 0.01));
+    expect(capture.y, closeTo(-0.2, 0.01));
+  });
+
+  testWidgets('a lens release away from proposals places a hand arrow', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    // The same gap-fill point the plain-tap test uses: face
+    // (0, 0.6) → a 5 — the lens must place exactly where the
+    // crosshair lands, tap semantics at that position.
+    final target = _viewRect(tester).topLeft + const Offset(200, 260);
+    await _lensPlace(tester, target + const Offset(40, -40), target);
+
+    expect(capture.value, 5);
+    expect(capture.x, closeTo(0, 0.01));
+    expect(capture.y, closeTo(0.6, 0.01));
+    expect(capture.source, ArrowSource.corrected);
+  });
+
+  testWidgets(
+    'the lens appears while the press holds and vanishes on release',
+    (tester) async {
+      final capture = _CapturedArrow();
+      await tester.pumpWidget(
+        _harness(capture, knownHolesForRecognition: [_knownHole]),
+      );
+      await _calibrate(tester);
+
+      final start = _viewRect(tester).center;
+      final gesture = await tester.startGesture(start);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(MagnifierLens), findsOneWidget);
+      await gesture.moveBy(const Offset(20, 10));
+      await tester.pump();
+      expect(find.byType(MagnifierLens), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(MagnifierLens), findsNothing);
+    },
+  );
+
+  testWidgets('calibration points land through the lens', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+
+    // The same four ring extremes _calibrate taps, placed through
+    // the lens instead: precise extremes, same homography flow —
+    // the fourth point starts recognition, proposals appear.
+    final center = _viewRect(tester).center;
+    for (final offset in const [
+      Offset(0, -100),
+      Offset(100, 0),
+      Offset(0, 100),
+      Offset(-100, 0),
+    ]) {
+      await _lensPlace(tester, center, center + offset);
+    }
+    // Calibration completed (no prompt chip) and recognition ran —
+    // the gap banner is up, counting the engine's proposals.
+    expect(find.textContaining('arrows missing'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dismiss-proposal-0')), findsWidgets);
   });
 
   testWidgets('an engine failure degrades to manual taps', (tester) async {

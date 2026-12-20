@@ -1955,6 +1955,12 @@ abstract class AppLocalizations {
   /// **'The service refused this app\'s token. If you entered it by hand, check it; otherwise this app version is too old — update it.'**
   String get enrollmentAppTokenRefused;
 
+  /// No description provided for @dismissProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss this proposal'**
+  String get dismissProposal;
+
   /// No description provided for @enrollmentDeleteData.
   ///
   /// In en, this message translates to:

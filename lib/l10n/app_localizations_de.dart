@@ -1214,6 +1214,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Dienst hat das Token dieser App abgelehnt. Falls du es von Hand eingegeben hast, prüfe es; andernfalls ist diese App-Version zu alt — aktualisiere sie.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Deine Daten im Dienst löschen';
 
   @override

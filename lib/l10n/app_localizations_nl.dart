@@ -1211,6 +1211,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'De dienst weigerde het token van deze app. Als je het handmatig invoerde, controleer het; anders is deze app-versie te oud — werk haar bij.';
 
   @override
+  String get dismissProposal => 'Dismiss this proposal';
+
+  @override
   String get enrollmentDeleteData => 'Je gegevens bij de dienst verwijderen';
 
   @override

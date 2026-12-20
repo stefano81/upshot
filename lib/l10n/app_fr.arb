@@ -756,6 +756,7 @@
   "enrollmentConfirmAction": "Se connecter",
   "enrollmentQrUnsupported": "Ce code QR nécessite une version plus récente de l'application.",
   "enrollmentAppTokenRefused": "Le service a refusé le jeton de l'application. Si vous l'avez saisi manuellement, vérifiez-le ; sinon cette version de l'application est trop ancienne — mettez-la à jour.",
+  "dismissProposal": "Rejeter cette proposition",
   "enrollmentDeleteData": "Supprimer vos données du service",
   "enrollmentDeleteDataDescription": "Chaque record de volée et chaque photo envoyée quitte le service pour de bon ; rien sur ce téléphone n'est touché",
   "enrollmentDeleteConfirmTitle": "Tout supprimer ?",
