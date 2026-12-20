@@ -10,18 +10,27 @@ preparation and the training runs.
 ## Status
 
 Architecture skeletons (smoke-runnable — each `model.py`'s
-`__main__` asserts its output contract) plus the training
-mechanics: task losses (`arrow_engine/loss.py`,
-`rim_estimator/loss.py`), a data-agnostic trainer
-(`common/trainer.py`), impulse-noise augmentation
-(`common/augment.py`), unit-tested. Dataset preparation and LiteRT
-export are the follow-ups, one task per commit.
+`__main__` asserts its output contract), the training mechanics
+(task losses, a data-agnostic trainer, impulse-noise augmentation),
+and the data layer: the synthetic generator (`data/synthetic.py` —
+the Dart `paintFace` promoted, exact labels by construction for
+both tasks) and the external-pool adapter (`data/external.py` —
+fletching shift, arrow-anchored radius, eccentricity gate,
+provenance). LiteRT export and the Dart seams are the follow-ups,
+one task per commit.
 
 ```
 uv sync                                # creates .venv, pins uv.lock
 uv run python -m pytest tests/ -q      # the unit tests
 uv run python -m arrow_engine.model    # the model smokes
 uv run python -m rim_estimator.model
+```
+
+The external-pool tests run against a synthetic COCO fixture; the
+real-pool smoke is env-gated and skips silently elsewhere:
+
+```
+UPSHOT_EXTERNAL_COCO=/path/to/pool uv run python -m pytest tests/test_external.py -q
 ```
 
 ## The two nets and their contracts
