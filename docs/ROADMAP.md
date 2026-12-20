@@ -93,6 +93,17 @@ availability and convergence items by season.
       geometry confirmed against Book 4 by the rulebook pass.
 - [ ] **#27 — multi-segment rounds** — distance changes
       mid-round; currently rejected with `UnsupportedError`.
+- [ ] **#60 — used-face start: mark the pre-existing holes.**
+      Hole subtraction starts blind on a half-shot
+      face: every pre-existing hole reads as a candidate for the
+      new end, dismissed by hand, every end. A one-time census at
+      face start — tap the old holes, or photo-confirm the
+      recognizer's proposals — seeds the known-hole set, so the
+      old holes dim from the first end (the promote-a-known-match
+      path already covers an arrow landing in one). The manual
+      sibling of #28: no physical-face identity, the archer
+      declares the baseline — and it raises `knownHoleCoverage` on
+      club-shared faces, disambiguating `dismissed` in the corpus.
 - [ ] **#28 — cross-session face continuity** (open decision
       below).
 - [ ] **#30 — iOS for real**; **store listing** — both want
