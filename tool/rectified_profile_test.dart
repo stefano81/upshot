@@ -11,10 +11,22 @@
 /// locked onto the wrong ring inverts or shifts the order — visible
 /// as a low band-match rate, not just a slightly-off ring.
 ///
+/// 3-spot spots are NOT 10-zone faces: five equal zones score 10..6
+/// (Book 3 §12.2.2.2, see TargetFace) with the printed colors gold
+/// 10+9, red 8+7, blue 6 — ink tiles the full radius and there is no
+/// black or white ring. Judging a spot rectification against the
+/// 10-zone table produces a bogus "wrong ring" verdict (learned the
+/// hard way, 2026-12-20: every spot read gold→red at ~0.45 while the
+/// user's eyes said the calibrations were good). Pass LAYOUT=spot
+/// for spot rectifications: gold to 0.4, red to 0.8, blue to 1.0.
+///
 /// Usage:
 /// ```
 /// flutter test tool/rectified_profile_test.dart \
 ///   --dart-define=PHOTO=debug_out/<photo basename>/02_rectified.png
+/// flutter test tool/rectified_profile_test.dart \
+///   --dart-define=PHOTO=debug_out/<photo>/spot0/02_rectified.png \
+///   --dart-define=LAYOUT=spot
 /// ```
 library;
 
@@ -28,6 +40,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 const _photoPath = String.fromEnvironment('PHOTO');
+
+/// `full` (default): the 10-zone single face. `spot`: one 3-spot
+/// spot — five equal zones 10..6, colors gold/red/blue, no black or
+/// white ring (see the library docs).
+const _layoutArg = String.fromEnvironment('LAYOUT', defaultValue: 'full');
 
 const _zones = <String, (int, int, int)>{
   'G': (255, 214, 10), // gold (10/9)
@@ -54,6 +71,11 @@ String? _classify(int r, int g, int b) {
 }
 
 String _expectedAt(double radius) {
+  if (_layoutArg == 'spot') {
+    if (radius <= 0.4) return 'G';
+    if (radius <= 0.8) return 'R';
+    return 'B';
+  }
   if (radius <= 0.2) return 'G';
   if (radius <= 0.4) return 'R';
   if (radius <= 0.6) return 'B';
@@ -130,12 +152,20 @@ void main() {
       '— $verdict',
     );
     if (transitions.containsKey('R')) {
+      final want = _layoutArg == 'spot' ? '0.40' : '0.20';
       print(
         'gold→red transition at ${transitions['R']!.toStringAsFixed(2)} '
-        '(want 0.20)',
+        '(want $want)',
       );
     }
-    if (transitions.containsKey('W')) {
+    if (_layoutArg == 'spot') {
+      if (transitions.containsKey('B')) {
+        print(
+          'red→blue transition at ${transitions['B']!.toStringAsFixed(2)} '
+          '(want 0.80)',
+        );
+      }
+    } else if (transitions.containsKey('W')) {
       print(
         'black→white transition at ${transitions['W']!.toStringAsFixed(2)} '
         '(want 0.80)',
