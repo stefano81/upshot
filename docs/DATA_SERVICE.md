@@ -8,7 +8,9 @@ This is both the service design (principles, contract, Worker
 spec) and its milestone list — milestone status flips here and
 nowhere else. Companion to [ROADMAP.md](ROADMAP.md) (Track C) and
 [DESIGN.md](DESIGN.md) "Decided"; the training contingency is
-[TRAINING.md](TRAINING.md). Provider free tiers verified
+[TRAINING.md](TRAINING.md), whose "The pipeline the tasks live in"
+section describes the end-to-end flow — app stages through corpus
+to the returned engine. Provider free tiers verified
 2026-12-16.
 
 ## Principles

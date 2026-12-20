@@ -33,6 +33,75 @@ That changes nothing about the gates below: skeletons existing does
 not decide when a learned engine replaces a classical one; the
 field-measured ship gates do.
 
+## The pipeline the tasks live in (2026-12-20)
+
+Where the learned engines slot in, and what each stage records for
+the corpus. Stages 3 and 5 are #62/#63 — planned, not yet built;
+everything else exists today.
+
+On-device, per photo:
+
+1. **Capture** — content-addressed `PhotoStore`, `processPhoto`
+   downscale, the 1024-px artifact for upload. Later: #63's capture
+   reticle ("frame the face in the box"), which turns the center
+   prior from a heuristic into a recorded fact.
+2. **Face-type selection** — the user's pick arms everything
+   downstream: the expected layout the scorer compares against, the
+   zone geometry, the sheet template.
+3. **Candidate enumeration + selection (#63, planned)** — the chain
+   already produces rim candidates, ink blobs and vote clusters;
+   today they are consumed greedily by whichever calibration stage
+   runs first. The change: enumerate once, score every candidate —
+   type-consistency against the selected face (#62's measurement
+   pointed at all candidates instead of one), a center prior,
+   prominence — proceed on a clear winner, ask one question
+   (numbered circles, one tap) on ambiguity. This is the seam where
+   task B's learned detector drops in: a better candidate
+   producer/scorer that declines with a reason on low confidence,
+   falling back to classical-only.
+4. **Calibration** — the classical chain refines the winner:
+   contour → gradient voting → zone profile; the sheet fit for
+   multi-spot (seenRefined spots — the derived-spot fallback gets
+   its gate: fail the spot, don't derive). Manual four-tap stays
+   the override.
+5. **Layout verification (#62, planned)** — post-rectification, per
+   spot: pass / mismatch (hard reject into the recovery sheet:
+   change type, another target, retake, manual) / can't-verify
+   (proceed silently — dim photos keep working; they are the reason
+   task B exists). The hybrid in one line: learned stage 3 →
+   classical refinement stage 4 → verification stage 5, each
+   catching what the previous could not.
+6. **Rectification → hole detection → confirmation → scoring** —
+   unchanged: `PeakEngine` default, proposals and corrections with
+   the ring overlay, per-spot zone lookup.
+
+The data exhaust: run-record v1 already captures the essentials
+(calibration mode/taps/homography and its failure trail,
+per-candidate outcomes with final positions, arrows, context).
+#62/#63 add — as a schema v2 riding their implementation, not ahead
+of them — the layout verdict per spot, recorded on pass too because
+the field-success rate needs its denominator; the selection event
+(candidates, scores, whether ambiguity fired, the user's pick); and
+the recovery-sheet choice.
+
+Off-device, closing the loop: the upload queue's
+"interesting-runs-always" policy naturally includes #62 mismatches
+and #63 ambiguities — exactly the disagreement signal. Ingestion
+gates run the layout verdict as the acceptance column and never
+label from derived calibrations. Corrections become labels
+(accepted/moved → positives, missed → false negatives, dismissed →
+hard negatives). Training runs off GH (#64's synthetic scenes and
+#65's cold-start set feeding it), and the exported engine returns
+through the stage-3 seam, `PeakEngine` staying default until the
+field gate passes.
+
+The property that makes this coherent: every new stage records
+exactly the signal its successor in the loop needs. Selection
+events are task-B training gold; layout verdicts are at once the
+field measurement, the ingestion gate and the eval column;
+corrections are labels. Nothing is captured "for training" that the
+app does not already need for its own UX.
+
 ## Recommendation summary
 
 | | Task B — alignment | Task A — hole detection |
