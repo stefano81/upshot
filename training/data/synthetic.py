@@ -4,6 +4,11 @@ to a generator (docs/TRAINING.md, "Data" sections).
 Task A (`ArrowSynthetic`): rectified faces at recognition
 resolution, holes punched at true scale, crease negatives, the
 camera model (Gaussian blur + JPEG round-trip) and impulse noise.
+The hardened mix (2026-12-21, the real-photo eval's diagnosed
+gaps): half the faces are 5-zone SPOTS at the 20 cm scale (holes
+~2× the 40 cm face's), a quarter of the images carry a wide-tear
+negative, and a quarter of the holes straddle ring boundaries —
+linebreakers — with a share of the tears crossing the rim.
 Task B (`RimSynthetic`): whole scenes — a painted face embedded in
 a random background under a random rotation/scale/keystone warp —
 with EXACT rim-keypoint labels in the PHOTO-FRAME convention: the
@@ -38,7 +43,7 @@ import math
 import numpy
 import torch
 import torch.nn.functional as F
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from torch.utils.data import Dataset
 
 from common.augment import salt_and_pepper
@@ -57,9 +62,19 @@ _ZONE_COLORS = [
     (248, 248, 242),
 ]
 _BOSS_COLOR = (112, 102, 92)
+_BLACK_ZONE = (24, 24, 24)
 _HOLE_DARK = (28, 25, 22)
 _HOLE_LIGHT = (196, 176, 148)  # boss showing through the black zone
 _CREASE_COLOR = (205, 200, 192)
+# Wide-tear geometry (the adjudicated 3-spot tear): a gash
+# mid-9-to-mid-9 long and X-circle wide, in fractions of the face
+# radius so the same tear teaches both face types; a light
+# torn-paper flap around a dark core, both edged dark.
+_TEAR_HALF_EXTENT = (0.30, 0.42)  # of the face radius (mid-9 ≈ 0.37)
+_TEAR_HALF_WIDTH = (0.07, 0.12)  # of the face radius (X circle ≈ 0.10)
+_TEAR_RIM_SHARE = 0.35  # tears placed to cross the face rim
+_TEAR_FLAP_COLOR = (235, 228, 195)
+_TEAR_CORE_COLOR = (34, 30, 26)
 # Arrow geometry: shaft diameter 9.3 mm against a 40 cm face.
 _SHAFT_MM = 9.3
 _FACE_40_CM = 400.0
@@ -99,10 +114,16 @@ def load_image(path) -> torch.Tensor:
     return _to_tensor(Image.open(path).convert("RGB"))
 
 
-def paint_face(size: int, zones: int = 10) -> torch.Tensor:
-    """A rectified WA face: (3, size, size) float [0, 1], boss
-    filling the corners, rings painted rim → center like the Dart
-    `paintFace` (zone z spans radii [z/zones, (z+1)/zones])."""
+def paint_face(
+    size: int,
+    zones: int = 10,
+    outside: tuple[int, int, int] | None = None,
+) -> torch.Tensor:
+    """A rectified WA face: (3, size, size) float [0, 1], rings
+    painted rim → center like the Dart `paintFace` (zone z spans
+    radii [z/zones, (z+1)/zones]). ``outside`` fills beyond the rim
+    — the boss by default; the spot variant passes the sheet's
+    paper."""
     center = (size - 1) / 2
     ys, xs = torch.meshgrid(
         torch.arange(size, dtype=torch.float32),
@@ -111,8 +132,9 @@ def paint_face(size: int, zones: int = 10) -> torch.Tensor:
     )
     radius = torch.sqrt((xs - center) ** 2 + (ys - center) ** 2) / center
     image = torch.zeros(3, size, size)
+    beyond = outside if outside is not None else _BOSS_COLOR
     image[:, radius > 1.0] = (
-        torch.tensor(_BOSS_COLOR).float().reshape(3, 1) / 255
+        torch.tensor(beyond).float().reshape(3, 1) / 255
     )
     for zone in range(zones - 1, -1, -1):
         mask = radius <= (zone + 1) / zones
@@ -122,10 +144,17 @@ def paint_face(size: int, zones: int = 10) -> torch.Tensor:
 
 
 def punch_holes(
-    image: torch.Tensor, centers_px: torch.Tensor, hole_radius_px: float
+    image: torch.Tensor,
+    centers_px: torch.Tensor,
+    hole_radius_px: float,
+    zones: int = 10,
 ) -> torch.Tensor:
     """Holes at true scale: near-black on the light zones, light
-    boss-through on the black zone (values 4–3)."""
+    boss-through on a black zone (values 4–3) — the ring table at
+    ``zones`` decides; 5-zone spots have no black ring, so their
+    holes are always dark."""
+    if not 1 <= zones <= len(_ZONE_COLORS):
+        raise ValueError(f"zones must be within [1, {len(_ZONE_COLORS)}]")
     size = image.shape[-1]
     center = (size - 1) / 2
     ys, xs = torch.meshgrid(
@@ -139,8 +168,8 @@ def punch_holes(
         if not mask.any():
             continue
         radial = math.hypot(x - center, y - center) / center
-        value = 10 - min(9, int(radial * 10))
-        color = _HOLE_LIGHT if 3 <= value <= 4 else _HOLE_DARK
+        ring = min(zones - 1, int(radial * zones))
+        color = _HOLE_LIGHT if _ZONE_COLORS[ring] == _BLACK_ZONE else _HOLE_DARK
         image[:, mask] = torch.tensor(color).float().reshape(3, 1) / 255
     return image
 
@@ -163,6 +192,75 @@ def paint_crease(image: torch.Tensor, generator: torch.Generator) -> torch.Tenso
             if 0 <= px < size and 0 <= y < size:
                 image[:, y, px] = color
     return image
+
+
+def paint_tear(image: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
+    """A wide-tear negative (the adjudicated 3-spot damage): an
+    irregular gash — mid-9-to-mid-9 long, X-circle wide — a light
+    torn-paper flap around a dark core, the whole boundary edged
+    dark. Long high-contrast edges are exactly what the learned
+    engine must NOT fire on; the synthetic creases cover the thin
+    end of that class, this covers the wide end. A share of the
+    tears is placed to cross the face rim, carrying the same
+    evidence to the rim's own edge."""
+    size = image.shape[-1]
+    radius = (size - 1) / 2
+    half_extent = radius * _rand(generator, *_TEAR_HALF_EXTENT)
+    half_width = radius * _rand(generator, *_TEAR_HALF_WIDTH)
+    angle = _rand(generator, 0.0, 2 * math.pi)
+    cos_a, sin_a = math.cos(angle), math.sin(angle)
+    # Placement: on the face's middle (within 0.4 radii), or — for
+    # _TEAR_RIM_SHARE of tears — out at the rim, so the gash cuts
+    # across it. The central cap keeps those two classes disjoint.
+    if _rand(generator, 0.0, 1.0) < _TEAR_RIM_SHARE:
+        distance = radius * _rand(generator, 0.75, 0.95)
+    else:
+        distance = radius * 0.4 * math.sqrt(_rand(generator, 0.0, 1.0))
+    azimuth = _rand(generator, 0.0, 2 * math.pi)
+    cx = radius + math.cos(azimuth) * distance
+    cy = radius + math.sin(azimuth) * distance
+    flap = tuple(
+        int(round(v + _rand(generator, -8.0, 8.0))) for v in _TEAR_FLAP_COLOR
+    )
+    core = tuple(
+        int(round(v + _rand(generator, -6.0, 6.0))) for v in _TEAR_CORE_COLOR
+    )
+    # The gash outline: stations along the axis, each with its own
+    # width and a wobbling center line; the dark core rides one
+    # side of the flap, offset by `shift`.
+    left: list[tuple[float, float]] = []
+    right: list[tuple[float, float]] = []
+    core_left: list[tuple[float, float]] = []
+    core_right: list[tuple[float, float]] = []
+    shift = 0.35 * half_width
+    stations = 9
+    for station in range(stations):
+        t = -1.0 + 2.0 * station / (stations - 1)
+        wobble = _rand(generator, -0.2, 0.2) * half_width
+        width = half_width * _rand(generator, 0.55, 1.0)
+        ax = cx + cos_a * t * half_extent - sin_a * wobble
+        ay = cy + sin_a * t * half_extent + cos_a * wobble
+        left.append((ax - sin_a * width, ay + cos_a * width))
+        right.append((ax + sin_a * width, ay - cos_a * width))
+        core_left.append(
+            (
+                ax - sin_a * (shift + 0.45 * width),
+                ay + cos_a * (shift + 0.45 * width),
+            )
+        )
+        core_right.append(
+            (
+                ax - sin_a * (shift - 0.45 * width),
+                ay + cos_a * (shift - 0.45 * width),
+            )
+        )
+    pil = _to_pil(image)
+    draw = ImageDraw.Draw(pil)
+    outline = left + right[::-1] + [left[0]]
+    draw.polygon(outline, fill=flap)
+    draw.line(outline, fill=core, width=3, joint="curve")
+    draw.polygon(core_left + core_right[::-1], fill=core)
+    return _to_tensor(pil)
 
 
 def _rand(generator: torch.Generator, low: float, high: float) -> float:
@@ -234,11 +332,24 @@ def paint_sheet(
 
 class ArrowSynthetic(Dataset):
     """Task A examples: rectified faces, holes at true scale,
-    optional crease negatives, camera model, impulse noise.
+    negative damage, camera model, impulse noise.
 
     ``hole_diameter_px`` defaults to the 40 cm face's scale at
     ``size`` (9.3 mm shaft) — the recognition contract's 8–13 px
     band is covered by varying ``size`` or the override.
+
+    The hardened mix (2026-12-21, the real-photo eval's diagnosed
+    gaps — all shares are per-image/per-hole probabilities):
+
+    - ``spot_share``: 5-zone spot faces (paint_face at ``zones=5``,
+      the sheet's paper beyond the rim) with holes at the 20 cm
+      spot's scale (~24 px at 512 — the real 3-spot rectification
+      scale). The default 0.5 mirrors the real photo mix.
+    - ``tear_share``: wide-tear negatives (``paint_tear``) — long
+      high-contrast gashes, a share of them crossing the rim.
+    - ``linebreaker_share``: holes straddling ring boundaries —
+      the center lands on a k/zones radius (the rim included), so
+      the ring line's contrast crosses the hole.
 
     Impulse noise: a fixed ``impulse_share`` for every image, or
     ``impulse_share_range`` for a per-image share drawn from the
@@ -254,6 +365,10 @@ class ArrowSynthetic(Dataset):
         hole_diameter_px: float | None = None,
         holes_range: tuple[int, int] = (2, 8),
         crease_share: float = 0.3,
+        spot_share: float = 0.5,
+        tear_share: float = 0.25,
+        linebreaker_share: float = 0.25,
+        spot_hole_diameter_px: float | None = None,
         impulse_share: float = 0.0,
         impulse_share_range: tuple[float, float] | None = None,
         seed: int = 0,
@@ -265,6 +380,15 @@ class ArrowSynthetic(Dataset):
                     "impulse_share_range must be within [0, 1], got "
                     f"{impulse_share_range!r}"
                 )
+        for share_name, share in (
+            ("spot_share", spot_share),
+            ("tear_share", tear_share),
+            ("linebreaker_share", linebreaker_share),
+        ):
+            if not 0.0 <= share <= 1.0:
+                raise ValueError(
+                    f"{share_name} must be within [0, 1], got {share!r}"
+                )
         self.length = length
         self.size = size
         self.hole_diameter_px = (
@@ -272,8 +396,16 @@ class ArrowSynthetic(Dataset):
             if hole_diameter_px is not None
             else size * _SHAFT_MM / _FACE_40_CM
         )
+        self.spot_hole_diameter_px = (
+            spot_hole_diameter_px
+            if spot_hole_diameter_px is not None
+            else size * _SHAFT_MM / _SPOT_20_CM
+        )
         self.holes_range = holes_range
         self.crease_share = crease_share
+        self.spot_share = spot_share
+        self.tear_share = tear_share
+        self.linebreaker_share = linebreaker_share
         self.impulse_share = impulse_share
         self.impulse_share_range = impulse_share_range
         self.seed = seed
@@ -283,7 +415,15 @@ class ArrowSynthetic(Dataset):
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
         generator = torch.Generator().manual_seed(self.seed * 100003 + index)
-        image = paint_face(self.size)
+        is_spot = float(torch.rand(1, generator=generator)) < self.spot_share
+        zones = 5 if is_spot else 10
+        if is_spot:
+            image = paint_face(self.size, zones=5, outside=_PAPER_COLOR)
+            diameter = self.spot_hole_diameter_px
+        else:
+            image = paint_face(self.size)
+            diameter = self.hole_diameter_px
+        hole_radius = diameter / 2
         count = int(
             torch.randint(
                 self.holes_range[0],
@@ -292,18 +432,42 @@ class ArrowSynthetic(Dataset):
                 generator=generator,
             )
         )
+        # The tear goes down BEFORE the holes: arrows land in torn
+        # paper too, and the labels must stay visible on top of it.
+        if float(torch.rand(1, generator=generator)) < self.tear_share:
+            image = paint_tear(image, generator)
         center = (self.size - 1) / 2
-        margin = self.hole_diameter_px
+        margin = diameter
         centers = []
         while len(centers) < count:
-            x = _rand(generator, margin, self.size - margin)
-            y = _rand(generator, margin, self.size - margin)
-            # Holes live on the paper (line-cutter grace at the rim),
-            # never fully off the face.
-            if math.hypot(x - center, y - center) <= 0.93 * center:
-                centers.append([x, y])
+            if float(torch.rand(1, generator=generator)) < self.linebreaker_share:
+                # A linebreaker: the hole straddles a ring boundary
+                # at k/zones of the face radius — the rim included,
+                # clamped onto the face so the label stays renderable.
+                ring = (
+                    int(
+                        torch.randint(
+                            1, zones + 1, (1,), generator=generator
+                        )
+                    )
+                    / zones
+                    * center
+                )
+                ring += _rand(generator, -0.3, 0.3) * hole_radius
+                ring = min(max(ring, 0.5 * hole_radius), center)
+                angle = _rand(generator, 0.0, 2 * math.pi)
+                x = center + math.cos(angle) * ring
+                y = center + math.sin(angle) * ring
+            else:
+                x = _rand(generator, margin, self.size - margin)
+                y = _rand(generator, margin, self.size - margin)
+                # Holes live on the paper (line-cutter grace at the
+                # rim), never fully off the face.
+                if math.hypot(x - center, y - center) > 0.93 * center:
+                    continue
+            centers.append([x, y])
         centers_px = torch.tensor(centers)
-        image = punch_holes(image, centers_px, self.hole_diameter_px / 2)
+        image = punch_holes(image, centers_px, hole_radius, zones=zones)
         if float(torch.rand(1, generator=generator)) < self.crease_share:
             image = paint_crease(image, generator)
         image = camera_round_trip(image)

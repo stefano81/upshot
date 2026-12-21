@@ -11,11 +11,61 @@ from data.synthetic import (
     RimSynthetic,
     SheetSynthetic,
     _apply_h,
+    _HOLE_DARK,
+    _HOLE_LIGHT,
+    _ZONE_COLORS,
     paint_face,
     paint_sheet,
+    paint_tear,
     sheet_spot_centers,
     warped_rim_extremes,
 )
+
+_PAPER = torch.tensor([248, 248, 242]) / 255
+_BOSS = torch.tensor([112, 102, 92]) / 255
+
+
+def _face_zones(image: torch.Tensor) -> int:
+    """5 or 10: the image's zone count, classified from the outer
+    annulus — 5-zone spots paint blue there (their zone 6), 40 cm
+    faces white (zones 2–1)."""
+    size = image.shape[-1]
+    center = (size - 1) / 2
+    ys, xs = torch.meshgrid(
+        torch.arange(size, dtype=torch.float32),
+        torch.arange(size, dtype=torch.float32),
+        indexing="ij",
+    )
+    radius = torch.sqrt((xs - center) ** 2 + (ys - center) ** 2) / center
+    annulus = (radius >= 0.85) & (radius <= 0.95)
+    blue = (image[2] > 0.7) & (image[1] < 0.75) & (image[0] < 0.4)
+    return 5 if float(blue[annulus].float().mean()) > 0.5 else 10
+
+
+def _assert_hole_visible(image: torch.Tensor, x: float, y: float) -> None:
+    """The contract every negative must respect: a labeled hole is
+    punched — some pixel in the 5×5 window around its center sits
+    within tolerance of the hole color its zone dictates (dark, or
+    light boss-through on a black zone)."""
+    size = image.shape[-1]
+    zones = _face_zones(image)
+    center = (size - 1) / 2
+    radial = math.hypot(x - center, y - center) / center
+    ring = min(zones - 1, int(radial * zones))
+    if _ZONE_COLORS[ring] == (24, 24, 24):
+        hole_color = _HOLE_LIGHT
+    else:
+        hole_color = _HOLE_DARK
+    expected = torch.tensor(hole_color) / 255
+    xi, yi = int(x), int(y)
+    x0, x1 = max(0, xi - 2), min(size, xi + 3)
+    y0, y1 = max(0, yi - 2), min(size, yi + 3)
+    window = image[:, y0:y1, x0:x1]
+    closest = (window - expected.reshape(3, 1, 1)).abs().amax(dim=0).min()
+    assert float(closest) < 0.15, (
+        f"hole at ({x:.1f}, {y:.1f}) not punched: no pixel in its 5×5 "
+        f"window within 0.15 of the hole color {hole_color}"
+    )
 
 
 def test_paint_face_zone_colors() -> None:
@@ -33,32 +83,19 @@ def test_paint_face_zone_colors() -> None:
 def test_arrow_synthetic_contract() -> None:
     # No impulse noise here: the hole-punch check must see the hole
     # pixels, not salt landing on them (impulse application has its
-    # own test below).
-    dataset = ArrowSynthetic(length=4, size=256)
+    # own test below). The default mix spans both face types.
+    dataset = ArrowSynthetic(length=8, size=256)
     for index in range(len(dataset)):
         image, centers = dataset[index]
         assert image.shape == (3, 256, 256)
         assert image.min() >= 0.0 and image.max() <= 1.0
         assert centers.shape[1] == 2
         assert (centers >= 0).all() and (centers <= 255).all()
-        # Each hole is punched: it differs from the zone it sits on
-        # (dark on light zones, light boss-through on the black zone).
-        center = (256 - 1) / 2
+        # Each hole is punched: dark on the light zones, light
+        # boss-through on the black zone — at either face type's
+        # zone table.
         for x, y in centers.tolist():
-            radial = ((x - center) ** 2 + (y - center) ** 2) ** 0.5 / center
-            value = 10 - min(9, int(radial * 10))
-            if 3 <= value <= 4:
-                zone_color = torch.tensor([24, 24, 24]) / 255
-            else:
-                zone = [
-                    (255, 214, 10), (255, 214, 10), (227, 28, 35),
-                    (227, 28, 35), (0, 158, 224), (0, 158, 224),
-                    (24, 24, 24), (24, 24, 24), (248, 248, 242),
-                    (248, 248, 242),
-                ][10 - value]
-                zone_color = torch.tensor(zone) / 255
-            hole = image[:, int(y), int(x)]
-            assert (hole - zone_color).abs().max() > 0.15
+            _assert_hole_visible(image, x, y)
 
 
 def test_arrow_synthetic_deterministic() -> None:
@@ -95,6 +132,197 @@ def test_arrow_synthetic_impulse_range_varies_per_image() -> None:
 def test_arrow_synthetic_rejects_bad_impulse_range() -> None:
     with pytest.raises(ValueError, match="impulse_share_range"):
         ArrowSynthetic(length=1, size=192, impulse_share_range=(0.2, 0.02))
+
+
+@pytest.mark.parametrize(
+    "share_name", ["spot_share", "tear_share", "linebreaker_share"]
+)
+def test_arrow_synthetic_rejects_bad_share(share_name: str) -> None:
+    with pytest.raises(ValueError, match=share_name):
+        ArrowSynthetic(length=1, size=192, **{share_name: 1.5})
+
+
+def test_arrow_synthetic_spot_variant_painting() -> None:
+    # The 5-zone spot face: paint_face's rule at zones=5 — gold to
+    # 0.4, red to 0.8, blue to the rim — with the SHEET'S PAPER
+    # beyond the rim, not the 40 cm face's boss.
+    dataset = ArrowSynthetic(
+        length=4,
+        size=256,
+        spot_share=1.0,
+        crease_share=0.0,
+        tear_share=0.0,
+        linebreaker_share=0.0,
+    )
+    gold = torch.tensor([255, 214, 10]) / 255
+    blue = torch.tensor([0, 158, 224]) / 255
+    center = (256 - 1) / 2
+    for index in range(len(dataset)):
+        image, _ = dataset[index]
+        # atol 0.02 on the ring sample: the JPEG round-trip's block
+        # ringing near the red/blue boundary shifts it a few 1/255s.
+        assert torch.allclose(image[:, int(center), int(center)], gold, atol=0.01)
+        assert torch.allclose(
+            image[:, int(center), int(center + 0.9 * center)], blue, atol=0.02
+        )
+        assert torch.allclose(image[:, 0, 0], _PAPER, atol=0.01)
+
+
+def test_arrow_synthetic_spot_hole_scale() -> None:
+    # Holes at the spot-face scale: the 9.3 mm shaft against the
+    # 20 cm spot (~24 px at 512, ~12 at 256) — twice the 40 cm
+    # face's scale. The dark run through each hole's center must
+    # clear the 40 cm scale by a wide margin.
+    dataset = ArrowSynthetic(
+        length=6,
+        size=256,
+        spot_share=1.0,
+        crease_share=0.0,
+        tear_share=0.0,
+        linebreaker_share=0.0,
+    )
+    expected = 256 * 9.3 / 200
+    for index in range(len(dataset)):
+        image, centers = dataset[index]
+        gray = image.mean(dim=0)
+        for x, y in centers.tolist():
+            xi = int(x)
+            row = gray[int(y)]
+            dark = row < 0.3
+            assert bool(dark[xi]), f"hole center not dark at ({x:.1f}, {y:.1f})"
+            left = xi
+            while left > 0 and bool(dark[left - 1]):
+                left -= 1
+            right = xi
+            while right < 255 and bool(dark[right + 1]):
+                right += 1
+            assert right - left + 1 >= 0.6 * expected, (
+                f"hole at ({x:.1f}, {y:.1f}) runs {right - left + 1} px dark,"
+                f" spot scale expects ~{expected:.1f}"
+            )
+
+
+def test_arrow_synthetic_mixes_face_types() -> None:
+    # spot_share=0.5 mirrors the real photo mix (~half 3-spots):
+    # both face types must appear, corners telling them apart
+    # (paper beyond the spot rim, boss beyond the 40 cm rim).
+    dataset = ArrowSynthetic(
+        length=64,
+        size=192,
+        spot_share=0.5,
+        crease_share=0.0,
+        tear_share=0.0,
+        linebreaker_share=0.0,
+    )
+    is_spot = set()
+    for index in range(len(dataset)):
+        image, _ = dataset[index]
+        corner = image[:, 0, 0]
+        to_paper = float((corner - _PAPER).abs().max())
+        to_boss = float((corner - _BOSS).abs().max())
+        assert min(to_paper, to_boss) < 0.05
+        is_spot.add(to_paper < to_boss)
+    assert is_spot == {True, False}
+
+
+@pytest.mark.parametrize("spot_share, zones", [(0.0, 10), (1.0, 5)])
+def test_arrow_synthetic_linebreaker_on_ring_boundaries(
+    spot_share: float, zones: int
+) -> None:
+    # Every hole straddles a painted ring boundary: its center sits
+    # within a jitter of k/zones of the face radius, the rim
+    # (k = zones) included — on either face type's ring layout.
+    dataset = ArrowSynthetic(
+        length=6,
+        size=256,
+        spot_share=spot_share,
+        crease_share=0.0,
+        tear_share=0.0,
+        linebreaker_share=1.0,
+    )
+    center = (256 - 1) / 2
+    radii = [k * center / zones for k in range(1, zones + 1)]
+    holes = 0
+    for index in range(len(dataset)):
+        _, centers = dataset[index]
+        for x, y in centers.tolist():
+            distance = math.hypot(x - center, y - center)
+            assert min(abs(distance - r) for r in radii) <= 3.0, (
+                f"hole at ({x:.1f}, {y:.1f}) is {distance:.1f} px from center,"
+                f" on no {zones}-zone ring boundary"
+            )
+            holes += 1
+    assert holes >= 6
+
+
+def test_arrow_synthetic_holes_visible_under_negatives() -> None:
+    # The worst-case stack — every image torn AND creased, every
+    # hole a linebreaker — must still punch visible holes: the
+    # negatives never eat the positive labels.
+    dataset = ArrowSynthetic(
+        length=8,
+        size=256,
+        crease_share=1.0,
+        tear_share=1.0,
+        linebreaker_share=1.0,
+    )
+    for index in range(len(dataset)):
+        image, centers = dataset[index]
+        assert centers.shape[0] >= 2
+        for x, y in centers.tolist():
+            _assert_hole_visible(image, x, y)
+
+
+def test_paint_tear_geometry() -> None:
+    # On a flat mid-gray canvas the tear's pixels are the only
+    # change: an elongated gash — mid-9-to-mid-9 long, X-circle
+    # wide — with high-contrast content (a dark core AND a light
+    # torn-paper flap).
+    size = 256
+    for seed in range(6):
+        generator = torch.Generator().manual_seed(seed)
+        base = torch.full((3, size, size), 0.5)
+        torn = paint_tear(base.clone(), generator)
+        delta = (torn - base).mean(dim=0)
+        mask = (torn - base).abs().amax(dim=0) > 0.08
+        assert bool(mask.any())
+        assert bool((delta[mask] < -0.15).any()), "no dark core"
+        assert bool((delta[mask] > 0.15).any()), "no light flap"
+        coords = torch.nonzero(mask).float()
+        centered = coords - coords.mean(dim=0)
+        _, _, vh = torch.linalg.svd(centered, full_matrices=False)
+        along = centered @ vh[0]
+        across = centered @ vh[1]
+
+        def span(values: torch.Tensor) -> float:
+            return float(values.max() - values.min())
+
+        radius = (size - 1) / 2
+        assert span(along) >= 0.5 * radius, "tear too short"
+        assert span(across) <= 0.5 * radius, "tear too wide"
+        assert span(along) >= 1.8 * span(across), "tear not elongated"
+        assert span(across) >= 0.05 * size, "tear degenerately thin"
+
+
+def test_paint_tear_rim_crossing_share() -> None:
+    # A share of tears crosses the face rim (changed pixels beyond
+    # the rim radius): rim-adjacent suppression evidence, not just
+    # central tears.
+    size = 256
+    center = (size - 1) / 2
+    crossed = 0
+    trials = 40
+    for seed in range(trials):
+        generator = torch.Generator().manual_seed(1000 + seed)
+        base = paint_face(size)
+        torn = paint_tear(base.clone(), generator)
+        mask = (torn - base).abs().amax(dim=0) > 0.08
+        coords = torch.nonzero(mask).float()
+        radii = torch.hypot(coords[:, 1] - center, coords[:, 0] - center)
+        if bool((radii > center).any()):
+            crossed += 1
+    share = crossed / trials
+    assert 0.1 < share < 0.6, f"rim-crossing share {share:.2f} out of range"
 
 
 def test_rim_synthetic_contract() -> None:
