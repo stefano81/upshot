@@ -52,6 +52,41 @@ bool _containsExifMarker(Uint8List bytes) {
   return false;
 }
 
+/// Patches a real JPEG's SOF dimensions — the honest bomb shape
+/// (#71's tests): valid file structure, lying header. The probe
+/// reads the SOF marker, never the pixels, so the rejection
+/// happens before the full decode would allocate.
+Uint8List _declaring(Uint8List jpeg, int width, int height) {
+  final bytes = Uint8List.fromList(jpeg);
+  var offset = 2; // past SOI
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] != 0xFF) break;
+    final marker = bytes[offset + 1];
+    if (marker == 0xD9 ||
+        marker == 0x01 ||
+        (marker >= 0xD0 && marker <= 0xD7)) {
+      break; // EOI / standalone markers carry no length.
+    }
+    final length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    final isSof =
+        marker >= 0xC0 &&
+        marker <= 0xCF &&
+        marker != 0xC4 &&
+        marker != 0xC8 &&
+        marker != 0xCC;
+    if (isSof) {
+      // precision(1) height(2) width(2) follow the segment length.
+      bytes[offset + 5] = (height >> 8) & 0xFF;
+      bytes[offset + 6] = height & 0xFF;
+      bytes[offset + 7] = (width >> 8) & 0xFF;
+      bytes[offset + 8] = width & 0xFF;
+      return bytes;
+    }
+    offset += 2 + length;
+  }
+  throw StateError('no SOF found in the test JPEG');
+}
+
 void main() {
   test('downscales so the longest side fits the cap', () {
     final processed = processPhoto(_jpegOf(3000, 2000));
@@ -85,5 +120,43 @@ void main() {
       () => processPhoto(Uint8List.fromList(List.filled(32, 0x7F))),
       throwsArgumentError,
     );
+  });
+
+  test('oversized bytes are rejected before any decode (#71)', () {
+    expect(
+      () => processPhoto(Uint8List(maxPhotoInputBytes + 1)),
+      throwsA(
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('too large'),
+        ),
+      ),
+    );
+  });
+
+  test('a bomb’s declared dimensions are rejected before the decode (#71)', () {
+    // 50,000 × 50,000 declared in the header of a real tiny JPEG —
+    // over the pixel cap while the file itself stays small.
+    expect(
+      () => processPhoto(_declaring(_jpegOf(64, 48), 50000, 50000)),
+      throwsA(
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('too large'),
+        ),
+      ),
+    );
+  });
+
+  test('the same patch with honest dimensions changes nothing (#71)', () {
+    // The patcher is inert when it writes the truth: the control
+    // proves the bomb case trips the dimension probe, not the
+    // patching.
+    final processed = processPhoto(_declaring(_jpegOf(64, 48), 64, 48));
+    final decoded = decodeJpg(processed)!;
+    expect(decoded.width, 64);
+    expect(decoded.height, 48);
   });
 }

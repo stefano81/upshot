@@ -322,7 +322,16 @@ class SessionController extends Notifier<ScoringSession?> {
     if (session == null) return const PhotoPickCancelled();
     final XFile? picked;
     try {
-      picked = await ImagePicker().pickImage(source: source);
+      picked = await ImagePicker().pickImage(
+        source: source,
+        // The ingestion bound at the source (#71): the platform
+        // scales before the bytes ever reach Dart — a bit above
+        // the store's 1600-px cap so the app's own pipeline stays
+        // the authoritative resizer, with photo_processing's caps
+        // as the enforcement backstop behind it.
+        maxWidth: 2048,
+        maxHeight: 2048,
+      );
     } on Object catch (error, stack) {
       return _captureFailed(error, stack);
     }

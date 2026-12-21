@@ -73,10 +73,6 @@ availability and convergence items by season.
 
 **Track F — hardening (before wider release):**
 
-- [ ] **#71 — photo-pipeline ingestion caps.** Bytes and pixels
-      are checked only after a full-resolution decode — cap
-      before decode and surface the reason; sweep crash-leftover
-      `.tmp` sidecars.
 - [ ] **#72 — logging policy.** The queue's plumbing
       `debugPrint`s are ungated (debugPrint survives release
       builds); gate them behind developer mode and write the
@@ -730,3 +726,14 @@ durable design decisions in DESIGN.md "Decided".
   when it is not 32 bytes (junk of another shape that would
   otherwise explode in newKeyPairFromSeed) — and the next write
   heals over the junk, no destructive wipe on read errors.
+- #71 — photo-pipeline ingestion caps: nothing decodes before its
+  bytes (32 MiB) and declared dimensions (~67 MP, probed from the
+  header via startDecode — SOF/IHDR, never the pixels) pass the
+  caps, so a compressed bomb is rejected before the full decode
+  allocates; the picker bounds what it hands over at the source
+  (2048 px platform-side, the app's 1600-px pipeline staying the
+  authoritative resizer); and crash-leftover `.runs.json.tmp`
+  sidecars are swept in the store's enumeration listing — never
+  accumulating, never reading as records. The bomb test patches a
+  real JPEG's SOF to declare 50,000 × 50,000, with honest-
+  dimension controls proving the probe, not the patching, trips.

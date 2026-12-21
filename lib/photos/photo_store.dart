@@ -140,11 +140,20 @@ class LocalPhotoStore implements PhotoStore {
   Future<List<String>> photoHashesWithRunRecords() async {
     final directory = await _photosDirectory;
     if (!await directory.exists()) return [];
-    return [
-      await for (final entity in directory.list())
-        if (entity is File && entity.path.endsWith('.runs.json'))
-          entity.uri.pathSegments.last.replaceAll('.runs.json', ''),
-    ];
+    final hashes = <String>[];
+    // Crash-leftover temp files from the atomic sidecar write ride
+    // along in the same listing (#71): swept here, a stray `.tmp`
+    // never accumulates — and never reads as a record.
+    await for (final entity in directory.list()) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (name.endsWith('.runs.json')) {
+        hashes.add(name.replaceAll('.runs.json', ''));
+      } else if (name.endsWith('.runs.json.tmp')) {
+        await entity.delete();
+      }
+    }
+    return hashes;
   }
 
   @override

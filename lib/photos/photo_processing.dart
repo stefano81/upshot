@@ -6,6 +6,50 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart';
 
+/// The ingestion boundary (#71): nothing decodes before its bytes
+/// and declared dimensions pass these caps. The byte cap is
+/// checked before any parsing; the dimension probe reads the
+/// header only (`startDecode` parses SOF/IHDR, never the pixels),
+/// so a compressed bomb is rejected before the full decode
+/// allocates. The picker already bounds what it hands over (2048
+/// px, session controller) — these caps are the enforcement point
+/// for everything else that can reach a decode: hand-placed
+/// files, a tampered store, future callers.
+///
+/// 32 MiB sits above every camera's full-resolution JPEG; ~67 MP
+/// (64 << 20 pixels) above every real sensor — both far below
+/// bomb territory, with the image package's own 2^28-pixel
+/// decoder backstop beyond them.
+const int maxPhotoInputBytes = 32 << 20;
+const int maxPhotoInputPixels = 64 << 20;
+
+/// Validates [bytes] against the ingestion caps and returns its
+/// decoder — the one place every decode path enters.
+Decoder _guardedDecoder(Uint8List bytes) {
+  if (bytes.length > maxPhotoInputBytes) {
+    throw ArgumentError('image too large: ${bytes.length} bytes');
+  }
+  final decoder = findDecoderForData(bytes);
+  if (decoder == null) {
+    throw ArgumentError('unsupported image format');
+  }
+  DecodeInfo? info;
+  try {
+    info = decoder.startDecode(bytes);
+  } on Exception {
+    // A signature match with a corrupt header — same contract as
+    // an undecodable image, not a crash through the caller.
+    throw ArgumentError('undecodable image');
+  }
+  if (info == null) {
+    throw ArgumentError('undecodable image');
+  }
+  if (info.width * info.height > maxPhotoInputPixels) {
+    throw ArgumentError('image too large: ${info.width}x${info.height}');
+  }
+  return decoder;
+}
+
 /// Prepares a camera photo for storage.
 ///
 /// Re-encoding as JPEG drops EXIF and any other metadata by
@@ -18,10 +62,7 @@ import 'package:image/image.dart';
 /// Throws [ArgumentError] for bytes that are not a decodable image —
 /// capture time is the moment to fail loudly.
 Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
-  final decoder = findDecoderForData(bytes);
-  if (decoder == null) {
-    throw ArgumentError('unsupported image format');
-  }
+  final decoder = _guardedDecoder(bytes);
   final decoded = decoder.decode(bytes);
   if (decoded == null) {
     throw ArgumentError('undecodable image');
@@ -53,10 +94,7 @@ Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
   Uint8List bytes, {
   int maxDimension = 1024,
 }) {
-  final decoder = findDecoderForData(bytes);
-  if (decoder == null) {
-    throw ArgumentError('unsupported image format');
-  }
+  final decoder = _guardedDecoder(bytes);
   final decoded = decoder.decode(bytes);
   if (decoded == null) {
     throw ArgumentError('undecodable image');

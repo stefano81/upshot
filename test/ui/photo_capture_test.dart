@@ -23,6 +23,11 @@ class _MockImagePicker extends ImagePickerPlatform {
 
   final XFile file;
 
+  /// What the app asked the platform for (#71): the ingestion
+  /// bound at the source.
+  double? sawMaxWidth;
+  double? sawMaxHeight;
+
   @override
   Future<XFile?> getImage({
     required ImageSource source,
@@ -30,7 +35,11 @@ class _MockImagePicker extends ImagePickerPlatform {
     double? maxHeight,
     int? imageQuality,
     CameraDevice preferredCameraDevice = CameraDevice.rear,
-  }) async => file;
+  }) async {
+    sawMaxWidth = maxWidth;
+    sawMaxHeight = maxHeight;
+    return file;
+  }
 }
 
 /// In-memory PhotoStore: no file I/O under the fake-async clock.
@@ -123,7 +132,8 @@ void main() {
     final photoStore = _FakePhotoStore();
     // A real (tiny) JPEG so processPhoto accepts it.
     final jpeg = _grayPhoto();
-    ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
+    final picker = _MockImagePicker(XFile.fromData(jpeg));
+    ImagePickerPlatform.instance = picker;
 
     await pumpApp(
       tester,
@@ -148,6 +158,10 @@ void main() {
     // The pipeline ran: bytes processed and stored, row attached to
     // the current end, and the icon flipped to "attached".
     expect(photoStore.stored, hasLength(1));
+    // The picker bound what it handed over (#71): the platform
+    // scales before the bytes reach Dart.
+    expect(picker.sawMaxWidth, 2048);
+    expect(picker.sawMaxHeight, 2048);
     final processed = photoStore.stored.values.single;
     final decoded = img.decodeJpg(processed)!;
     expect(decoded.width, 640);

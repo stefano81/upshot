@@ -98,6 +98,21 @@ void main() {
     expect(await store.runRecords('0' * 64), isEmpty);
   });
 
+  test('crash-leftover tmp sidecars are swept on enumeration (#71)', () async {
+    final hash = await store.put(bytesOf('swept'));
+    await store.appendRunRecord(hash, record('run-1'));
+    final stray = File('${tempDir.path}/photos/$hash.runs.json.tmp');
+    await stray.writeAsString('[partial');
+    expect(await stray.exists(), isTrue);
+
+    final hashes = await store.photoHashesWithRunRecords();
+
+    // The stray never reads as a record, and the same listing that
+    // saw it deleted it.
+    expect(hashes, [hash]);
+    expect(await stray.exists(), isFalse);
+  });
+
   test('delete removes the sidecar with the photo', () async {
     final hash = await store.put(bytesOf('gone soon'));
     await store.appendRunRecord(hash, record('run-1'));
