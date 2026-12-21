@@ -1027,6 +1027,11 @@ class AppLocalizationsPl extends AppLocalizations {
       'Narzędzia operatora usługi: kody rejestracji, oczekujące zgłoszenia, awansowanie urządzeń';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count próśb o rejestrację czeka';
+  }
+
+  @override
   String get adminConnectionTitle => 'Połączenie z usługą';
 
   @override
@@ -1217,12 +1222,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get enrollmentContact => 'Skontaktuj się z operatorem';
 
   @override
-  String get enrollmentContactHint =>
-      'Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Najpierw ustaw punkt końcowy (ekran administracji) i token aplikacji';
+  String get enrollmentPendingHint =>
+      'Prośby są sprawdzane ręcznie. Żadne dane osobowe nie są zbierane ani potrzebne — operator widzi tylko identyfikator urządzenia powyżej.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

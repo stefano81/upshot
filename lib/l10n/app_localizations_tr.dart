@@ -1019,6 +1019,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hizmet operatörünün araçları: kayıt kodları, bekleyen istekler, cihaz yükseltme';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count kayıt talepsi bekliyor';
+  }
+
+  @override
   String get adminConnectionTitle => 'Hizmet bağlantısı';
 
   @override
@@ -1207,12 +1212,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get enrollmentContact => 'İşleticiyle iletişime geç';
 
   @override
-  String get enrollmentContactHint =>
-      'İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Önce uç noktayı (yönetim ekranı) ve uygulama token\'ını ayarlayın';
+  String get enrollmentPendingHint =>
+      'Talepler elle incelenir. Kişisel hiçbir şey toplanmaz ya da gerekmez — işletici yalnızca yukarıdaki cihaz kimliğini görür.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

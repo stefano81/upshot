@@ -5,10 +5,15 @@
 ///
 /// Reachable only from the Recognition data section (developer-mode
 /// gated per #46) and only when consent is granted — no network
-/// call happens before the user has opted in. The connection needs
-/// the service endpoint (the QR carries it per enrollment, #52 —
-/// otherwise the stored override, else the official default, #53)
-/// and the app bearer token — baked into release builds (#54), a
+/// call happens before the user has opted in. On entry, once
+/// configured, the screen silently refreshes the enrollment status
+/// from the service: the state is the service's, not the screen's —
+/// a device that enrolled on an earlier visit must not see the
+/// doors again. The connection needs
+/// the service endpoint — delivered by the enrollment QR (#52) or
+/// a stored override; there is no built-in default (2026-12-21,
+/// superseding #53) — and the app bearer token — baked into
+/// release builds (#54), a
 /// manual developer field otherwise. The scan is the full
 /// bootstrap: endpoint + code from one gesture, the domain
 /// confirmed once when it is not the official one.
@@ -30,9 +35,12 @@
 /// display-only.
 library;
 
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
 import '../l10n/app_localizations.dart';
@@ -61,7 +69,12 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
   DeviceIdentity? _identity;
   _EnrollmentState _state = _EnrollmentState.unknown;
   bool _working = false;
-  String? _endpoint;
+
+  /// The operator's contact URL (GET /v1/operator) — loaded once a
+  /// request sits pending, the codeless door's missing half: a
+  /// random installer needs a path to the human who approves. Null
+  /// (unset, offline, or an older service) hides the section.
+  String? _contactUrl;
 
   @override
   void initState() {
@@ -83,17 +96,18 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     final store = ref.read(adminCredentialStoreProvider);
     final identities = ref.read(deviceIdentityProvider);
     try {
-      // Unset (or cleared) means the official default (#53) —
-      // prefilled in the field, not silently resolved, so a
-      // self-hoster sees and edits what they connect to.
+      // No built-in default (2026-12-21, superseding #53): the
+      // service URL reaches a device through the enrollment QR or
+      // a stored override — the QR is the invitation. An endpoint
+      // that arrived nowhere is left empty for the doors to
+      // explain, never silently dialed.
       final stored = await store.readEndpoint();
-      _endpoint = (stored == null || stored.isEmpty)
-          ? defaultServiceEndpoint
-          : stored;
       final appToken = await store.readAppToken();
       if (!mounted) return;
       if (appToken != null) _appTokenController.text = appToken;
-      _endpointController.text = _endpoint!;
+      _endpointController.text = (stored == null || stored.isEmpty)
+          ? ''
+          : stored;
       // The identity is minted here — nothing to sign before this
       // screen, so nothing exists before it. Display-only: the
       // doors resolve their identity from the service at action
@@ -101,6 +115,11 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       final identity = await identities.ensure();
       if (!mounted) return;
       setState(() => _identity = identity);
+      // The state is not screen-local: a device that enrolled on an
+      // earlier visit must not see "not enrolled yet" and the doors
+      // again. The service is the identity's source of truth —
+      // ask it, silently, on entry.
+      unawaited(_refreshStatus(identity));
     } catch (error) {
       // Secure storage does fail (keychain/keystore errors after
       // restores or OS migrations). The doors keep working — they
@@ -115,8 +134,17 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     final endpoint = _endpointController.text.trim();
     final appToken = _appTokenController.text.trim();
     if (endpoint.isEmpty || appToken.isEmpty) {
+      // Name the piece that is actually missing — the old combined
+      // message sent a QR-scanning developer hunting their endpoint
+      // when only the app token (no bake, nothing stored) was gone.
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.enrollmentNotConfigured)),
+        SnackBar(
+          content: Text(
+            endpoint.isEmpty
+                ? l10n.enrollmentNotConfiguredEndpoint
+                : l10n.enrollmentNotConfiguredAppToken,
+          ),
+        ),
       );
       return null;
     }
@@ -234,7 +262,48 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           ? _EnrollmentState.enrolled
           : _EnrollmentState.pending;
     });
+    if (outcome == EnrollmentOutcome.pending) {
+      unawaited(_loadContact(config.base));
+    }
   });
+
+  _EnrollmentState _stateFor(EnrollmentStatus status) => switch (status) {
+    EnrollmentStatus.approved => _EnrollmentState.enrolled,
+    EnrollmentStatus.rejected => _EnrollmentState.rejected,
+    EnrollmentStatus.expired => _EnrollmentState.expired,
+    EnrollmentStatus.pending => _EnrollmentState.pending,
+  };
+
+  /// The entry-time status refresh. Silent by design: an
+  /// unconfigured start, an offline service, or a never-enrolled
+  /// identity's 404 all leave the unknown state standing (the
+  /// doors stay; the explicit actions surface their own errors).
+  /// Applies only while still unknown — any action that resolved
+  /// the state wins over a late answer.
+  Future<void> _refreshStatus(DeviceIdentity identity) async {
+    final endpoint = _endpointController.text.trim();
+    final appToken = _appTokenController.text.trim();
+    if (endpoint.isEmpty || appToken.isEmpty) return;
+    final base = Uri.parse(endpoint);
+    final client = _client;
+    try {
+      final status = await client.enrollmentStatus(
+        base: base,
+        identity: identity,
+        appToken: appToken,
+      );
+      if (!mounted || _state != _EnrollmentState.unknown) return;
+      setState(() {
+        _identity = identity;
+        _state = _stateFor(status);
+      });
+      if (status == EnrollmentStatus.pending && _contactUrl == null) {
+        unawaited(_loadContact(base));
+      }
+    } on Object {
+      // Unknown is the honest interim, not an error.
+    }
+  }
 
   Future<void> _checkStatus() => _run(() async {
     final config = _configured();
@@ -250,14 +319,35 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     if (!mounted) return;
     setState(() {
       _identity = identity;
-      _state = switch (status) {
-        EnrollmentStatus.approved => _EnrollmentState.enrolled,
-        EnrollmentStatus.rejected => _EnrollmentState.rejected,
-        EnrollmentStatus.expired => _EnrollmentState.expired,
-        EnrollmentStatus.pending => _EnrollmentState.pending,
-      };
+      _state = _stateFor(status);
     });
+    if (status == EnrollmentStatus.pending && _contactUrl == null) {
+      unawaited(_loadContact(config.base));
+    }
   });
+
+  /// Fetches the operator's contact URL — a nicety, never a flow
+  /// step: any failure (offline, an older service without the
+  /// endpoint) simply leaves the section hidden, exactly as an
+  /// unset URL does.
+  Future<void> _loadContact(Uri base) async {
+    try {
+      final url = await _client.operatorContact(base: base);
+      if (!mounted) return;
+      setState(() => _contactUrl = url);
+    } on Object {
+      // Hidden is the designed fallback; nothing to surface.
+    }
+  }
+
+  /// Only http(s) rides the launcher — the URL is operator-set
+  /// config, but a malformed or exotic scheme is refused rather
+  /// than handed to the OS.
+  void _launchContact() {
+    final uri = Uri.tryParse(_contactUrl ?? '');
+    if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) return;
+    unawaited(launchUrl(uri));
+  }
 
   Future<void> _scanCode() async {
     final scanned = await Navigator.of(context).push<String>(
@@ -315,34 +405,33 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       );
       return;
     }
+    // The trust call (#52; every endpoint confirmed since the #53
+    // default fell, 2026-12-21): a swapped QR would point this
+    // device's contributions at someone else's endpoint — one
+    // explicit confirmation, the domain named, before anything is
+    // consumed. With no blessed default there is no domain that
+    // skips it.
     final host = Uri.parse(endpoint).host;
-    final officialHost = Uri.parse(defaultServiceEndpoint).host;
-    if (host != officialHost) {
-      // The trust call (#52, superseding the no-URL decision): a
-      // swapped QR would point this device's contributions at
-      // someone else's endpoint — one explicit confirmation, the
-      // domain named, before anything is consumed.
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l10n.enrollmentConfirmTitle(host)),
-          content: Text(l10n.enrollmentConfirmBody(host)),
-          actions: [
-            TextButton(
-              key: const ValueKey('enrollment-confirm-cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              key: const ValueKey('enrollment-confirm-connect'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.enrollmentConfirmAction),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.enrollmentConfirmTitle(host)),
+        content: Text(l10n.enrollmentConfirmBody(host)),
+        actions: [
+          TextButton(
+            key: const ValueKey('enrollment-confirm-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('enrollment-confirm-connect'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.enrollmentConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     if (!mounted) return;
     _endpointController.text = endpoint;
     _codeController.text = payload.code;
@@ -531,10 +620,39 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                       else
                         Padding(
                           padding: SettingsSection.blockPadding,
-                          child: OutlinedButton(
-                            key: const ValueKey('enrollment-check'),
-                            onPressed: _working ? null : _checkStatus,
-                            child: Text(l10n.enrollmentCheck),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              OutlinedButton(
+                                key: const ValueKey('enrollment-check'),
+                                onPressed: _working ? null : _checkStatus,
+                                child: Text(l10n.enrollmentCheck),
+                              ),
+                              // The codeless door's honest half: an
+                              // expectation, not a channel. The
+                              // consent promises no identity ever
+                              // leaves the phone, so the waiting
+                              // contributor is told how the process
+                              // works — reviewed by hand, nothing
+                              // personal needed — and only a
+                              // self-hoster's configured URL adds a
+                              // contact button (see /v1/operator).
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.enrollmentPendingHint,
+                                style: theme.textTheme.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                              if (_contactUrl != null) ...[
+                                const SizedBox(height: 8),
+                                OutlinedButton.icon(
+                                  key: const ValueKey('enrollment-contact'),
+                                  onPressed: _launchContact,
+                                  icon: const Icon(Icons.open_in_new),
+                                  label: Text(l10n.enrollmentContact),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                     ],

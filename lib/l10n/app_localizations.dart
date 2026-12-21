@@ -1637,6 +1637,12 @@ abstract class AppLocalizations {
   /// **'Operator tools for the collection service: enrollment codes, pending requests, device promotion'**
   String get adminDescription;
 
+  /// No description provided for @adminPendingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} enrollment requests waiting'**
+  String adminPendingCount(Object count);
+
   /// No description provided for @adminConnectionTitle.
   ///
   /// In en, this message translates to:
@@ -1967,17 +1973,11 @@ abstract class AppLocalizations {
   /// **'Contact the operator'**
   String get enrollmentContact;
 
-  /// No description provided for @enrollmentContactHint.
+  /// No description provided for @enrollmentPendingHint.
   ///
   /// In en, this message translates to:
-  /// **'Mention your device ID (shown above) so the operator can find your request.'**
-  String get enrollmentContactHint;
-
-  /// No description provided for @enrollmentNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Set the endpoint (admin screen) and the app token first'**
-  String get enrollmentNotConfigured;
+  /// **'Requests are reviewed by hand. Nothing personal is collected or needed — the operator sees only the device ID above.'**
+  String get enrollmentPendingHint;
 
   /// No description provided for @enrollmentNotConfiguredEndpoint.
   ///

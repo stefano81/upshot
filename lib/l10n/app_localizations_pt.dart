@@ -1023,6 +1023,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ferramentas do operador do serviço: códigos de registo, pedidos pendentes, promoção de dispositivos';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count pedidos de inscrição pendentes';
+  }
+
+  @override
   String get adminConnectionTitle => 'Ligação ao serviço';
 
   @override
@@ -1211,12 +1216,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get enrollmentContact => 'Contactar o operador';
 
   @override
-  String get enrollmentContactHint =>
-      'Mencione o ID do dispositivo (mostrado acima) para que o operador encontre o seu pedido.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Defina primeiro o endpoint (ecrã de administração) e o token da app';
+  String get enrollmentPendingHint =>
+      'Os pedidos são revistos à mão. Nada pessoal é recolhido ou necessário — o operador vê apenas o ID do dispositivo acima.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>
@@ -2341,6 +2342,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Ferramentas do operador do serviço: códigos de registro, pedidos pendentes, promoção de dispositivos';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count solicitações de inscrição pendentes';
+  }
+
+  @override
   String get adminConnectionTitle => 'Conexão ao serviço';
 
   @override
@@ -2531,12 +2537,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get enrollmentContact => 'Contatar o operador';
 
   @override
-  String get enrollmentContactHint =>
-      'Mencione o ID do seu dispositivo (mostrado acima) para que o operador encontre a sua solicitação.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Defina primeiro o endpoint (tela de administração) e o token do app';
+  String get enrollmentPendingHint =>
+      'As solicitações são analisadas manualmente. Nada pessoal é coletado ou necessário — o operador vê apenas o ID do dispositivo acima.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

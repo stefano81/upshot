@@ -1025,6 +1025,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Werkzeuge des Dienstbetreibers: Registrierungscodes, ausstehende Anfragen, Gerätebeförderung';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count Aufnahmeanträge warten';
+  }
+
+  @override
   String get adminConnectionTitle => 'Dienstverbindung';
 
   @override
@@ -1214,12 +1219,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get enrollmentContact => 'Verwaltung kontaktieren';
 
   @override
-  String get enrollmentContactHint =>
-      'Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Zuerst Endpunkt (Verwaltung) und App-Token festlegen';
+  String get enrollmentPendingHint =>
+      'Anfragen werden von Hand geprüft. Es wird nichts Persönliches gesammelt, und nötig ist es auch nicht — die Verwaltung sieht nur die oben angezeigte Geräte-ID.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

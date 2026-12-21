@@ -1016,6 +1016,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Operator tools for the collection service: enrollment codes, pending requests, device promotion';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count enrollment requests waiting';
+  }
+
+  @override
   String get adminConnectionTitle => 'Service connection';
 
   @override
@@ -1202,12 +1207,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enrollmentContact => 'Contact the operator';
 
   @override
-  String get enrollmentContactHint =>
-      'Mention your device ID (shown above) so the operator can find your request.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+  String get enrollmentPendingHint =>
+      'Requests are reviewed by hand. Nothing personal is collected or needed — the operator sees only the device ID above.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

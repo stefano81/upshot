@@ -1023,6 +1023,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hulpmiddelen van de servicebeheerder: inschrijfcodes, openstaande verzoeken, apparaatbevordering';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count inschrijvingsverzoeken in behandeling';
+  }
+
+  @override
   String get adminConnectionTitle => 'Serviceverbinding';
 
   @override
@@ -1212,12 +1217,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get enrollmentContact => 'Contact opnemen met de beheerder';
 
   @override
-  String get enrollmentContactHint =>
-      'Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Stel eerst het endpoint (beheerscherm) en het app-token in';
+  String get enrollmentPendingHint =>
+      'Aanvragen worden handmatig beoordeeld. Er wordt niets persoonlijks verzameld of nodig — de beheerder ziet alleen het apparaat-ID hierboven.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

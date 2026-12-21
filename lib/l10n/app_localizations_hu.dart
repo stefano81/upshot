@@ -1023,6 +1023,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'A szolgáltatás kezelőjének eszközei: regisztrációs kódok, függőben lévő kérések, eszközök előléptetése';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count regisztrációs kérelem vár';
+  }
+
+  @override
   String get adminConnectionTitle => 'Kapcsolat a szolgáltatással';
 
   @override
@@ -1211,12 +1216,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get enrollmentContact => 'Kapcsolatfelvétel a kezelővel';
 
   @override
-  String get enrollmentContactHint =>
-      'Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Állítsd be előbb a végpontot (admin képernyő) és az app-token';
+  String get enrollmentPendingHint =>
+      'A kérelmek kézi ellenőrzéssel mennek. Semmilyen személyes adatot nem gyűjt a program és nem is kell — a kezelő csak a fenti eszközazonosítót látja.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

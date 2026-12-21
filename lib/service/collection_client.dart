@@ -122,6 +122,24 @@ class CollectionClient {
     };
   }
 
+  /// GET /v1/operator — the codeless door's contact path: where a
+  /// waiting contributor reaches this endpoint's operator. Public
+  /// and static (no bearer, no signature — nothing identifies the
+  /// caller), fetched only once a request sits pending, so the
+  /// screen can point a random installer at a human. Null when the
+  /// operator has not set one; the screen then hides the section.
+  Future<String?> operatorContact({required Uri base}) async {
+    final response = await sendJson(
+      base: base,
+      path: '/v1/operator',
+      method: 'GET',
+      client: _client,
+      timeout: timeout,
+    );
+    final url = response['contactUrl'];
+    return url is String ? url : null;
+  }
+
   /// GET /v1/admin/me with the device's own signature — the
   /// promoted device's half of the verified-admin gate (#49). The
   /// signature is checked against the admins row the promotion

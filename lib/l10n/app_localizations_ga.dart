@@ -1032,6 +1032,11 @@ class AppLocalizationsGa extends AppLocalizations {
       'Uirlisí oibreora na seirbhíse: códanna clárúcháin, iarratais ar feitheamh, gléasanna a chun cinn';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count iarratas cláraithe ag fanacht';
+  }
+
+  @override
   String get adminConnectionTitle => 'Nasc leis an seirbhís';
 
   @override
@@ -1223,12 +1228,8 @@ class AppLocalizationsGa extends AppLocalizations {
   String get enrollmentContact => 'Déan teagmháil leis an oibreoir';
 
   @override
-  String get enrollmentContactHint =>
-      'Luaigh aitheantas do ghléis (léirithe thuas) le go bhfaighidh an t-oibreoir d\'iarratas.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús';
+  String get enrollmentPendingHint =>
+      'Déantar iarratais a athbhreithniú de láimh. Ní bhailítear aon ní pearsanta agus níl aon ghá leis — níl aon fheiceann an t-oibreoir ach aitheantas an ghléis thuas.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

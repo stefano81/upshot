@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:upshot/app_info.dart';
+import 'package:upshot/app_info.dart' show packageInfoProvider;
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
@@ -25,13 +25,25 @@ import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/enrollment_qr.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/enrollment_screen.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
-/// Belt-and-braces (#53): the prefill tests assert the built-in
-/// default as a constant against fakes — nothing dials the
-/// endpoint — but they are skipped on CI anyway, so the suite
-/// can never come to depend on the official instance while it is
-/// dev-mode infrastructure.
-final bool _onCi = Platform.environment['CI'] == 'true';
+/// Records the URLs the enrollment screen asks the OS to open —
+/// the same seam the settings tests use.
+class _RecordingLauncher extends UrlLauncherPlatform {
+  _RecordingLauncher(this.launched);
+
+  final List<String> launched;
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launched.add(url);
+    return true;
+  }
+}
 
 class _FakeClient extends CollectionClient {
   _FakeClient() : super(client: _NoClient());
@@ -42,8 +54,18 @@ class _FakeClient extends CollectionClient {
   int deletedObjects = 42;
   int statusChecks = 0;
   EnrollmentOutcome outcome = EnrollmentOutcome.approved;
-  EnrollmentStatus status = EnrollmentStatus.approved;
+
+  /// The service's answer for this device — null models the
+  /// never-enrolled 404, which the entry-time refresh treats as
+  /// "still unknown" rather than an error.
+  EnrollmentStatus? status;
   Object? failure;
+
+  /// GET /v1/operator's answers: the URL to show (null hides the
+  /// section), an optional failure, and the bases asked.
+  String? contact;
+  Object? contactFailure;
+  final List<Uri> contactBases = [];
 
   /// When set, register() waits for it — the mid-flight back-out
   /// tests complete it after the screen is gone.
@@ -74,7 +96,18 @@ class _FakeClient extends CollectionClient {
   }) async {
     if (failure != null) throw failure!;
     statusChecks++;
-    return status;
+    final answer = status;
+    if (answer == null) {
+      throw ApiException(404, 'not_found', 'no enrollment for this device');
+    }
+    return answer;
+  }
+
+  @override
+  Future<String?> operatorContact({required Uri base}) async {
+    if (contactFailure != null) throw contactFailure!;
+    contactBases.add(base);
+    return contact;
   }
 
   @override
@@ -209,9 +242,9 @@ void main() {
   });
 
   testWidgets('the request door polls to approval', (tester) async {
-    final client = _FakeClient()
-      ..outcome = EnrollmentOutcome.pending
-      ..status = EnrollmentStatus.pending;
+    // No status at setup: the entry refresh must find the
+    // never-enrolled 404, so the doors start open.
+    final client = _FakeClient()..outcome = EnrollmentOutcome.pending;
     await tester.pumpWidget(_harness(client: client, store: _configuredStore));
     await tester.pumpAndSettle();
 
@@ -235,8 +268,126 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrollment-check')));
     await tester.pumpAndSettle();
+    // The entry refresh plus the explicit check.
+    expect(client.statusChecks, 2);
+    expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+  });
+
+  testWidgets('re-entry reflects the service-side enrollment state', (
+    tester,
+  ) async {
+    // The regression: the state was screen-local, so a device that
+    // enrolled on an earlier visit saw "not enrolled yet" and the
+    // doors again. Entry now asks the service.
+    final client = _FakeClient()..status = EnrollmentStatus.approved;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
     expect(client.statusChecks, 1);
     expect(find.text('Enrolled — this device can contribute'), findsOneWidget);
+    expect(find.byKey(const ValueKey('enrollment-submit')), findsNothing);
+    expect(find.byKey(const ValueKey('enrollment-request')), findsNothing);
+  });
+
+  testWidgets('re-entry lands on pending with the check button', (
+    tester,
+  ) async {
+    final client = _FakeClient()..status = EnrollmentStatus.pending;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Awaiting approval — the operator decides'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('enrollment-check')), findsOneWidget);
+    expect(find.byKey(const ValueKey('enrollment-request')), findsNothing);
+  });
+
+  testWidgets('a pending request offers the operator contact', (tester) async {
+    final client = _FakeClient()
+      ..outcome = EnrollmentOutcome.pending
+      ..contact = 'https://github.com/stefano81/upshot/issues';
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+
+    // The contact is fetched against the endpoint the request went
+    // to — the operator of that service, not of some other.
+    expect(client.contactBases.single, Uri.parse('https://svc.example'));
+    final contact = find.byKey(const ValueKey('enrollment-contact'));
+    await tester.ensureVisible(contact);
+    await tester.pumpAndSettle();
+
+    // The launch seam: the OS never opens anything in tests.
+    final launched = <String>[];
+    final realLauncher = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = _RecordingLauncher(launched);
+    try {
+      await tester.tap(contact);
+      await tester.pumpAndSettle();
+    } finally {
+      UrlLauncherPlatform.instance = realLauncher;
+    }
+    expect(launched, ['https://github.com/stefano81/upshot/issues']);
+  });
+
+  testWidgets('no configured contact hides the section', (tester) async {
+    final client = _FakeClient()..outcome = EnrollmentOutcome.pending;
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+
+    expect(client.contactBases.single, Uri.parse('https://svc.example'));
+    // No URL configured (the official instance's stance): the
+    // expectation text stands, the button does not.
+    expect(find.byKey(const ValueKey('enrollment-contact')), findsNothing);
+    expect(
+      find.text(
+        'Requests are reviewed by hand. Nothing personal is collected or '
+        'needed — the operator sees only the device ID above.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed contact fetch hides the section', (tester) async {
+    final client = _FakeClient()
+      ..outcome = EnrollmentOutcome.pending
+      ..contactFailure = ApiException(500, 'internal', 'boom');
+    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('enrollment-request')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('enrollment-request')));
+    await tester.pumpAndSettle();
+
+    // A nicety, never a flow step: the pending state stands, the
+    // button never appears — the expectation text is unaffected.
+    expect(find.byKey(const ValueKey('enrollment-check')), findsOneWidget);
+    expect(find.byKey(const ValueKey('enrollment-contact')), findsNothing);
+    expect(
+      find.text(
+        'Requests are reviewed by hand. Nothing personal is collected or '
+        'needed — the operator sees only the device ID above.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a dead identity is explained and recoverable in-app', (
@@ -307,28 +458,40 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
     await tester.pumpAndSettle();
     expect(client.registrations, isEmpty);
-    expect(
-      find.text('Set the endpoint (admin screen) and the app token first'),
-      findsOneWidget,
-    );
+    // The token is the missing piece (the endpoint prefilled from
+    // the store) — the message names it, not the endpoint.
+    expect(find.text('Enter the app token first'), findsOneWidget);
   });
 
-  testWidgets('a fresh install prefills the official endpoint', (tester) async {
+  testWidgets('a fresh install has no endpoint until a QR delivers one', (
+    tester,
+  ) async {
+    final client = _FakeClient();
     await tester.pumpWidget(
-      _harness(client: _FakeClient(), store: _FakeCredentialStore()),
+      _harness(client: client, store: _FakeCredentialStore()),
     );
     await tester.pumpAndSettle();
 
-    // The built-in default (#53), visible and editable — not a
-    // silent fallback.
+    // No built-in default (the #53 default fell, 2026-12-21): the
+    // field is empty, and the doors explain instead of dialing
+    // anywhere.
     final field = tester.widget<EditableText>(
       find.descendant(
         of: find.byKey(const ValueKey('enrollment-endpoint')),
         matching: find.byType(EditableText),
       ),
     );
-    expect(field.controller.text, defaultServiceEndpoint);
-  }, skip: _onCi);
+    expect(field.controller.text, '');
+
+    await tester.enterText(
+      find.byKey(const ValueKey('enrollment-code')),
+      'AB1CD2EFGH',
+    );
+    await tester.tap(find.byKey(const ValueKey('enrollment-submit')));
+    await tester.pumpAndSettle();
+    expect(client.registrations, isEmpty);
+    expect(find.text('Set the service endpoint first'), findsOneWidget);
+  });
 
   testWidgets('a plain-http endpoint is refused before anything is sent', (
     tester,
@@ -584,41 +747,6 @@ void main() {
     expect(find.text('Not enrolled yet'), findsOneWidget);
   });
 
-  testWidgets('an official-domain QR skips the confirm and enrolls', (
-    tester,
-  ) async {
-    final client = _FakeClient()..outcome = EnrollmentOutcome.approved;
-    final store = _FakeCredentialStore(
-      endpoint: 'https://svc.example',
-      appToken: 'app-token',
-    );
-    await tester.pumpWidget(_harness(client: client, store: store));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.byKey(const ValueKey('enrollment-scan')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('enrollment-scan')));
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .pop(
-          const EnrollmentQrPayload(
-            code: 'QR1CODE23',
-            endpoint: defaultServiceEndpoint,
-          ).encode(),
-        );
-    await tester.pumpAndSettle();
-
-    // No dialog — the official domain needs no confirmation — and
-    // the enrollment went to the official endpoint.
-    expect(
-      find.byKey(const ValueKey('enrollment-confirm-connect')),
-      findsNothing,
-    );
-    expect(client.registrations.single.$1, 'QR1CODE23');
-    expect(client.bases.single, Uri.parse(defaultServiceEndpoint));
-    expect(store.endpointWrites, [defaultServiceEndpoint]);
-  });
-
   testWidgets('a QR with an insecure endpoint is refused with the reason', (
     tester,
   ) async {
@@ -725,9 +853,9 @@ void main() {
   testWidgets('a rejected request surfaces its state and reopens the doors', (
     tester,
   ) async {
-    final client = _FakeClient()
-      ..outcome = EnrollmentOutcome.pending
-      ..status = EnrollmentStatus.rejected;
+    // Status lands mid-flow: the entry refresh must see the
+    // never-enrolled 404, not the rejection that comes later.
+    final client = _FakeClient()..outcome = EnrollmentOutcome.pending;
     await tester.pumpWidget(_harness(client: client, store: _configuredStore));
     await tester.pumpAndSettle();
 
@@ -738,6 +866,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrollment-request')));
     await tester.pumpAndSettle();
 
+    client.status = EnrollmentStatus.rejected;
     await tester.ensureVisible(find.byKey(const ValueKey('enrollment-check')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrollment-check')));
@@ -750,9 +879,9 @@ void main() {
   });
 
   testWidgets('an expired request surfaces its state', (tester) async {
-    final client = _FakeClient()
-      ..outcome = EnrollmentOutcome.pending
-      ..status = EnrollmentStatus.expired;
+    // Status lands mid-flow, after the request — same shape as the
+    // rejected-request test.
+    final client = _FakeClient()..outcome = EnrollmentOutcome.pending;
     await tester.pumpWidget(_harness(client: client, store: _configuredStore));
     await tester.pumpAndSettle();
 
@@ -763,6 +892,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrollment-request')));
     await tester.pumpAndSettle();
 
+    client.status = EnrollmentStatus.expired;
     await tester.ensureVisible(find.byKey(const ValueKey('enrollment-check')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrollment-check')));

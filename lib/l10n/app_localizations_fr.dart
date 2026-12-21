@@ -1022,6 +1022,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Outils de l\'opérateur du service de collecte : codes d\'inscription, demandes en attente, promotion des appareils';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count demandes d\'inscription en attente';
+  }
+
+  @override
   String get adminConnectionTitle => 'Connexion au service';
 
   @override
@@ -1212,12 +1217,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get enrollmentContact => 'Contacter l\'opérateur';
 
   @override
-  String get enrollmentContactHint =>
-      'Mentionnez l\'identifiant de votre appareil (affiché ci-dessus) pour que l\'opérateur retrouve votre demande.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Définissez d\'abord le point de terminaison (écran admin) et le jeton de l\'application';
+  String get enrollmentPendingHint =>
+      'Les demandes sont examinées à la main. Aucune donnée personnelle n\'est collectée ni nécessaire — l\'opérateur ne voit que l\'identifiant de l\'appareil ci-dessus.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

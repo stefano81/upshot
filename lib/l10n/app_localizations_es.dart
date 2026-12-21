@@ -1023,6 +1023,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Herramientas del operador del servicio: códigos de registro, solicitudes pendientes, promoción de dispositivos';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count solicitudes de inscripción en espera';
+  }
+
+  @override
   String get adminConnectionTitle => 'Conexión al servicio';
 
   @override
@@ -1212,12 +1217,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get enrollmentContact => 'Contactar con el operador';
 
   @override
-  String get enrollmentContactHint =>
-      'Menciona el ID de tu dispositivo (mostrado arriba) para que el operador encuentre tu solicitud.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Configura primero el punto de conexión (pantalla de administración) y el token de la app';
+  String get enrollmentPendingHint =>
+      'Las solicitudes se revisan a mano. No se recopila ni se necesita nada personal: el operador solo ve el ID del dispositivo de arriba.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

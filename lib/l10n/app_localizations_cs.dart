@@ -1026,6 +1026,11 @@ class AppLocalizationsCs extends AppLocalizations {
       'Nástroje operátora služby: registrační kódy, čekající žádosti, povyšování zařízení';
 
   @override
+  String adminPendingCount(Object count) {
+    return '$count žádostí o registraci čeká';
+  }
+
+  @override
   String get adminConnectionTitle => 'Připojení ke službě';
 
   @override
@@ -1215,12 +1220,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get enrollmentContact => 'Kontaktovat provozovatele';
 
   @override
-  String get enrollmentContactHint =>
-      'Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.';
-
-  @override
-  String get enrollmentNotConfigured =>
-      'Nejprve nastavte endpoint (obrazovka správy) a token aplikace';
+  String get enrollmentPendingHint =>
+      'Žádosti se kontrolují ručně. Osobní údaje se neshromažďují a nejsou potřeba — provozovatel vidí jen výše uvedené ID zařízení.';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>
