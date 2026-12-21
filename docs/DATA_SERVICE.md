@@ -53,9 +53,11 @@ moving parts (routing default-on, TLS automatic), rename-stable
 while script and account subdomain stay put; the custom domain's
 exit optionality was weighed and deferred, not rejected — a domain
 can layer on later while the workers.dev route keeps answering,
-so outstanding QRs never strand. The URL is the app's built-in
-default: prefilled wherever a service URL is entered, overridden
-by any stored or QR-carried (#52) endpoint. `GET /v1/health`
+so outstanding QRs never strand. ~~The URL is the app's built-in
+default~~ (**fell 2026-12-21**: the app carries no built-in
+endpoint — the QR delivers the URL, making the handoff the
+invitation; the operator's scripts still default to this
+instance). `GET /v1/health`
 answered 200 at it on 2026-12-18.
 
 ## What is collected: the run record
@@ -329,9 +331,17 @@ otherwise point the device's contributions at an attacker's
 endpoint, and the APP_TOKEN does not defend (the fake endpoint
 simply receives). In-person handoff at club scale is the same
 hostile-but-acceptable channel call as admin-token distribution.
-Endpoint resolution: the QR's endpoint, else the stored
-manual/dev override (the admin screen's field), else the official
-default (#53). Minting composes the envelope at mint time from
+**Every** QR endpoint is confirmed once (2026-12-21, the #53
+default's fall): with no blessed domain there is no domain that
+skips the dialog. Endpoint resolution: the QR's endpoint, else
+the stored manual/dev override (the admin screen's field) —
+**no built-in default** (2026-12-21, superseding #53's): the URL
+reaches a device through the QR — the QR is the invitation — and
+a device that received neither has nowhere to send and sends
+nothing (the upload pass is a no-op, the doors explain). The
+official instance's URL still exists and still names itself in
+operator-minted QRs; what fell is only its bake into the app.
+Minting composes the envelope at mint time from
 {code, the endpoint the mint ran against} — a code minted on
 service A does not exist on service B, so the QR must keep naming
 A. The self-hosting UX this enables (a club's QR pointing at
@@ -349,6 +359,38 @@ their worker) stays noted under "Open decisions".
   guarded meta counter — the fuse pattern.
 - Pending rows expire and are lazily purged; failed attempts
   write nothing.
+
+### The pending request's contact path (2026-12-20; official
+### channel dropped 2026-12-21)
+
+The request door's missing half: someone who randomly installs
+the app, opts in, and submits keylessly has no way to know a
+human must notice. `GET /v1/operator` serves an optional,
+operator-chosen contact URL (`OPERATOR_CONTACT_URL` var), and
+the app's pending state shows a contact button only when one is
+configured — fetched against the endpoint the request went to,
+only after the request exists; the launcher takes http(s) only.
+
+**The official instance serves none** (2026-12-21): every
+candidate channel loses to the consent text — "no account, email
+address or name … nothing else leaves your phone". Public
+issues publish a GitHub-identity ↔ participation link; email
+publishes the operator's address and the contributor's to the
+operator; a "tell us who you are" note rides the signed request
+as identity data the consent says is never collected. The
+approval decision never needed identity anyway: the enrollment
+gate bounds sybil-flooding (the caps), not persons, and the
+pending row's platform/appVersion/date is the whole context the
+judgment uses. So the pending state sets an expectation instead
+— reviewed by hand, nothing personal collected or needed, the
+device ID the only thing the operator sees — and the in-person
+club channel remains the design's blessed path. Self-hosters who
+want a channel may set the var; the mechanism stays. Considered
+and dropped: the service notifying the operator (webhook/email)
+— infrastructure and a PII surface the club scale does not need;
+the operator-side answer is discovery (the admin list, with a
+pending-count readout on the admin surface), not a contributor
+channel.
 
 ### Admins (the operator surface)
 
@@ -379,6 +421,27 @@ placement for the entry, and #50 then took the consent half
 first-class — dissolving that section — until 2026-12-20 re-gated
 the consent/enrollment section behind developer mode (placement
 only, both directions; stored consent untouched).
+
+Operator utilities (2026-12-20): `service/worker`'s
+`npm run promote -- <deviceId> [--endpoint <url>]` wraps the
+bootstrap promote — the OPERATOR_TOKEN from the environment (the
+production secret) or the local `.dev.vars` (warned when aimed at
+a non-local endpoint), idempotent against a device that already
+holds a live admin row (a second row would need a second
+revocation). `npm run enroll-qr -- [count] [--endpoint <url>]
+[--ttl <s>] [--png <dir>]` mints codes and renders their QRs —
+the same mint + v1-envelope composition the app's admin screen
+performs, runnable from a laptop (terminal render, plus
+printable PNGs with `--png`); the shared script plumbing lives in
+`scripts/shared.ts`. The approval workflow (2026-12-21):
+`npm run pending` lists the codeless door's queue (id prefix,
+platform, app version, age, expiry), and `npm run approve|reject
+-- <deviceId or unique prefix>` decides — the prefix resolves
+against the pending list, so 8 chars suffice and an ambiguous
+prefix refuses with its candidates. The app stays thin by
+decision: `/v1/admin/me` carries `pendingEnrollments`, the
+settings admin tile shows the number, the list and the decision
+live here.
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -430,6 +493,15 @@ throwaway work.
 - `GET /v1/stats` — `OPERATOR_TOKEN` bearer. Device count,
   runs/day, total bytes — the budget-fuse readout. D1 reads only.
 - `GET /v1/health` — unauthenticated `{version}`.
+- `GET /v1/operator` — unauthenticated `{contactUrl}` (the
+  `OPERATOR_CONTACT_URL` var, null when unset): where a waiting
+  contributor reaches this instance's operator — the pending
+  request's contact path. Static public config, so it rides
+  before the kill switch and the secrets check like health does:
+  no secret, no PII, and it is exactly the "how do I reach a
+  human" escape hatch when the rest is unreachable. The app
+  fetches it only once a request sits pending; a self-hoster
+  points it at their own channel.
 - The admin surface (`/v1/admin/*`; worker half landed 2026-12-18),
   authed by `OPERATOR_TOKEN`, a token admin, or a promoted device's
   Ed25519 signature: `POST /v1/admin/codes` (count + TTL → the
@@ -440,9 +512,11 @@ throwaway work.
   `POST /v1/admin/admins` (token or promoted device),
   `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`;
   `GET /v1/admin/me` (#49 — the actor echo
-  `{kind:'operator'|'admin', adminId?, deviceId?}`: which
-  credential opened the door; the app's verified-admin gate polls
-  it, a 401 is the hidden answer);
+  `{kind:'operator'|'admin', adminId?, deviceId?,
+  pendingEnrollments}`: which credential opened the door, plus the
+  pending-request count the thin app shows on its settings tile
+  (2026-12-21, mirroring the pending list's filter); the app's
+  verified-admin gate polls it, a 401 is the hidden answer);
   `POST /v1/admin/devices/{deviceId}/revoke` (#41 — the one device
   mutation, the kill switch, with an audit trail: revoked_at +
   revoked_by).
@@ -615,6 +689,8 @@ service/
       record.ts              # zod schema for the run record
     migrations/*.sql         # wrangler d1 migrations
     test/*.test.ts           # @cloudflare/vitest-pool-workers
+    scripts/                 # operator utilities (shared.ts + the
+                             # promote/enroll-qr/pending/approve CLI)
   schema/
     run-record.v1.json       # generated from zod; the shared contract
   scripts/                   # dev seeds, later the M4 export
@@ -624,14 +700,20 @@ service/
   unit tests per endpoint, plus contract fixtures: sample records
   validated against both the zod schema and the generated JSON
   Schema, including the example above.
-- GitHub Actions (free on public repos): run the worker test
-  suite on PRs touching `service/`; deploy via `wrangler-action`
-  on version tags (#38). Secrets: `APP_TOKEN`, `OPERATOR_TOKEN`.
+- GitHub Actions (free on public repos): the worker suite runs
+  on PRs touching `service/`; on main, a green run then deploys —
+  D1 migrations, `wrangler deploy`, the R2 lifecycle re-assert,
+  and a health check, queued one-at-a-time via the repo's pinned
+  wrangler (`worker-ci.yml`, since 2026-12-21 — replacing the
+  old deploy-on-version-tags plan; the manual equivalent is the
+  checklist in wrangler.toml). CI secret:
+  `CLOUDFLARE_API_TOKEN`, stored on the `CloudFlare` GitHub
+  environment (account-scoped for Workers/D1/R2 — distinct from
+  the Worker's own runtime secrets, which deploy never touches).
   Bindings: `DB` (D1), `BUCKET` (R2).
 - No test depends on the official instance's availability: the
-  app suite is fake-backed end to end (the built-in default is
-  asserted as a constant, never dialed — the two prefill tests
-  are CI-skipped as belt-and-braces), and the worker suite
+  app suite is fake-backed end to end (no built-in endpoint since
+  the #53 default fell — nothing to dial), and the worker suite
   runs on local workerd. Any future live smoke test against the
   official endpoint must be opt-in (env-gated), never a CI
   dependency — the instance is dev infrastructure until the

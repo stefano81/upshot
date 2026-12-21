@@ -539,6 +539,24 @@ durable design decisions in DESIGN.md "Decided".
   `LensGestureDetector` runs the same recognizers at the shorter
   deadline while keeping GestureDetector's screen-reader mapping
   (assistive tap and long-press at the surface's center).
+- Operator promote script — `service/worker`'s `npm run promote --
+  <deviceId> [--endpoint]`: the out-of-band first-admin bootstrap
+  as one command (OPERATOR_TOKEN from the environment or the
+  local .dev.vars, warned when aimed at a non-local endpoint;
+  idempotent against a live admin row — a second row would need a
+  second revocation).
+- Operator enroll-qr — `npm run enroll-qr -- [count] [--endpoint]
+  [--ttl] [--png]`: mint codes and render the v1-envelope QR —
+  the admin screen's composition runnable from a laptop, terminal
+  render plus printable PNGs; the shared operator-script plumbing
+  extracted under promote's feet.
+- Operator contact path — `GET /v1/operator` (public, static
+  `OPERATOR_CONTACT_URL` var) and the enrollment screen's pending
+  state offers "contact the operator" with a mention-your-device-
+  ID hint: the codeless door's missing half, a random installer's
+  path to the approver. The official instance points at the
+  repo's GitHub issues (CONTRIBUTING's channel); unset,
+  unreachable, or non-http(s) hides the section.
 - Session X-ring override — the X (inner-ten) rule is the
   shooter's, per session: a switch beside the line-breaker one at
   session creation, defaulting to the face's own ring (WA prints
@@ -578,6 +596,48 @@ durable design decisions in DESIGN.md "Decided".
   scales down instead of wrapping, so a two-digit score stays
   one line under large text-scale settings too.
 
+### 2026-12-21
+
+- Enrollment not-configured message split — the combined "set the
+  endpoint and the app token" sent a QR-scanning developer hunting
+  their endpoint when only the app token was missing (dev build,
+  no bake); the snackbar now names the actually-missing piece.
+- Enrollment re-entry bug — the state was screen-local, so a
+  device that enrolled saw "not enrolled yet" and the doors again
+  on re-opening the screen; entry now silently asks the service
+  (the identity's source of truth), unknown standing in for
+  offline / unconfigured / never-enrolled, and any user action
+  wins over a late answer.
+- Operator contact channel dropped from the official instance —
+  every candidate (public issues, email, an identity-verifying
+  note) loses to the consent's "no account, email address or
+  name … nothing else leaves your phone"; the pending state now
+  sets an expectation instead (reviewed by hand, nothing
+  personal collected), the `/v1/operator` mechanism stays for
+  self-hosters, and approval stays identity-free — the caps
+  bound sybils, the pending row's metadata is the judgment's
+  whole context.
+- #53's built-in endpoint default fell — the app carries no
+  official service URL anymore: the enrollment QR delivers it
+  (the QR is the invitation), a stored override remains the dev
+  path, every QR endpoint is confirmed once (no blessed domain),
+  and an endpoint-less device sends nothing (the upload pass is
+  a no-op). The official instance still exists; its scripts
+  still default to it.
+- Operator approval workflow — `npm run pending` lists the
+  codeless door's queue and `npm run approve|reject -- <prefix>`
+  decides (prefix resolved against the list, ambiguity refused
+  with candidates); `/v1/admin/me` now carries
+  `pendingEnrollments` and the settings admin tile shows the
+  count — the app stays thin by decision, the list and the
+  decision live in the CLI. The admin screen keeps its pending
+  section as the mobile fallback.
+- Worker deploys from CI — `worker-ci.yml` grew a deploy job:
+  green tests on a main push touching `service/` run D1
+  migrations, `wrangler deploy` (repo-pinned version), the R2
+  lifecycle re-assert, and a health check, queued one-at-a-time;
+  PRs test and stop. Needs the `CLOUDFLARE_API_TOKEN` repo secret
+  before its first run.
 - Kings of Archery rulesets — per-zone scoring tables land in the
   kernel (`zoneValues`, plus `xRingZoneFraction` for X regions
   wider than the printed ring), and the KOA qualification rounds
