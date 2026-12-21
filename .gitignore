@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# The Kotlin Gradle plugin's per-build session state
+/android/.kotlin/
+
 # Widget Preview related
 .widget_preview/
 
