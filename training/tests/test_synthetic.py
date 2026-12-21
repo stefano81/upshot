@@ -72,6 +72,28 @@ def test_arrow_synthetic_impulse_applied() -> None:
     assert not torch.equal(clean[0][0], noisy[0][0])
 
 
+def test_arrow_synthetic_impulse_range_varies_per_image() -> None:
+    # The per-image share: deterministic per index, applied on every
+    # image in the range, and actually VARYING — the flip fraction
+    # (a proxy for the drawn share) differs across indices.
+    clean = ArrowSynthetic(length=4, size=192)
+    ranged = ArrowSynthetic(length=4, size=192, impulse_share_range=(0.02, 0.2))
+    flips = []
+    for index in range(len(ranged)):
+        image_a, _ = ranged[index]
+        image_b, _ = ranged[index]
+        assert torch.equal(image_a, image_b)
+        assert not torch.equal(clean[index][0], image_a)
+        flipped = (image_a != clean[index][0]).any(dim=0).float().mean()
+        flips.append(float(flipped))
+    assert max(flips) - min(flips) > 0.01
+
+
+def test_arrow_synthetic_rejects_bad_impulse_range() -> None:
+    with pytest.raises(ValueError, match="impulse_share_range"):
+        ArrowSynthetic(length=1, size=192, impulse_share_range=(0.2, 0.02))
+
+
 def test_rim_synthetic_contract() -> None:
     dataset = RimSynthetic(length=6, canvas=256, face_size_range=(120, 200))
     for index in range(len(dataset)):

@@ -228,6 +228,12 @@ class ArrowSynthetic(Dataset):
     ``hole_diameter_px`` defaults to the 40 cm face's scale at
     ``size`` (9.3 mm shaft) — the recognition contract's 8–13 px
     band is covered by varying ``size`` or the override.
+
+    Impulse noise: a fixed ``impulse_share`` for every image, or
+    ``impulse_share_range`` for a per-image share drawn from the
+    range (the robustness regime — training must span clean to
+    worst-case, so the model learns salt specks are not holes
+    without forgetting clean faces).
     """
 
     def __init__(
@@ -238,8 +244,16 @@ class ArrowSynthetic(Dataset):
         holes_range: tuple[int, int] = (2, 8),
         crease_share: float = 0.3,
         impulse_share: float = 0.0,
+        impulse_share_range: tuple[float, float] | None = None,
         seed: int = 0,
     ):
+        if impulse_share_range is not None:
+            lo, hi = impulse_share_range
+            if not 0.0 <= lo <= hi <= 1.0:
+                raise ValueError(
+                    "impulse_share_range must be within [0, 1], got "
+                    f"{impulse_share_range!r}"
+                )
         self.length = length
         self.size = size
         self.hole_diameter_px = (
@@ -250,6 +264,7 @@ class ArrowSynthetic(Dataset):
         self.holes_range = holes_range
         self.crease_share = crease_share
         self.impulse_share = impulse_share
+        self.impulse_share_range = impulse_share_range
         self.seed = seed
 
     def __len__(self) -> int:
@@ -281,10 +296,13 @@ class ArrowSynthetic(Dataset):
         if float(torch.rand(1, generator=generator)) < self.crease_share:
             image = paint_crease(image, generator)
         image = camera_round_trip(image)
-        if self.impulse_share > 0:
-            image = salt_and_pepper(
-                image.unsqueeze(0), self.impulse_share, generator
-            ).squeeze(0)
+        # The share is drawn LAST, from the image's own generator, so
+        # adding a range leaves the hole/crease stream untouched.
+        share = self.impulse_share
+        if self.impulse_share_range is not None:
+            share = _rand(generator, *self.impulse_share_range)
+        if share > 0:
+            image = salt_and_pepper(image.unsqueeze(0), share, generator).squeeze(0)
         return image, centers_px
 
 
