@@ -34,7 +34,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import '../app_info.dart';
 import '../photos/photo_processing.dart';
 import '../photos/photo_store.dart';
 import '../photos/run_record.dart';

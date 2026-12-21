@@ -8,7 +8,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +21,6 @@ import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
-import 'package:upshot/service/enrollment_qr.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/enrollment_screen.dart';
 import 'package:url_launcher_platform_interface/link.dart';
