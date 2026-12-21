@@ -2,8 +2,11 @@
 /// procedure" → "Admins"): enrollment codes, pending approvals, and
 /// admin credentials. Three credentials open it, all revocable —
 /// OPERATOR_TOKEN (the bootstrap), per-admin tokens (hashed at
-/// rest), and promoted devices (their own Ed25519 signature — no
-/// secret ever transits any channel). Admins are bounded to codes
+/// rest), and promoted devices (their own Ed25519 signature plus a
+/// promotion secret minted at promotion — two factors, the device
+/// and the operator's grant; the "no secret ever transits any
+/// channel" posture consciously amended 2026-12-21, when the app's
+/// admin screen grew the signed door). Admins are bounded to codes
 /// and pending enrollments, plus one device mutation — the
 /// revocation kill switch (#41): one flag, with an audit trail,
 /// and no un-revoke (undoing it is a deliberate row edit).
@@ -70,9 +73,15 @@ async function timingSafeEqual(a: string, b: string): Promise<boolean> {
  * The three-door admin gate. Bearer first (operator, then
  * token-admin by hash), then the promoted-device path: an Ed25519
  * signature verified against the device's *registered* key — a
- * promoted admin that is revoked, deleted, or unregistered fails.
- * `body` is the already-read request body (Workers bodies read
- * once); GET/DELETE pass an empty array.
+ * promoted admin that is revoked, deleted, or unregistered fails —
+ * plus, when the admins row carries one, the promotion secret
+ * (X-Admin-Secret, hashed at rest). The signature check runs
+ * FIRST, on purpose: an attacker without the private key never
+ * reaches the secret comparison, so the second factor adds no
+ * brute-force oracle. Rows promoted before the secret existed
+ * (secret_hash NULL) stay signature-only — the operator upgrades
+ * them by re-promoting. `body` is the already-read request body
+ * (Workers bodies read once); GET/DELETE pass an empty array.
  */
 export async function requireAdmin(
   request: Request,
@@ -97,11 +106,11 @@ export async function requireAdmin(
   const headers = parseDeviceAuthHeaders(request);
   if (headers === null) return null;
   const row = await env.DB.prepare(
-    `SELECT admin_id FROM admins
+    `SELECT admin_id, secret_hash FROM admins
      WHERE kind = 'device' AND device_id = ? AND revoked_at IS NULL`,
   )
     .bind(headers.deviceId)
-    .first<{ admin_id: string }>();
+    .first<{ admin_id: string; secret_hash: string | null }>();
   if (row === null) return null;
 
   const device = await getDevice(env.DB, headers.deviceId);
@@ -117,6 +126,14 @@ export async function requireAdmin(
     publicKeySpkiBase64: device.public_key,
   });
   if (!validSignature) return null;
+
+  if (row.secret_hash !== null) {
+    // The operator's grant, delivered as a dedicated header — never
+    // a bearer, which would route through the token doors above and
+    // skip the signature entirely.
+    const presented = await sha256Hex(TEXT.encode(request.headers.get('x-admin-secret') ?? ''));
+    if (!(await timingSafeEqual(presented, row.secret_hash))) return null;
+  }
   return {
     kind: 'admin',
     adminId: row.admin_id,
@@ -386,12 +403,43 @@ async function createAdmin(env: Env, body: Uint8Array): Promise<Response> {
   if (device === null || device.revoked === 1 || device.deleted_at !== null) {
     return unprocessable('deviceId is not a live registered device');
   }
-  await env.DB.prepare(
-    `INSERT INTO admins (admin_id, kind, device_id, created_at) VALUES (?, 'device', ?, ?)`,
+
+  // Promote-and-mint: the row plus the secret are the grant's two
+  // halves, so a misdirected promotion stays inert until the
+  // operator hands the secret over. A live row that already holds a
+  // secret is refused — rotation is revoke-admin + re-promote (the
+  // no-un-revoke culture; a live secret must never be silently
+  // replaced). A secretless live row (promoted before 2026-12-21)
+  // is upgraded in place: same admin_id, same history, one secret.
+  const existing = await env.DB.prepare(
+    `SELECT admin_id, secret_hash FROM admins
+     WHERE kind = 'device' AND device_id = ? AND revoked_at IS NULL`,
   )
-    .bind(adminId, parsed.data.deviceId, now)
+    .bind(parsed.data.deviceId)
+    .first<{ admin_id: string; secret_hash: string | null }>();
+  if (existing !== null && existing.secret_hash !== null) {
+    return errorResponse(
+      409,
+      'admin_already_promoted',
+      'this device already holds a live promotion secret; revoke the admin row to rotate it',
+    );
+  }
+  const secret = generateAdminToken();
+  const secretHash = await sha256Hex(TEXT.encode(secret));
+  if (existing === null) {
+    await env.DB.prepare(
+      `INSERT INTO admins (admin_id, kind, device_id, secret_hash, created_at)
+       VALUES (?, 'device', ?, ?, ?)`,
+    )
+      .bind(adminId, parsed.data.deviceId, secretHash, now)
+      .run();
+    // The secret is shown exactly once — only its hash is stored.
+    return jsonResponse({ adminId, secret }, 201);
+  }
+  await env.DB.prepare(`UPDATE admins SET secret_hash = ? WHERE admin_id = ?`)
+    .bind(secretHash, existing.admin_id)
     .run();
-  return jsonResponse({ adminId }, 201);
+  return jsonResponse({ adminId: existing.admin_id, secret }, 200);
 }
 
 async function listAdmins(env: Env): Promise<Response> {

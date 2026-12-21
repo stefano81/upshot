@@ -39,13 +39,16 @@ async function signingPayload(
   return new TextEncoder().encode(`${method}\n${path}\n${toHex(digest)}\n${timestamp}`);
 }
 
-/** Signs like the app will: headers X-Device-Id/-Timestamp/-Signature. */
+/** Signs like the app will: headers X-Device-Id/-Timestamp/-Signature,
+ * plus X-Admin-Secret when the promoted device carries its promotion
+ * secret (the second factor — absent for legacy secretless rows). */
 export async function deviceHeaders(
   device: TestDevice,
   method: string,
   path: string,
   body: Uint8Array,
   timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  adminSecret?: string,
 ): Promise<Record<string, string>> {
   const payload = await signingPayload(method, path, body, timestamp);
   const signature = await crypto.subtle.sign('Ed25519', device.privateKey, payload);
@@ -53,6 +56,7 @@ export async function deviceHeaders(
     'x-device-id': device.deviceId,
     'x-timestamp': timestamp,
     'x-signature': base64Encode(new Uint8Array(signature)),
+    ...(adminSecret === undefined ? {} : { 'x-admin-secret': adminSecret }),
   };
 }
 

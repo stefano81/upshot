@@ -50,6 +50,18 @@ async function decide(deviceId: string, action: 'approve' | 'reject') {
   });
 }
 
+/** Promotes via the API and returns the minted promotion secret —
+ * the device's second factor, shown exactly once like a token. */
+async function promoteDevice(deviceId: string): Promise<{ adminId: string; secret: string }> {
+  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId }),
+  });
+  expect(promoted.status).toBe(201);
+  return (await promoted.json()) as { adminId: string; secret: string };
+}
+
 test('operator token generates codes; a code is visible exactly once', async () => {
   const { codes } = await createCodes(2);
   expect(codes).toHaveLength(2);
@@ -137,19 +149,21 @@ test('token admin: issued once (hash at rest), revoked kills it', async () => {
 test('promoted device admin signs with its own key; revoking the device kills the rights', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
+  const { secret } = await promoteDevice(device.deviceId);
 
-  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
-    method: 'POST',
-    headers: OPERATOR_AUTH,
-    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
-  });
-  expect(promoted.status).toBe(201);
-
-  const headers = await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0));
+  const headers = await deviceHeaders(
+    device,
+    'GET',
+    '/v1/admin/codes',
+    new Uint8Array(0),
+    undefined,
+    secret,
+  );
   const works = await SELF.fetch('https://example.com/v1/admin/codes', { headers });
   expect(works.status).toBe(200);
 
-  // A tampered signature fails closed.
+  // A tampered signature fails closed — the secret is present and
+  // correct; only the signature is broken.
   const badSig = await SELF.fetch('https://example.com/v1/admin/codes', {
     headers: { ...headers, 'x-signature': 'AAAA' },
   });
@@ -161,9 +175,117 @@ test('promoted device admin signs with its own key; revoking the device kills th
     .bind(device.deviceId)
     .run();
   const after = await SELF.fetch('https://example.com/v1/admin/codes', {
-    headers: await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0)),
+    headers: await deviceHeaders(
+      device,
+      'GET',
+      '/v1/admin/codes',
+      new Uint8Array(0),
+      undefined,
+      secret,
+    ),
   });
   expect(after.status).toBe(401);
+});
+
+test("the promotion secret is the device door's second factor", async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { adminId, secret } = await promoteDevice(device.deviceId);
+
+  // Hashed at rest, never the secret itself.
+  const row = await env.DB.prepare('SELECT secret_hash FROM admins WHERE admin_id = ?')
+    .bind(adminId)
+    .first<any>();
+  expect(row.secret_hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(row.secret_hash).not.toContain(secret);
+
+  // The signature alone no longer opens a secreted row…
+  const noSecret = await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0));
+  const refused = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: noSecret,
+  });
+  expect(refused.status).toBe(401);
+
+  // …nor does a wrong secret…
+  const wrongSecret = await deviceHeaders(
+    device,
+    'GET',
+    '/v1/admin/codes',
+    new Uint8Array(0),
+    undefined,
+    'not-the-secret',
+  );
+  const mismatch = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: wrongSecret,
+  });
+  expect(mismatch.status).toBe(401);
+
+  // …but the pair does.
+  const both = await deviceHeaders(
+    device,
+    'GET',
+    '/v1/admin/codes',
+    new Uint8Array(0),
+    undefined,
+    secret,
+  );
+  const works = await SELF.fetch('https://example.com/v1/admin/codes', { headers: both });
+  expect(works.status).toBe(200);
+});
+
+test('a secretless legacy row stays signature-only until upgraded', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  await promoteDevice(device.deviceId);
+  // The pre-2026-12-21 shape: a device row promoted before the
+  // secret existed.
+  await env.DB.prepare('UPDATE admins SET secret_hash = NULL WHERE device_id = ?')
+    .bind(device.deviceId)
+    .run();
+
+  const headers = await deviceHeaders(device, 'GET', '/v1/admin/codes', new Uint8Array(0));
+  const works = await SELF.fetch('https://example.com/v1/admin/codes', { headers });
+  expect(works.status).toBe(200);
+
+  // The upgrade: re-promoting mints one, and the signature alone
+  // stops working — the row is now two-factor.
+  const upgraded = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
+  });
+  expect(upgraded.status).toBe(200);
+  const { secret } = (await upgraded.json()) as { adminId: string; secret: string };
+  const stillSignatureOnly = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers,
+  });
+  expect(stillSignatureOnly.status).toBe(401);
+  const withSecret = await SELF.fetch('https://example.com/v1/admin/codes', {
+    headers: await deviceHeaders(
+      device,
+      'GET',
+      '/v1/admin/codes',
+      new Uint8Array(0),
+      undefined,
+      secret,
+    ),
+  });
+  expect(withSecret.status).toBe(200);
+});
+
+test('re-promoting a secreted device is refused — rotation is revoke + re-promote', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  await promoteDevice(device.deviceId);
+
+  const again = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
+  });
+  expect(again.status).toBe(409);
+  const body = (await again.json()) as { error: { code: string } };
+  expect(body.error.code).toBe('admin_already_promoted');
 });
 
 // The actor echo (#49): the app's verified-admin gate polls `me`
@@ -244,16 +366,17 @@ test('me echoes a token admin', async () => {
 test('me echoes a promoted device with its deviceId', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
-  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
-    method: 'POST',
-    headers: OPERATOR_AUTH,
-    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
-  });
-  expect(promoted.status).toBe(201);
-  const { adminId } = (await promoted.json()) as { adminId: string };
+  const { adminId, secret } = await promoteDevice(device.deviceId);
 
   const response = await SELF.fetch('https://example.com/v1/admin/me', {
-    headers: await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0)),
+    headers: await deviceHeaders(
+      device,
+      'GET',
+      '/v1/admin/me',
+      new Uint8Array(0),
+      undefined,
+      secret,
+    ),
   });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
@@ -269,17 +392,20 @@ test('me refuses every non-admin credential', async () => {
   // dying — the gate must hide on all of them, not just "no auth".
   const device = await newTestDevice();
   await registerDevice(device);
-  const promoted = await SELF.fetch('https://example.com/v1/admin/admins', {
-    method: 'POST',
-    headers: OPERATOR_AUTH,
-    body: JSON.stringify({ kind: 'device', deviceId: device.deviceId }),
-  });
-  expect(promoted.status).toBe(201);
-  const { adminId } = (await promoted.json()) as { adminId: string };
+  const { adminId, secret } = await promoteDevice(device.deviceId);
 
   const stranger = await newTestDevice();
   const strangerHeaders = await deviceHeaders(stranger, 'GET', '/v1/admin/me', new Uint8Array(0));
-  const liveHeaders = await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0));
+  // The live device's headers carry its secret, so every 401 below
+  // is attributable to its named cause, not a missing second factor.
+  const liveHeaders = await deviceHeaders(
+    device,
+    'GET',
+    '/v1/admin/me',
+    new Uint8Array(0),
+    undefined,
+    secret,
+  );
 
   const cases: [string, RequestInit][] = [
     ['no auth', {}],
@@ -336,7 +462,14 @@ test('me refuses every non-admin credential', async () => {
     .bind(now(), adminId)
     .run();
   const revokedAdminRow = await SELF.fetch('https://example.com/v1/admin/me', {
-    headers: await deviceHeaders(device, 'GET', '/v1/admin/me', new Uint8Array(0)),
+    headers: await deviceHeaders(
+      device,
+      'GET',
+      '/v1/admin/me',
+      new Uint8Array(0),
+      undefined,
+      secret,
+    ),
   });
   expect(revokedAdminRow.status).toBe(401);
 });
