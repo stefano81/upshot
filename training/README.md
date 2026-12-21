@@ -14,11 +14,17 @@ Architecture skeletons (smoke-runnable — each `model.py`'s
 (task losses, a data-agnostic trainer, impulse-noise augmentation),
 and the data layer: the synthetic generator (`data/synthetic.py` —
 the Dart `paintFace` promoted, exact labels by construction for
-both tasks), the external-pool adapter (`data/external.py` —
+both tasks; task B's rim labels are the warped rim's photo-frame
+extremes since 2026-12-21 — the manual-tap convention, after the
+step-1 transfer test showed face-frame labels teach rotation
+hallucination), the external-pool adapter (`data/external.py` —
 fletching shift, arrow-anchored radius, eccentricity gate,
-provenance) and the v2 zone-nest seed (`data/zone_seed.py` — the
+provenance), the v2 zone-nest seed (`data/zone_seed.py` — the
 nested zone boxes' outermost box as the rim-keypoint source,
-usability gates plus a 10-zone type check, provenance). Task A's
+usability gates plus a 10-zone type check, provenance) and the
+target-bbox seed (`data/bbox_seed.py` — single-target-box pools,
+the box's edge midpoints as rim keypoints, deduplicated to scenes
+by source stem, provenance). Task A's
 export path (`arrow_engine/export.py` — NHWC-in/NCHW-out artifact,
 torch-vs-artifact deviation gate, JSON sidecar) and its Dart
 engine (`LearnedArrowEngine`, decoding behind an injectable
@@ -39,6 +45,7 @@ elsewhere:
 ```
 UPSHOT_EXTERNAL_COCO=/path/to/pool uv run python -m pytest tests/test_external.py -q
 UPSHOT_ZONE_COCO=/path/to/v2-coco uv run python -m pytest tests/test_zone_seed.py -q
+UPSHOT_BBOX_COCO=/path/to/bbox-coco uv run python -m pytest tests/test_bbox_seed.py -q
 ```
 
 ## The two nets and their contracts
