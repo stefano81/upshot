@@ -79,9 +79,30 @@ class SecureDeviceIdentityStore implements DeviceIdentityStore {
 
   @override
   Future<Uint8List?> readSeed() async {
-    final encoded = await _storage.read(key: _seedKey);
-    if (encoded == null) return null;
-    return base64Decode(encoded);
+    // #70: a device-migration restore delivers the encrypted
+    // secure-storage file without its Keystore key — reads throw
+    // instead of returning null (backup_rules.xml documents the
+    // same for cloud restores, which exclude the file on purpose;
+    // device transfer deliberately keeps everything, so the throw
+    // arrives on the new device). Unreadable reads as "no
+    // identity": the queue pass no-ops and the enrollment screen
+    // mints fresh on demand, the mint's write healing over the
+    // junk. Transient read errors are not a real failure mode on
+    // this path (foreground-only reads, no lock-gated key
+    // accessibility), so absent-on-error carries no wipe risk to a
+    // good key.
+    try {
+      final encoded = await _storage.read(key: _seedKey);
+      if (encoded == null) return null;
+      final seed = base64Decode(encoded);
+      // The seed contract is 32 bytes (Ed25519) — anything else is
+      // junk of another shape, and would otherwise explode later
+      // in newKeyPairFromSeed: same absent reading.
+      if (seed.length != 32) return null;
+      return seed;
+    } on Exception {
+      return null;
+    }
   }
 
   @override

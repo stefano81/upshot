@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upshot/service/admin_credentials.dart';
 
@@ -14,6 +15,10 @@ import 'package:upshot/service/admin_credentials.dart';
 /// these tests would be a surprise.
 class _FakeSecureStorage implements FlutterSecureStorage {
   final Map<String, String> values = {};
+
+  /// Keys whose reads throw — the D2D-restored shape (#70): the
+  /// encrypted file arrived without its Keystore key.
+  final Set<String> unreadable = {};
 
   @override
   Future<String?> read({
@@ -24,7 +29,12 @@ class _FakeSecureStorage implements FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async => values[key];
+  }) async {
+    if (unreadable.contains(key)) {
+      throw PlatformException(code: 'invalid_key');
+    }
+    return values[key];
+  }
 
   @override
   Future<void> write({
@@ -130,5 +140,31 @@ void main() {
     await store.writeAdminSecret(null);
     expect(storage.values.containsKey('service.adminSecret'), isFalse);
     expect(await store.readAdminSecret(), isNull);
+  });
+
+  test('an unreadable storage reads as nothing stored (#70)', () async {
+    // The device-migration shape: every secure key throws on read.
+    final storage = _FakeSecureStorage()
+      ..unreadable.addAll([
+        'service.adminToken',
+        'service.adminSecret',
+        'service.appToken',
+      ]);
+    final store = _store(storage, 'baked-token');
+
+    expect(await store.readToken(), isNull);
+    expect(await store.readAdminSecret(), isNull);
+    // The app token falls through to the release bake: a migrated
+    // release device keeps uploading without re-entering anything.
+    expect(await store.readAppToken(), 'baked-token');
+  });
+
+  test('writing heals over the junk (#70)', () async {
+    final storage = _FakeSecureStorage()..unreadable.add('service.adminToken');
+    final store = _store(storage, '');
+
+    await store.writeToken('operator-token');
+    storage.unreadable.clear();
+    expect(await store.readToken(), 'operator-token');
   });
 }

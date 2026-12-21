@@ -100,8 +100,24 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
   static const _appTokenKey = 'service.appToken';
   static const _adminSecretKey = 'service.adminSecret';
 
+  /// #70: a device-migration restore delivers the encrypted
+  /// secure-storage file without its Keystore key — reads throw
+  /// instead of returning null (cloud backup excludes the file;
+  /// device transfer deliberately keeps everything, so the throw
+  /// arrives on the new device). Unreadable reads as "nothing
+  /// stored": the fields read empty, the queue pass no-ops, the
+  /// app token falls through to the release bake, and the next
+  /// entry's write heals over the junk.
+  Future<String?> _read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } on Exception {
+      return null;
+    }
+  }
+
   @override
-  Future<String?> readToken() => _storage.read(key: _tokenKey);
+  Future<String?> readToken() => _read(_tokenKey);
 
   @override
   Future<void> writeToken(String? token) async {
@@ -113,7 +129,7 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
   }
 
   @override
-  Future<String?> readAdminSecret() => _storage.read(key: _adminSecretKey);
+  Future<String?> readAdminSecret() => _read(_adminSecretKey);
 
   @override
   Future<void> writeAdminSecret(String? secret) async {
@@ -126,7 +142,7 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
 
   @override
   Future<String?> readAppToken() async {
-    final stored = await _storage.read(key: _appTokenKey);
+    final stored = await _read(_appTokenKey);
     if (stored != null && stored.isNotEmpty) return stored;
     // Dev override unset: the release bake, when this build has
     // one (empty in dev builds → null keeps the manual field).

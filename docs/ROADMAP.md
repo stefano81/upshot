@@ -33,10 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#70 — migration fail-soft identity.** The secure-storage
-      file rides device-to-device transfer without its Keystore
-      key; reads must fail soft (clear + fresh mint), not throw
-      the queue and enrollment dead.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -721,3 +717,16 @@ durable design decisions in DESIGN.md "Decided".
   sidecar enumeration order is stable). The corrupt-sidecar skip
   one level up was already this philosophy; the upload path now
   matches. Console loud, backoff exponential, the pass continues.
+- #70 — migration fail-soft identity: a device-migration restore
+  delivers the encrypted secure-storage file without its Keystore
+  key (D2D deliberately keeps everything; cloud backup excludes
+  the file), so reads throw instead of returning null — and
+  nothing caught it: the queue pass died and the enrollment screen
+  could not reach the fresh start, stranding a migrated device
+  until app data was cleared. Both secure stores now read
+  fail-soft — unreadable reads as absent, the app token falling
+  through to the release bake (a migrated release device keeps
+  uploading without re-entering anything), the seed also rejected
+  when it is not 32 bytes (junk of another shape that would
+  otherwise explode in newKeyPairFromSeed) — and the next write
+  heals over the junk, no destructive wipe on read errors.
