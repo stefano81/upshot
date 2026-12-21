@@ -348,6 +348,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get untaggedEquipment => 'Ohne Equipment';
 
   @override
+  String get impactFirstHalf => 'Erste Hälfte';
+
+  @override
+  String get impactSecondHalf => 'Zweite Hälfte';
+
+  @override
   String get noEquipment => 'Ohne Equipment';
 
   @override

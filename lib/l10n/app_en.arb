@@ -178,6 +178,8 @@
   "impactGroupByFace": "Face",
   "spotCountLabel": "{count}-spot",
   "untaggedEquipment": "No equipment",
+  "impactFirstHalf": "First half",
+  "impactSecondHalf": "Second half",
   "noEquipment": "No equipment",
   "@spotCountLabel": {
     "placeholders": {

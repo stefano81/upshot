@@ -206,6 +206,8 @@
   "impactGroupByFace": "Terč",
   "spotCountLabel": "{count}-terčový",
   "untaggedEquipment": "Beze vybavení",
+  "impactFirstHalf": "První polovina",
+  "impactSecondHalf": "Druhá polovina",
   "noEquipment": "Beze vybavení",
   "@spotCountLabel": {
     "placeholders": {

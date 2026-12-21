@@ -348,6 +348,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get untaggedEquipment => 'Sem equipamento';
 
   @override
+  String get impactFirstHalf => 'Primeira metade';
+
+  @override
+  String get impactSecondHalf => 'Segunda metade';
+
+  @override
   String get noEquipment => 'Sem equipamento';
 
   @override
@@ -1726,6 +1732,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get untaggedEquipment => 'Sem equipamento';
+
+  @override
+  String get impactFirstHalf => 'Primeira metade';
+
+  @override
+  String get impactSecondHalf => 'Segunda metade';
 
   @override
   String get noEquipment => 'Sem equipamento';

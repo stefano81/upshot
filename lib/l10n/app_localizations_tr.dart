@@ -348,6 +348,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get untaggedEquipment => 'Ekipmansız';
 
   @override
+  String get impactFirstHalf => 'İlk yarı';
+
+  @override
+  String get impactSecondHalf => 'İkinci yarı';
+
+  @override
   String get noEquipment => 'Ekipmansız';
 
   @override

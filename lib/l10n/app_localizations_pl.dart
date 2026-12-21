@@ -352,6 +352,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get untaggedEquipment => 'Bez sprzętu';
 
   @override
+  String get impactFirstHalf => 'Pierwsza połowa';
+
+  @override
+  String get impactSecondHalf => 'Druga połowa';
+
+  @override
   String get noEquipment => 'Bez sprzętu';
 
   @override

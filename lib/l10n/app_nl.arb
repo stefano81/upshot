@@ -206,6 +206,8 @@
   "impactGroupByFace": "Blad",
   "spotCountLabel": "{count}-blad",
   "untaggedEquipment": "Zonder uitrusting",
+  "impactFirstHalf": "Eerste helft",
+  "impactSecondHalf": "Tweede helft",
   "noEquipment": "Zonder uitrusting",
   "@spotCountLabel": {
     "placeholders": {

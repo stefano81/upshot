@@ -2,7 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/density.dart';
 import '../domain/scoring_session.dart';
+import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
@@ -212,9 +214,11 @@ List<Widget> _impactPatternsSection(
   ];
 }
 
-/// One aggregate: the density face over the grouped sessions'
-/// arrows, with the per-spot numbers beside it — the bias shown and
-/// quantified.
+/// One aggregate: the density faces over the grouped sessions'
+/// arrows with the per-spot numbers beneath — the bias shown and
+/// quantified. With enough arrows to split (#78 phase 3), the card
+/// shows the drift: first and second halves side by side at one
+/// shared normalization, so a tighter half never reads as hotter.
 class _ImpactPatternCard extends StatelessWidget {
   const _ImpactPatternCard({required this.aggregate});
 
@@ -225,7 +229,6 @@ class _ImpactPatternCard extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final face = aggregate.face;
-    final multiSpot = face.spotCount > 1;
     final dateFormat = DateFormat.yMMMd(
       AppLocalizations.of(context)!.localeName,
     );
@@ -241,6 +244,7 @@ class _ImpactPatternCard extends StatelessWidget {
     final span = first == null
         ? ''
         : ' · ${dateFormat.format(first)} – ${dateFormat.format(last)}';
+    final halves = aggregate.arrowHalves;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -277,42 +281,103 @@ class _ImpactPatternCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 320,
-            child: ImpactDensityView(face: face, spots: aggregate.arrowsBySpot),
-          ),
-          for (var spot = 0; spot < face.spotCount; spot++)
-            _aggregateSpotRow(context, spot),
+          if (halves == null) ...[
+            // Nothing to split (a single positioned arrow, or none
+            // beyond one): the plain aggregate face.
+            SizedBox(
+              height: 320,
+              child: ImpactDensityView(
+                face: face,
+                spots: aggregate.arrowsBySpot,
+              ),
+            ),
+            for (var spot = 0; spot < face.spotCount; spot++)
+              _spotRow(context, aggregate.arrowsBySpot, spot),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _halfColumn(
+                    context,
+                    l10n.impactFirstHalf,
+                    halves.early,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _halfColumn(
+                    context,
+                    l10n.impactSecondHalf,
+                    halves.late,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
   }
 
-  /// The spot's aggregate numbers: median radius and center offset,
-  /// in on-face centimeters — the bias quantified.
-  Widget _aggregateSpotRow(BuildContext context, int spot) {
+  /// One drift half: caption, the density face at the shared scale,
+  /// the half's per-spot numbers.
+  Widget _halfColumn(
+    BuildContext context,
+    String caption,
+    List<List<ScoredArrow>> spots,
+  ) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          caption,
+          style: theme.textTheme.labelMedium?.apply(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 340,
+          child: ImpactDensityView(
+            face: aggregate.face,
+            spots: spots,
+            densityClip: _pooledClip,
+          ),
+        ),
+        for (var spot = 0; spot < aggregate.face.spotCount; spot++)
+          _spotRow(context, spots, spot),
+      ],
+    );
+  }
+
+  /// The shared normalization of the drift halves: the max of every
+  /// field's own clip — one scale so the halves compare honestly.
+  double? get _pooledClip {
+    final halves = aggregate.arrowHalves;
+    if (halves == null) return null;
+    var pooled = 0.0;
+    for (final half in [halves.early, halves.late]) {
+      for (final spot in half) {
+        final field = spotDensity(spot);
+        if (field != null && field.clip > pooled) pooled = field.clip;
+      }
+    }
+    return pooled > 0 ? pooled : null;
+  }
+
+  /// The spot's numbers for one arrow set: median radius and center
+  /// offset, in on-face centimeters — the bias quantified.
+  Widget _spotRow(
+    BuildContext context,
+    List<List<ScoredArrow>> spots,
+    int spot,
+  ) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final stats = groupStats(aggregate.arrowsBySpot[spot]);
+    final stats = groupStats(spots[spot]);
     if (stats == null) return const SizedBox.shrink();
     final cm = aggregate.face.radiusCm;
-    String describe(double dxCm, double dyCm) {
-      String axis(double value, String positive, String negative) =>
-          value.abs() < 0.1 ? '' : (value > 0 ? positive : negative);
-      final parts = [
-        axis(
-          dxCm,
-          l10n.offsetRight(dxCm.toStringAsFixed(1)),
-          l10n.offsetLeft(dxCm.abs().toStringAsFixed(1)),
-        ),
-        axis(
-          dyCm,
-          l10n.offsetLow(dyCm.toStringAsFixed(1)),
-          l10n.offsetHigh(dyCm.abs().toStringAsFixed(1)),
-        ),
-      ].where((part) => part.isNotEmpty).toList();
-      return parts.isEmpty ? l10n.onCenter : parts.join(' · ');
-    }
 
     final prefix = aggregate.face.spotCount > 1
         ? '${l10n.spotLabel(spot + 1)} · '
@@ -322,13 +387,34 @@ class _ImpactPatternCard extends StatelessWidget {
       child: Text(
         '$prefix${l10n.medianRadius} '
         '${(stats.medianRadius * cm).toStringAsFixed(1)} cm · '
-        '${l10n.groupCenter} ${describe(stats.centroidX * cm, stats.centroidY * cm)}',
+        '${l10n.groupCenter} '
+        '${_describeOffset(l10n, stats.centroidX * cm, stats.centroidY * cm)}',
         style: theme.textTheme.bodySmall?.apply(
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
+}
+
+/// The group center in words: on-center, or the offsets that are
+/// past a millimeter — the same reading the session stats give.
+String _describeOffset(AppLocalizations l10n, double dxCm, double dyCm) {
+  String axis(double value, String positive, String negative) =>
+      value.abs() < 0.1 ? '' : (value > 0 ? positive : negative);
+  final parts = [
+    axis(
+      dxCm,
+      l10n.offsetRight(dxCm.toStringAsFixed(1)),
+      l10n.offsetLeft(dxCm.abs().toStringAsFixed(1)),
+    ),
+    axis(
+      dyCm,
+      l10n.offsetLow(dyCm.toStringAsFixed(1)),
+      l10n.offsetHigh(dyCm.abs().toStringAsFixed(1)),
+    ),
+  ].where((part) => part.isNotEmpty).toList();
+  return parts.isEmpty ? l10n.onCenter : parts.join(' · ');
 }
 
 /// The card's face label: diameter plus spot count on multi-spot

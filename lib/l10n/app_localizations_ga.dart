@@ -354,6 +354,12 @@ class AppLocalizationsGa extends AppLocalizations {
   String get untaggedEquipment => 'Gan trealamh';
 
   @override
+  String get impactFirstHalf => 'An chéad leath';
+
+  @override
+  String get impactSecondHalf => 'An dara leath';
+
+  @override
   String get noEquipment => 'Gan trealamh';
 
   @override

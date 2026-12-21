@@ -352,6 +352,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get untaggedEquipment => 'Beze vybavení';
 
   @override
+  String get impactFirstHalf => 'První polovina';
+
+  @override
+  String get impactSecondHalf => 'Druhá polovina';
+
+  @override
   String get noEquipment => 'Beze vybavení';
 
   @override

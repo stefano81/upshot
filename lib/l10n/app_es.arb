@@ -206,6 +206,8 @@
   "impactGroupByFace": "Diana",
   "spotCountLabel": "{count} dianas",
   "untaggedEquipment": "Sin equipo",
+  "impactFirstHalf": "Primera mitad",
+  "impactSecondHalf": "Segunda mitad",
   "noEquipment": "Sin equipo",
   "@spotCountLabel": {
     "placeholders": {

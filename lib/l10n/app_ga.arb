@@ -206,6 +206,8 @@
   "impactGroupByFace": "Sprioc",
   "spotCountLabel": "{count}-sprioc",
   "untaggedEquipment": "Gan trealamh",
+  "impactFirstHalf": "An chéad leath",
+  "impactSecondHalf": "An dara leath",
   "noEquipment": "Gan trealamh",
   "@spotCountLabel": {
     "placeholders": {

@@ -32,13 +32,24 @@ import 'app_theme.dart';
 import 'target_face_view.dart';
 
 class ImpactDensityView extends StatefulWidget {
-  const ImpactDensityView({super.key, required this.face, required this.spots});
+  const ImpactDensityView({
+    super.key,
+    required this.face,
+    required this.spots,
+    this.densityClip,
+  });
 
   final TargetFace face;
 
   /// The session's positioned arrows, one list per spot in face
   /// order — spot-local, face-normalized, all of them.
   final List<List<ScoredArrow>> spots;
+
+  /// A shared normalization point for comparable fields (#78 phase
+  /// 3): null normalizes each spot at its own percentile; a value
+  /// (typically the max of the halves' own clips) makes two views
+  /// honestly comparable — a tighter group must not read as hotter.
+  final double? densityClip;
 
   @override
   State<ImpactDensityView> createState() => _ImpactDensityViewState();
@@ -64,7 +75,9 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
   @override
   void didUpdateWidget(ImpactDensityView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.spots != widget.spots || oldWidget.face != widget.face) {
+    if (oldWidget.spots != widget.spots ||
+        oldWidget.face != widget.face ||
+        oldWidget.densityClip != widget.densityClip) {
       _buildImages();
     }
   }
@@ -88,7 +101,7 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
     final images = List<ui.Image?>.filled(widget.spots.length, null);
     var pending = 0;
     for (var spot = 0; spot < widget.spots.length; spot++) {
-      final field = spotDensity(widget.spots[spot]);
+      final field = spotDensity(widget.spots[spot], clip: widget.densityClip);
       if (field == null) continue;
       pending++;
       final bytes = _rampBytes(field);
@@ -116,12 +129,18 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
   Uint8List _rampBytes(DensityField field) {
     const gamma = 0.75;
     final hot = _brightness == Brightness.dark ? brandGold : brandGoldDark;
-    final bytes = Uint8List(field.values.length * 4);
-    for (var i = 0; i < field.values.length; i++) {
+    final bytes = Uint8List(field.raw.length * 4);
+    for (var i = 0; i < field.raw.length; i++) {
       bytes[4 * i] = hot.red;
       bytes[4 * i + 1] = hot.green;
       bytes[4 * i + 2] = hot.blue;
-      bytes[4 * i + 3] = (255 * math.pow(field.values[i], gamma)).round();
+      bytes[4 * i + 3] =
+          (255 *
+                  math.pow(
+                    field.valueAt(i % field.resolution, i ~/ field.resolution),
+                    gamma,
+                  ))
+              .round();
     }
     return bytes;
   }

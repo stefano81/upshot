@@ -623,6 +623,18 @@ abstract class AppLocalizations {
   /// **'No equipment'**
   String get untaggedEquipment;
 
+  /// No description provided for @impactFirstHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'First half'**
+  String get impactFirstHalf;
+
+  /// No description provided for @impactSecondHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Second half'**
+  String get impactSecondHalf;
+
   /// No description provided for @noEquipment.
   ///
   /// In en, this message translates to:

@@ -348,6 +348,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get untaggedEquipment => 'Felszerelés nélkül';
 
   @override
+  String get impactFirstHalf => 'Első fél';
+
+  @override
+  String get impactSecondHalf => 'Második fél';
+
+  @override
   String get noEquipment => 'Felszerelés nélkül';
 
   @override

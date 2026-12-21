@@ -426,6 +426,43 @@ class FaceAggregate {
   /// The aggregate's span, oldest session first — the aggregation
   /// period, stated rather than implied.
   DateTime? get firstDate => sessions.isEmpty ? null : sessions.first.startedAt;
+
+  /// The group's positioned arrows split chronologically at the
+  /// median arrow (#78 phase 3) — the drift halves the impact
+  /// patterns render side by side. Arrows are the weight, not
+  /// sessions (a 60-arrow round and a 6-arrow practice must not
+  /// count equally), so a session may straddle the boundary; the
+  /// halves are arrow sets, never session sets. Null when there is
+  /// nothing to split — fewer than two positioned arrows leaves an
+  /// empty half.
+  ({List<List<ScoredArrow>> early, List<List<ScoredArrow>> late})?
+  get arrowHalves {
+    // The drift reading is cross-session: a lone session's first
+    // arrows against its last is not a season's drift.
+    if (sessions.length < 2) return null;
+    // Chronological flat list, spot-tagged: sessions are ordered
+    // (the grouping keeps them so), arrows within in entry order.
+    final flat = <(int, ScoredArrow)>[];
+    for (final session in sessions) {
+      for (final arrow in session.arrows) {
+        if (!arrow.hasPosition) continue;
+        if (arrow.spot >= 0 && arrow.spot < face.spotCount) {
+          flat.add((arrow.spot, arrow));
+        }
+      }
+    }
+    if (flat.length < 2) return null;
+    final boundary = flat.length ~/ 2;
+    List<List<ScoredArrow>> bySpot(int from, int to) {
+      final spots = List.generate(face.spotCount, (_) => <ScoredArrow>[]);
+      for (var i = from; i < to; i++) {
+        spots[flat[i].$1].add(flat[i].$2);
+      }
+      return spots;
+    }
+
+    return (early: bySpot(0, boundary), late: bySpot(boundary, flat.length));
+  }
 }
 
 /// The impact-pattern aggregates over [sessions]: one per (face,

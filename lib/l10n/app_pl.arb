@@ -206,6 +206,8 @@
   "impactGroupByFace": "Tarcza",
   "spotCountLabel": "{count}-tarczowy",
   "untaggedEquipment": "Bez sprzętu",
+  "impactFirstHalf": "Pierwsza połowa",
+  "impactSecondHalf": "Druga połowa",
   "noEquipment": "Bez sprzętu",
   "@spotCountLabel": {
     "placeholders": {

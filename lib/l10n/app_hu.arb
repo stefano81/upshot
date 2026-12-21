@@ -206,6 +206,8 @@
   "impactGroupByFace": "Tábla",
   "spotCountLabel": "{count} cél",
   "untaggedEquipment": "Felszerelés nélkül",
+  "impactFirstHalf": "Első fél",
+  "impactSecondHalf": "Második fél",
   "noEquipment": "Felszerelés nélkül",
   "@spotCountLabel": {
     "placeholders": {

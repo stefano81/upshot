@@ -206,6 +206,8 @@
   "impactGroupByFace": "Blatt",
   "spotCountLabel": "{count}-Blatt",
   "untaggedEquipment": "Ohne Equipment",
+  "impactFirstHalf": "Erste Hälfte",
+  "impactSecondHalf": "Zweite Hälfte",
   "noEquipment": "Ohne Equipment",
   "@spotCountLabel": {
     "placeholders": {

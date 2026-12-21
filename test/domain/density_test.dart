@@ -67,8 +67,10 @@ void main() {
     expect(field.at(0.6, 0.6), greaterThan(0.05));
     // …and the field never exceeds 1.
     var max = 0.0;
-    for (final value in field.values) {
-      max = math.max(max, value);
+    for (var y = 0; y < field.resolution; y++) {
+      for (var x = 0; x < field.resolution; x++) {
+        max = math.max(max, field.valueAt(x, y));
+      }
     }
     expect(max, lessThanOrEqualTo(1));
   });

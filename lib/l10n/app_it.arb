@@ -206,6 +206,8 @@
   "impactGroupByFace": "Bersaglio",
   "spotCountLabel": "{count} bersagli",
   "untaggedEquipment": "Senza attrezzatura",
+  "impactFirstHalf": "Prima metà",
+  "impactSecondHalf": "Seconda metà",
   "noEquipment": "Senza attrezzatura",
   "@spotCountLabel": {
     "placeholders": {

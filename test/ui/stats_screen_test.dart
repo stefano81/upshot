@@ -91,6 +91,27 @@ ScoringSession _engineSession(
   return session;
 }
 
+/// A one-distance positioned session for the drift card: 24 arrows
+/// biased [biasX] with a fixed spread, dated [when].
+ScoringSession _driftSession(String id, DateTime when, double biasX) {
+  var session = ScoringSession.forFreePractice(
+    FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+    id: id,
+    startedAt: when,
+  );
+  for (var i = 0; i < 24; i++) {
+    session = session.addArrow(
+      ScoredArrow(
+        value: 9,
+        spot: i % 3,
+        x: biasX + 0.08 * (i % 3),
+        y: 0.06 * (i ~/ 3) - 0.3,
+      ),
+    );
+  }
+  return session;
+}
+
 void main() {
   testWidgets('stats screen shows tiles, trends and equipment', (tester) async {
     final repository = FakeSessionRepository();
@@ -193,6 +214,43 @@ void main() {
     expect(find.text('20 cm · 3-spot · Test recurve'), findsOneWidget);
     expect(find.text('20 cm · 3-spot · 25 m'), findsNothing);
     expect(find.text('20 cm · 3-spot · 18 m'), findsNothing);
+  });
+
+  // #78 phase 3: with two or more sessions in a group, the card
+  // shows the drift — first and second halves side by side at one
+  // shared scale; a lone-session card keeps the plain face.
+  testWidgets('a multi-session group shows the drift halves', (tester) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['jan'] = _driftSession(
+      'jan',
+      DateTime(2026, 1, 10),
+      -0.2,
+    );
+    repository.sessions['feb'] = _driftSession(
+      'feb',
+      DateTime(2026, 2, 10),
+      -0.02,
+    );
+
+    await pumpApp(tester, repository: repository);
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('impact-grouping')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // One card (same face, distance, and equipment), both halves
+    // rendered at the shared scale.
+    expect(find.text('20 cm · 3-spot · 18 m · No equipment'), findsOneWidget);
+    expect(find.text('First half'), findsOneWidget);
+    expect(find.text('Second half'), findsOneWidget);
+    expect(find.byKey(const ValueKey('impact-density-view')), findsNWidgets(2));
   });
 
   testWidgets('summary shows distribution and group spread', (tester) async {

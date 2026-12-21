@@ -348,6 +348,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get untaggedEquipment => 'Senza attrezzatura';
 
   @override
+  String get impactFirstHalf => 'Prima metà';
+
+  @override
+  String get impactSecondHalf => 'Seconda metà';
+
+  @override
   String get noEquipment => 'Senza attrezzatura';
 
   @override

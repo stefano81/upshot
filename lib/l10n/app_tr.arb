@@ -206,6 +206,8 @@
   "impactGroupByFace": "Hedef",
   "spotCountLabel": "{count} hedef",
   "untaggedEquipment": "Ekipmansız",
+  "impactFirstHalf": "İlk yarı",
+  "impactSecondHalf": "İkinci yarı",
   "noEquipment": "Ekipmansız",
   "@spotCountLabel": {
     "placeholders": {

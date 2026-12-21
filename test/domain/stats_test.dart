@@ -581,6 +581,75 @@ void main() {
       expect(faceAggregates(sessions), hasLength(2));
     });
 
+    test('the drift halves split at the median arrow (#78 phase 3)', () {
+      // Arrows are the weight, not sessions: 60 positioned arrows
+      // across three sessions split 30/30 regardless of session
+      // boundaries — a session may straddle.
+      final sessions = [
+        _sessionWithArrows([
+          for (var i = 0; i < 10; i++)
+            ScoredArrow(value: 9, x: 0.1 * i / 10, y: 0),
+        ], startedAt: DateTime(2026, 1, 1)),
+        _sessionWithArrows([
+          for (var i = 0; i < 40; i++)
+            ScoredArrow(value: 9, x: 0.1, y: 0.1 * i / 40),
+        ], startedAt: DateTime(2026, 2, 1)),
+        _sessionWithArrows([
+          for (var i = 0; i < 10; i++) ScoredArrow(value: 9, x: -0.1, y: -0.1),
+        ], startedAt: DateTime(2026, 3, 1)),
+      ];
+      final aggregate = faceAggregates(sessions).single;
+      final halves = aggregate.arrowHalves!;
+
+      // 60 arrows → 30/30, chronologically: the January ten and the
+      // first twenty of February early; the rest late.
+      expect(halves.early.fold(0, (sum, spot) => sum + spot.length), 30);
+      expect(halves.late.fold(0, (sum, spot) => sum + spot.length), 30);
+      // The split preserves entry order within the flat arrow list:
+      // every early arrow's y sits in February's low range or
+      // January's line; late contains March's -0.1 cluster.
+      expect(halves.late[0].last.y, -0.1);
+
+      // Odd counts floor the boundary: 7 arrows across two
+      // sessions → 3 early, 4 late.
+      final odd = faceAggregates([
+        _sessionWithArrows([
+          for (var i = 0; i < 3; i++) ScoredArrow(value: 9, x: 0.05 * i, y: 0),
+        ], startedAt: DateTime(2026, 1, 1)),
+        _sessionWithArrows([
+          for (var i = 0; i < 4; i++) ScoredArrow(value: 9, x: 0.05 * i, y: 0),
+        ], startedAt: DateTime(2026, 2, 1)),
+      ]).single;
+      expect(odd.arrowHalves!.early[0], hasLength(3));
+      expect(odd.arrowHalves!.late[0], hasLength(4));
+    });
+
+    test('nothing to split leaves the halves null', () {
+      // One positioned arrow — an empty half is not a reading.
+      final single = faceAggregates([
+        _sessionWithArrows([const ScoredArrow(value: 9, x: 0.1, y: 0)]),
+      ]).single;
+      expect(single.arrowHalves, isNull);
+
+      // A lone session, however many arrows: the drift reading is
+      // cross-session — its own first arrows against its last is
+      // not a season's drift.
+      final lone = faceAggregates([
+        _sessionWithArrows([
+          for (var i = 0; i < 30; i++)
+            ScoredArrow(value: 9, x: 0.05 * (i % 5), y: 0.02 * i),
+        ]),
+      ]).single;
+      expect(lone.arrowHalves, isNull);
+
+      // None at all.
+      final none = faceAggregates([
+        _sessionWithArrows([const ScoredArrow(value: 9)]),
+        _sessionWithArrows([const ScoredArrow(value: 9)]),
+      ]);
+      expect(none, isEmpty);
+    });
+
     test('sessions without positioned arrows are filtered', () {
       final sessions = _sessionWithArrows([
         const ScoredArrow(value: 9),

@@ -206,6 +206,8 @@
   "impactGroupByFace": "Blason",
   "spotCountLabel": "{count} blasons",
   "untaggedEquipment": "Sans équipement",
+  "impactFirstHalf": "Première moitié",
+  "impactSecondHalf": "Seconde moitié",
   "noEquipment": "Sans équipement",
   "@spotCountLabel": {
     "placeholders": {

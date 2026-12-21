@@ -206,6 +206,8 @@
   "impactGroupByFace": "Alvo",
   "spotCountLabel": "{count} alvos",
   "untaggedEquipment": "Sem equipamento",
+  "impactFirstHalf": "Primeira metade",
+  "impactSecondHalf": "Segunda metade",
   "noEquipment": "Sem equipamento",
   "@spotCountLabel": {
     "placeholders": {

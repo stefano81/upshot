@@ -20,7 +20,10 @@ How this file works:
 Deliberately unfiled as issues: the M4 → LearnedLocalEngine → M5
 chain, `RemoteRecognitionEngine`, face-type detection, and the store
 listing — trigger-gated contingencies whose designs live in
-TRAINING.md and DATA_SERVICE.md, not scheduled work.
+TRAINING.md and DATA_SERVICE.md, not scheduled work. Also parked,
+on request (2026-12-21, with #78 phase 3): the impact-patterns
+centroid-drift sparkline — a per-session group-center line under
+the aggregate faces; build it if someone asks, not before.
 
 ## The board
 

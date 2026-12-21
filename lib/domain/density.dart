@@ -31,17 +31,36 @@ const int minDensityArrows = 6;
 /// single tight cluster does not erase every lighter region.
 const double _clipPercentile = 0.98;
 
-/// A normalized density field over [-1, 1]²: [resolution]² samples,
-/// row-major, y growing downward (the tap convention). Values are
-/// 0..1, clipped at the normalization point.
+/// A density field over [-1, 1]²: [resolution]² samples, row-major,
+/// y growing downward (the tap convention). The raw kernel sums are
+/// normalized by [clip] — the density value that maps to 1.0 — so
+/// two fields can share one scale (#78 phase 3's early/late
+/// comparison: independently normalized halves do not compare, a
+/// tighter half would read as hotter).
 class DensityField {
-  const DensityField({required this.values, required this.resolution});
+  const DensityField({
+    required this.raw,
+    required this.resolution,
+    required this.clip,
+  });
 
-  final Float32List values;
+  /// The unnormalized kernel sums.
+  final Float32List raw;
+
+  /// The density value that maps to 1.0: the field's own percentile
+  /// by default, or a caller-supplied pooled clip.
+  final double clip;
+
   final int resolution;
 
-  /// The sample at grid cell ([x], [y]), 0-based from the top-left.
-  double valueAt(int x, int y) => values[y * resolution + x];
+  /// The same field under a different normalization point — how a
+  /// shared scale is applied.
+  DensityField rescale(double newClip) =>
+      DensityField(raw: raw, resolution: resolution, clip: newClip);
+
+  /// The sample at grid cell ([x], [y]), 0-based from the top-left,
+  /// normalized and clipped to 0..1.
+  double valueAt(int x, int y) => math.min(1, raw[y * resolution + x] / clip);
 
   /// The continuous field at a face-normalized position — bilinear
   /// between samples; the domain tests' reading point.
@@ -69,6 +88,7 @@ DensityField? spotDensity(
   List<ScoredArrow> arrows, {
   int resolution = 96,
   double bandwidth = densityBandwidth,
+  double? clip,
 }) {
   final positioned = [
     for (final arrow in arrows)
@@ -98,19 +118,21 @@ DensityField? spotDensity(
     }
   }
 
-  // Normalize at the clip percentile of the occupied cells.
-  final occupied = [
-    for (final value in values)
-      if (value > 0) value,
-  ]..sort();
-  final clip =
-      occupied[(occupied.length * _clipPercentile).floor().clamp(
-        0,
-        occupied.length - 1,
-      )];
-  if (clip <= 0) return null;
-  for (var i = 0; i < values.length; i++) {
-    values[i] = math.min(1, values[i] / clip);
+  // Normalize at the caller's clip, else the percentile of the
+  // occupied cells.
+  double chosen = clip ?? 0;
+  if (clip == null) {
+    final occupied = [
+      for (final value in values)
+        if (value > 0) value,
+    ]..sort();
+    chosen = occupied.isEmpty
+        ? 0
+        : occupied[(occupied.length * _clipPercentile).floor().clamp(
+            0,
+            occupied.length - 1,
+          )];
   }
-  return DensityField(values: values, resolution: resolution);
+  if (chosen <= 0) return null;
+  return DensityField(raw: values, resolution: resolution, clip: chosen);
 }

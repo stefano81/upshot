@@ -348,6 +348,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get untaggedEquipment => 'Zonder uitrusting';
 
   @override
+  String get impactFirstHalf => 'Eerste helft';
+
+  @override
+  String get impactSecondHalf => 'Tweede helft';
+
+  @override
   String get noEquipment => 'Zonder uitrusting';
 
   @override
