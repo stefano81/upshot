@@ -244,6 +244,31 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Smazat vybavení?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" bude trvale odstraněno.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString relacích',
+      many: '$countString relacích',
+      few: '$countString relacích',
+      one: '$countString relaci',
+    );
+    return '\"$name\" bylo použito v $_temp0. Tyto relace si zachovají skóre a data, budou zobrazeny bez štítku vybavení.';
+  }
+
+  @override
   String get cancel => 'Zrušit';
 
   @override

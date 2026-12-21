@@ -246,6 +246,32 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'An trealamh a scriosadh?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return 'Bainfear \"$name\" go buan.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString seisiún',
+      many: '$countString seisiún',
+      few: '$countString seisiún',
+      two: '$countString sheisiún',
+      one: '$countString sheisiún',
+    );
+    return 'Úsáideadh \"$name\" i $_temp0. Coinneoidh na seisiúin sin a scóirí agus a ndátaí, agus taispeánfar iad gan lipéad trealamh.';
+  }
+
+  @override
   String get cancel => 'Cealaigh';
 
   @override

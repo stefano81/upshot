@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "¿Eliminar el equipo?",
+  "deleteEquipmentBody": "\"{name}\" se eliminará para siempre.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" fue usado en {count, plural, one{{count} sesión} other{{count} sesiones}}. Esas sesiones conservan sus puntuaciones y fechas, y se muestran sin etiqueta de equipo.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Cancelar",
   "pointsShort": "{total} ptos",
   "@pointsShort": {

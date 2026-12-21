@@ -240,6 +240,29 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Eliminar equipamento?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" será removido para sempre.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessões',
+      one: '$countString sessão',
+    );
+    return '\"$name\" foi usado em $_temp0. Essas sessões mantêm as pontuações e as datas, apresentadas sem etiqueta de equipamento.';
+  }
+
+  @override
   String get cancel => 'Cancelar';
 
   @override
@@ -1630,6 +1653,29 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String deleteDialogBody(String title) {
     return '\"$title\" será removida para sempre, fotos incluídas.';
+  }
+
+  @override
+  String get deleteEquipmentTitle => 'Excluir equipamento?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" será excluído para sempre.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessões',
+      one: '$countString sessão',
+    );
+    return '\"$name\" foi usado em $_temp0. Essas sessões mantêm as pontuações e as datas, mostradas sem etiqueta de equipamento.';
   }
 
   @override

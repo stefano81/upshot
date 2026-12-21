@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "An trealamh a scriosadh?",
+  "deleteEquipmentBody": "Bainfear \"{name}\" go buan.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "Úsáideadh \"{name}\" i {count, plural, one{{count} sheisiún} two{{count} sheisiún} few{{count} seisiún} many{{count} seisiún} other{{count} seisiún}}. Coinneoidh na seisiúin sin a scóirí agus a ndátaí, agus taispeánfar iad gan lipéad trealamh.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Cealaigh",
   "pointsShort": "{total} pt",
   "@pointsShort": {

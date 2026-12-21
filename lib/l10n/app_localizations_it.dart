@@ -240,6 +240,29 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Eliminare l\'attrezzatura?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" verrà rimossa definitivamente.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessioni',
+      one: '$countString sessione',
+    );
+    return '\"$name\" è stata usata in $_temp0. Quelle sessioni mantengono punteggi e date, mostrate senza tag di attrezzatura.';
+  }
+
+  @override
   String get cancel => 'Annulla';
 
   @override

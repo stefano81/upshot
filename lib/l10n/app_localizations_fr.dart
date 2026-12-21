@@ -241,6 +241,29 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Supprimer le matériel ?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" sera supprimé définitivement.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessions',
+      one: '$countString session',
+    );
+    return '\"$name\" a été utilisé dans $_temp0. Ces sessions conservent leurs scores et leurs dates, affichées sans étiquette de matériel.';
+  }
+
+  @override
   String get cancel => 'Annuler';
 
   @override

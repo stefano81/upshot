@@ -101,6 +101,19 @@ abstract class SessionRepository {
   /// from [watchEquipment] but keep resolving on sessions.
   Future<void> setEquipmentArchived(String id, bool archived);
 
+  /// How many stored sessions carry [id] as their equipment tag —
+  /// the delete flow's warning count (#94).
+  Future<int> sessionCountForEquipment(String id);
+
+  /// Deletes a profile for good (#94). Sessions that referenced it
+  /// are unlinked, not deleted: their scores and dates stay, the
+  /// equipment tag resolves to none. One transaction, so the list
+  /// and the referencing sessions never disagree. A session open in
+  /// memory while its equipment is deleted re-writes the stale id
+  /// on its next sync — harmless, the soft reference resolves to
+  /// none.
+  Future<void> deleteEquipment(String id);
+
   /// Reconciles the stored rows to match [session].
   Future<void> syncSession(ScoringSession session);
 
@@ -215,6 +228,28 @@ class DriftSessionRepository implements SessionRepository {
         modifiedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  @override
+  Future<int> sessionCountForEquipment(String id) async {
+    final count = _db.sessions.id.count();
+    final query = _db.selectOnly(_db.sessions)
+      ..addColumns([count])
+      ..where(_db.sessions.equipmentId.equals(id));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  @override
+  Future<void> deleteEquipment(String id) async {
+    await _db.transaction(() async {
+      // Unlink first, delete after — inside one transaction no
+      // reader can catch sessions pointing at a deleted profile.
+      await (_db.update(_db.sessions)..where((t) => t.equipmentId.equals(id)))
+          .write(const SessionsCompanion(equipmentId: Value(null)));
+      await (_db.delete(
+        _db.equipmentProfiles,
+      )..where((t) => t.id.equals(id))).go();
+    });
   }
 
   Future<EquipmentProfile?> _equipmentById(String? id) async {

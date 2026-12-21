@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/ui/equipment_screen.dart';
 import 'package:upshot/ui/session_controller.dart';
 import 'package:upshot/l10n/delegates.dart';
@@ -265,5 +267,71 @@ void main() {
     expect(textOf(const ValueKey('sight-mark-0-distance')), '18');
     expect(textOf(const ValueKey('sight-mark-0-elevation')), '2.35');
     expect(textOf(const ValueKey('sight-mark-0-windage')), '0.5');
+  });
+
+  testWidgets('delete asks, then removes the profile (#94)', (tester) async {
+    final repo = FakeSessionRepository()
+      ..upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Doomed bow',
+          type: EquipmentType.recurve,
+        ),
+      );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    // The unreferenced body; cancel keeps the profile.
+    expect(find.text('Delete equipment?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('equipment-delete-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Doomed bow'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Doomed bow'), findsNothing);
+    expect(await repo.watchAllEquipment().first, isEmpty);
+  });
+
+  testWidgets('deleting a referenced profile warns and unlinks (#94)', (
+    tester,
+  ) async {
+    const profile = EquipmentProfile(
+      id: 'p1',
+      name: 'Used bow',
+      type: EquipmentType.recurve,
+    );
+    final repo = FakeSessionRepository()..upsertEquipment(profile);
+    repo.sessions['s1'] = ScoringSession.forRound(
+      wa18mRecurve,
+      id: 's1',
+      equipment: profile,
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    // The referenced body names the session count.
+    expect(find.textContaining('was used by 1 session'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('equipment-delete-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Used bow'), findsNothing);
+    // The session survives, untagged.
+    expect((await repo.loadSession('s1'))!.equipment, isNull);
+    expect(await repo.sessionCountForEquipment('p1'), 0);
   });
 }

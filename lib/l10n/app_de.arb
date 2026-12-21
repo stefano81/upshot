@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Ausrüstung löschen?",
+  "deleteEquipmentBody": "\"{name}\" wird endgültig entfernt.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" wurde von {count, plural, one{{count} Session} other{{count} Sessions}} verwendet. Diese Sessions behalten ihre Ergebnisse und Daten und werden ohne Ausrüstungs-Tag angezeigt.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Abbrechen",
   "pointsShort": "{total} Pkt",
   "@pointsShort": {

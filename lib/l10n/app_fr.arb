@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Supprimer le matériel ?",
+  "deleteEquipmentBody": "\"{name}\" sera supprimé définitivement.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" a été utilisé dans {count, plural, one{{count} session} other{{count} sessions}}. Ces sessions conservent leurs scores et leurs dates, affichées sans étiquette de matériel.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Annuler",
   "pointsShort": "{total} pts",
   "@pointsShort": {

@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Felszerelés törlése?",
+  "deleteEquipmentBody": "\"{name}\" véglegesen törlődik.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "A(z) \"{name}\" felszerelést {count, plural, one{{count} munkamenet} other{{count} munkamenet}} használta. Ezek a munkamenetek megtartják pontszámaikat és dátumaikat, felszerelés-címke nélkül jelennek meg.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Mégse",
   "pointsShort": "{total} pont",
   "@pointsShort": {

@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Smazat vybavení?",
+  "deleteEquipmentBody": "\"{name}\" bude trvale odstraněno.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" bylo použito v {count, plural, one{{count} relaci} few{{count} relacích} many{{count} relacích} other{{count} relacích}}. Tyto relace si zachovají skóre a data, budou zobrazeny bez štítku vybavení.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Zrušit",
   "pointsShort": "{total} b.",
   "@pointsShort": {

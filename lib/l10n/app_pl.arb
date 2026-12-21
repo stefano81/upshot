@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Usunąć sprzęt?",
+  "deleteEquipmentBody": "\"{name}\" zostanie trwale usunięty.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" był używany w {count, plural, one{{count} sesji} few{{count} sesjach} many{{count} sesjach} other{{count} sesjach}}. Te sesje zachowują swoje wyniki i daty, i są wyświetlane bez etykiety sprzętu.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Anuluj",
   "pointsShort": "{total} pkt",
   "@pointsShort": {

@@ -87,6 +87,42 @@ class FakeSessionRepository implements SessionRepository {
   }
 
   @override
+  Future<int> sessionCountForEquipment(String id) async =>
+      sessions.values.where((session) => session.equipment?.id == id).length;
+
+  @override
+  Future<void> deleteEquipment(String id) async {
+    _equipment.removeWhere((profile) => profile.id == id);
+    // Mirrors drift: referencing sessions are unlinked, not deleted.
+    sessions.updateAll(
+      (_, session) =>
+          session.equipment?.id == id ? _withoutEquipment(session) : session,
+    );
+    _equipmentController.add(_snapshot());
+  }
+
+  /// The in-memory unlink: a session equal in every field but the
+  /// equipment tag.
+  static ScoringSession _withoutEquipment(ScoringSession session) =>
+      ScoringSession.restore(
+        id: session.id,
+        startedAt: session.startedAt,
+        round: session.round,
+        freeSpec: session.freeSpec,
+        equipment: null,
+        practiceEndsTotal: session.practiceEndsTotal,
+        practiceArrowsPerEnd: session.practiceArrowsPerEnd,
+        practiceArrows: session.practiceArrows,
+        scoringStarted: session.scoringStarted,
+        faceChangedAfterPractice: session.faceChangedAfterPractice,
+        lineBreaker: session.lineBreaker,
+        xRing: session.xRing,
+        autoBeginScoring: session.autoBeginScoring,
+        newFaceFromEnd: session.newFaceFromEnd,
+        arrows: session.arrows,
+      );
+
+  @override
   Future<void> syncSession(ScoringSession session) async {
     sessions[session.id] = session;
     _summariesController.add(_summaries());

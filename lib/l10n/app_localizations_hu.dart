@@ -240,6 +240,29 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Felszerelés törlése?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" véglegesen törlődik.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString munkamenet',
+      one: '$countString munkamenet',
+    );
+    return 'A(z) \"$name\" felszerelést $_temp0 használta. Ezek a munkamenetek megtartják pontszámaikat és dátumaikat, felszerelés-címke nélkül jelennek meg.';
+  }
+
+  @override
   String get cancel => 'Mégse';
 
   @override

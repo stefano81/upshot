@@ -17,10 +17,10 @@ final allEquipmentProvider = StreamProvider<List<EquipmentProfile>>(
 );
 
 /// The equipment library (#8): every profile with create, edit,
-/// duplicate and archive actions. Archived profiles leave the
-/// session-creation dropdown but stay listed here — sessions must
-/// keep resolving their equipment, so archiving is the only
-/// removal there is.
+/// duplicate, archive and delete actions. Archived profiles leave
+/// the session-creation dropdown but stay listed here; deleting
+/// (#94) removes a profile for good, unlinking the sessions that
+/// used it — their scores and dates stay.
 class EquipmentScreen extends ConsumerStatefulWidget {
   const EquipmentScreen({super.key});
 
@@ -113,16 +113,17 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
             value: 'archive',
             child: Text(profile.archived ? l10n.unarchive : l10n.archive),
           ),
+          PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
         ],
       ),
     );
   }
 
-  void _onMenuSelected(
+  Future<void> _onMenuSelected(
     BuildContext context,
     String value,
     EquipmentProfile profile,
-  ) {
+  ) async {
     final repository = ref.read(repositoryProvider);
     switch (value) {
       case 'edit':
@@ -138,7 +139,48 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         );
       case 'archive':
         repository.setEquipmentArchived(profile.id, !profile.archived);
+      case 'delete':
+        await _confirmDelete(profile);
     }
+  }
+
+  /// Deletion is irreversible — and takes the tag off every session
+  /// that used the profile — so the menu asks before it commits
+  /// (#94). Referencing sessions keep their scores and dates, shown
+  /// without an equipment tag.
+  Future<void> _confirmDelete(EquipmentProfile profile) async {
+    final l10n = AppLocalizations.of(context)!;
+    final usedBy = await ref
+        .read(repositoryProvider)
+        .sessionCountForEquipment(profile.id);
+    if (!mounted) return;
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.deleteEquipmentTitle),
+            content: Text(
+              usedBy == 0
+                  ? l10n.deleteEquipmentBody(profile.name)
+                  : l10n.deleteEquipmentReferencedBody(profile.name, usedBy),
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey('equipment-delete-cancel'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                key: const ValueKey('equipment-delete-confirm'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!mounted || !confirmed) return;
+    await ref.read(repositoryProvider).deleteEquipment(profile.id);
   }
 
   void _openEditor(BuildContext context, {EquipmentProfile? profile}) {

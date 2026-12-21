@@ -240,6 +240,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Delete equipment?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" will be removed for good.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessions',
+      one: '$countString session',
+    );
+    return '\"$name\" was used by $_temp0. Those sessions keep their scores and dates, shown without an equipment tag.';
+  }
+
+  @override
   String get cancel => 'Cancel';
 
   @override

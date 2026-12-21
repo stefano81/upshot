@@ -473,6 +473,24 @@ abstract class AppLocalizations {
   /// **'\"{title}\" will be removed for good, photos included.'**
   String deleteDialogBody(String title);
 
+  /// No description provided for @deleteEquipmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete equipment?'**
+  String get deleteEquipmentTitle;
+
+  /// No description provided for @deleteEquipmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be removed for good.'**
+  String deleteEquipmentBody(String name);
+
+  /// No description provided for @deleteEquipmentReferencedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" was used by {count, plural, one{{count} session} other{{count} sessions}}. Those sessions keep their scores and dates, shown without an equipment tag.'**
+  String deleteEquipmentReferencedBody(String name, int count);
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:

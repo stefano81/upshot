@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Ekipman silinsin mi?",
+  "deleteEquipmentBody": "\"{name}\" kalıcı olarak kaldırılacak.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" adlı ekipmanı {count, plural, one{{count} seans} other{{count} seans}} kullandı. Bu seanslar puanlarını ve tarihlerini korur, ekipman etiketi olmadan gösterilir.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "İptal",
   "pointsShort": "{total} sayı",
   "@pointsShort": {

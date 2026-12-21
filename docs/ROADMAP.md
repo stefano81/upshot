@@ -804,3 +804,17 @@ durable design decisions in DESIGN.md "Decided".
   the native library): a painted face decodes to its punched holes
   through the real model, inside the real recognition isolate;
   PeakEngine stays the default.
+
+### 2026-12-21
+
+- #94 — equipment profile deletion: the manager's row menu grows a
+  Delete action behind a confirmation dialog. Archiving stays the
+  soft removal (sessions keep resolving the profile); deleting is
+  the hard one — sessions that referenced the profile are unlinked
+  in the same transaction that drops it (scores and dates stay,
+  the equipment tag resolves to none, matching what the soft
+  `equipmentId` reference already tolerates), and the dialog says
+  which case it is: the plain "removed for good" body when nothing
+  references it, the session count when something does. A session
+  open in memory while its equipment is deleted re-writes the
+  stale id on its next sync — harmless, it resolves to none.

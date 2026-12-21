@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Eliminar equipamento?",
+  "deleteEquipmentBody": "\"{name}\" será removido para sempre.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" foi usado em {count, plural, one{{count} sessão} other{{count} sessões}}. Essas sessões mantêm as pontuações e as datas, apresentadas sem etiqueta de equipamento.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Cancelar",
   "pointsShort": "{total} pts",
   "@pointsShort": {

@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Eliminare l'attrezzatura?",
+  "deleteEquipmentBody": "\"{name}\" verrà rimossa definitivamente.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" è stata usata in {count, plural, one{{count} sessione} other{{count} sessioni}}. Quelle sessioni mantengono punteggi e date, mostrate senza tag di attrezzatura.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Annulla",
   "pointsShort": "{total} pt",
   "@pointsShort": {

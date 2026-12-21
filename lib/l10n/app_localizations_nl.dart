@@ -240,6 +240,29 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get deleteEquipmentTitle => 'Uitrusting verwijderen?';
+
+  @override
+  String deleteEquipmentBody(String name) {
+    return '\"$name\" wordt definitief verwijderd.';
+  }
+
+  @override
+  String deleteEquipmentReferencedBody(String name, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessies',
+      one: '$countString sessie',
+    );
+    return '\"$name\" is gebruikt in $_temp0. Die sessies behouden hun scores en datums en worden zonder uitrusting-label getoond.';
+  }
+
+  @override
   String get cancel => 'Annuleren';
 
   @override

@@ -44,9 +44,9 @@ class EquipmentProfile {
   final EquipmentSpecs? specs;
 
   /// Library-management flag: archived profiles leave the
-  /// session-creation dropdown but stay listed in the manager —
-  /// sessions must keep resolving their equipment forever, so
-  /// archiving is the only removal there is.
+  /// session-creation dropdown but stay listed in the manager.
+  /// Archiving is the soft removal — sessions keep resolving the
+  /// profile; deleting (#94) is the hard one, unlinking them.
   final bool archived;
 
   @override

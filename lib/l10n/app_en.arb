@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Delete equipment?",
+  "deleteEquipmentBody": "\"{name}\" will be removed for good.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" was used by {count, plural, one{{count} session} other{{count} sessions}}. Those sessions keep their scores and dates, shown without an equipment tag.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Cancel",
   "pointsShort": "{total} pts",
   "@pointsShort": {

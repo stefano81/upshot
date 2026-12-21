@@ -115,6 +115,27 @@
       }
     }
   },
+  "deleteEquipmentTitle": "Uitrusting verwijderen?",
+  "deleteEquipmentBody": "\"{name}\" wordt definitief verwijderd.",
+  "@deleteEquipmentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEquipmentReferencedBody": "\"{name}\" is gebruikt in {count, plural, one{{count} sessie} other{{count} sessies}}. Die sessies behouden hun scores en datums en worden zonder uitrusting-label getoond.",
+  "@deleteEquipmentReferencedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "cancel": "Annuleren",
   "pointsShort": "{total} ptn",
   "@pointsShort": {

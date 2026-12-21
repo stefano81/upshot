@@ -78,6 +78,38 @@ void main() {
     );
   });
 
+  test('deleting equipment unlinks referencing sessions (#94)', () async {
+    const bow = EquipmentProfile(
+      id: 'e1',
+      name: 'Doomed bow',
+      type: EquipmentType.recurve,
+    );
+    const keeper = EquipmentProfile(
+      id: 'e2',
+      name: 'Keeper bow',
+      type: EquipmentType.compound,
+    );
+    await repo.upsertEquipment(bow);
+    await repo.upsertEquipment(keeper);
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 's1', equipment: bow),
+    );
+    await repo.syncSession(
+      ScoringSession.forRound(wa18mRecurve, id: 's2', equipment: keeper),
+    );
+
+    expect(await repo.sessionCountForEquipment('e1'), 1);
+
+    await repo.deleteEquipment('e1');
+
+    // The profile is gone; the referencing session survives,
+    // untagged; the untouched one keeps its profile.
+    expect((await repo.watchAllEquipment().first).map((p) => p.id), ['e2']);
+    expect((await repo.loadSession('s1'))!.equipment, isNull);
+    expect((await repo.loadSession('s2'))!.equipment!.id, 'e2');
+    expect(await repo.sessionCountForEquipment('e1'), 0);
+  });
+
   test('session round-trips through sync and load', () async {
     const bow = EquipmentProfile(
       id: 'e1',

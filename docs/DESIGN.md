@@ -100,7 +100,10 @@ Entities:
 - `EquipmentProfile` — id (UUID), name, type (recurve | compound | barebow |
   traditional | longbow | historical | other — a hybrid of World Archery's
   and IFAA's bowstyles, stored as text so the set can grow without schema
-  changes), free-form attributes (JSON), archived flag. Equality is id-based:
+  changes), free-form attributes (JSON), archived flag. Archiving is the
+  soft removal (sessions keep resolving the profile); deleting (#94) is the
+  hard one — referencing sessions are unlinked, their scores and dates stay,
+  and the soft `equipmentId` reference resolves to none. Equality is id-based:
   the repository re-creates instances on every stream emission, so UI
   selection state (e.g. dropdown values) must match by identity key, not
   instance — and a rename keeps a stale copy equal to the fresh row. Each
