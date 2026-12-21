@@ -7,10 +7,14 @@
 ///   npm run promote -- <deviceId> [--endpoint <url>]
 ///
 /// The credential is the OPERATOR_TOKEN (see shared.ts for its
-/// resolution and the local-dev warning). Idempotent: a device
-/// that already holds a live admin row is reported and left alone,
-/// because the worker would otherwise insert a second row — and
-/// each row needs its own revocation.
+/// resolution and the local-dev warning). The worker's
+/// promote-and-mint keeps one row per device by construction, so
+/// the single POST is the whole story: 201 promotes (a fresh row),
+/// 200 upgrades a secretless legacy row in place, and 409 reports a
+/// device that already holds a secret — rotation is revoke-admin +
+/// re-promote. The promotion secret is printed exactly once: hand
+/// it to the device's owner for the admin screen's field; the
+/// device's signature plus this secret open the admin surface.
 
 import { argv, exit } from 'node:process';
 import { api, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
@@ -51,13 +55,6 @@ function parseArgs(args: string[]): { deviceId: string; endpoint: string } {
   return { deviceId: positional[0], endpoint };
 }
 
-type AdminRow = {
-  admin_id: string;
-  kind: string;
-  device_id: string | null;
-  revoked_at: number | null;
-};
-
 async function main(): Promise<void> {
   const { deviceId, endpoint } = parseArgs(argv.slice(2));
   if (!deviceIdPattern.test(deviceId)) {
@@ -66,21 +63,34 @@ async function main(): Promise<void> {
   }
   const { token } = operatorCredential(endpoint);
 
-  const listed = (await api(endpoint, token, '/v1/admin/admins')) as { admins?: AdminRow[] };
-  const existing = (listed.admins ?? []).find(
-    (admin) => admin.kind === 'device' && admin.device_id === deviceId && admin.revoked_at === null,
-  );
-  if (existing) {
-    console.log(`already admin: adminId ${existing.admin_id} — nothing to do`);
-    return;
+  try {
+    const promoted = (await api(endpoint, token, '/v1/admin/admins', {
+      kind: 'device',
+      deviceId,
+    })) as { adminId?: string; secret?: string };
+    // 201 (a fresh row) and 200 (a secretless legacy row upgraded in
+    // place) both land here — either way this print is the one time
+    // the secret exists in the clear.
+    console.log(`promoted: adminId ${promoted.adminId ?? 'unknown'}`);
+    if (promoted.secret === undefined) {
+      console.error('the service minted no secret — is it older than 2026-12-21?');
+      exit(1);
+    }
+    console.log('\nthe promotion secret (shown exactly once):');
+    console.log(`  ${promoted.secret}`);
+    console.log(
+      '\ntype it into the device\'s admin screen — the "Promotion secret" field;\n' +
+        "the device's signature plus this secret open the admin surface. It never\n" +
+        'rides a QR, and rotation is revoke-admin + re-promote.',
+    );
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 409) {
+      // The worker's own words carry the rotation story.
+      console.log('already promoted, secret set — nothing to do');
+      return;
+    }
+    throw error;
   }
-
-  const promoted = (await api(endpoint, token, '/v1/admin/admins', {
-    kind: 'device',
-    deviceId,
-  })) as { adminId?: string };
-  console.log(`promoted: adminId ${promoted.adminId ?? 'unknown'}`);
-  console.log('the device shows its Admin entry after reopening Settings');
 }
 
 main().catch((error: unknown) => {
