@@ -269,6 +269,67 @@ class RunCandidate {
   );
 }
 
+/// The layout check's verdict vocabulary as the record carries it
+/// (#63's v2 telemetry): the check's three, plus `skipped` — the
+/// check stepping aside for faces it cannot measure (non-metric
+/// color families).
+enum RunLayoutCheckVerdict { pass, mismatch, cantVerify, skipped }
+
+/// One spot's layout-check telemetry (#63's run-record v2,
+/// additive — absent on records written before it): what the
+/// post-rectification layout check (#62) concluded on one spot.
+/// The quantitative payload is [measured] — the consensus
+/// reading's boundary positions the #63 scorer, the perspective
+/// refinement and the precision work consume (docs/TRAINING.md,
+/// "The measurement layer").
+class RunLayoutCheck {
+  const RunLayoutCheck({
+    required this.spot,
+    required this.verdict,
+    required this.reason,
+    required this.unclassifiableShare,
+    required this.measured,
+  });
+
+  /// The spot this check judged (0 on single faces).
+  final int spot;
+
+  final RunLayoutCheckVerdict verdict;
+
+  /// The check's one-line reason, verbatim.
+  final String reason;
+
+  /// Share of the check's samples that classified against no
+  /// palette color — the field-dimness proxy.
+  final double unclassifiableShare;
+
+  /// The measured first-dominance radius per zone color ('R', 'B',
+  /// 'K', 'W'), in face radii, where readable.
+  final Map<String, double> measured;
+
+  Map<String, Object?> toJson() => {
+    'spot': spot,
+    'verdict': verdict.name,
+    'reason': reason,
+    'unclassifiableShare': unclassifiableShare,
+    'measured': measured,
+  };
+
+  factory RunLayoutCheck.fromJson(Map<String, Object?> json) => RunLayoutCheck(
+    spot: _required<num>(json, 'spot').toInt(),
+    verdict: _enum(
+      RunLayoutCheckVerdict.values,
+      _required<String>(json, 'verdict'),
+    ),
+    reason: _required<String>(json, 'reason'),
+    unclassifiableShare: _required<num>(json, 'unclassifiableShare').toDouble(),
+    measured: {
+      for (final entry in _requiredMap(json, 'measured').entries)
+        entry.key: (entry.value as num).toDouble(),
+    },
+  );
+}
+
 /// One arrow of the end the run belongs to, linked back to the
 /// candidate it consumed (null when the engine never proposed it —
 /// the miss signal).
@@ -440,6 +501,7 @@ class RunRecord {
     required this.candidates,
     required this.arrows,
     required this.context,
+    this.layoutChecks,
     this.deviceId,
     this.appVersion,
     this.consent,
@@ -483,6 +545,12 @@ class RunRecord {
   final List<RunArrow> arrows;
   final RunContext context;
 
+  /// The run's per-spot layout-check telemetry (#63's v2, v1-
+  /// additive): null on records written before the field and on
+  /// runs that never produced checks (engine failures, manual
+  /// scoring without recognition).
+  final List<RunLayoutCheck>? layoutChecks;
+
   Map<String, Object?> toJson() => {
     'schemaVersion': schemaVersion,
     'runId': runId,
@@ -499,6 +567,8 @@ class RunRecord {
     'calibration': calibration.toJson(),
     'candidates': [for (final candidate in candidates) candidate.toJson()],
     'arrows': [for (final arrow in arrows) arrow.toJson()],
+    if (layoutChecks != null)
+      'layoutChecks': [for (final check in layoutChecks!) check.toJson()],
     'context': context.toJson(),
   };
 
@@ -535,6 +605,14 @@ class RunRecord {
         for (final arrow in _required<List>(json, 'arrows'))
           RunArrow.fromJson(arrow),
       ],
+      layoutChecks: json['layoutChecks'] == null
+          ? null
+          : [
+              for (final check in json['layoutChecks']! as List)
+                RunLayoutCheck.fromJson(
+                  Map<String, Object?>.from(check! as Map),
+                ),
+            ],
       context: RunContext.fromJson(_requiredMap(json, 'context')),
     );
   }
@@ -578,6 +656,7 @@ class RunSnapshot {
     required this.arrows,
     required this.endCompleted,
     required this.degradedToManual,
+    this.layoutChecks,
   });
 
   /// `RecognitionEngineId.name`.
@@ -605,6 +684,11 @@ class RunSnapshot {
 
   /// Recognition failed and the flow degraded to plain tap-to-score.
   final bool degradedToManual;
+
+  /// The run's per-spot layout-check verdicts (#63's v2 record),
+  /// mapped from the recognition work result's summaries by the
+  /// view — null when the run produced none.
+  final List<RunLayoutCheck>? layoutChecks;
 }
 
 /// Assembles the run record for one recognition run at the moment
@@ -646,6 +730,7 @@ RunRecord buildRunRecord({
   required List<ScoredArrow> arrows,
   required bool endCompleted,
   required bool degradedToManual,
+  List<RunLayoutCheck>? layoutChecks,
   required TargetFace face,
   required String discipline,
   required int distanceM,
@@ -768,6 +853,7 @@ RunRecord buildRunRecord({
             candidateIndex: arrowCandidate[ai],
           ),
     ],
+    layoutChecks: layoutChecks,
     context: RunContext(
       faceId: face.id,
       discipline: discipline,

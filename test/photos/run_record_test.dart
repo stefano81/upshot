@@ -223,6 +223,15 @@ void main() {
           'candidateIndex': null,
         },
       ],
+      'layoutChecks': [
+        {
+          'spot': 0,
+          'verdict': 'pass',
+          'reason': 'all 4 boundaries within tolerance',
+          'unclassifiableShare': 0.02,
+          'measured': {'R': 0.2, 'B': 0.4, 'K': 0.6, 'W': 0.8},
+        },
+      ],
       'context': {
         'faceId': 'wa-40cm-10zone',
         'discipline': 'indoor',
@@ -246,6 +255,9 @@ void main() {
     expect(record.photo.artifactBytes, 283114);
     expect(record.calibration.mode, RunCalibrationMode.automatic);
     expect(record.calibration.taps, isEmpty);
+    expect(record.layoutChecks, hasLength(1));
+    expect(record.layoutChecks!.single.verdict, RunLayoutCheckVerdict.pass);
+    expect(record.layoutChecks!.single.measured['K'], closeTo(0.6, 1e-9));
     expect(record.candidates.length, 4);
     expect(record.candidates.last.outcome, RunCandidateOutcome.dismissed);
     expect(record.arrows.first.candidateIndex, 1);
@@ -311,6 +323,62 @@ void main() {
     final minimal = _minimalJson();
     (minimal['candidates'] as List).first['outcome'] = 'vibes';
     expect(() => RunRecord.fromJson(minimal), throwsFormatException);
+  });
+
+  test('layout checks round-trip, and stay absent on old records', () {
+    final record = _build(
+      const [],
+      layoutChecks: [
+        const RunLayoutCheck(
+          spot: 0,
+          verdict: RunLayoutCheckVerdict.pass,
+          reason: 'all 4 boundaries within tolerance',
+          unclassifiableShare: 0.02,
+          measured: {'R': 0.2, 'B': 0.4, 'K': 0.6, 'W': 0.8},
+        ),
+        const RunLayoutCheck(
+          spot: 2,
+          verdict: RunLayoutCheckVerdict.skipped,
+          reason: 'not the metric color family (maxValue 6)',
+          unclassifiableShare: 0,
+          measured: {},
+        ),
+      ],
+    );
+    final json = record.toJson();
+    expect(json.containsKey('layoutChecks'), isTrue);
+    expect(RunRecord.fromJson(json).toJson(), json);
+
+    final reparsed = RunRecord.fromJson(json).layoutChecks!;
+    expect(reparsed, hasLength(2));
+    expect(reparsed[0].spot, 0);
+    expect(reparsed[0].verdict, RunLayoutCheckVerdict.pass);
+    expect(reparsed[0].measured.keys, unorderedEquals(['R', 'B', 'K', 'W']));
+    expect(reparsed[0].measured['R'], closeTo(0.2, 1e-9));
+    expect(reparsed[0].unclassifiableShare, closeTo(0.02, 1e-9));
+    expect(reparsed[1].spot, 2);
+    expect(reparsed[1].verdict, RunLayoutCheckVerdict.skipped);
+    expect(reparsed[1].measured, isEmpty);
+
+    // The v1 compatibility half: a record written before the field
+    // parses unchanged, with the checks reading null — and a run
+    // that produced no checks serializes no field.
+    expect(RunRecord.fromJson(_minimalJson()).layoutChecks, isNull);
+    expect(_build(const []).toJson().containsKey('layoutChecks'), isFalse);
+  });
+
+  test('rejects unknown layout-check verdicts', () {
+    final json = _minimalJson();
+    json['layoutChecks'] = [
+      {
+        'spot': 0,
+        'verdict': 'vibes',
+        'reason': 'r',
+        'unclassifiableShare': 0,
+        'measured': const <String, Object?>{},
+      },
+    ];
+    expect(() => RunRecord.fromJson(json), throwsFormatException);
   });
 
   group('buildRunRecord outcome derivation', () {
@@ -503,6 +571,7 @@ RunRecord _build(
   Set<ArrowCandidate> dismissed = const {},
   List<ScoredArrow> arrows = const [],
   bool endCompleted = true,
+  List<RunLayoutCheck>? layoutChecks,
 }) => buildRunRecord(
   runId: 'r',
   recordedAt: DateTime.utc(2026, 12, 17),
@@ -517,6 +586,7 @@ RunRecord _build(
   arrows: arrows,
   endCompleted: endCompleted,
   degradedToManual: false,
+  layoutChecks: layoutChecks,
   face: face40Single,
   discipline: 'indoor',
   distanceM: 18,

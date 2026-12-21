@@ -38,6 +38,15 @@ export const contractRecord = {
     { x: -0.24, y: 0.18, spot: 0, value: 7, isX: false, source: 'corrected', candidateIndex: 2 },
     { x: 0.05, y: 0.51, spot: 0, value: 5, isX: false, source: 'corrected', candidateIndex: null },
   ],
+  layoutChecks: [
+    {
+      spot: 0,
+      verdict: 'pass',
+      reason: 'all 4 boundaries within tolerance',
+      unclassifiableShare: 0.02,
+      measured: { R: 0.2, B: 0.4, K: 0.6, W: 0.8 },
+    },
+  ],
   context: {
     faceId: 'wa-40cm-10zone',
     discipline: 'indoor',

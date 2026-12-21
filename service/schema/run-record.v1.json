@@ -253,6 +253,53 @@
         "additionalProperties": false
       }
     },
+    "layoutChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "spot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "mismatch",
+              "cantVerify",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "unclassifiableShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "measured": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "spot",
+          "verdict",
+          "reason",
+          "unclassifiableShare",
+          "measured"
+        ],
+        "additionalProperties": false
+      }
+    },
     "context": {
       "type": "object",
       "properties": {

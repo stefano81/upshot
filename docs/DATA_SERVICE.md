@@ -136,6 +136,13 @@ re-rectify into the exact `RecognitionImage` frame.
       "source": "corrected", "candidateIndex": null }
   ],
 
+  "layoutChecks": [
+    { "spot": 0, "verdict": "pass",
+      "reason": "all 4 boundaries within tolerance",
+      "unclassifiableShare": 0.02,
+      "measured": { "R": 0.2, "B": 0.4, "K": 0.6, "W": 0.8 } }
+  ],
+
   "context": {
     "faceId": "wa-40cm-10zone", "discipline": "indoor",
     "distanceM": 18, "arrowsPerEnd": 6, "lineBreaker": true,
@@ -169,6 +176,17 @@ are different labels.
 Arrows carry `value`/`isX` even though the domain can derive them
 because the line-breaker rule makes value session state, not a
 pure function of position.
+
+**Layout-check telemetry** (#63, additive within v1):
+`layoutChecks` carries the post-rectification layout check's
+per-spot verdicts — `pass` / `mismatch` / `cantVerify` / `skipped`
+(`skipped` = the check stepping aside for non-metric color
+families), the reason, the unclassifiable share (the
+field-dimness proxy), and `measured`: the zone colors' boundary
+positions in face radii, the quantitative payload the selection
+scorer and the perspective refinement consume
+(docs/TRAINING.md, "The measurement layer"). Absent on records
+written before the field and on runs that produced no checks.
 
 **Versioning**: `schemaVersion` gates the contract; the Worker
 accepts the versions it knows and 422s the rest. Additive changes

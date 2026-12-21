@@ -116,6 +116,27 @@ export const runRecordSchema = z.object({
     }),
   ),
 
+  /** #63's field telemetry (v2, additive within v1): the
+   * post-rectification layout check's per-spot verdicts. `verdict`
+   * is the check's three plus `skipped` (the check stepping aside
+   * for non-metric color families); `unclassifiableShare` is the
+   * field-dimness proxy; `measured` is the consensus reading's
+   * boundary positions — zone color → face-radius position — the
+   * quantitative payload the selection scorer and the perspective
+   * refinement consume. Absent on records written before the field
+   * and on runs that produced no checks. */
+  layoutChecks: z
+    .array(
+      z.object({
+        spot: z.number().int().nonnegative(),
+        verdict: z.enum(['pass', 'mismatch', 'cantVerify', 'skipped']),
+        reason: z.string(),
+        unclassifiableShare: z.number().min(0).max(1),
+        measured: z.record(z.string(), z.number()),
+      }),
+    )
+    .optional(),
+
   context: z.object({
     faceId: z.string().min(1),
     discipline: z.string().min(1),

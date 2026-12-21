@@ -73,6 +73,27 @@ test('rejects unknown schema versions, bad hashes, non-UUID run ids', () => {
   ).toBe(false);
 });
 
+test('rejects unknown layout-check verdicts, out-of-range shares', () => {
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        layoutChecks: [
+          { spot: 0, verdict: 'vibes', reason: 'r', unclassifiableShare: 0, measured: {} },
+        ],
+      }),
+    ).success,
+  ).toBe(false);
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        layoutChecks: [
+          { spot: 0, verdict: 'pass', reason: 'r', unclassifiableShare: 1.5, measured: {} },
+        ],
+      }),
+    ).success,
+  ).toBe(false);
+});
+
 test('the checked-in JSON Schema matches src/record.ts (run `npm run schema` after edits)', () => {
   const generated = z.toJSONSchema(runRecordSchema, { target: 'draft-2020-12' });
   expect(generated).toEqual(inject('CHECKED_IN_SCHEMA'));
