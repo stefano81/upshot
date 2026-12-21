@@ -44,7 +44,10 @@ class SettingsScreen extends ConsumerWidget {
     final settingsAsync = ref.watch(settingsProvider);
     // The verified-admin gate (#49): last-known or freshly checked —
     // never developer mode, which says nothing about admin rights.
-    final adminEntryVisible = ref.watch(adminGateProvider).value ?? false;
+    // When it opens, it carries the pending-enrollment count — the
+    // thin app's whole admin workload, one number on the tile.
+    final gate = ref.watch(adminGateProvider).value;
+    final adminEntryVisible = gate?.isAdmin ?? false;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -352,7 +355,14 @@ class SettingsScreen extends ConsumerWidget {
                     key: const ValueKey('admin-section'),
                     leading: const Icon(Icons.admin_panel_settings_outlined),
                     title: Text(l10n.adminTitle),
-                    subtitle: Text(l10n.adminDescription),
+                    // The count replaces the description while
+                    // requests wait — the number is the workload;
+                    // the list and the decision live in the CLI.
+                    subtitle: Text(
+                      (gate?.pendingEnrollments ?? 0) > 0
+                          ? l10n.adminPendingCount(gate!.pendingEnrollments)
+                          : l10n.adminDescription,
+                    ),
                     onTap: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(

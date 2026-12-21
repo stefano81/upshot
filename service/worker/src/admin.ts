@@ -157,7 +157,7 @@ export async function handleAdmin(
 
   if (path === '/v1/admin/me') {
     if (method !== 'GET') return methodNotAllowed();
-    return me(actor);
+    return me(env, actor);
   }
 
   if (path === '/v1/admin/codes') {
@@ -209,13 +209,25 @@ export async function handleAdmin(
 /// GET /v1/admin/me — the actor echo (#49): which credential opened
 /// the door. The app's verified-admin gate polls this when its
 /// settings screen opens; a 401 from the router (requireAdmin
-/// refused) is the "no". Side-effect free, quota free.
-function me(actor: AdminActor): Response {
-  if (actor.kind === 'operator') return jsonResponse({ kind: 'operator' });
-  const body: { kind: 'admin'; adminId: string; deviceId?: string } = {
-    kind: 'admin',
-    adminId: actor.adminId,
-  };
+/// refused) is the "no". Side-effect free, quota free. Carries
+/// `pendingEnrollments` — the count the thin app shows on its
+/// admin tile ("N requests waiting"), mirroring the pending
+/// list's own filter (expired-but-unlazily-marked rows included,
+/// exactly what the list would display).
+async function me(env: Env, actor: AdminActor): Promise<Response> {
+  const counted = await env.DB.prepare(
+    `SELECT COUNT(*) AS count FROM enrollments WHERE status = 'pending'`,
+  ).first<{ count: number }>();
+  const pendingEnrollments = counted?.count ?? 0;
+  if (actor.kind === 'operator') {
+    return jsonResponse({ kind: 'operator', pendingEnrollments });
+  }
+  const body: {
+    kind: 'admin';
+    adminId: string;
+    deviceId?: string;
+    pendingEnrollments: number;
+  } = { kind: 'admin', adminId: actor.adminId, pendingEnrollments };
   if (actor.deviceId !== undefined) body.deviceId = actor.deviceId;
   return jsonResponse(body);
 }

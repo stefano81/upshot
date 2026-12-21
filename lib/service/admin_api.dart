@@ -39,7 +39,12 @@ class MintedCode {
 /// gate watches this, not any local flag; a 401 (the transport's
 /// [ApiException]) is the "no".
 class AdminActorEcho {
-  const AdminActorEcho({required this.kind, this.adminId, this.deviceId});
+  const AdminActorEcho({
+    required this.kind,
+    this.adminId,
+    this.deviceId,
+    this.pendingEnrollments = 0,
+  });
 
   /// `'operator'` or `'admin'`.
   final String kind;
@@ -52,6 +57,12 @@ class AdminActorEcho {
   /// signature.
   final String? deviceId;
 
+  /// Pending enrollment requests waiting on an operator decision —
+  /// the thin app's whole admin workload: a count on the settings
+  /// tile, the list and the decision living in the operator CLI.
+  /// Absent on services older than 2026-12-21; 0 then.
+  final int pendingEnrollments;
+
   factory AdminActorEcho.fromJson(Map<String, dynamic> json) {
     final kind = json['kind'];
     if (kind != 'operator' && kind != 'admin') {
@@ -60,10 +71,12 @@ class AdminActorEcho {
       // around it.
       throw ApiException(0, null, 'malformed actor echo');
     }
+    final pending = json['pendingEnrollments'];
     return AdminActorEcho(
       kind: kind,
       adminId: json['adminId'] as String?,
       deviceId: json['deviceId'] as String?,
+      pendingEnrollments: pending is int && pending > 0 ? pending : 0,
     );
   }
 }

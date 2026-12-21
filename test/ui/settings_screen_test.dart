@@ -126,11 +126,15 @@ class _GateApi extends AdminApi {
   final List<(Uri, String)> meCalls = [];
   Object? meFailure;
 
+  /// The echo a successful me() returns — the count varies per
+  /// test, the kind does not.
+  AdminActorEcho echo = const AdminActorEcho(kind: 'operator');
+
   @override
   Future<AdminActorEcho> me({required Uri base, required String token}) async {
     if (meFailure != null) throw meFailure!;
     meCalls.add((base, token));
-    return AdminActorEcho(kind: 'operator');
+    return echo;
   }
 }
 
@@ -508,6 +512,30 @@ void main() {
     expect(find.byKey(const ValueKey('admin-section')), findsNothing);
     expect(stale.verifiedWrites, [false]);
     expect(api.meCalls, isEmpty);
+  });
+
+  testWidgets('pending requests replace the admin tile description', (
+    tester,
+  ) async {
+    final api = _GateApi()
+      ..echo = const AdminActorEcho(kind: 'operator', pendingEnrollments: 3);
+    final store = _GateStore(
+      token: 'operator-token',
+      endpoint: 'https://svc.example',
+    );
+    await tester.pumpWidget(
+      _gateHarness(store: store, api: api, client: _GateCollectionClient()),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('admin-section')),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    // The number is the workload — the list and the decision live
+    // in the operator CLI, not the app.
+    expect(find.text('3 enrollment requests waiting'), findsOneWidget);
   });
 
   testWidgets(

@@ -67,11 +67,15 @@ class _FakeApi extends AdminApi {
   final List<(Uri, String)> meCalls = [];
   Object? meFailure;
 
+  /// The echo a successful me() returns — the count varies per
+  /// test, the kind does not.
+  AdminActorEcho echo = const AdminActorEcho(kind: 'operator');
+
   @override
   Future<AdminActorEcho> me({required Uri base, required String token}) async {
     if (meFailure != null) throw meFailure!;
     meCalls.add((base, token));
-    return const AdminActorEcho(kind: 'operator');
+    return echo;
   }
 }
 
@@ -142,7 +146,7 @@ void main() {
     final store = _GateStore(verified: true); // a stale yes
     final container = _container(store: store, api: api, client: client);
 
-    expect(await container.read(adminGateProvider.future), false);
+    expect((await container.read(adminGateProvider.future)).isAdmin, false);
     await _settle();
     // The stale flag cannot outlive its credentials.
     expect(store.verifiedWrites, [false]);
@@ -155,12 +159,25 @@ void main() {
     final store = _GateStore(token: 'op', endpoint: 'https://svc.example');
     final container = _container(store: store, api: api, client: _FakeClient());
 
-    expect(await container.read(adminGateProvider.future), false);
+    expect((await container.read(adminGateProvider.future)).isAdmin, false);
     await _settle();
 
-    expect(container.read(adminGateProvider).value, true);
+    expect(container.read(adminGateProvider).value!.isAdmin, true);
     expect(api.meCalls, [(Uri.parse('https://svc.example'), 'op')]);
     expect(store.verifiedWrites, [true]);
+  });
+
+  test('the echo pending count rides the gate state', () async {
+    final api = _FakeApi()
+      ..echo = const AdminActorEcho(kind: 'operator', pendingEnrollments: 3);
+    final store = _GateStore(token: 'op', endpoint: 'https://svc.example');
+    final container = _container(store: store, api: api, client: _FakeClient());
+
+    await _settle();
+
+    final status = container.read(adminGateProvider).value!;
+    expect(status.isAdmin, true);
+    expect(status.pendingEnrollments, 3);
   });
 
   test('a promoted device verifies with its signature, not a bearer', () async {
@@ -174,10 +191,10 @@ void main() {
       seed: Uint8List(32),
     );
 
-    expect(await container.read(adminGateProvider.future), false);
+    expect((await container.read(adminGateProvider.future)).isAdmin, false);
     await _settle();
 
-    expect(container.read(adminGateProvider).value, true);
+    expect(container.read(adminGateProvider).value!.isAdmin, true);
     expect(client.adminMeCalls, [Uri.parse('https://svc.example')]);
     expect(api.meCalls, isEmpty);
   });
@@ -192,10 +209,10 @@ void main() {
     final container = _container(store: store, api: api, client: _FakeClient());
 
     // Last-known shows first, then the authoritative no lands.
-    expect(await container.read(adminGateProvider.future), true);
+    expect((await container.read(adminGateProvider.future)).isAdmin, true);
     await _settle();
 
-    expect(container.read(adminGateProvider).value, false);
+    expect(container.read(adminGateProvider).value!.isAdmin, false);
     expect(store.verifiedWrites, [false]);
   });
 
@@ -208,10 +225,10 @@ void main() {
     );
     final container = _container(store: store, api: api, client: _FakeClient());
 
-    expect(await container.read(adminGateProvider.future), true);
+    expect((await container.read(adminGateProvider.future)).isAdmin, true);
     await _settle();
 
-    expect(container.read(adminGateProvider).value, true);
+    expect(container.read(adminGateProvider).value!.isAdmin, true);
     expect(store.verifiedWrites, isEmpty); // untouched, not cleared
   });
 
@@ -225,10 +242,10 @@ void main() {
     );
     final container = _container(store: store, api: api, client: _FakeClient());
 
-    expect(await container.read(adminGateProvider.future), true);
+    expect((await container.read(adminGateProvider.future)).isAdmin, true);
     await _settle();
     // Same posture as offline: last-known stands, no flag change.
-    expect(container.read(adminGateProvider).value, true);
+    expect(container.read(adminGateProvider).value!.isAdmin, true);
     expect(store.verifiedWrites, isEmpty);
   });
 
@@ -237,7 +254,7 @@ void main() {
     final store = _GateStore(token: 'op', verified: true); // no endpoint
     final container = _container(store: store, api: api, client: _FakeClient());
 
-    expect(await container.read(adminGateProvider.future), true);
+    expect((await container.read(adminGateProvider.future)).isAdmin, true);
     await _settle();
     expect(api.meCalls, isEmpty);
     expect(store.verifiedWrites, isEmpty);

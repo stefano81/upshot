@@ -12,11 +12,15 @@
 /// credentials at all is never admin and never issues a request —
 /// a regular user's device does not touch the service for this.
 ///
+/// The state is [AdminGateStatus]: the verified flag plus the
+/// pending-enrollment count the service reports alongside it.
+///
 /// Last-known state persists in the credential store: an offline
 /// cold start keeps the entry while the check runs; a 401 — the
 /// only authoritative no — re-hides it and clears the flag.
 /// Network failures leave the last-known standing; revocation lags
-/// at most until the next successful check.
+/// at most until the next successful check. The count is only as
+/// fresh as the last successful check — a number, not a live feed.
 library;
 
 import 'dart:async';
@@ -29,17 +33,23 @@ import 'collection_client.dart';
 import 'device_identity.dart';
 import 'transport.dart';
 
-/// True while the service recognizes this device as an admin.
+/// The gate's answer: whether the service recognizes this device
+/// as an admin, and — when it does — how many enrollment requests
+/// wait on an operator decision. The count is the thin app's whole
+/// admin workload (the list and the decision live in the operator
+/// CLI): a number on the settings tile, nothing more.
+typedef AdminGateStatus = ({bool isAdmin, int pendingEnrollments});
+
 /// Auto-dispose: the check runs when the settings screen opens (the
 /// screen watches), not at app start.
 final adminGateProvider =
-    AsyncNotifierProvider.autoDispose<AdminGateNotifier, bool>(
+    AsyncNotifierProvider.autoDispose<AdminGateNotifier, AdminGateStatus>(
       AdminGateNotifier.new,
     );
 
-class AdminGateNotifier extends AsyncNotifier<bool> {
+class AdminGateNotifier extends AsyncNotifier<AdminGateStatus> {
   @override
-  Future<bool> build() async {
+  Future<AdminGateStatus> build() async {
     final store = ref.read(adminCredentialStoreProvider);
     final token = await store.readToken();
     final identity = await ref.read(deviceIdentityProvider).load();
@@ -49,12 +59,14 @@ class AdminGateNotifier extends AsyncNotifier<bool> {
     // stale flag from since-removed credentials resets here.
     if (token == null && identity == null) {
       if (persisted) await store.writeAdminVerified(false);
-      return false;
+      return (isAdmin: false, pendingEnrollments: 0);
     }
 
     // Nothing to check against (endpoint unset): last-known stands.
     final endpoint = await store.readEndpoint();
-    if (endpoint == null || endpoint.isEmpty) return persisted;
+    if (endpoint == null || endpoint.isEmpty) {
+      return (isAdmin: persisted, pendingEnrollments: 0);
+    }
 
     // Last-known shows while the check runs — an offline cold start
     // keeps the entry instead of flashing it away for a timeout.
@@ -66,13 +78,14 @@ class AdminGateNotifier extends AsyncNotifier<bool> {
         identity: identity,
       ),
     );
-    return persisted;
+    return (isAdmin: persisted, pendingEnrollments: 0);
   }
 
   /// The `GET /v1/admin/me` round-trip. Success verifies and
-  /// persists; a 401 re-hides and clears; anything else (offline,
-  /// wrong endpoint, malformed answer) leaves the last-known state
-  /// standing until a successful check says otherwise.
+  /// persists, carrying the pending count; a 401 re-hides and
+  /// clears; anything else (offline, wrong endpoint, malformed
+  /// answer) leaves the last-known state standing until a
+  /// successful check says otherwise.
   Future<void> _check({
     required AdminCredentialStore store,
     required String endpoint,
@@ -81,19 +94,27 @@ class AdminGateNotifier extends AsyncNotifier<bool> {
   }) async {
     final base = Uri.parse(endpoint);
     try {
-      if (token != null) {
-        await ref.read(adminApiProvider).me(base: base, token: token);
-      } else {
-        await ref
-            .read(collectionClientProvider)
-            .adminMe(base: base, identity: identity!);
-      }
+      final echo = token != null
+          ? await ref.read(adminApiProvider).me(base: base, token: token)
+          : await ref
+                .read(collectionClientProvider)
+                .adminMe(base: base, identity: identity!);
       await store.writeAdminVerified(true);
-      if (ref.mounted) state = const AsyncValue.data(true);
+      if (ref.mounted) {
+        state = AsyncValue.data((
+          isAdmin: true,
+          pendingEnrollments: echo.pendingEnrollments,
+        ));
+      }
     } on ApiException catch (error) {
       if (error.status == 401) {
         await store.writeAdminVerified(false);
-        if (ref.mounted) state = const AsyncValue.data(false);
+        if (ref.mounted) {
+          state = const AsyncValue.data((
+            isAdmin: false,
+            pendingEnrollments: 0,
+          ));
+        }
       }
     }
   }

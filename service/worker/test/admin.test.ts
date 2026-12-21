@@ -176,7 +176,50 @@ test('me echoes the operator token', async () => {
     headers: OPERATOR_AUTH,
   });
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ kind: 'operator' });
+  expect(await response.json()).toEqual({ kind: 'operator', pendingEnrollments: 0 });
+});
+
+test('me counts pending enrollments — the thin app badge', async () => {
+  // Two codeless requests sit pending: register without a code
+  // (the request door), unlike registerDevice's code door.
+  const deviceA = await newTestDevice();
+  const deviceB = await newTestDevice();
+  for (const device of [deviceA, deviceB]) {
+    const queued = await SELF.fetch('https://example.com/v1/register', {
+      method: 'POST',
+      headers: APP_AUTH,
+      body: JSON.stringify({
+        deviceId: device.deviceId,
+        publicKey: device.publicKeySpkiBase64,
+        platform: 'test',
+      }),
+    });
+    expect(queued.status).toBe(202);
+  }
+
+  const response = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: OPERATOR_AUTH,
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    kind: 'operator',
+    pendingEnrollments: 2,
+  });
+
+  // Approving one drops the count; storage isolation makes the
+  // other suites' rows invisible, so the baseline is these two.
+  const approved = await SELF.fetch(
+    `https://example.com/v1/admin/enrollments/${deviceA.deviceId}/approve`,
+    { method: 'POST', headers: OPERATOR_AUTH },
+  );
+  expect(approved.status).toBe(204);
+  const after = await SELF.fetch('https://example.com/v1/admin/me', {
+    headers: OPERATOR_AUTH,
+  });
+  expect(await after.json()).toMatchObject({
+    kind: 'operator',
+    pendingEnrollments: 1,
+  });
 });
 
 test('me echoes a token admin', async () => {
@@ -195,7 +238,7 @@ test('me echoes a token admin', async () => {
     headers: { authorization: `Bearer ${token}` },
   });
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ kind: 'admin', adminId });
+  expect(await response.json()).toEqual({ kind: 'admin', adminId, pendingEnrollments: 0 });
 });
 
 test('me echoes a promoted device with its deviceId', async () => {
@@ -217,6 +260,7 @@ test('me echoes a promoted device with its deviceId', async () => {
     kind: 'admin',
     adminId,
     deviceId: device.deviceId,
+    pendingEnrollments: 0,
   });
 });
 
