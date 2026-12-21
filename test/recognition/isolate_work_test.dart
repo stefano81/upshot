@@ -12,6 +12,8 @@ import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/layout_check.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 
+import 'synthetic_face.dart';
+
 /// An engine that finds nothing, successfully — plain data, so the
 /// isolate send accepts it the way the real engines (const configs)
 /// are accepted.
@@ -67,6 +69,149 @@ void main() {
       ),
     );
     expect(found, isEmpty);
+  });
+
+  group('the measure → correct → re-verify loop (#66)', () {
+    // The photo the loop tests warp: a painted 40 cm face,
+    // boss-padded, true rim the circle (200, 200, r=100).
+    final faceBytes = paintedFacePhotoBytes(
+      face40Single,
+      rimPx: 100,
+      canvasPx: 400,
+    );
+    Homography rimCircle(double r) => Homography.fromPointPairs([
+      HomographyPointPair(photoX: 200, photoY: 200 - r, faceX: 0, faceY: -1),
+      HomographyPointPair(photoX: 200 + r, photoY: 200, faceX: 1, faceY: 0),
+      HomographyPointPair(photoX: 200, photoY: 200 + r, faceX: 0, faceY: 1),
+      HomographyPointPair(photoX: 200 - r, photoY: 200, faceX: -1, faceY: 0),
+    ]);
+
+    test('a scale-error mismatch is corrected and proceeds', () async {
+      // A rim 15% too large mismatches the layout check on its own
+      // (boundary_refine_test.dart pins that half); through the flow,
+      // the loop fits the correction, re-rectifies, re-verifies —
+      // and the run proceeds instead of aborting.
+      final found = await recognitionWork(
+        bytes: faceBytes,
+        face: face40Single,
+        engine: const _NoopEngine(),
+        spotHomographies: [rimCircle(115)],
+      )();
+      expect(found, isEmpty);
+    });
+
+    test('a corrected pass satisfies the derived-spot gate', () async {
+      // The gate demands a pass nothing has measured; a correction
+      // the re-check fully verifies is exactly that measurement.
+      final found = await recognitionWork(
+        bytes: faceBytes,
+        face: face40Single,
+        engine: const _NoopEngine(),
+        spotHomographies: [rimCircle(115)],
+        requireLayoutPass: [true],
+      )();
+      expect(found, isEmpty);
+    });
+
+    test('a mismatch relaxed to can\'t-verify is kept, not thrown', () async {
+      // The field's borderline class (PXL_20261220_153624862): a
+      // rim ~20% small displaces the readable boundaries into a
+      // mismatch, and the photo's white zone is too dim to read —
+      // before or after the correction. The correction moves every
+      // readable boundary onto its expected position; the re-check
+      // then honestly can't verify the unreadable one. That is an
+      // improvement (the wrongness is gone, nothing was blinded),
+      // so the run proceeds instead of aborting into recovery.
+      final dimWhiteBytes = () {
+        final painted = paintFace(face40Single, resolution: 200);
+        // Repaint the white 2/1 annulus (0.8-1.0 of the face radius)
+        // boss-tan — unclassifiable, like a shaded white zone.
+        final r = (painted.width - 1) / 2;
+        img.fillCircle(
+          painted,
+          x: 100,
+          y: 100,
+          radius: r.round(),
+          color: img.ColorRgb8(112, 102, 92),
+        );
+        for (final (fraction, zone) in [
+          (0.8, 7),
+          (0.6, 5),
+          (0.4, 3),
+          (0.2, 1),
+        ]) {
+          img.fillCircle(
+            painted,
+            x: 100,
+            y: 100,
+            radius: (fraction * r).ceil(),
+            color: zoneColor(face40Single, zone),
+          );
+        }
+        final photo = img.Image(width: 400, height: 400, numChannels: 3);
+        img.fillRect(
+          photo,
+          x1: 0,
+          y1: 0,
+          x2: 399,
+          y2: 399,
+          color: img.ColorRgb8(112, 102, 92),
+        );
+        img.compositeImage(photo, painted, dstX: 100, dstY: 100);
+        return Uint8List.fromList(img.encodeJpg(photo));
+      }();
+      final found = await recognitionWork(
+        bytes: dimWhiteBytes,
+        face: face40Single,
+        engine: const _NoopEngine(),
+        spotHomographies: [rimCircle(120)],
+      )();
+      expect(found, isEmpty);
+    });
+
+    test('a correction that does not improve is dropped', () async {
+      // A face whose center reads black (a torn-out center, say)
+      // through the TRUE calibration: boundaries sit where they
+      // should, so the fitter's scale is 1 and the re-check reads
+      // the same black center — no improvement, no adoption, and
+      // the mismatch aborts exactly as it would without the loop.
+      final tornBytes = () {
+        final painted = paintFace(face40Single, resolution: 200);
+        img.fillCircle(
+          painted,
+          x: 100,
+          y: 100,
+          radius: 20,
+          color: img.ColorRgb8(24, 24, 24),
+        );
+        final photo = img.Image(width: 400, height: 400, numChannels: 3);
+        img.fillRect(
+          photo,
+          x1: 0,
+          y1: 0,
+          x2: 399,
+          y2: 399,
+          color: img.ColorRgb8(112, 102, 92),
+        );
+        img.compositeImage(photo, painted, dstX: 100, dstY: 100);
+        return Uint8List.fromList(img.encodeJpg(photo));
+      }();
+      await expectLater(
+        recognitionWork(
+          bytes: tornBytes,
+          face: face40Single,
+          engine: const _NoopEngine(),
+          spotHomographies: [rimCircle(100)],
+        )(),
+        throwsA(
+          isA<LayoutMismatchException>().having(
+            (e) => e.result.reason,
+            'reason',
+            contains('center'),
+          ),
+        ),
+      );
+    });
   });
 
   group('the derived-spot gate (#62)', () {
