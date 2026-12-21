@@ -67,6 +67,11 @@ enum RecognitionEngineId {
   /// Peak detector (`PeakEngine`): disk-template matching at the
   /// known hole scale.
   peak,
+
+  /// The learned heatmap engine (`LearnedArrowEngine`): task A's
+  /// `ArrowHeatmapNet` via LiteRT. Highly experimental — developer
+  /// mode only, not selectable in settings yet.
+  learned,
 }
 
 /// A hole-detection engine. See the library docs for the full

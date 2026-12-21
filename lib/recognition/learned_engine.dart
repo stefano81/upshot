@@ -1,0 +1,175 @@
+/// The learned hole-detection engine: task A's `ArrowHeatmapNet`
+/// served on-device through LiteRT (docs/TRAINING.md, task A).
+///
+/// **HIGHLY EXPERIMENTAL — developer mode only.** The engine is not
+/// wired into the engine selector yet: phase 2 adds the
+/// `flutter_litert` adapter for [ArrowNetInference] and the settings
+/// entry. Nothing in the app constructs this class today; it exists
+/// so the decode and the engine contract can be tested ahead of the
+/// plugin wiring.
+///
+/// Same contract as the classical engines (see `engine.dart`): the
+/// already-rectified face photo in, every hole out, geometry only.
+/// The net runs on a fixed 512-px square regardless of the
+/// recognition resolution, so the engine resizes before inference
+/// and maps decoded centers back through the shared
+/// `x_px = (u + 1) / 2 * (size - 1)` face-space convention.
+///
+/// The decode is the port of the validated Python reference
+/// (3×3 local maxima above 0.5, offset-refined, ×2 for the stride):
+/// no NMS at hole diameter — the heatmap's σ ≈ hole-radius training
+/// is the separation mechanism, and plateaus deliberately decode to
+/// one detection per plateau cell, matching the reference exactly.
+library;
+
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+
+import 'engine.dart';
+
+/// The inference seam: preprocessed pixels in, head tensors out.
+///
+/// Phase 2 implements this with `flutter_litert` against the
+/// exported artifact (`training/arrow_engine/export.py`); tests
+/// inject fakes. The contract, fixed by the export:
+///
+/// - [rgb]: row-major H×W×3 (NHWC) bytes, [size]·[size]·3 long,
+///   0–255 per channel. The adapter normalizes to float32 /255 and
+///   feeds the artifact's NHWC `[1, size, size, 3]` input.
+/// - the returned heatmap: `(size / 2)²` floats, row-major cells,
+///   sigmoid values 0–1 (the artifact's `[1, 1, size/2, size/2]`
+///   output, flattened).
+/// - the returned offset: `2 · (size / 2)²` floats, plane-major —
+///   the first `(size / 2)²` values are the x (column) offsets in
+///   cell units, the second half the y (row) offsets (the
+///   artifact's `[1, 2, size/2, size/2]` output, flattened with
+///   channel 0 = x, channel 1 = y — the Python reference's
+///   `offset[b, 0]` / `offset[b, 1]` semantics).
+typedef ArrowNetInference =
+    Future<(Float32List heatmap, Float32List offset)> Function(
+      Uint8List rgb,
+      int size,
+    );
+
+/// One decoded detection: the sub-pixel impact center in input-pixel
+/// coordinates plus the heatmap peak it was read from.
+typedef HeatmapDetection = ({double x, double y, double confidence});
+
+/// The learned engine: `ArrowHeatmapNet` behind [ArrowNetInference].
+class LearnedArrowEngine implements ArrowRecognitionEngine {
+  LearnedArrowEngine({required this.inference, this.inputSize = 512})
+    : assert(inputSize > 0 && inputSize % 2 == 0);
+
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.learned;
+
+  /// The seam phase 2 points at flutter_litert (tests: a fake).
+  final ArrowNetInference inference;
+
+  /// The exported artifact's fixed input side — must match the
+  /// sidecar's `input.shape` (512 for the current export).
+  final int inputSize;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(
+    RecognitionImage recognition,
+  ) async {
+    final rgb = rgbBytesForInference(recognition.image, size: inputSize);
+    final (heatmap, offset) = await inference(rgb, inputSize);
+    final detections = decodeHeatmapPeaks(
+      heatmap: heatmap,
+      offset: offset,
+      inputSize: inputSize,
+    );
+    // Input-pixel → face space, the shared corner-to-corner mapping
+    // (a resize maps the recognition image onto `inputSize` exactly,
+    // so the (size − 1) denominator is the resized frame's).
+    return [
+      for (final d in detections)
+        ArrowCandidate(
+          spot: 0,
+          x: 2 * d.x / (inputSize - 1) - 1,
+          y: 2 * d.y / (inputSize - 1) - 1,
+          confidence: d.confidence,
+        ),
+    ]..sort((a, b) => b.confidence.compareTo(a.confidence));
+  }
+}
+
+/// Preprocesses a rectified face for inference: resize to the
+/// artifact's `size` (bilinear — the recognition resolution is 512
+/// or larger, so this only ever downscales) and take row-major RGB
+/// bytes.
+Uint8List rgbBytesForInference(img.Image image, {required int size}) {
+  img.Image source = image;
+  if (image.width != size || image.height != size) {
+    source = img.copyResize(
+      image,
+      width: size,
+      height: size,
+      interpolation: img.Interpolation.linear,
+    );
+  }
+  final rgb = Uint8List(size * size * 3);
+  var i = 0;
+  for (final p in source) {
+    rgb[i++] = p.r.toInt();
+    rgb[i++] = p.g.toInt();
+    rgb[i++] = p.b.toInt();
+  }
+  return rgb;
+}
+
+/// Decodes heatmap and offset tensors into impact centers, the port
+/// of the validated Python decode (training reference: eval harness
+/// `decode()`): a cell fires when its heatmap value is a 3×3 local
+/// maximum (ties included — every cell of a plateau qualifies, the
+/// reference's `heat >= pooled`) and strictly above
+/// [peakThreshold]; the center is the cell center plus the offset
+/// head's sub-pixel refinement, ×[stride] to input pixels.
+List<HeatmapDetection> decodeHeatmapPeaks({
+  required Float32List heatmap,
+  required Float32List offset,
+  required int inputSize,
+  double peakThreshold = 0.5,
+}) {
+  const stride = 2;
+  final grid = inputSize ~/ stride;
+  final cells = grid * grid;
+  assert(heatmap.length >= cells, 'heatmap too small for $inputSize');
+  assert(offset.length >= 2 * cells, 'offset too small for $inputSize');
+
+  final detections = <HeatmapDetection>[];
+  for (var row = 0; row < grid; row++) {
+    for (var col = 0; col < grid; col++) {
+      final i = row * grid + col;
+      final value = heatmap[i];
+      if (value <= peakThreshold) continue;
+
+      // 3×3 local maximum, borders clamp (the reference max-pools
+      // with -inf padding). No strictly-greater neighbor ⇒ peak.
+      var isPeak = true;
+      for (var dy = -1; dy <= 1 && isPeak; dy++) {
+        final y = row + dy;
+        if (y < 0 || y >= grid) continue;
+        for (var dx = -1; dx <= 1; dx++) {
+          final x = col + dx;
+          if (x < 0 || x >= grid) continue;
+          if (heatmap[y * grid + x] > value) {
+            isPeak = false;
+            break;
+          }
+        }
+      }
+      if (!isPeak) continue;
+
+      detections.add((
+        x: (col + 0.5 + offset[i]) * stride,
+        y: (row + 0.5 + offset[cells + i]) * stride,
+        confidence: value.clamp(0.0, 1.0),
+      ));
+    }
+  }
+  return detections;
+}

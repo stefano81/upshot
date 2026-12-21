@@ -1,0 +1,299 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+
+import 'package:upshot/domain/target_face.dart';
+import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/learned_engine.dart';
+
+/// A grid×grid heatmap with [cells] set (index → value), rest zero.
+Float32List _heat(int grid, Map<int, double> cells) {
+  final heat = Float32List(grid * grid);
+  cells.forEach((i, v) => heat[i] = v);
+  return heat;
+}
+
+/// Plane-major offsets for a grid×grid decode: [x] and [y] maps of
+/// cell index → offset in cell units (the export's [1, 2, H, W]
+/// layout, channel 0 = x, channel 1 = y).
+Float32List _offset(
+  int grid, {
+  Map<int, double> x = const {},
+  Map<int, double> y = const {},
+}) {
+  final cells = grid * grid;
+  final offset = Float32List(2 * cells);
+  x.forEach((i, v) => offset[i] = v);
+  y.forEach((i, v) => offset[cells + i] = v);
+  return offset;
+}
+
+void main() {
+  // Small decode fixtures: input 16 → 8×8 grid, 64 cells.
+  const decodeSize = 16;
+  const grid = 8;
+
+  group('decodeHeatmapPeaks', () {
+    test('a lone peak decodes to its offset-refined center', () {
+      const cell = 3 * grid + 5; // row 3, col 5
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {cell: 0.9}),
+        offset: _offset(grid, x: {cell: 0.25}, y: {cell: -0.25}),
+        inputSize: decodeSize,
+      );
+
+      expect(detections, hasLength(1));
+      // (col + 0.5 + offsetX) * 2 = (5 + 0.5 + 0.25) * 2 = 11.5
+      // (row + 0.5 + offsetY) * 2 = (3 + 0.5 − 0.25) * 2 = 6.5
+      expect(detections[0].x, closeTo(11.5, 1e-9));
+      expect(detections[0].y, closeTo(6.5, 1e-9));
+      expect(detections[0].confidence, closeTo(0.9, 1e-6));
+    });
+
+    test('the peak threshold is strict', () {
+      const cell = 2 * grid + 2;
+      final below = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {cell: 0.5}),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+      final above = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {cell: 0.5 + 1e-6}),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      expect(below, isEmpty);
+      expect(above, hasLength(1));
+    });
+
+    test('a cell under a stronger neighbor does not fire', () {
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {2 * grid + 2: 0.8, 2 * grid + 3: 0.9}),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      expect(detections, hasLength(1));
+      expect(detections[0].x, closeTo((3 + 0.5) * 2, 1e-9));
+      expect(detections[0].y, closeTo((2 + 0.5) * 2, 1e-9));
+    });
+
+    test('plateau cells all fire (the reference >= semantics)', () {
+      // Two adjacent equal cells above threshold: the reference's
+      // `heat >= pooled` keeps both, so the Dart port must too.
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {4 * grid + 4: 0.7, 4 * grid + 5: 0.7}),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      expect(detections, hasLength(2));
+      expect(detections[0].confidence, closeTo(0.7, 1e-6));
+      expect(detections[1].confidence, closeTo(0.7, 1e-6));
+    });
+
+    test('border cells clamp their window', () {
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {0: 0.6, 1: 0.55}),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      expect(detections, hasLength(1));
+      expect(detections[0].x, closeTo(1.0, 1e-9));
+      expect(detections[0].y, closeTo(1.0, 1e-9));
+    });
+
+    test('peaks surface in scan order', () {
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {
+          5 * grid + 1: 0.8, // row 5
+          2 * grid + 6: 0.9, // row 2 — earlier in the scan
+        }),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      expect(detections, hasLength(2));
+      expect(detections[0].y, closeTo((2 + 0.5) * 2, 1e-9));
+      expect(detections[1].y, closeTo((5 + 0.5) * 2, 1e-9));
+    });
+  });
+
+  group('rgbBytesForInference', () {
+    test('at matching size is an identity row-major RGB copy', () {
+      const size = 512;
+      final image = img.Image(width: size, height: size, numChannels: 3);
+      image.setPixelRgb(0, 0, 10, 200, 30);
+      image.setPixelRgb(400, 10, 1, 2, 3);
+      image.setPixelRgb(size - 1, size - 1, 250, 251, 252);
+
+      final rgb = rgbBytesForInference(image, size: size);
+
+      expect(rgb, hasLength(size * size * 3));
+      // (y * size + x) * 3, channels in r, g, b order.
+      final corner = rgb.sublist(0, 3);
+      expect(corner, [10, 200, 30]);
+      final mid = rgb.sublist((10 * size + 400) * 3, (10 * size + 400) * 3 + 3);
+      expect(mid, [1, 2, 3]);
+      final last = rgb.sublist(rgb.length - 3);
+      expect(last, [250, 251, 252]);
+      // Untouched pixels are zero.
+      expect(rgb.sublist(3, 6), [0, 0, 0]);
+    });
+
+    test('downscaling preserves solid colors', () {
+      final image = img.Image(width: 1024, height: 1024, numChannels: 3);
+      img.fillRect(
+        image,
+        x1: 0,
+        y1: 0,
+        x2: 1023,
+        y2: 1023,
+        color: img.ColorRgb8(120, 60, 200),
+      );
+
+      final rgb = rgbBytesForInference(image, size: 512);
+
+      expect(rgb, hasLength(512 * 512 * 3));
+      for (var i = 0; i < rgb.length; i += 3) {
+        expect(rgb[i], 120);
+        expect(rgb[i + 1], 60);
+        expect(rgb[i + 2], 200);
+      }
+    });
+  });
+
+  group('LearnedArrowEngine', () {
+    const face = TargetFace(
+      id: 'test',
+      name: 'Test 40',
+      diameterCm: 40,
+      zoneCount: 10,
+    );
+
+    test('id is learned', () {
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (Float32List(0), Float32List(0)),
+      );
+      expect(engine.id, RecognitionEngineId.learned);
+    });
+
+    test('maps decoded centers to face space, sorted by confidence', () async {
+      // grid 256 at input 512; peaks (row, col, value) with offsets.
+      const size = 512;
+      const grid = 256;
+      const cells = grid * grid;
+      const a = 100 * grid + 40; // value 0.95, offset (0.25, -0.25)
+      const b = 60 * grid + 220; // value 0.85, no offset
+      const c = 200 * grid + 150; // value 0.70, no offset
+      final heat = Float32List(cells);
+      heat[a] = 0.95;
+      heat[b] = 0.85;
+      heat[c] = 0.70;
+      final offset = Float32List(2 * cells);
+      offset[a] = 0.25;
+      offset[cells + a] = -0.25;
+
+      final image = img.Image(width: size, height: size, numChannels: 3);
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (heat, offset),
+      );
+
+      final candidates = await engine.detectArrows(
+        RecognitionImage(image: image, face: face),
+      );
+
+      // Confidence-sorted (float32 storage: ~1e-8 slack), spot 0,
+      // face coords via 2·px/(size−1)−1.
+      final confidences = candidates.map((c) => c.confidence).toList();
+      expect(confidences[0], closeTo(0.95, 1e-6));
+      expect(confidences[1], closeTo(0.85, 1e-6));
+      expect(confidences[2], closeTo(0.70, 1e-6));
+      expect(candidates.every((c) => c.spot == 0), isTrue);
+
+      // Peak a: px = (40 + 0.5 + 0.25)·2 = 81.5, py = (100 + 0.5 − 0.25)·2 = 200.5.
+      expect(candidates[0].x, closeTo(2 * 81.5 / (size - 1) - 1, 1e-9));
+      expect(candidates[0].y, closeTo(2 * 200.5 / (size - 1) - 1, 1e-9));
+      // Peak b: px = 441, py = 121.
+      expect(candidates[1].x, closeTo(2 * 441 / (size - 1) - 1, 1e-9));
+      expect(candidates[1].y, closeTo(2 * 121 / (size - 1) - 1, 1e-9));
+      // Peak c: px = 301, py = 401.
+      expect(candidates[2].x, closeTo(2 * 301 / (size - 1) - 1, 1e-9));
+      expect(candidates[2].y, closeTo(2 * 401 / (size - 1) - 1, 1e-9));
+    });
+
+    test(
+      'feeds the seam resized row-major RGB and decodes nothing on silence',
+      () async {
+        // A 1024-px recognition image (the larger faces rectify past
+        // 512): the seam must see 512² bytes; a silent heatmap yields
+        // no candidates.
+        Uint8List? seen;
+        int? seenSize;
+        const size = 512;
+        final image = img.Image(width: 1024, height: 1024, numChannels: 3);
+        img.fillRect(
+          image,
+          x1: 0,
+          y1: 0,
+          x2: 511,
+          y2: 511,
+          color: img.ColorRgb8(200, 30, 30),
+        );
+        img.fillRect(
+          image,
+          x1: 512,
+          y1: 0,
+          x2: 1023,
+          y2: 511,
+          color: img.ColorRgb8(30, 200, 30),
+        );
+        img.fillRect(
+          image,
+          x1: 0,
+          y1: 512,
+          x2: 511,
+          y2: 1023,
+          color: img.ColorRgb8(30, 30, 200),
+        );
+        img.fillRect(
+          image,
+          x1: 512,
+          y1: 512,
+          x2: 1023,
+          y2: 1023,
+          color: img.ColorRgb8(220, 220, 220),
+        );
+
+        final engine = LearnedArrowEngine(
+          inference: (rgb, s) async {
+            seen = rgb;
+            seenSize = s;
+            return (
+              Float32List((s ~/ 2) * (s ~/ 2)),
+              Float32List(2 * (s ~/ 2) * (s ~/ 2)),
+            );
+          },
+        );
+
+        final candidates = await engine.detectArrows(
+          RecognitionImage(image: image, face: face),
+        );
+
+        expect(candidates, isEmpty);
+        expect(seenSize, size);
+        expect(seen, isNotNull);
+        expect(seen!.length, size * size * 3);
+        // Quadrant interiors survive the bilinear downscale intact.
+        int at(int x, int y) => (y * size + x) * 3;
+        expect(seen!.sublist(at(128, 128), at(128, 128) + 3), [200, 30, 30]);
+        expect(seen!.sublist(at(384, 128), at(384, 128) + 3), [30, 200, 30]);
+        expect(seen!.sublist(at(128, 384), at(128, 384) + 3), [30, 30, 200]);
+        expect(seen!.sublist(at(384, 384), at(384, 384) + 3), [220, 220, 220]);
+      },
+    );
+  });
+}
