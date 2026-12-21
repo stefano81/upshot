@@ -77,9 +77,6 @@ availability and convergence items by season.
 - [ ] **#33 — end-over-end differencing.** Static damage cancels
       in a face-space diff of consecutive same-face photos; new
       holes don't. Gated by the photo pair from the rounds.
-- [ ] **#32 — gradient-voting verdicts.** The stage landed
-      (2026-12-17); the eyes-on overlay verdicts on the debug
-      photos are still pending.
 - [ ] **#62 — post-rectification layout check.** A wrong face-type
       pick calibrates confidently to the wrong target instead of
       failing — four confirmed classes from the real-photo debug
@@ -103,6 +100,16 @@ availability and convergence items by season.
       consuming the selection as region-refiners — stays the
       tracked end-state, paced by the fallback rate the telemetry
       reports.
+- [ ] **#66 — true perspective for single faces.** The auto
+      chain's dim-light stages fit circles, so on angled photos
+      (a 45° view ≈ 0.71 axis ratio, field-confirmed) the
+      calibration crosses the actual rim — up to ±15% by azimuth,
+      zone-boundary arrows mis-scoring in the foreshortened
+      direction. Manual four-tap is already perspective-correct;
+      the eight-keypoint extension (TRAINING.md task B) is the
+      delivery vehicle, and #63's seam is where a perspective-
+      aware refinement slots. The #24 follow-up's precision bar
+      needs this at ≥ ~30° viewing.
 - [ ] **#23 — HEIC captures.** Jump ahead if the camera shoots
       HEIC, else rides.
 
@@ -552,3 +559,10 @@ durable design decisions in DESIGN.md "Decided".
   setup actually shot (face, distance, arrows per end — written
   on start, not on dropdown changes), and the seeded default
   face is now the triangular 3-spot.
+- #32 — gradient-voting verdicts: the stage's field pass. Eyes-on
+  coverage from the real-photo rounds: vote-fallback calibrations
+  land the right target and center at proposals grade, including
+  dim photos where no other stage runs. The circular fit's angled-
+  photo ceiling — the ring overlay centered but crossing the rim
+  at ±15% by azimuth at ~45° viewing — is the calibration model's
+  boundary, not the stage's: tracked as #66.
