@@ -33,6 +33,17 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
+- [ ] **#68 — revocation-safe uploads.** Consent is checked per
+      pass, not per record, and `dropPending` races a running
+      pass's checkpoints (dropped entries can resurrect); both
+      close gaps in the "never ride a later consent act"
+      invariant.
+- [ ] **#69 — queue robustness.** Only `ApiException` is caught
+      in `_uploadOne`: one failing entry stalls every later pass.
+- [ ] **#70 — migration fail-soft identity.** The secure-storage
+      file rides device-to-device transfer without its Keystore
+      key; reads must fail soft (clear + fresh mint), not throw
+      the queue and enrollment dead.
 - [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
       tag trigger for `wrangler deploy`; small, lands with the
       first tagged service release.
@@ -61,11 +72,32 @@ availability and convergence items by season.
       no-target photos in as negatives, and the rounds' gates:
       derived calibrations never label, #62's verdict runs at
       ingestion.
+- [ ] **#75 — M5 publication constraints.** Per-sample consent
+      filter, id stripping, provenance map, PRIVACY.md additions
+      — the milestone's requirements, collected for when it
+      fires.
 - [ ] **M4 → LearnedLocalEngine → M5** (trigger-gated) — the
       training loop, learned engines, and dataset publication.
       Fires on the accuracy signal plus corpus size, and only if
       the classical port's measured field success rate stalls.
       Contingency design: [TRAINING.md](TRAINING.md).
+
+**Track F — hardening (before wider release):**
+
+- [ ] **#71 — photo-pipeline ingestion caps.** Bytes and pixels
+      are checked only after a full-resolution decode — cap
+      before decode and surface the reason; sweep crash-leftover
+      `.tmp` sidecars.
+- [ ] **#72 — logging policy.** The queue's plumbing
+      `debugPrint`s are ungated (debugPrint survives release
+      builds); gate them behind developer mode and write the
+      never-log list down.
+- [ ] **#73 — the database-encryption decision.** Plaintext
+      SQLite in the sandbox may well be right — decide it, write
+      the DESIGN entry, note the plaintext export zip.
+- [ ] **#74 — CI pinning + scanning.** Actions float on major
+      tags and nothing scans for secrets; pin or Dependabot,
+      enable push protection.
 
 **Track D — photo quality (paced by photo availability):**
 
@@ -661,3 +693,18 @@ durable design decisions in DESIGN.md "Decided".
   The value pad follows the face's score set (no 9 key on the
   recurve face); finals and Joker stay unmodeled (match play),
   and the barebow single-40 option is a free-practice face.
+- #67 — consent-version enforcement: a consented device whose
+  agreed text version trails the current one now reads as
+  consent-off to the upload path. The policy lives on AppSettings
+  (`consentStale` / `consentReceipt` — the queue's consent
+  provider is a one-liner over it), and the settings screen
+  re-presents the consent dialog once per visit while stale —
+  following consent itself, not the recognition-data section's
+  developer-mode placement, so a paused consent stays answerable.
+  Cancel keeps the stored consent paused; the toggle's switch-on
+  path re-presents; agreeing refreshes the receipt to the current
+  version. The comparison is one-directional (a newer agreement
+  than the build carries — an app downgrade — is not stale).
+  Closes the gap where a consent-text bump re-gated only devices
+  that toggled off and back on: the prerequisite for any consent
+  rewording, including a publication-consent split.
