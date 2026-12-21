@@ -1040,6 +1040,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get adminTokenLabel => 'Token správce';
 
   @override
+  String get adminSecretLabel => 'Tajemství povýšení';
+
+  @override
+  String get adminSecretHint =>
+      'Z povýšení tohoto zařízení — jeho podpis a toto tajemství otevřou správcovskou sekci';
+
+  @override
   String get adminCheckConnection => 'Ověřit připojení';
 
   @override
@@ -1049,7 +1056,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Nejprve nastavte koncový bod a token správce';
+      'Nejprve nastavte endpoint a přihlašovací údaj správce — token nebo tajemství povýšení tohoto zařízení';
 
   @override
   String get adminBadEndpoint => 'Koncový bod není platná adresa URL';
@@ -1113,6 +1120,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Povýšeno; id správce $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Tajemství povýšení';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Předejte vlastníkovi povýšeného zařízení: patří do pole Tajemství povýšení na jeho obrazovce správce a zobrazí se právě jednou.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Zkopírovat tajemství';
+
+  @override
+  String get adminSecretCopied => 'Tajemství zkopírováno';
 
   @override
   String adminActionFailed(String error) {

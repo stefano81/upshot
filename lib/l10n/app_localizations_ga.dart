@@ -1046,6 +1046,13 @@ class AppLocalizationsGa extends AppLocalizations {
   String get adminTokenLabel => 'Tógan riarthóra';
 
   @override
+  String get adminSecretLabel => 'Rún na hardaithe';
+
+  @override
+  String get adminSecretHint =>
+      'Ó ardú an ghléis seo — a shíniú agus an rún seo a osclaíonn an comhéadan riaracháin';
+
+  @override
   String get adminCheckConnection => 'Deimhnigh an nasc';
 
   @override
@@ -1055,7 +1062,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Socraigh an críochphointe agus an tógan riarthóra ar dtús';
+      'Socraigh an t-endpoint agus dintiúir riarthóra ar dtús — an tógan nó rún na hardaithe den ghléas seo';
 
   @override
   String get adminBadEndpoint => 'Ní URL bailí é an críochphointe';
@@ -1119,6 +1126,19 @@ class AppLocalizationsGa extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Déanta; aitheantas riarthóra $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Rún na hardaithe';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Tabhair don úinéir an ghléis ardaighte é: téann sé isteach i réimse Rún na hardaithe ar a scáileán riaracháin, agus taispeántar uair amháin é.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Cóipeáil an rún';
+
+  @override
+  String get adminSecretCopied => 'Rún cóipeáilte';
 
   @override
   String adminActionFailed(String error) {

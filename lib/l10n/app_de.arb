@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Dienstverbindung",
   "adminEndpointLabel": "Dienst-Endpunkt",
   "adminTokenLabel": "Admin-Token",
+  "adminSecretLabel": "Promotion-Secret",
+  "adminSecretHint": "Von der Beförderung dieses Geräts — seine Signatur plus dieses Secret öffnen die Admin-Oberfläche",
   "adminCheckConnection": "Verbindung prüfen",
   "adminServiceVersion": "Dienstversion: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Legen Sie zuerst den Endpunkt und das Admin-Token fest",
+  "adminNotConfigured": "Zuerst den Endpunkt und einen Admin-Ausweis setzen — das Admin-Token oder das Promotion-Secret dieses Geräts",
   "adminBadEndpoint": "Der Endpunkt ist keine gültige URL",
   "endpointInsecure": "Der Endpunkt muss https verwenden — unverschlüsseltes http nur für localhost",
   "adminCodesTitle": "Registrierungscodes",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Promotion-Secret",
+  "adminPromotedSecretBody": "Gib dies an die Eigentümerin des beförderten Geräts weiter: es gehört ins Feld Promotion-Secret auf dessen Admin-Bildschirm und wird genau dieses eine Mal angezeigt.",
+  "adminPromotedSecretCopy": "Secret kopieren",
+  "adminSecretCopied": "Secret kopiert",
   "adminActionFailed": "Aktion fehlgeschlagen: {error}",
   "@adminActionFailed": {
     "placeholders": {

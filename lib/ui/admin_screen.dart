@@ -6,10 +6,17 @@
 /// Reachability (#46, superseding #43's placement): the only entry
 /// is the Recognition data section of the settings screen, which
 /// appears only in developer mode — a regular user's panel stays
-/// clean. Credentials (endpoint + admin token) are still required
-/// before anything happens. The data program itself is a separate
-/// consent (#43's screen); this screen administers the service, it
-/// never uploads user data.
+/// clean. The data program itself is a separate consent (#43's
+/// screen); this screen administers the service, it never uploads
+/// user data.
+///
+/// Credentials, two doors (2026-12-21): the typed admin token
+/// (operator or token admin — the bearer door), or this device's
+/// own promotion as credential — its Ed25519 signature plus the
+/// promotion secret the operator handed over (the signature door).
+/// The token wins when both are present, the verified-admin gate's
+/// precedence; a promoted device therefore acts without typing
+/// anything but its secret once.
 ///
 /// Errors always surface the technical reason (AdminApiException
 /// carries the Worker's uniform error body) — operator tooling
@@ -23,6 +30,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
+import '../service/collection_client.dart';
+import '../service/device_identity.dart';
 import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'enrollment_qr_view.dart';
@@ -38,6 +47,7 @@ class AdminScreen extends ConsumerStatefulWidget {
 class _AdminScreenState extends ConsumerState<AdminScreen> {
   final _endpointController = TextEditingController();
   final _tokenController = TextEditingController();
+  final _secretController = TextEditingController();
 
   /// The service's own version, from /v1/health — the reachability
   /// receipt.
@@ -61,6 +71,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   void dispose() {
     _endpointController.dispose();
     _tokenController.dispose();
+    _secretController.dispose();
     super.dispose();
   }
 
@@ -79,18 +90,25 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     if (token != null) {
       _tokenController.text = token;
     }
+    final secret = await store.readAdminSecret();
+    if (!mounted) return;
+    if (secret != null) {
+      _secretController.text = secret;
+    }
   }
 
-  /// The endpoint + token every action needs, or null (with a
-  /// snackbar) when either is missing or the endpoint fails
-  /// [checkEndpoint] — an absolute http(s) URL, plain http only
-  /// for loopback hosts (#57).
-  ({Uri base, String token})? _configured() {
+  /// The endpoint plus whichever door's input every action needs,
+  /// or null (with a snackbar) when the endpoint is missing or
+  /// fails [checkEndpoint] — an absolute http(s) URL, plain http
+  /// only for loopback hosts (#57) — or when neither door has its
+  /// credential: no token typed and no promotion secret.
+  ({Uri base, String token, String secret})? _configured() {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final endpoint = _endpointController.text.trim();
     final token = _tokenController.text.trim();
-    if (endpoint.isEmpty || token.isEmpty) {
+    final secret = _secretController.text.trim();
+    if (endpoint.isEmpty || (token.isEmpty && secret.isEmpty)) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.adminNotConfigured)));
       return null;
     }
@@ -109,7 +127,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     }
     // checkEndpoint already parsed this exact string — the second
     // parse cannot throw.
-    return (base: Uri.parse(endpoint), token: token);
+    return (base: Uri.parse(endpoint), token: token, secret: secret);
   }
 
   Future<void> _persistCredentials() async {
@@ -117,6 +135,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     await store.writeEndpoint(_endpointController.text.trim());
     final token = _tokenController.text.trim();
     await store.writeToken(token.isEmpty ? null : token);
+    final secret = _secretController.text.trim();
+    await store.writeAdminSecret(secret.isEmpty ? null : secret);
   }
 
   /// Runs [action] with a working flag and uniform error surfacing.
@@ -140,6 +160,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   }
 
   AdminApi get _api => ref.read(adminApiProvider);
+  CollectionClient get _client => ref.read(collectionClientProvider);
+
+  /// The signature door's identity, resolved at action time — the
+  /// enrollment screen's ensure() pattern: a screen snapshot can go
+  /// stale, the service's answer cannot.
+  Future<DeviceIdentity> _identity() =>
+      ref.read(deviceIdentityProvider).ensure();
 
   Future<void> _checkConnection() => _run(() async {
     final config = _configured();
@@ -153,11 +180,20 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     final config = _configured();
     if (config == null) return;
     await _persistCredentials();
-    final codes = await _api.mintCodes(
-      base: config.base,
-      token: config.token,
-      count: _mintCount,
-    );
+    // The door: the typed token when present (the gate's
+    // precedence), else this device's signature + promotion secret.
+    final codes = config.token.isNotEmpty
+        ? await _api.mintCodes(
+            base: config.base,
+            token: config.token,
+            count: _mintCount,
+          )
+        : await _client.adminMintCodes(
+            base: config.base,
+            identity: await _identity(),
+            secret: config.secret,
+            count: _mintCount,
+          );
     if (mounted) {
       // The QR carries the v1 envelope — code + the endpoint this
       // mint ran against (#52). Composed at mint time, not render
@@ -174,28 +210,44 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     }
   });
 
-  Future<void> _loadPending(Uri base, String token) async {
-    final pending = await _api.listEnrollments(base: base, token: token);
+  Future<void> _loadPending(Uri base, String token, String secret) async {
+    final pending = token.isNotEmpty
+        ? await _api.listEnrollments(base: base, token: token)
+        : await _client.adminListEnrollments(
+            base: base,
+            identity: await _identity(),
+            secret: secret,
+          );
     if (mounted) setState(() => _pending = pending);
   }
 
   Future<void> _refreshPending() => _run(() async {
     final config = _configured();
     if (config == null) return;
-    await _loadPending(config.base, config.token);
+    await _loadPending(config.base, config.token, config.secret);
   });
 
   Future<void> _decide(EnrollmentInfo enrollment, bool approve) =>
       _run(() async {
         final config = _configured();
         if (config == null) return;
-        await _api.decideEnrollment(
-          base: config.base,
-          token: config.token,
-          deviceId: enrollment.deviceId,
-          approve: approve,
-        );
-        await _loadPending(config.base, config.token);
+        if (config.token.isNotEmpty) {
+          await _api.decideEnrollment(
+            base: config.base,
+            token: config.token,
+            deviceId: enrollment.deviceId,
+            approve: approve,
+          );
+        } else {
+          await _client.adminDecideEnrollment(
+            base: config.base,
+            identity: await _identity(),
+            secret: config.secret,
+            deviceId: enrollment.deviceId,
+            approve: approve,
+          );
+        }
+        await _loadPending(config.base, config.token, config.secret);
       });
 
   Future<void> _promoteDialog() async {
@@ -208,20 +260,84 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     if (deviceId == null || deviceId.isEmpty) return;
     if (!mounted) return;
 
+    // The promotion result escapes _run for its hand-off: the
+    // secret dialog is deliberation, not work — showing it inside
+    // _run would keep the working indicator spinning behind it (the
+    // delete-confirm pattern on the enrollment screen).
+    PromotionResult? promoted;
     await _run(() async {
       final config = _configured();
       if (config == null) return;
-      final promoted = await _api.promoteDevice(
-        base: config.base,
-        token: config.token,
-        deviceId: deviceId,
-      );
-      // The minted promotion secret (when the service sends one)
-      // gets its hand-off display with the signature door below.
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.adminPromoted(promoted.adminId))),
-      );
+      promoted = config.token.isNotEmpty
+          ? await _api.promoteDevice(
+              base: config.base,
+              token: config.token,
+              deviceId: deviceId,
+            )
+          : await _client.adminPromoteDevice(
+              base: config.base,
+              identity: await _identity(),
+              secret: config.secret,
+              deviceId: deviceId,
+            );
     });
+    // A closure assigned `promoted`, so flow analysis cannot promote
+    // it — the fresh copy it can.
+    final result = promoted;
+    if (result == null || !mounted) return;
+    // The secret's one clear moment: the hand-off dialog, before the
+    // adminId receipt.
+    await _showPromotionSecret(result);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.adminPromoted(result.adminId))),
+    );
+  }
+
+  /// The promotion secret exists in the clear exactly here (services
+  /// since 2026-12-21): shown once, copyable, for relaying to the
+  /// promoted device's owner — it goes into their admin screen's
+  /// Promotion secret field, never a QR.
+  Future<void> _showPromotionSecret(PromotionResult promoted) async {
+    final secret = promoted.secret;
+    if (secret == null) return; // an older service: adminId only
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.adminPromotedSecretTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(
+              secret,
+              key: const ValueKey('admin-promoted-secret'),
+              style: Theme.of(dialogContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.adminPromotedSecretBody),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('admin-promoted-secret-copy'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: secret));
+              ScaffoldMessenger.of(
+                dialogContext,
+              ).showSnackBar(SnackBar(content: Text(l10n.adminSecretCopied)));
+            },
+            child: Text(l10n.adminPromotedSecretCopy),
+          ),
+          FilledButton(
+            key: const ValueKey('admin-promoted-secret-close'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+        ],
+      ),
+    );
   }
 
   void _copyCode(String code) {
@@ -268,6 +384,16 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                             controller: _tokenController,
                             decoration: InputDecoration(
                               labelText: l10n.adminTokenLabel,
+                            ),
+                            obscureText: true,
+                            autocorrect: false,
+                          ),
+                          TextField(
+                            key: const ValueKey('admin-secret'),
+                            controller: _secretController,
+                            decoration: InputDecoration(
+                              labelText: l10n.adminSecretLabel,
+                              helperText: l10n.adminSecretHint,
                             ),
                             obscureText: true,
                             autocorrect: false,

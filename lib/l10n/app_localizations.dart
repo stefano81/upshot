@@ -1661,6 +1661,18 @@ abstract class AppLocalizations {
   /// **'Admin token'**
   String get adminTokenLabel;
 
+  /// No description provided for @adminSecretLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotion secret'**
+  String get adminSecretLabel;
+
+  /// No description provided for @adminSecretHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From this device\'s promotion — its signature plus this secret open the admin surface'**
+  String get adminSecretHint;
+
   /// No description provided for @adminCheckConnection.
   ///
   /// In en, this message translates to:
@@ -1676,7 +1688,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Set the endpoint and the admin token first'**
+  /// **'Set the endpoint and an admin credential first — the admin token or this device\'s promotion secret'**
   String get adminNotConfigured;
 
   /// No description provided for @adminBadEndpoint.
@@ -1786,6 +1798,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Promoted; admin id {adminId}'**
   String adminPromoted(String adminId);
+
+  /// No description provided for @adminPromotedSecretTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotion secret'**
+  String get adminPromotedSecretTitle;
+
+  /// No description provided for @adminPromotedSecretBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand this to the promoted device\'s owner: it goes into the Promotion secret field on their admin screen, and it is shown exactly this once.'**
+  String get adminPromotedSecretBody;
+
+  /// No description provided for @adminPromotedSecretCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy secret'**
+  String get adminPromotedSecretCopy;
+
+  /// No description provided for @adminSecretCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret copied'**
+  String get adminSecretCopied;
 
   /// No description provided for @adminActionFailed.
   ///

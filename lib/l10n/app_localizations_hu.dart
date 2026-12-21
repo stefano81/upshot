@@ -1037,6 +1037,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get adminTokenLabel => 'Adminisztrációs token';
 
   @override
+  String get adminSecretLabel => 'Előléptetési titok';
+
+  @override
+  String get adminSecretHint =>
+      'Ezen eszköz előléptetéséből — az aláírása és ez a titok együtt nyitja meg a felületet';
+
+  @override
   String get adminCheckConnection => 'Kapcsolat ellenőrzése';
 
   @override
@@ -1046,7 +1053,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Először állítsd be a végpontot és az admin tokent';
+      'Előbb állítsd be a végpontot és egy admin hitelesítő adatot — a tokent vagy az eszköz előléptetési titkát';
 
   @override
   String get adminBadEndpoint => 'A végpont nem érvényes URL';
@@ -1110,6 +1117,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Előléptetve; admin azonosító $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Előléptetési titok';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Add át az előléptetett eszköz tulajdonosának: az ő admin képernyőjének Előléptetési titok mezőjébe való, és pontosan most látszik egyszer.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Titok másolása';
+
+  @override
+  String get adminSecretCopied => 'Titok kimásolva';
 
   @override
   String adminActionFailed(String error) {

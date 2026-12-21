@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Conexão ao serviço",
   "adminEndpointLabel": "Endpoint do serviço",
   "adminTokenLabel": "Token de administrador",
+  "adminSecretLabel": "Segredo de promoção",
+  "adminSecretHint": "Da promoção deste dispositivo — a assinatura dele mais este segredo abrem a área de administração",
   "adminCheckConnection": "Verificar conexão",
   "adminServiceVersion": "Versão do serviço: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Defina primeiro o endpoint e o token de administrador",
+  "adminNotConfigured": "Configure primeiro o endpoint e uma credencial de administrador — o token ou o segredo de promoção deste dispositivo",
   "adminBadEndpoint": "O endpoint não é um URL válido",
   "endpointInsecure": "O endpoint deve usar https — http simples apenas para localhost",
   "adminCodesTitle": "Códigos de registro",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Segredo de promoção",
+  "adminPromotedSecretBody": "Entregue-o a quem possui o dispositivo promovido: vai no campo Segredo de promoção da tela de administração e é mostrado apenas esta única vez.",
+  "adminPromotedSecretCopy": "Copiar segredo",
+  "adminSecretCopied": "Segredo copiado",
   "adminActionFailed": "A ação falhou: {error}",
   "@adminActionFailed": {
     "placeholders": {

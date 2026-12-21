@@ -658,6 +658,8 @@
   "adminConnectionTitle": "Nasc leis an seirbhís",
   "adminEndpointLabel": "Críochphointe na seirbhíse",
   "adminTokenLabel": "Tógan riarthóra",
+  "adminSecretLabel": "Rún na hardaithe",
+  "adminSecretHint": "Ó ardú an ghléis seo — a shíniú agus an rún seo a osclaíonn an comhéadan riaracháin",
   "adminCheckConnection": "Deimhnigh an nasc",
   "adminServiceVersion": "Leagan na seirbhíse: {version}",
   "@adminServiceVersion": {
@@ -667,7 +669,7 @@
       }
     }
   },
-  "adminNotConfigured": "Socraigh an críochphointe agus an tógan riarthóra ar dtús",
+  "adminNotConfigured": "Socraigh an t-endpoint agus dintiúir riarthóra ar dtús — an tógan nó rún na hardaithe den ghléas seo",
   "adminBadEndpoint": "Ní URL bailí é an críochphointe",
   "endpointInsecure": "Ní mór don chríochphointe https a úsáid — http simplí do localhost amháin",
   "adminCodesTitle": "Códanna clárúcháin",
@@ -707,6 +709,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Rún na hardaithe",
+  "adminPromotedSecretBody": "Tabhair don úinéir an ghléis ardaighte é: téann sé isteach i réimse Rún na hardaithe ar a scáileán riaracháin, agus taispeántar uair amháin é.",
+  "adminPromotedSecretCopy": "Cóipeáil an rún",
+  "adminSecretCopied": "Rún cóipeáilte",
   "adminActionFailed": "Theip ar an ngníomh: {error}",
   "@adminActionFailed": {
     "placeholders": {

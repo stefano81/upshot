@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Hizmet bağlantısı",
   "adminEndpointLabel": "Hizmet uç noktası",
   "adminTokenLabel": "Yönetici belirteci",
+  "adminSecretLabel": "Yükseltme sırrı",
+  "adminSecretHint": "Bu cihazın yükseltilmesinden — imzası artı bu sır yönetim yüzeyini açar",
   "adminCheckConnection": "Bağlantıyı denetle",
   "adminServiceVersion": "Hizmet sürümü: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Önce uç noktayı ve yönetici belirtecini ayarlayın",
+  "adminNotConfigured": "Önce uç noktayı ve bir yönetici kimlik bilgisi ayarlayın — belirteç veya bu cihazın yükseltme sırrı",
   "adminBadEndpoint": "Uç nokta geçerli bir URL değil",
   "endpointInsecure": "Uç nokta https kullanmalı — düz http yalnızca localhost için",
   "adminCodesTitle": "Kayıt kodları",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Yükseltme sırrı",
+  "adminPromotedSecretBody": "Bunu yükseltilen cihazın sahibine iletin: onun yönetim ekranındaki Yükseltme sırrı alanına girilir ve yalnızca bu bir kez gösterilir.",
+  "adminPromotedSecretCopy": "Sırrı kopyala",
+  "adminSecretCopied": "Sır kopyalandı",
   "adminActionFailed": "İşlem başarısız: {error}",
   "@adminActionFailed": {
     "placeholders": {

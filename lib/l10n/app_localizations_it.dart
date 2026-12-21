@@ -1037,6 +1037,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get adminTokenLabel => 'Token amministratore';
 
   @override
+  String get adminSecretLabel => 'Segreto di promozione';
+
+  @override
+  String get adminSecretHint =>
+      'Dalla promozione di questo dispositivo — la sua firma più questo segreto aprono l\'interfaccia admin';
+
+  @override
   String get adminCheckConnection => 'Verifica connessione';
 
   @override
@@ -1046,7 +1053,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Imposta prima l\'endpoint e il token amministratore';
+      'Imposta prima l\'endpoint e una credenziale admin — il token o il segreto di promozione di questo dispositivo';
 
   @override
   String get adminBadEndpoint => 'L\'endpoint non è un URL valido';
@@ -1110,6 +1117,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Promosso; id amministratore $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Segreto di promozione';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Consegnalo al proprietario del dispositivo promosso: va nel campo Segreto di promozione della sua schermata admin e viene mostrato solo questa volta.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Copia segreto';
+
+  @override
+  String get adminSecretCopied => 'Segreto copiato';
 
   @override
   String adminActionFailed(String error) {

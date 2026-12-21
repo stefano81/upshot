@@ -19,18 +19,19 @@ import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
 
 class _GateStore implements AdminCredentialStore {
-  @override
-  Future<String?> readAdminSecret() async => null;
-
-  @override
-  Future<void> writeAdminSecret(String? secret) async {}
-
-  _GateStore({this.token, this.endpoint, this.verified = false});
+  _GateStore({this.token, this.secret, this.endpoint, this.verified = false});
 
   final String? token;
+  final String? secret;
   final String? endpoint;
   bool verified;
   final List<bool> verifiedWrites = [];
+
+  @override
+  Future<String?> readAdminSecret() async => secret;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
 
   @override
   Future<String?> readToken() async => token;
@@ -88,7 +89,7 @@ class _FakeApi extends AdminApi {
 class _FakeClient extends CollectionClient {
   _FakeClient() : super(client: _NoHttpClient());
 
-  final List<Uri> adminMeCalls = [];
+  final List<(Uri, String?)> adminMeCalls = [];
   Object? adminMeFailure;
 
   @override
@@ -98,7 +99,7 @@ class _FakeClient extends CollectionClient {
     String? secret,
   }) async {
     if (adminMeFailure != null) throw adminMeFailure!;
-    adminMeCalls.add(base);
+    adminMeCalls.add((base, secret));
     return AdminActorEcho(kind: 'admin', deviceId: identity.deviceId);
   }
 }
@@ -202,9 +203,35 @@ void main() {
     await _settle();
 
     expect(container.read(adminGateProvider).value!.isAdmin, true);
-    expect(client.adminMeCalls, [Uri.parse('https://svc.example')]);
+    expect(client.adminMeCalls, [(Uri.parse('https://svc.example'), null)]);
     expect(api.meCalls, isEmpty);
   });
+
+  test(
+    'the signature door\'s me carries the stored promotion secret',
+    () async {
+      final api = _FakeApi();
+      final client = _FakeClient();
+      final store = _GateStore(
+        secret: 'promo-secret',
+        endpoint: 'https://svc.example',
+      );
+      final container = _container(
+        store: store,
+        api: api,
+        client: client,
+        seed: Uint8List(32),
+      );
+
+      await _settle();
+
+      expect(container.read(adminGateProvider).value!.isAdmin, true);
+      expect(client.adminMeCalls, [
+        (Uri.parse('https://svc.example'), 'promo-secret'),
+      ]);
+      expect(api.meCalls, isEmpty);
+    },
+  );
 
   test('a 401 re-hides the entry and clears the flag', () async {
     final api = _FakeApi()..meFailure = ApiException(401, 'unauthorized', 'no');

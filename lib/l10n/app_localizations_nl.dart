@@ -1037,6 +1037,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get adminTokenLabel => 'Beheerderstoken';
 
   @override
+  String get adminSecretLabel => 'Promotiegeheim';
+
+  @override
+  String get adminSecretHint =>
+      'Van de promotie van dit apparaat — zijn handtekening plus dit geheim openen het adminvlak';
+
+  @override
   String get adminCheckConnection => 'Verbinding controleren';
 
   @override
@@ -1046,7 +1053,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Stel eerst het endpoint en de beheerderstoken in';
+      'Stel eerst het endpoint en een adminreferentie in — de token of het promotiegeheim van dit apparaat';
 
   @override
   String get adminBadEndpoint => 'Het endpoint is geen geldige URL';
@@ -1110,6 +1117,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Bevorderd; beheerders-id $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Promotiegeheim';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Geef dit door aan de eigenaar van het gepromoveerde apparaat: het hoort in het veld Promotiegeheim op het adminscherm en wordt precies deze ene keer getoond.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Geheim kopiëren';
+
+  @override
+  String get adminSecretCopied => 'Geheim gekopieerd';
 
   @override
   String adminActionFailed(String error) {

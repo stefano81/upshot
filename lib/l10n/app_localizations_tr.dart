@@ -1033,6 +1033,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get adminTokenLabel => 'Yönetici belirteci';
 
   @override
+  String get adminSecretLabel => 'Yükseltme sırrı';
+
+  @override
+  String get adminSecretHint =>
+      'Bu cihazın yükseltilmesinden — imzası artı bu sır yönetim yüzeyini açar';
+
+  @override
   String get adminCheckConnection => 'Bağlantıyı denetle';
 
   @override
@@ -1042,7 +1049,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Önce uç noktayı ve yönetici belirtecini ayarlayın';
+      'Önce uç noktayı ve bir yönetici kimlik bilgisi ayarlayın — belirteç veya bu cihazın yükseltme sırrı';
 
   @override
   String get adminBadEndpoint => 'Uç nokta geçerli bir URL değil';
@@ -1106,6 +1113,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Yükseltildi; yönetici kimliği $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Yükseltme sırrı';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Bunu yükseltilen cihazın sahibine iletin: onun yönetim ekranındaki Yükseltme sırrı alanına girilir ve yalnızca bu bir kez gösterilir.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Sırrı kopyala';
+
+  @override
+  String get adminSecretCopied => 'Sır kopyalandı';
 
   @override
   String adminActionFailed(String error) {

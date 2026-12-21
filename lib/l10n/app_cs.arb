@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Připojení ke službě",
   "adminEndpointLabel": "Koncový bod služby",
   "adminTokenLabel": "Token správce",
+  "adminSecretLabel": "Tajemství povýšení",
+  "adminSecretHint": "Z povýšení tohoto zařízení — jeho podpis a toto tajemství otevřou správcovskou sekci",
   "adminCheckConnection": "Ověřit připojení",
   "adminServiceVersion": "Verze služby: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Nejprve nastavte koncový bod a token správce",
+  "adminNotConfigured": "Nejprve nastavte endpoint a přihlašovací údaj správce — token nebo tajemství povýšení tohoto zařízení",
   "adminBadEndpoint": "Koncový bod není platná adresa URL",
   "endpointInsecure": "Koncový bod musí používat https — prosté http jen pro localhost",
   "adminCodesTitle": "Registrační kódy",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Tajemství povýšení",
+  "adminPromotedSecretBody": "Předejte vlastníkovi povýšeného zařízení: patří do pole Tajemství povýšení na jeho obrazovce správce a zobrazí se právě jednou.",
+  "adminPromotedSecretCopy": "Zkopírovat tajemství",
+  "adminSecretCopied": "Tajemství zkopírováno",
   "adminActionFailed": "Akce se nezdařila: {error}",
   "@adminActionFailed": {
     "placeholders": {

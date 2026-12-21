@@ -8,9 +8,12 @@
 ///
 /// Credentials, in the Worker's own precedence order: the stored
 /// admin bearer token first (operator or token admin), else the
-/// #42 keypair's signature (a promoted device). A device with no
-/// credentials at all is never admin and never issues a request —
-/// a regular user's device does not touch the service for this.
+/// #42 keypair's signature plus the stored promotion secret (a
+/// promoted device — two factors since 2026-12-21; a secreted row
+/// refuses the signature alone, which reads as the ordinary 401
+/// here). A device with no credentials at all is never admin and
+/// never issues a request — a regular user's device does not touch
+/// the service for this.
 ///
 /// The state is [AdminGateStatus]: the verified flag plus the
 /// pending-enrollment count the service reports alongside it.
@@ -52,6 +55,7 @@ class AdminGateNotifier extends AsyncNotifier<AdminGateStatus> {
   Future<AdminGateStatus> build() async {
     final store = ref.read(adminCredentialStoreProvider);
     final token = await store.readToken();
+    final secret = await store.readAdminSecret();
     final identity = await ref.read(deviceIdentityProvider).load();
     final persisted = await store.readAdminVerified();
 
@@ -75,6 +79,7 @@ class AdminGateNotifier extends AsyncNotifier<AdminGateStatus> {
         store: store,
         endpoint: endpoint,
         token: token,
+        secret: secret,
         identity: identity,
       ),
     );
@@ -90,6 +95,7 @@ class AdminGateNotifier extends AsyncNotifier<AdminGateStatus> {
     required AdminCredentialStore store,
     required String endpoint,
     required String? token,
+    required String? secret,
     required DeviceIdentity? identity,
   }) async {
     final base = Uri.parse(endpoint);
@@ -98,7 +104,7 @@ class AdminGateNotifier extends AsyncNotifier<AdminGateStatus> {
           ? await ref.read(adminApiProvider).me(base: base, token: token)
           : await ref
                 .read(collectionClientProvider)
-                .adminMe(base: base, identity: identity!);
+                .adminMe(base: base, identity: identity!, secret: secret);
       await store.writeAdminVerified(true);
       if (ref.mounted) {
         state = AsyncValue.data((

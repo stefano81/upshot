@@ -658,6 +658,8 @@
   "adminConnectionTitle": "Connexion au service",
   "adminEndpointLabel": "Point de terminaison du service",
   "adminTokenLabel": "Jeton d'administrateur",
+  "adminSecretLabel": "Secret de promotion",
+  "adminSecretHint": "De la promotion de cet appareil — sa signature plus ce secret ouvrent l'interface d'administration",
   "adminCheckConnection": "Vérifier la connexion",
   "adminServiceVersion": "Version du service : {version}",
   "@adminServiceVersion": {
@@ -667,7 +669,7 @@
       }
     }
   },
-  "adminNotConfigured": "Définissez d'abord le point de terminaison et le jeton d'administrateur",
+  "adminNotConfigured": "D'abord l'endpoint et un identifiant d'administration — le jeton ou le secret de promotion de cet appareil",
   "adminBadEndpoint": "Le point de terminaison n'est pas une URL valide",
   "endpointInsecure": "Le point de terminaison doit utiliser https — http simple uniquement pour localhost",
   "adminCodesTitle": "Codes d'inscription",
@@ -707,6 +709,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Secret de promotion",
+  "adminPromotedSecretBody": "Remets-le à la propriétaire de l'appareil promu : il va dans le champ Secret de promotion de son écran d'administration et n'est affiché qu'une seule fois.",
+  "adminPromotedSecretCopy": "Copier le secret",
+  "adminSecretCopied": "Secret copié",
   "adminActionFailed": "Échec de l'action : {error}",
   "@adminActionFailed": {
     "placeholders": {

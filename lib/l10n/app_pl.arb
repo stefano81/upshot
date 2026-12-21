@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Połączenie z usługą",
   "adminEndpointLabel": "Punkt końcowy usługi",
   "adminTokenLabel": "Token administratora",
+  "adminSecretLabel": "Sekret promocji",
+  "adminSecretHint": "Z promocji tego urządzenia — jego podpis plus ten sekret otwierają panel administratora",
   "adminCheckConnection": "Sprawdź połączenie",
   "adminServiceVersion": "Wersja usługi: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Najpierw ustaw punkt końcowy i token administratora",
+  "adminNotConfigured": "Najpierw ustaw punkt końcowy i dane administratora — token albo sekret promocji tego urządzenia",
   "adminBadEndpoint": "Punkt końcowy nie jest prawidłowym adresem URL",
   "endpointInsecure": "Punkt końcowy musi używać https — zwykły http tylko dla localhost",
   "adminCodesTitle": "Kody rejestracji",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Sekret promocji",
+  "adminPromotedSecretBody": "Przekaż go właścicielowi awansowanego urządzenia: trafia w pole Sekret promocji na jego ekranie administratora i pokazuje się dokładnie ten jeden raz.",
+  "adminPromotedSecretCopy": "Skopiuj sekret",
+  "adminSecretCopied": "Sekret skopiowany",
   "adminActionFailed": "Działanie nie powiodło się: {error}",
   "@adminActionFailed": {
     "placeholders": {

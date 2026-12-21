@@ -642,6 +642,8 @@
   "adminConnectionTitle": "Kapcsolat a szolgáltatással",
   "adminEndpointLabel": "A szolgáltatás végpontja",
   "adminTokenLabel": "Adminisztrációs token",
+  "adminSecretLabel": "Előléptetési titok",
+  "adminSecretHint": "Ezen eszköz előléptetéséből — az aláírása és ez a titok együtt nyitja meg a felületet",
   "adminCheckConnection": "Kapcsolat ellenőrzése",
   "adminServiceVersion": "Szolgáltatás verziója: {version}",
   "@adminServiceVersion": {
@@ -651,7 +653,7 @@
       }
     }
   },
-  "adminNotConfigured": "Először állítsd be a végpontot és az admin tokent",
+  "adminNotConfigured": "Előbb állítsd be a végpontot és egy admin hitelesítő adatot — a tokent vagy az eszköz előléptetési titkát",
   "adminBadEndpoint": "A végpont nem érvényes URL",
   "endpointInsecure": "A végpontnak https-t kell használnia — sima http csak localhosthoz",
   "adminCodesTitle": "Regisztrációs kódok",
@@ -691,6 +693,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Előléptetési titok",
+  "adminPromotedSecretBody": "Add át az előléptetett eszköz tulajdonosának: az ő admin képernyőjének Előléptetési titok mezőjébe való, és pontosan most látszik egyszer.",
+  "adminPromotedSecretCopy": "Titok másolása",
+  "adminSecretCopied": "Titok kimásolva",
   "adminActionFailed": "A művelet nem sikerült: {error}",
   "@adminActionFailed": {
     "placeholders": {

@@ -1041,6 +1041,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminTokenLabel => 'Token administratora';
 
   @override
+  String get adminSecretLabel => 'Sekret promocji';
+
+  @override
+  String get adminSecretHint =>
+      'Z promocji tego urządzenia — jego podpis plus ten sekret otwierają panel administratora';
+
+  @override
   String get adminCheckConnection => 'Sprawdź połączenie';
 
   @override
@@ -1050,7 +1057,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Najpierw ustaw punkt końcowy i token administratora';
+      'Najpierw ustaw punkt końcowy i dane administratora — token albo sekret promocji tego urządzenia';
 
   @override
   String get adminBadEndpoint =>
@@ -1115,6 +1122,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Awansowano; identyfikator administratora $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Sekret promocji';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Przekaż go właścicielowi awansowanego urządzenia: trafia w pole Sekret promocji na jego ekranie administratora i pokazuje się dokładnie ten jeden raz.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Skopiuj sekret';
+
+  @override
+  String get adminSecretCopied => 'Sekret skopiowany';
 
   @override
   String adminActionFailed(String error) {

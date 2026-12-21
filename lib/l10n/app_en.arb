@@ -658,6 +658,8 @@
   "adminConnectionTitle": "Service connection",
   "adminEndpointLabel": "Service endpoint",
   "adminTokenLabel": "Admin token",
+  "adminSecretLabel": "Promotion secret",
+  "adminSecretHint": "From this device's promotion — its signature plus this secret open the admin surface",
   "adminCheckConnection": "Check connection",
   "adminServiceVersion": "Service version: {version}",
   "@adminServiceVersion": {
@@ -667,7 +669,7 @@
       }
     }
   },
-  "adminNotConfigured": "Set the endpoint and the admin token first",
+  "adminNotConfigured": "Set the endpoint and an admin credential first — the admin token or this device's promotion secret",
   "adminBadEndpoint": "The endpoint is not a valid URL",
   "endpointInsecure": "The endpoint must use https — plain http only for localhost",
   "adminCodesTitle": "Enrollment codes",
@@ -707,6 +709,10 @@
       }
     }
   },
+  "adminPromotedSecretTitle": "Promotion secret",
+  "adminPromotedSecretBody": "Hand this to the promoted device's owner: it goes into the Promotion secret field on their admin screen, and it is shown exactly this once.",
+  "adminPromotedSecretCopy": "Copy secret",
+  "adminSecretCopied": "Secret copied",
   "adminActionFailed": "Action failed: {error}",
   "@adminActionFailed": {
     "placeholders": {

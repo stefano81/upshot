@@ -5,6 +5,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
+import 'package:upshot/service/collection_client.dart';
+import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/ui/admin_screen.dart';
 import 'package:upshot/ui/enrollment_qr_view.dart';
 
@@ -89,15 +92,78 @@ class _NoClient implements http.Client {
       throw StateError('the fake API must not hit a transport');
 }
 
+/// The signature door's fake: the promoted device's signed admin
+/// actions, recording what the screen asked of them.
+class _FakeSignedClient extends CollectionClient {
+  _FakeSignedClient() : super(client: _NoClient());
+
+  final List<int> mintCounts = [];
+  final List<(String, bool)> decisions = [];
+  final List<String> promotions = [];
+  List<MintedCode> minted = const [];
+  List<EnrollmentInfo> pending = const [];
+  Object? failure;
+
+  @override
+  Future<List<MintedCode>> adminMintCodes({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    int count = 1,
+    int ttlSeconds = 14 * 24 * 3600,
+  }) async {
+    if (failure != null) throw failure!;
+    mintCounts.add(count);
+    return minted;
+  }
+
+  @override
+  Future<List<EnrollmentInfo>> adminListEnrollments({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    String status = 'pending',
+  }) async => pending;
+
+  @override
+  Future<void> adminDecideEnrollment({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    required String deviceId,
+    required bool approve,
+  }) async {
+    if (failure != null) throw failure!;
+    decisions.add((deviceId, approve));
+    pending = [
+      for (final e in pending)
+        if (e.deviceId != deviceId) e,
+    ];
+  }
+
+  @override
+  Future<PromotionResult> adminPromoteDevice({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    required String deviceId,
+  }) async {
+    if (failure != null) throw failure!;
+    promotions.add(deviceId);
+    return (adminId: 'admin-id-2', secret: 'promo-secret');
+  }
+}
+
 class _FakeStore implements AdminCredentialStore {
-  @override
-  Future<String?> readAdminSecret() async => null;
-
-  @override
-  Future<void> writeAdminSecret(String? secret) async {}
-
+  String? secret;
   String? token;
   String? endpoint;
+
+  @override
+  Future<String?> readAdminSecret() async => secret;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async => this.secret = secret;
 
   @override
   Future<String?> readToken() async => token;
@@ -127,19 +193,44 @@ class _FakeStore implements AdminCredentialStore {
 
 const _testEndpoint = 'https://svc.example';
 const _testToken = 'operator-token';
+const _testSecret = 'promo-secret';
 
-Widget _harness({required AdminApi api, required AdminCredentialStore store}) =>
-    ProviderScope(
-      overrides: [
-        adminApiProvider.overrideWithValue(api),
-        adminCredentialStoreProvider.overrideWithValue(store),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AdminScreen(),
-      ),
-    );
+Widget _harness({
+  required AdminApi api,
+  required AdminCredentialStore store,
+  CollectionClient? client,
+  DeviceIdentityStore? identities,
+}) => ProviderScope(
+  overrides: [
+    adminApiProvider.overrideWithValue(api),
+    adminCredentialStoreProvider.overrideWithValue(store),
+    collectionClientProvider.overrideWithValue(client ?? _FakeSignedClient()),
+    // The real identity service over the fake store — pure-Dart
+    // Ed25519, no platform channels (the enrollment suite's seam).
+    deviceIdentityStoreProvider.overrideWithValue(
+      identities ?? _FakeIdentityStore(),
+    ),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: appLocalizationDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const AdminScreen(),
+  ),
+);
+
+/// The identity-store fake (the enrollment suite's shape).
+class _FakeIdentityStore implements DeviceIdentityStore {
+  Uint8List? seed;
+
+  @override
+  Future<Uint8List?> readSeed() async => seed;
+
+  @override
+  Future<void> writeSeed(Uint8List seed) async => this.seed = seed;
+
+  @override
+  Future<void> clear() async => seed = null;
+}
 
 Future<void> _configure(WidgetTester tester) async {
   await tester.enterText(
@@ -147,6 +238,19 @@ Future<void> _configure(WidgetTester tester) async {
     _testEndpoint,
   );
   await tester.enterText(find.byKey(const ValueKey('admin-token')), _testToken);
+}
+
+/// Endpoint + promotion secret, no token — the signature door's
+/// configuration.
+Future<void> _configureSigned(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const ValueKey('admin-endpoint')),
+    _testEndpoint,
+  );
+  await tester.enterText(
+    find.byKey(const ValueKey('admin-secret')),
+    _testSecret,
+  );
 }
 
 /// A store whose endpoint read hangs until the test completes it —
@@ -196,7 +300,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Set the endpoint and the admin token first'),
+      find.text(
+        "Set the endpoint and an admin credential first — the admin token or this device's promotion secret",
+      ),
       findsOneWidget,
     );
   });
@@ -393,6 +499,8 @@ void main() {
     expect(find.byKey(const ValueKey('admin-promote-device-id')), findsNothing);
 
     // Then the full flow.
+    await tester.ensureVisible(find.byKey(const ValueKey('admin-promote')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('admin-promote')));
     await tester.pumpAndSettle();
 
@@ -404,6 +512,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.promotions, ['0123456789abcdef0123456789abcdef']);
+    // The minted secret's hand-off dialog precedes the receipt —
+    // close it (the dedicated test below covers its contents).
+    await tester.tap(find.byKey(const ValueKey('admin-promoted-secret-close')));
+    await tester.pumpAndSettle();
     expect(find.text('Promoted; admin id admin-id-1'), findsOneWidget);
   });
 
@@ -465,6 +577,94 @@ void main() {
     endpoint.complete(_testEndpoint);
     await tester.pumpAndSettle();
     // Reaching here without an exception is the assertion.
+  });
+
+  testWidgets('a promotion secret alone opens the signature door', (
+    tester,
+  ) async {
+    final api = _FakeApi();
+    final client = _FakeSignedClient()
+      ..minted = [MintedCode(code: 'SIGNEDCODE1', expiresAt: _daysFromNow(14))];
+    final store = _FakeStore();
+    await tester.pumpWidget(_harness(api: api, store: store, client: client));
+    await tester.pumpAndSettle();
+
+    await _configureSigned(tester);
+    await tester.tap(find.byKey(const ValueKey('admin-mint')));
+    await tester.pumpAndSettle();
+
+    // The signed door minted; the bearer door stayed closed.
+    expect(client.mintCounts, [1]);
+    expect(api.mintCounts, isEmpty);
+    expect(find.text('SIGNEDCODE1'), findsOneWidget);
+
+    // The secret persisted like the token does.
+    expect(store.secret, _testSecret);
+    expect(store.token, isNull);
+  });
+
+  testWidgets('the typed token wins over the signature door', (tester) async {
+    final api = _FakeApi();
+    final client = _FakeSignedClient();
+    await tester.pumpWidget(
+      _harness(api: api, store: _FakeStore(), client: client),
+    );
+    await tester.pumpAndSettle();
+
+    await _configure(tester); // endpoint + token
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-secret')),
+      _testSecret,
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-mint')));
+    await tester.pumpAndSettle();
+
+    // The gate's precedence, on the screen: the bearer acted, the
+    // signature door stayed closed.
+    expect(api.mintCounts, [1]);
+    expect(client.mintCounts, isEmpty);
+  });
+
+  testWidgets('promote shows the minted secret once for hand-off', (
+    tester,
+  ) async {
+    final api = _FakeApi();
+    await tester.pumpWidget(_harness(api: api, store: _FakeStore()));
+    await tester.pumpAndSettle();
+
+    await _configure(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('admin-promote')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('admin-promote')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-promote')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-promote-device-id')),
+      '0123456789abcdef0123456789abcdef',
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-promote-confirm')));
+    await tester.pumpAndSettle();
+
+    // The secret's one clear moment: the hand-off dialog, copyable.
+    expect(find.text('promo-secret'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('admin-promoted-secret-copy')));
+    await tester.pumpAndSettle();
+    expect(find.text('Secret copied'), findsOneWidget);
+
+    // The copied-feedback snackbar queues ahead of the receipt —
+    // let its 4 s timer run out before closing the dialog.
+    await tester.pump(const Duration(seconds: 4, milliseconds: 100));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-promoted-secret-close')));
+    await tester.pumpAndSettle();
+
+    // Then the adminId receipt, and the secret is gone.
+    expect(find.text('Promoted; admin id admin-id-1'), findsOneWidget);
+    expect(find.text('promo-secret'), findsNothing);
   });
 }
 

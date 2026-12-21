@@ -1036,6 +1036,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adminTokenLabel => 'Jeton d\'administrateur';
 
   @override
+  String get adminSecretLabel => 'Secret de promotion';
+
+  @override
+  String get adminSecretHint =>
+      'De la promotion de cet appareil — sa signature plus ce secret ouvrent l\'interface d\'administration';
+
+  @override
   String get adminCheckConnection => 'Vérifier la connexion';
 
   @override
@@ -1045,7 +1052,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get adminNotConfigured =>
-      'Définissez d\'abord le point de terminaison et le jeton d\'administrateur';
+      'D\'abord l\'endpoint et un identifiant d\'administration — le jeton ou le secret de promotion de cet appareil';
 
   @override
   String get adminBadEndpoint =>
@@ -1110,6 +1117,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String adminPromoted(String adminId) {
     return 'Promu ; identifiant d\'administrateur $adminId';
   }
+
+  @override
+  String get adminPromotedSecretTitle => 'Secret de promotion';
+
+  @override
+  String get adminPromotedSecretBody =>
+      'Remets-le à la propriétaire de l\'appareil promu : il va dans le champ Secret de promotion de son écran d\'administration et n\'est affiché qu\'une seule fois.';
+
+  @override
+  String get adminPromotedSecretCopy => 'Copier le secret';
+
+  @override
+  String get adminSecretCopied => 'Secret copié';
 
   @override
   String adminActionFailed(String error) {
