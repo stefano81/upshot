@@ -638,6 +638,20 @@ durable design decisions in DESIGN.md "Decided".
   lifecycle re-assert, and a health check, queued one-at-a-time;
   PRs test and stop. Needs the `CLOUDFLARE_API_TOKEN` repo secret
   before its first run.
+- The promotion secret — the promoted-device admin door becomes
+  two-factor: the Ed25519 signature plus a secret minted at
+  promotion, riding X-Admin-Secret (signature verified first, so
+  the secret adds no brute-force oracle). `POST /v1/admin/admins`
+  is promote-and-mint (201 fresh, 200 upgrading a secretless
+  legacy row, 409 when a secret already holds — rotation stays
+  revoke-admin + re-promote); the CLI promote prints the secret
+  once for the typed handoff, and the app's admin screen grows
+  the signature door — a Promotion secret field, the token still
+  winning when present, the minted secret shown once in a
+  copyable hand-off dialog on promote. Closes the evening's
+  report: the promoted phone showed the admin tile but could not
+  act. The "no secret ever transits any channel" posture is
+  consciously amended (reasoning in DATA_SERVICE.md "Admins").
 - Kings of Archery rulesets — per-zone scoring tables land in the
   kernel (`zoneValues`, plus `xRingZoneFraction` for X regions
   wider than the printed ring), and the KOA qualification rounds

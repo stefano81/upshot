@@ -402,10 +402,24 @@ to codes and pending enrollments — no user-data read, no deletion:
   the channel is treated as hostile-but-acceptable because the
   token is revocable and low-blast-radius.
 - **Promoted devices** — an existing admin promotes a registered
-  device by deviceId; the device's own Ed25519 signature then
-  authorizes admin calls. No secret ever transits any channel —
-  the stronger path — and revoking the device kills its admin
-  rights through the one existing mechanism.
+  device by deviceId; the device's own Ed25519 signature plus a
+  promotion secret minted at promotion then authorize admin calls.
+  Two factors since 2026-12-21 (a report that evening: the
+  promoted phone showed the admin tile but could act only with a
+  pasted operator token — the app never wired the signature door):
+  the keypair proves the device, the secret the operator's grant.
+  A misdirected promotion row is inert until the handoff
+  completes, and the enrollment keypair — which also signs run
+  uploads — alone is no longer an admin credential. This
+  consciously amended the earlier "no secret ever transits any
+  channel" posture: the secret transits once, typed into the
+  admin screen's field (never a QR, for the same reason the
+  APP_TOKEN never rides one). The signature is verified before
+  the secret compare, so the second factor adds no brute-force
+  oracle. Rows promoted before the column carry a NULL hash and
+  stay signature-only until the operator re-promotes; revoking
+  the device kills its admin rights through the one existing
+  mechanism, and rotating a secret is revoke-admin + re-promote.
 
 Admin endpoints accept either credential. The `OPERATOR_TOKEN`
 secret bootstraps the first admin and stays the stats credential.
@@ -413,22 +427,28 @@ App side: the admin section (code generation + QR display,
 pending approvals, promotion) landed 2026-12-18. Its settings
 entry shows only on devices the service itself verifies as
 admins (#49): `GET /v1/admin/me` against the stored token or the
-device's own signature — no credentials means no entry and no
-request, last-known state persists across an offline cold start,
-and a 401 re-hides. Reachability, not a boundary: the Worker's
-own auth was always the gate; this replaces #46's developer-mode
-placement for the entry, and #50 then took the consent half
-first-class — dissolving that section — until 2026-12-20 re-gated
-the consent/enrollment section behind developer mode (placement
+device's signature plus stored promotion secret — no credentials
+means no entry and no request, last-known state persists across
+an offline cold start, and a 401 re-hides. The screen's actions
+speak both doors (2026-12-21): the typed token when present (the
+gate's precedence), else the signature plus the secret. Reach-
+ability, not a boundary: the Worker's own auth was always the
+gate; this replaces #46's developer-mode placement for the
+entry, and #50 then took the consent half first-class —
+dissolving that section — until 2026-12-20 re-gated the
+consent/enrollment section behind developer mode (placement
 only, both directions; stored consent untouched).
 
 Operator utilities (2026-12-20): `service/worker`'s
 `npm run promote -- <deviceId> [--endpoint <url>]` wraps the
 bootstrap promote — the OPERATOR_TOKEN from the environment (the
 production secret) or the local `.dev.vars` (warned when aimed at
-a non-local endpoint), idempotent against a device that already
-holds a live admin row (a second row would need a second
-revocation). `npm run enroll-qr -- [count] [--endpoint <url>]
+a non-local endpoint). The single POST is promote-and-mint
+(2026-12-21): 201 promotes, 200 upgrades a secretless legacy row
+in place, and 409 reports a device that already holds a secret —
+one row per device by construction, rotation stays revoke-admin +
+re-promote, and the minted secret prints exactly once for the
+typed handoff. `npm run enroll-qr -- [count] [--endpoint <url>]
 [--ttl <s>] [--png <dir>]` mints codes and renders their QRs —
 the same mint + v1-envelope composition the app's admin screen
 performs, runnable from a laptop (terminal render, plus
@@ -504,12 +524,17 @@ throwaway work.
   points it at their own channel.
 - The admin surface (`/v1/admin/*`; worker half landed 2026-12-18),
   authed by `OPERATOR_TOKEN`, a token admin, or a promoted device's
-  Ed25519 signature: `POST /v1/admin/codes` (count + TTL → the
+  Ed25519 signature plus its promotion secret (the `X-Admin-Secret`
+  header, checked only after the signature verifies — rows with a
+  NULL secret hash, promoted before 2026-12-21, stay
+  signature-only): `POST /v1/admin/codes` (count + TTL → the
   codes, visible exactly once), `GET /v1/admin/codes` (hashes and
   status, never the codes), `DELETE /v1/admin/codes/{codeHash}`
   (unused codes only); `GET /v1/admin/enrollments?status=…` and
   `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
-  `POST /v1/admin/admins` (token or promoted device),
+  `POST /v1/admin/admins` (token, or promote-and-mint for a
+  device: 201 `{adminId, secret}` fresh, 200 upgrading a secretless
+  legacy row, 409 when a secret already holds),
   `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`;
   `GET /v1/admin/me` (#49 — the actor echo
   `{kind:'operator'|'admin', adminId?, deviceId?,
