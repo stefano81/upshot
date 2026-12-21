@@ -33,6 +33,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.';
 
   @override
+  String get engineLearnedLabel => 'Geleerd (experimenteel)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Geleerd: de neurale engine — zeer experimenteel, alleen getraind op synthetische blazoenen. Op de echte foto\'s van vandaag vindt hij ongeveer 29 % van de kandidaten van de Peak-engine terug en vuurt hij te vaak; om te vergelijken, niet om te scoren.';
+
+  @override
   String get calibrationTitle => 'Blazoen-kalibratie';
 
   @override

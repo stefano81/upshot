@@ -138,18 +138,25 @@ class SettingsScreen extends ConsumerWidget {
                             value: RecognitionEngineChoice.openCv,
                             label: const Text('OpenCV'),
                           ),
+                          // The learned engine joins the picker only
+                          // under the developer gate — task A's
+                          // alpha, labeled to not oversell (the
+                          // honest numbers ride the description
+                          // below).
+                          if (settings.developerMode)
+                            ButtonSegment(
+                              value: RecognitionEngineChoice.learned,
+                              label: Text(l10n.engineLearnedLabel),
+                            ),
                         ],
-                        selected: {settings.engine},
+                        selected: {_engineShown(settings)},
                         onSelectionChanged: (selection) => ref
                             .read(settingsProvider.notifier)
                             .setEngine(selection.first),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        // Engine names are proper nouns and stay as-is.
-                        OpenCvEngine.isAvailable
-                            ? l10n.engineDescription
-                            : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}',
+                        _engineDescription(l10n, settings),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -530,6 +537,35 @@ class SettingsScreen extends ConsumerWidget {
         orElse: () => const Center(child: CircularProgressIndicator()),
       ),
     );
+  }
+
+  /// What the engine picker shows selected: a stored learned choice
+  /// with the developer gate closed shows (and the provider runs)
+  /// the default peak engine — the segment is gate-only, and the
+  /// picker must name what actually scores. The stored choice
+  /// itself is kept: it returns when the gate reopens (the consent
+  /// section's placement-only precedent).
+  RecognitionEngineChoice _engineShown(AppSettings settings) {
+    if (settings.engine == RecognitionEngineChoice.learned &&
+        !settings.developerMode) {
+      return RecognitionEngineChoice.peak;
+    }
+    return settings.engine;
+  }
+
+  /// The engine section's description line: the OpenCV note when
+  /// that library is missing, and the learned engine's honest line
+  /// while its segment is visible — the developer gate owns both
+  /// the segment and the description. Engine names are proper
+  /// nouns and stay as-is.
+  String _engineDescription(AppLocalizations l10n, AppSettings settings) {
+    var description = OpenCvEngine.isAvailable
+        ? l10n.engineDescription
+        : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}';
+    if (settings.developerMode) {
+      description = '$description ${l10n.engineLearnedDescription}';
+    }
+    return description;
   }
 
   Future<void> _exportData(BuildContext context, WidgetRef ref) async {

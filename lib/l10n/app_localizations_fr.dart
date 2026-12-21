@@ -33,6 +33,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'OpenCV n\'est pas disponible sur cet appareil — le moteur Dart est utilisé à la place.';
 
   @override
+  String get engineLearnedLabel => 'Appris (expérimental)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Appris : le moteur neuronal — hautement expérimental, entraîné uniquement sur des blasons synthétiques. Sur les vraies photos aujourd\'hui, il retrouve environ 29 % des candidats du moteur Peak et sur-détecte ; pour comparer, pas pour noter.';
+
+  @override
   String get calibrationTitle => 'Calibrage du blason';
 
   @override

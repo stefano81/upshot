@@ -5,13 +5,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/app_info.dart';
+import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
@@ -1244,6 +1247,75 @@ void main() {
     expect(find.text('Import data'), findsOneWidget);
   });
 
+  // Task A phase 2: the learned engine's picker entry lives behind
+  // the developer gate, labeled to not oversell — the description
+  // carries the honest numbers while the segment is visible.
+  testWidgets('the learned engine segment needs developer mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    // Default: three segments, no learned label, no neural line in
+    // the description.
+    expect(find.text('Learned (experimental)'), findsNothing);
+    expect(find.textContaining('neural engine'), findsNothing);
+
+    // Developer mode on: the segment and its honest line appear.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      -200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Learned (experimental)'), findsOneWidget);
+    expect(find.textContaining('neural engine'), findsOneWidget);
+    expect(find.textContaining('29%'), findsOneWidget);
+
+    // Selecting it persists the choice and the picker names it.
+    await tester.tap(find.text('Learned (experimental)'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('recognition.engine'), 'learned');
+    final engineButton = tester
+        .widget<SegmentedButton<RecognitionEngineChoice>>(
+          find.byKey(const ValueKey('engine-choice')),
+        );
+    expect(engineButton.selected, {RecognitionEngineChoice.learned});
+
+    // Closing the gate keeps the stored choice (placement only,
+    // the consent section's precedent) but the picker shows — and
+    // the provider runs — the default engine.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('recognition.engine'), 'learned');
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    final gated = tester.widget<SegmentedButton<RecognitionEngineChoice>>(
+      find.byKey(const ValueKey('engine-choice')),
+    );
+    expect(gated.selected, {RecognitionEngineChoice.peak});
+    expect(find.text('Learned (experimental)'), findsNothing);
+    expect(find.textContaining('neural engine'), findsNothing);
+  });
+
   testWidgets('import asks before replacing anything', (tester) async {
     // Sync file IO only: awaited dart:io futures (createTemp and
     // friends) never complete inside the widget test's fake-async
@@ -1319,6 +1391,74 @@ void main() {
     // On this host the OpenCV library is available (its tests run),
     // so the provider hands out the OpenCV engine.
     expect(container.read(recognitionEngineProvider).id.name, 'openCv');
+  });
+
+  // Task A phase 2: the learned engine is developer-mode-only end
+  // to end. The stored choice is kept when the gate closes (the
+  // consent section's placement-only precedent) but the provider
+  // runs the default peak engine — and while the model asset
+  // cannot load, the learned engine declines per run with the
+  // reason rather than scoring silently.
+  test('the learned engine follows the developer gate', () async {
+    SharedPreferences.setMockInitialValues({
+      'recognition.engine': 'learned',
+      'debug.developerMode': true,
+    });
+    final container = ProviderContainer(
+      overrides: [
+        // A failing asset load, deterministic regardless of whether
+        // a binding resolved in this test file: the decline path is
+        // what a broken or missing artifact must produce.
+        learnedModelBytesProvider.overrideWith(
+          (ref) => throw StateError('no asset in this test'),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(settingsProvider.future);
+    // Behind the gate: the learned engine (id recorded per arrow —
+    // it must name what would actually score).
+    var engine = container.read(recognitionEngineProvider);
+    expect(engine.id.name, 'learned');
+
+    // The failed load lands; the engine stays learned and declines
+    // with the reason on an actual run.
+    await container
+        .read(learnedModelBytesProvider.future)
+        .then((_) {}, onError: (_) {});
+    engine = container.read(recognitionEngineProvider);
+    expect(engine.id.name, 'learned');
+    final image = img.Image(width: 512, height: 512, numChannels: 3);
+    await expectLater(
+      engine.detectArrows(
+        RecognitionImage(
+          image: image,
+          face: const TargetFace(
+            id: 'test',
+            name: 'Test 40',
+            diameterCm: 40,
+            zoneCount: 10,
+          ),
+        ),
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('declined'), contains('could not be loaded')),
+        ),
+      ),
+    );
+
+    // The gate closes: the same stored choice runs the default.
+    await container.read(settingsProvider.notifier).setDeveloperMode(false);
+    expect(container.read(recognitionEngineProvider).id.name, 'peak');
+    // And the stored choice survives the gate, as designed.
+    expect(
+      container.read(settingsProvider).value?.engine,
+      RecognitionEngineChoice.learned,
+    );
   });
 }
 

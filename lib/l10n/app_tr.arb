@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.",
   "engineOpenCvUnavailable": "OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.",
+  "engineLearnedLabel": "Öğrenilmiş (deneysel)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.",
   "calibrationTitle": "Hedef kalibrasyonu",
   "calibrationManual": "Manuel",
   "calibrationAutomatic": "Otomatik",

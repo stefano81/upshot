@@ -33,6 +33,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.';
 
   @override
+  String get engineLearnedLabel => 'Öğrenilmiş (deneysel)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29\'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.';
+
+  @override
   String get calibrationTitle => 'Hedef kalibrasyonu';
 
   @override

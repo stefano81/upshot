@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.",
   "engineOpenCvUnavailable": "OpenCV není na tomto zařízení k dispozici — použije se Dart engine.",
+  "engineLearnedLabel": "Naučený (experimentální)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.",
   "calibrationTitle": "Kalibrace terče",
   "calibrationManual": "Ruční",
   "calibrationAutomatic": "Automatická",

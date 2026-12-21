@@ -33,6 +33,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'OpenCV is unavailable on this device — the Dart engine is used instead.';
 
   @override
+  String get engineLearnedLabel => 'Learned (experimental)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine\'s candidates and over-fires; for comparison, not scoring.';
+
+  @override
   String get calibrationTitle => 'Face calibration';
 
   @override

@@ -33,6 +33,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'OpenCV ist auf diesem Gerät nicht verfügbar — stattdessen wird die Dart-Engine verwendet.';
 
   @override
+  String get engineLearnedLabel => 'Gelernt (experimentell)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.';
+
+  @override
   String get calibrationTitle => 'Auflagen-Kalibrierung';
 
   @override

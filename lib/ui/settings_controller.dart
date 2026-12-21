@@ -17,6 +17,7 @@
 /// tunable in the settings panel.
 library;
 
+import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../photos/run_record.dart';
 import '../recognition/dart_cv_engine.dart';
 import '../recognition/engine.dart';
+import '../recognition/learned_engine.dart';
+import '../recognition/learned_inference.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/peak_engine.dart';
 
@@ -44,6 +47,15 @@ enum RecognitionEngineChoice {
   /// `OpenCvEngine` — on-device OpenCV, same blob strategy as the
   /// Dart engine.
   openCv,
+
+  /// `LearnedArrowEngine` — task A's neural heatmap engine via
+  /// LiteRT. Developer mode only: the settings screen shows the
+  /// segment and the engine provider constructs it just while
+  /// that gate is open (a stored choice with the gate closed runs
+  /// the default peak engine — the stored choice itself is kept,
+  /// the consent section's placement-only precedent). Highly
+  /// experimental; the label says so.
+  learned,
 }
 
 /// How the photo's perspective calibration is obtained.
@@ -505,14 +517,46 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   }
 }
 
+/// The learned engine's model artifact, loaded once from the asset
+/// bundle — on the main isolate, because recognition's background
+/// isolates cannot read assets (`rootBundle` is a platform
+/// channel). The loaded bytes travel with the engine across the
+/// isolate port; the LiteRT compile itself is FFI and runs
+/// anywhere.
+final learnedModelBytesProvider = FutureProvider<Uint8List>(
+  (ref) => loadLearnedModelAsset(),
+);
+
 /// The active recognition engine, derived from the persisted choice
 /// and thresholds. Falls back to the peak engine while settings
 /// load, and to the Dart blob engine when the OpenCV native library
 /// cannot load on the machine (the settings screen shows that
 /// availability).
+///
+/// The learned engine joins only while developer mode is on — the
+/// same gate that shows its settings segment. With the gate closed
+/// a stored learned choice runs the peak engine (the stored choice
+/// is kept and returns when the gate reopens). While the model
+/// asset loads — and when it cannot be loaded — the learned engine
+/// declines per run with the reason, so recognition fails visibly
+/// instead of arrows being recorded under an engine that did not
+/// actually score them.
 final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
   final settings = ref.watch(settingsProvider).value;
   final contrast = settings?.contrastThreshold ?? 24;
+  if (settings?.engine == RecognitionEngineChoice.learned &&
+      (settings?.developerMode ?? false)) {
+    final model = ref.watch(learnedModelBytesProvider);
+    return LearnedArrowEngine(
+      inference: model.maybeWhen(
+        data: learnedInference,
+        error: (error, _) =>
+            decliningInference('the model asset could not be loaded ($error)'),
+        orElse: () =>
+            decliningInference('the model is still loading — recognize again'),
+      ),
+    );
+  }
   return switch (settings?.engine) {
     RecognitionEngineChoice.dartCv => DartCvEngine(contrastThreshold: contrast),
     RecognitionEngineChoice.openCv when OpenCvEngine.isAvailable =>

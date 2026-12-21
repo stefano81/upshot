@@ -33,6 +33,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.';
 
   @override
+  String get engineLearnedLabel => 'Aprendido (experimental)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.';
+
+  @override
   String get calibrationTitle => 'Calibração do alvo';
 
   @override
@@ -1417,6 +1424,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get engineOpenCvUnavailable =>
       'OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.';
+
+  @override
+  String get engineLearnedLabel => 'Aprendido (experimental)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Aprendido: o motor neural — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29% dos candidatos do motor Peak e detecta demais; para comparar, não para pontuar.';
 
   @override
   String get calibrationTitle => 'Calibração do alvo';

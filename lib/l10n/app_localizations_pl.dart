@@ -33,6 +33,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.';
 
   @override
+  String get engineLearnedLabel => 'Uczony (eksperymentalny)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Uczony: silnik neuronowy — wysoce eksperymentalny, trenowany tylko na syntetycznych tarczach. Na dzisiejszych prawdziwych zdjęciach odzyskuje około 29 % kandydatów silnika Peak i zbyt często wykrywa; do porównywania, nie do punktacji.';
+
+  @override
   String get calibrationTitle => 'Kalibracja tarczy';
 
   @override

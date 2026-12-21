@@ -161,6 +161,18 @@ abstract class AppLocalizations {
   /// **'OpenCV is unavailable on this device — the Dart engine is used instead.'**
   String get engineOpenCvUnavailable;
 
+  /// Developer-mode-only engine segment label; the experimental marker must stay part of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned (experimental)'**
+  String get engineLearnedLabel;
+
+  /// No description provided for @engineLearnedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine\'s candidates and over-fires; for comparison, not scoring.'**
+  String get engineLearnedDescription;
+
   /// No description provided for @calibrationTitle.
   ///
   /// In en, this message translates to:

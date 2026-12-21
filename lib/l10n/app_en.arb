@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.",
   "engineOpenCvUnavailable": "OpenCV is unavailable on this device — the Dart engine is used instead.",
+  "engineLearnedLabel": "Learned (experimental)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine's candidates and over-fires; for comparison, not scoring.",
   "calibrationTitle": "Face calibration",
   "calibrationManual": "Manual",
   "calibrationAutomatic": "Automatic",

@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.",
   "engineOpenCvUnavailable": "OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.",
+  "engineLearnedLabel": "Uczony (eksperymentalny)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Uczony: silnik neuronowy — wysoce eksperymentalny, trenowany tylko na syntetycznych tarczach. Na dzisiejszych prawdziwych zdjęciach odzyskuje około 29 % kandydatów silnika Peak i zbyt często wykrywa; do porównywania, nie do punktacji.",
   "calibrationTitle": "Kalibracja tarczy",
   "calibrationManual": "Ręczna",
   "calibrationAutomatic": "Automatyczna",

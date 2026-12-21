@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.",
   "engineOpenCvUnavailable": "OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.",
+  "engineLearnedLabel": "Aprendido (experimental)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Aprendido: o motor neural — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29% dos candidatos do motor Peak e detecta demais; para comparar, não para pontuar.",
   "calibrationTitle": "Calibração do alvo",
   "calibrationManual": "Manual",
   "calibrationAutomatic": "Automática",

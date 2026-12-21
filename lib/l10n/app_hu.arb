@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.",
   "engineOpenCvUnavailable": "Az OpenCV nem érhető el ezen az eszközön — helyette a Dart motor van használva.",
+  "engineLearnedLabel": "Tanult (kísérleti)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.",
   "calibrationTitle": "Cél kalibrálása",
   "calibrationManual": "Kézi",
   "calibrationAutomatic": "Automatikus",

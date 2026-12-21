@@ -33,6 +33,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'OpenCV není na tomto zařízení k dispozici — použije se Dart engine.';
 
   @override
+  String get engineLearnedLabel => 'Naučený (experimentální)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.';
+
+  @override
   String get calibrationTitle => 'Kalibrace terče';
 
   @override

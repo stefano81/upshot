@@ -33,6 +33,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Az OpenCV nem érhető el ezen az eszközön — helyette a Dart motor van használva.';
 
   @override
+  String get engineLearnedLabel => 'Tanult (kísérleti)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.';
+
+  @override
   String get calibrationTitle => 'Cél kalibrálása';
 
   @override

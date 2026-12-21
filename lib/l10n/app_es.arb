@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: coincidencia por plantilla de disco (predeterminado, el mejor en fotos reales). Dart y OpenCV: los motores de manchas, conservados para comparar.",
   "engineOpenCvUnavailable": "OpenCV no está disponible en este dispositivo — se usa el motor Dart en su lugar.",
+  "engineLearnedLabel": "Aprendido (experimental)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Aprendido: el motor neuronal — altamente experimental, entrenado solo con caras sintéticas. En las fotos reales de hoy recupera alrededor del 29 % de los candidatos del motor Peak y dispara en exceso; para comparar, no para puntuar.",
   "calibrationTitle": "Calibración de la cara",
   "calibrationManual": "Manual",
   "calibrationAutomatic": "Automática",

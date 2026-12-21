@@ -33,6 +33,13 @@ class AppLocalizationsGa extends AppLocalizations {
       'Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.';
 
   @override
+  String get engineLearnedLabel => 'Foghlamtha (turgnamhach)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d\'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.';
+
+  @override
   String get calibrationTitle => 'Calabrú na haghaidhe';
 
   @override

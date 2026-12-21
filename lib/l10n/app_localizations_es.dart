@@ -33,6 +33,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'OpenCV no está disponible en este dispositivo — se usa el motor Dart en su lugar.';
 
   @override
+  String get engineLearnedLabel => 'Aprendido (experimental)';
+
+  @override
+  String get engineLearnedDescription =>
+      'Aprendido: el motor neuronal — altamente experimental, entrenado solo con caras sintéticas. En las fotos reales de hoy recupera alrededor del 29 % de los candidatos del motor Peak y dispara en exceso; para comparar, no para puntuar.';
+
+  @override
   String get calibrationTitle => 'Calibración de la cara';
 
   @override

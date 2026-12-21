@@ -10,6 +10,11 @@
   },
   "engineDescription": "Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.",
   "engineOpenCvUnavailable": "Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.",
+  "engineLearnedLabel": "Foghlamtha (turgnamhach)",
+  "@engineLearnedLabel": {
+    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+  },
+  "engineLearnedDescription": "Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.",
   "calibrationTitle": "Calabrú na haghaidhe",
   "calibrationManual": "Lámhleabhar",
   "calibrationAutomatic": "Uathoibríoch",
