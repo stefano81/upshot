@@ -1,6 +1,18 @@
 # Collection Worker CI (docs/DATA_SERVICE.md, "Testing, CI").
-# Test job only — deploy via wrangler-action on version tags comes
-# with the first real deploy, once secrets exist on the account.
+# Tests on every push/PR touching service/**; on main, a green test
+# run then deploys — migrations first, then the Worker, then the
+# R2 lifecycle re-assert and a health check. Deploys queue (never
+# cancel mid-flight) and use the repo's pinned wrangler via npx,
+# so CI and the laptop run the same version.
+#
+# The deploy job runs in the `CloudFlare` environment: the
+# CLOUDFLARE_API_TOKEN secret lives there (Settings → Environments
+# → CloudFlare; account token with Workers Scripts, D1, and R2
+# edit), and each run is recorded as a deployment of the live
+# URL. Protection rules (required reviewers, main-only) can be
+# added on the environment later without touching this file.
+# Secrets already set on the Worker (APP_TOKEN, OPERATOR_TOKEN)
+# survive deploys — wrangler deploy never touches them.
 
 name: worker
 
@@ -28,3 +40,55 @@ jobs:
       - run: npm run format:check
       - run: npm run check
       - run: npm test
+
+  # Deploy only what passed its tests, only from main — a PR runs
+  # the test job and stops here.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: CloudFlare
+      url: https://archery-scorer-collect.stefanob.workers.dev/v1/health
+    # One deploy at a time, queued — a newer push must not cancel a
+    # deploy mid-flight (a half-applied state is exactly what this
+    # queue exists to prevent).
+    concurrency:
+      group: worker-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: service/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: service/worker/package-lock.json
+      - run: npm ci
+      # Migrations BEFORE deploy: new code + missing tables is the
+      # failure mode the 2026-12-20 production check-in found (a
+      # service answering 500s since deploy day); old code + new
+      # tables is harmless for additive migrations. Migrations
+      # track their own progress — this is a no-op when current.
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply archery-scorer-collect --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Deploy the Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Lifecycle rules live on the bucket, not the Worker, so
+      # `wrangler deploy` does not carry them — re-assert on every
+      # deploy (wrangler.toml's R2 section has the context; the
+      # set replaces all rules, and the bucket's only rule is ours).
+      - name: Re-assert the R2 lifecycle rules
+        run: npx wrangler r2 bucket lifecycle set archery-scorer-collect --file lifecycle.json --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Health check
+        run: |
+          version=$(curl -fsS https://archery-scorer-collect.stefanob.workers.dev/v1/health)
+          echo "health: $version"

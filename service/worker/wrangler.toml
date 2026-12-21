@@ -6,6 +6,17 @@
 #   wrangler r2 bucket create archery-scorer-collect
 #   wrangler secret put APP_TOKEN
 #   wrangler secret put OPERATOR_TOKEN
+# And after every deploy that ships new migrations (both steps are
+# OUTSIDE `wrangler deploy` — the 2026-12-20 production check-in
+# found a service that had answered 500s for days because both
+# were missing):
+#   npx wrangler d1 migrations apply archery-scorer-collect --remote
+#   npx wrangler r2 bucket lifecycle set archery-scorer-collect \
+#     --file lifecycle.json --force
+# CI runs tests → migrations → deploy → lifecycle → health on
+# every merge to main that touches service/ (see
+# .github/workflows/worker-ci.yml); the list above is the
+# manual-deploy equivalent.
 # Secrets are not in this file; local values live in .dev.vars.
 
 name = "archery-scorer-collect"
@@ -38,3 +49,19 @@ bucket_name = "archery-scorer-collect"
 
 [observability]
 enabled = true
+
+# GET /v1/operator's contact URL — deliberately UNSET on the
+# official instance (2026-12-21): every candidate channel (public
+# issues, email) collects an identity claim or an address, and the
+# consent text promises "no account, email address or name …
+# nothing else leaves your phone". The pending state sets
+# expectations instead; the operator watches the admin list.
+# Self-hosters who want a channel may set one — the app shows the
+# button only when this returns a URL. NOTE: [vars] is a TOML
+# table — keys after a table header belong to it, so this block
+# must stay at the END of the file or the top-level keys below it
+# would silently become vars.* (that exact mistake once broke the
+# test suite's entrypoint resolution — nothing fails at parse
+# time, the keys just vanish).
+[vars]
+# OPERATOR_CONTACT_URL = "https://your-channel.example"
