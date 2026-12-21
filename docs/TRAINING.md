@@ -102,6 +102,47 @@ field measurement, the ingestion gate and the eval column;
 corrections are labels. Nothing is captured "for training" that the
 app does not already need for its own UX.
 
+## The measurement layer (2026-12-21)
+
+The layout check (#62) outgrew its gate. With the consensus band
+reading — 12 angular sectors, confidence floors per sector and
+band, boundary positions at the midpoint of the mixed run between
+confident runs — its per-spot output is a *measurement*, not just
+a verdict: boundary positions at 0.025 face-radius precision,
+their displacements from the expected table, the unclassifiable
+share. Four consumers, in landing order:
+
+1. **The flow (landed).** The verdict gates recognition; pass
+   means every expected boundary was read *and* fit —
+   can't-verify means insufficient evidence, and the telemetry's
+   pass share is the field-success rate, trustworthy since the
+   strictness landed (an unverified pass is a lie the record
+   would repeat).
+2. **The record (v2, specced in #63).** `layoutChecks` per spot
+   carries the verdict, reason, and share — and should carry the
+   measured boundary positions: the quantitative payload the
+   consumers below want, already computed at verification time.
+3. **#63's scorer.** Candidates rectified through provisional
+   circle homographies run the same consensus measurement — the
+   robustness is the enabler, not a nicety: whole-ring plurality
+   mis-scores exactly on the crowded frames selection exists for.
+4. **#66's classical path.** The measured displacements ARE the
+   perspective error's signature: uniformly late outer
+   transitions with intact ring order is the circular model's
+   ellipse error, quantified. The refinement fits the warp that
+   moves the measured boundaries onto the expected ones — a small
+   constrained fit over the boundary constraints — then
+   re-rectifies and re-verifies: *measure → correct → re-verify*,
+   no new detector. The #24 follow-up's precision work consumes
+   the same measurements as its error signal.
+
+Scope boundary, learned the hard way on the field set: the
+measurement validates a face's *layout*, not its *identity*. A
+cross-spot mispairing whose shifted lock lands on a real rim
+rectifies to a valid face and passes; the genuinely-wrong spot in
+that pair was caught by the derived gate, not the check. Spot
+assignment is the sheet fit's and #63's to own.
+
 ## Recommendation summary
 
 | | Task B — alignment | Task A — hole detection |
