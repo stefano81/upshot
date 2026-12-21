@@ -353,15 +353,40 @@ class _FreePracticeSheet extends ConsumerStatefulWidget {
 }
 
 class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
+  // The seeded default: 18 m, the triangular 3-spot, ends of 3.
   double _distanceM = 18;
-  TargetFace _face = face40Triple;
+  TargetFace _face = face40TripleTriangle;
   int _arrowsPerEnd = 3;
   bool _lineBreaker = true;
 
   /// The face's own ring by default (#17); re-derived whenever the
   /// face changes — the toggle describes the selected face's
   /// ruleset, not a stale one.
-  bool _xRing = face40Triple.hasXRing;
+  bool _xRing = face40TripleTriangle.hasXRing;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-fill with the last setup actually shot; a first run (or a
+    // stale face id) keeps the seeded default. Resolved against the
+    // sheet's own face list — a remembered id the dropdown does not
+    // offer would break its value contract.
+    final settings = ref.read(settingsProvider).value;
+    final rememberedFace = _faces
+        .where((face) => face.id == settings?.lastFreeFaceId)
+        .firstOrNull;
+    if (rememberedFace != null) _face = rememberedFace;
+    final rememberedDistance = settings?.lastFreeDistanceM;
+    if (rememberedDistance != null && _distances.contains(rememberedDistance)) {
+      _distanceM = rememberedDistance;
+    }
+    final rememberedArrows = settings?.lastFreeArrowsPerEnd;
+    if (rememberedArrows != null &&
+        (rememberedArrows == 3 || rememberedArrows == 6)) {
+      _arrowsPerEnd = rememberedArrows;
+    }
+    _xRing = _face.hasXRing;
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:typed_data';
 
@@ -1022,6 +1023,48 @@ void main() {
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pad-X')), findsOneWidget);
+  });
+
+  testWidgets('free practice pre-fills with the last setup shot', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpApp(tester);
+
+    Future<void> openSheet() async {
+      await tester.tap(find.byKey(const ValueKey('home-new-session')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('free-practice-tile')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+      await tester.pumpAndSettle();
+    }
+
+    // First run: the seeded default, the triangular 3-spot.
+    await openSheet();
+    expect(find.text('WA 40 cm triangular 3-spot'), findsOneWidget);
+
+    // Shoot a different setup: the 122 cm face.
+    await tester.tap(find.text('WA 40 cm triangular 3-spot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WA 122 cm (10-zone)'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // Reopen: the sheet pre-fills with the setup just shot.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+    await openSheet();
+    expect(find.text('WA 122 cm (10-zone)'), findsOneWidget);
   });
 
   testWidgets('deleting a history session asks, then removes it for good', (

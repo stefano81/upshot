@@ -240,6 +240,25 @@ class SessionController extends Notifier<ScoringSession?> {
       xRing: xRing,
     );
     _persist();
+    // The setup sheet pre-fills with the last setup actually shot —
+    // fire-and-forget like the session write: the session starts
+    // regardless, and a failed preference write is only a lost
+    // convenience.
+    unawaited(
+      ref
+          .read(settingsProvider.notifier)
+          .setLastFreePractice(
+            faceId: spec.face.id,
+            distanceM: spec.distanceM,
+            arrowsPerEnd: spec.arrowsPerEnd,
+          )
+          .catchError((error, stack) {
+            debugPrint(
+              'free-practice preference persist failed: '
+              '$error\n$stack',
+            );
+          }),
+    );
   }
 
   void addArrow(

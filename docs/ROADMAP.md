@@ -548,3 +548,7 @@ durable design decisions in DESIGN.md "Decided".
   run-record sidecar still carries no X field — isX is recorded
   per arrow, and a RunContext addition is a versioned-format
   change that rides the next sidecar touch.
+- Free-practice setup memory — the sheet pre-fills with the last
+  setup actually shot (face, distance, arrows per end — written
+  on start, not on dropdown changes), and the seeded default
+  face is now the triangular 3-spot.

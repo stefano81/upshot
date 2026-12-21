@@ -536,6 +536,15 @@ measured against the same scenario.
   10) needs per-zone value tables in `scoreArrow` — the linear
   `maxValue − zoneIndex` model stands until that lands as its own
   piece of work.
+- **Free-practice setup memory → last setup shot, on start**
+  (2026-12-20). The setup sheet pre-fills with the face, distance
+  and arrows-per-end of the last free practice actually *started*
+  — written when Start is pressed, not on dropdown changes: what
+  is worth remembering is the setup the shooter shot, not one
+  fiddled with and abandoned. First run falls back to the seeded
+  default (18 m, triangular 3-spot, ends of 3); a remembered face
+  id the sheet no longer offers resolves to that default rather
+  than breaking the dropdown's value contract.
 
 ## Open decisions
 

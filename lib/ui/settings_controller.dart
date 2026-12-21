@@ -77,6 +77,9 @@ class AppSettings {
     this.consentedAt,
     this.contrastThreshold = 24,
     this.scoreThreshold = 0.45,
+    this.lastFreeFaceId,
+    this.lastFreeDistanceM,
+    this.lastFreeArrowsPerEnd,
   });
 
   /// The consent text's material version (#43). Bump when the
@@ -148,6 +151,14 @@ class AppSettings {
   /// the peak engine's shape floor.
   final double scoreThreshold;
 
+  /// The last free-practice setup actually shot, so the setup sheet
+  /// pre-fills with it: the face's id, the distance, the arrows per
+  /// end. Nulls = nothing shot yet — the sheet's seeded default
+  /// (18 m, triangular 3-spot, ends of 3).
+  final String? lastFreeFaceId;
+  final double? lastFreeDistanceM;
+  final int? lastFreeArrowsPerEnd;
+
   /// The developer-mode default: off — diagnostics are opt-in,
   /// including in debug builds (flipped 2026-12-18 from "every
   /// non-release build": the debug surfaces are for working on the
@@ -167,6 +178,9 @@ class AppSettings {
     int? consentedAt,
     double? contrastThreshold,
     double? scoreThreshold,
+    String? lastFreeFaceId,
+    double? lastFreeDistanceM,
+    int? lastFreeArrowsPerEnd,
   }) => AppSettings(
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
@@ -182,6 +196,9 @@ class AppSettings {
     consentedAt: consentedAt ?? this.consentedAt,
     contrastThreshold: contrastThreshold ?? this.contrastThreshold,
     scoreThreshold: scoreThreshold ?? this.scoreThreshold,
+    lastFreeFaceId: lastFreeFaceId ?? this.lastFreeFaceId,
+    lastFreeDistanceM: lastFreeDistanceM ?? this.lastFreeDistanceM,
+    lastFreeArrowsPerEnd: lastFreeArrowsPerEnd ?? this.lastFreeArrowsPerEnd,
   );
 
   /// [languageCode] has its own setter: null ("follow the system")
@@ -201,6 +218,9 @@ class AppSettings {
     consentedAt: consentedAt,
     contrastThreshold: contrastThreshold,
     scoreThreshold: scoreThreshold,
+    lastFreeFaceId: lastFreeFaceId,
+    lastFreeDistanceM: lastFreeDistanceM,
+    lastFreeArrowsPerEnd: lastFreeArrowsPerEnd,
   );
 
   /// The override as a [Locale] (null = follow the system). Codes
@@ -260,6 +280,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _consentedAtKey = 'recognition.consentedAt';
   static const _contrastKey = 'recognition.contrastThreshold';
   static const _scoreKey = 'recognition.scoreThreshold';
+  static const _freeFaceKey = 'free.face';
+  static const _freeDistanceKey = 'free.distanceM';
+  static const _freeArrowsKey = 'free.arrowsPerEnd';
 
   @override
   Future<AppSettings> build() async {
@@ -299,6 +322,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
           const AppSettings().contrastThreshold,
       scoreThreshold:
           prefs.getDouble(_scoreKey) ?? const AppSettings().scoreThreshold,
+      lastFreeFaceId: prefs.getString(_freeFaceKey),
+      lastFreeDistanceM: prefs.getDouble(_freeDistanceKey),
+      lastFreeArrowsPerEnd: prefs.getInt(_freeArrowsKey),
     );
   }
 
@@ -407,6 +433,27 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setScoreThreshold(double value) => _mutate(
     (settings) => settings.copyWith(scoreThreshold: value),
     (prefs) => prefs.setDouble(_scoreKey, value),
+  );
+
+  /// Records the free-practice setup the shooter just started, so
+  /// the setup sheet pre-fills with it next time. Written on start,
+  /// not on dropdown changes: what counts is the setup actually
+  /// shot, not one fiddled with and abandoned.
+  Future<void> setLastFreePractice({
+    required String faceId,
+    required double distanceM,
+    required int arrowsPerEnd,
+  }) => _mutate(
+    (settings) => settings.copyWith(
+      lastFreeFaceId: faceId,
+      lastFreeDistanceM: distanceM,
+      lastFreeArrowsPerEnd: arrowsPerEnd,
+    ),
+    (prefs) async {
+      await prefs.setString(_freeFaceKey, faceId);
+      await prefs.setDouble(_freeDistanceKey, distanceM);
+      await prefs.setInt(_freeArrowsKey, arrowsPerEnd);
+    },
   );
 
   /// Applies [update] to the loaded settings and persists it through
