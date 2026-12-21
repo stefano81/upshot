@@ -20,7 +20,6 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_api.dart';
 import '../service/admin_credentials.dart';
@@ -71,12 +70,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     // outlive the screen — never touch disposed controllers.
     final stored = await store.readEndpoint();
     if (!mounted) return;
-    // Unset (or cleared) means the official default (#53) —
-    // prefilled in the field, not silently resolved, so a
-    // self-hoster sees and edits what they connect to.
-    _endpointController.text = (stored == null || stored.isEmpty)
-        ? defaultServiceEndpoint
-        : stored;
+    // No built-in default (2026-12-21, superseding #53): the
+    // operator types the service this device should talk to — or
+    // an enrollment QR already delivered one. Empty means empty.
+    _endpointController.text = (stored == null || stored.isEmpty) ? '' : stored;
     final token = await store.readToken();
     if (!mounted) return;
     if (token != null) {

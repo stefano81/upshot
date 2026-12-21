@@ -143,11 +143,12 @@ class UploadQueue {
 
     final appToken = await credentials.readAppToken();
     if (appToken == null) return;
+    // No endpoint → nothing to send to. The URL arrives by QR (or
+    // a stored override); a device that received neither has no
+    // service to talk to — the pass is a no-op, not an error.
     final stored = await credentials.readEndpoint();
-    final endpoint = (stored == null || stored.isEmpty)
-        ? defaultServiceEndpoint
-        : stored;
-    final base = Uri.parse(endpoint);
+    if (stored == null || stored.isEmpty) return;
+    final base = Uri.parse(stored);
 
     // The enrollment gate: a signed status poll. Unenrolled or
     // revoked devices learn it here, once, instead of per-record
