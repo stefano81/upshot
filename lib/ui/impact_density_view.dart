@@ -21,7 +21,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/density.dart';
@@ -129,11 +128,17 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
   Uint8List _rampBytes(DensityField field) {
     const gamma = 0.75;
     final hot = _brightness == Brightness.dark ? brandGold : brandGoldDark;
+    // Flutter 3.50 deprecated the int channel getters; the double
+    // .r/.g/.b are the source of truth. Loop-invariant, so hoisted
+    // out of the per-pixel loop.
+    final hotR = (hot.r * 255.0).round().clamp(0, 255);
+    final hotG = (hot.g * 255.0).round().clamp(0, 255);
+    final hotB = (hot.b * 255.0).round().clamp(0, 255);
     final bytes = Uint8List(field.raw.length * 4);
     for (var i = 0; i < field.raw.length; i++) {
-      bytes[4 * i] = hot.red;
-      bytes[4 * i + 1] = hot.green;
-      bytes[4 * i + 2] = hot.blue;
+      bytes[4 * i] = hotR;
+      bytes[4 * i + 1] = hotG;
+      bytes[4 * i + 2] = hotB;
       bytes[4 * i + 3] =
           (255 *
                   math.pow(
