@@ -73,10 +73,6 @@ availability and convergence items by season.
 
 **Track F — hardening (before wider release):**
 
-- [ ] **#72 — logging policy.** The queue's plumbing
-      `debugPrint`s are ungated (debugPrint survives release
-      builds); gate them behind developer mode and write the
-      never-log list down.
 - [ ] **#73 — the database-encryption decision.** Plaintext
       SQLite in the sandbox may well be right — decide it, write
       the DESIGN entry, note the plaintext export zip.
@@ -737,3 +733,19 @@ durable design decisions in DESIGN.md "Decided".
   accumulating, never reading as records. The bomb test patches a
   real JPEG's SOF to declare 50,000 × 50,000, with honest-
   dimension controls proving the probe, not the patching, trips.
+- #72 — the logging policy: every console line now rides the
+  developer-mode gate — the upload queue gains a `verboseLogging`
+  seam (default silent; the wiring passes the toggle) with its
+  four plumbing debugPrints behind it, and the enrollment screen's
+  state-unavailable line plus session_controller's two
+  fire-and-forget persist failures join capture/append failures in
+  the same gate (debugPrint is not stripped from release builds,
+  so silence must be the default). The never-log list is written
+  into DESIGN "Diagnostics": no raw image data, private keys or
+  seeds, enrollment codes or promotion secrets, full request
+  bodies, consent receipts, session content, unrestricted
+  filesystem paths, or sensitive headers — log what happened,
+  never the data itself. The stale "on by default in debug builds"
+  claim in the same bullet corrected to the 2026-12-18
+  opt-in-everywhere flip. A captured-debugPrint test pins the
+  default-off behavior.

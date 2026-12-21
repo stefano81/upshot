@@ -150,8 +150,18 @@ Entities:
 - **Diagnostics**: failures are surfaced, never swallowed — capture
   failures snack-bar their reason, recognition and calibration failures
   carry it in the status chip, and the persisted verbose-logging toggle
-  (settings panel, on by default in debug builds) adds the technical
-  reason to the UI and stack traces to the console.
+  (settings panel, off by default everywhere since 2026-12-18 —
+  diagnostics are opt-in, debug builds included) adds the technical
+  reason to the UI and stack traces to the console. Console output
+  rides that gate everywhere: `debugPrint` is not stripped from
+  release builds, so plumbing (the upload queue, the enrollment
+  screen, fire-and-forget persists) logs only through it — the
+  queue's `verboseLogging` seam. The never-log list, policy for
+  every log statement: no raw image data, private keys or seeds,
+  enrollment codes or promotion secrets, full request bodies,
+  consent receipts, session content, unrestricted filesystem
+  paths, or sensitive headers — log what happened, never the data
+  itself.
 - **Recognition**: behind an `ArrowRecognitionEngine` interface:
 
   ```dart

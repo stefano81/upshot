@@ -62,6 +62,7 @@ class UploadQueue {
     this.maxArtifactDimension = 1024,
     this.consumeResolved = _noConsumption,
     this.onConsumed = _unconditionalConsumed,
+    this.verboseLogging = _silentLogging,
   });
 
   final PhotoStore photos;
@@ -95,6 +96,20 @@ class UploadQueue {
   /// session's current end (the same gallery photo re-picked is
   /// one content-addressed entry).
   final Future<bool> Function(String contentHash) onConsumed;
+
+  /// Whether the queue's console diagnostics are on — the app
+  /// wiring passes the developer-mode toggle. The queue is silent
+  /// by design, and `debugPrint` is not stripped from release
+  /// builds (#72), so its plumbing logs ride the same opt-in gate
+  /// as every other technical diagnostic — default off.
+  final bool Function() verboseLogging;
+
+  static bool _silentLogging() => false;
+
+  /// The queue's only voice, through the gate above.
+  void _log(String message) {
+    if (verboseLogging()) debugPrint(message);
+  }
 
   static Future<bool> _noConsumption() async => false;
   static Future<bool> _unconditionalConsumed(String contentHash) async => true;
@@ -149,7 +164,7 @@ class UploadQueue {
   }
 
   /// The pass. Silent by design — it is background plumbing; the
-  /// developer-mode console (debugPrint) is its only voice.
+  /// gated developer-mode console ([_log]) is its only voice.
   Future<void> _process() async {
     // Consent off: nothing uploads — and no enrollment poll either.
     if (await consent() == null) return;
@@ -181,7 +196,7 @@ class UploadQueue {
       );
       if (status != EnrollmentStatus.approved) return;
     } on ApiException catch (error) {
-      debugPrint('upload queue: enrollment check failed: $error');
+      _log('upload queue: enrollment check failed: $error');
       return;
     }
 
@@ -194,7 +209,7 @@ class UploadQueue {
       } on FormatException catch (error) {
         // A corrupt sidecar is loud in the console but must not
         // stall the rest of the queue.
-        debugPrint('upload queue: skipping corrupt sidecar $hash: $error');
+        _log('upload queue: skipping corrupt sidecar $hash: $error');
         continue;
       }
       var dirty = false;
@@ -304,7 +319,7 @@ class UploadQueue {
       if (error.status == 401 || error.status == 403) {
         // Unenrolled, revoked, or a dead token generation: the pass
         // is over, the backoff keeps the next one polite.
-        debugPrint('upload queue: auth refused (${error.status}): $error');
+        _log('upload queue: auth refused (${error.status}): $error');
         return (
           record: record.markUploadBackoff(
             _backoff(now, record.uploadAttempts),
@@ -323,11 +338,9 @@ class UploadQueue {
       // with only the ApiException catch above, every later pass
       // dies at the same record. Back it off like a transient
       // failure (it may be one) and keep the pass moving, the
-      // console loud. The corrupt-sidecar skip one level up is the
-      // same philosophy for unreadable sidecars.
-      debugPrint(
-        'upload queue: upload failed for ${record.runId}: $error\n$stack',
-      );
+      // console loud through the gate. The corrupt-sidecar skip one
+      // level up is the same philosophy for unreadable sidecars.
+      _log('upload queue: upload failed for ${record.runId}: $error\n$stack');
       return (
         record: record.markUploadBackoff(_backoff(now, record.uploadAttempts)),
         continuePass: true,

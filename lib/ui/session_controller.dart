@@ -102,6 +102,10 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
     // re-agrees to the current terms.
     consent: () async =>
         (await ref.read(settingsProvider.future)).consentReceipt,
+    // #72: the queue's console voice rides the developer-mode gate —
+    // debugPrint is not stripped from release builds.
+    verboseLogging: () =>
+        ref.read(settingsProvider).value?.developerMode ?? false,
     appVersion: () async =>
         appVersionString(await ref.read(packageInfoProvider.future)),
     consumeResolved: () async =>
@@ -249,10 +253,12 @@ class SessionController extends Notifier<ScoringSession?> {
             arrowsPerEnd: spec.arrowsPerEnd,
           )
           .catchError((error, stack) {
-            debugPrint(
-              'free-practice preference persist failed: '
-              '$error\n$stack',
-            );
+            if (ref.read(settingsProvider).value?.developerMode ?? false) {
+              debugPrint(
+                'free-practice preference persist failed: '
+                '$error\n$stack',
+              );
+            }
           }),
     );
   }
@@ -435,7 +441,9 @@ class SessionController extends Notifier<ScoringSession?> {
         error,
         stack,
       ) {
-        debugPrint('session persist failed: $error\n$stack');
+        if (ref.read(settingsProvider).value?.developerMode ?? false) {
+          debugPrint('session persist failed: $error\n$stack');
+        }
       }),
     );
   }

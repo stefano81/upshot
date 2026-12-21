@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart';
@@ -590,6 +591,42 @@ void main() {
     expect(stored.single.uploadAttempts, 1);
     expect(stored.single.uploadNotBefore, isNotNull);
     expect(stored.single.uploadedAt, isNull);
+  });
+
+  test('the queue logs only through the developer-mode gate (#72)', () async {
+    final logs = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {int? wrapWidth}) => logs.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+
+    // A poison record drives the catch-all's log line; the default
+    // queue (no verboseLogging) stays silent — debugPrint is not
+    // stripped from release builds, so silence must be the default.
+    final poisonHash = await photos.put(Uint8List(64));
+    final poison = _record('00000000-0000-4000-8000-000000000001');
+    void seedPoison() {
+      photos.runRecordsByHash.clear();
+      photos.runRecordsByHash[poisonHash] = [atPhoto(poison, hash: poisonHash)];
+    }
+
+    seedPoison();
+    await queue.process();
+    expect(logs, isEmpty);
+
+    // Opted in, the same failure speaks.
+    final verboseQueue = UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => receipt,
+      appVersion: () async => '1.2.3+42',
+      verboseLogging: () => true,
+    );
+    seedPoison();
+    await verboseQueue.process();
+    expect(logs, isNotEmpty);
+    expect(logs.first, contains('upload queue'));
   });
 
   group('consumption (2026-12-19: photos exist only to share or debug)', () {
