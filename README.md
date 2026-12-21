@@ -1,6 +1,6 @@
 # Upshot
 
-<p align="center"><img src="assets/icons/logo.png" width="120" alt="Upshot"></p>
+<p align="center"><img src="assets/icons/logo.svg" width="120" alt="Upshot"></p>
 
 Personal archery scoring app: training log and competition scoring for a
 single archer, with photo-based arrow recognition as the long-term input
