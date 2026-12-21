@@ -11,11 +11,14 @@
 /// idempotency makes even an un-checkpointed retry free (same
 /// runId, same bytes → the same R2 key, quota untouched).
 ///
-/// Nothing moves without consent (checked per pass, per record
-/// commit) and enrollment (a signed status poll gates the pass —
-/// the queue never hammers an endpoint that would 401 every
-/// call). Revocation drops pending entries: records collected
-/// under a revoked consent never ride a later consent act.
+/// Nothing moves without consent (read at pass start and again
+/// immediately before every upload — a revocation mid-pass stops
+/// the very next record, #68) and enrollment (a signed status
+/// poll gates the pass — the queue never hammers an endpoint that
+/// would 401 every call). Revocation drops pending entries:
+/// records collected under a revoked consent never ride a later
+/// consent act — the sweep is serialized with passes, so a pass's
+/// checkpoint can never resurrect what the sweep just dropped.
 ///
 /// Consumption (2026-12-19 privacy decision — photos exist on
 /// device only to share or to debug): a fully-resolved entry (its
@@ -67,8 +70,10 @@ class UploadQueue {
   final AdminCredentialStore credentials;
 
   /// The consent receipt, or null while consent is off — the whole
-  /// pass is a no-op then. Read fresh per pass so revocation stops
-  /// the queue without a restart.
+  /// pass is a no-op then. Read at pass start and again
+  /// immediately before every upload (#68), so a revocation stops
+  /// the queue at the very next record — and the receipt riding
+  /// each record is the consent current when it leaves the device.
   final Future<RunConsentReceipt?> Function() consent;
 
   /// The build string the About section shows — a tester's report
@@ -101,9 +106,25 @@ class UploadQueue {
   bool _running = false;
   bool _rerun = false;
 
+  /// Serializes passes and revocation's sweep (#68): the sweep must
+  /// never interleave with a running pass — the pass checkpoints
+  /// its in-memory record list per entry, and a sweep rewritten in
+  /// between would be resurrected by that checkpoint, letting
+  /// records collected under the revoked consent ride a later one.
+  /// The gate itself never errors — each caller gets its own future
+  /// with the real outcome.
+  Future<void> _gate = Future<void>.value();
+
+  Future<T> _serialize<T>(Future<T> Function() action) {
+    final run = _gate.then((_) => action());
+    _gate = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   /// One pass, awaitable — the tests' unit of work, and the kick's
-  /// inner loop.
-  Future<void> process() => _process();
+  /// inner loop. Serialized with [dropPending] through the gate
+  /// above.
+  Future<void> process() => _serialize(_process);
 
   /// Kicks a pass if none is running; a kick during a pass schedules
   /// one more (the burst of appends per end collapses into it).
@@ -120,7 +141,7 @@ class UploadQueue {
     try {
       do {
         _rerun = false;
-        await _process();
+        await process();
       } while (_rerun);
     } finally {
       _running = false;
@@ -130,8 +151,8 @@ class UploadQueue {
   /// The pass. Silent by design — it is background plumbing; the
   /// developer-mode console (debugPrint) is its only voice.
   Future<void> _process() async {
-    final receipt = await consent();
-    if (receipt == null) return; // consent off: nothing uploads.
+    // Consent off: nothing uploads — and no enrollment poll either.
+    if (await consent() == null) return;
 
     final hashes = await photos.photoHashesWithRunRecords();
     if (hashes.isEmpty) return;
@@ -183,6 +204,20 @@ class UploadQueue {
         if (record.uploadNotBefore != null &&
             record.uploadNotBefore!.isAfter(queueClock())) {
           continue;
+        }
+        // #68: consent is re-read immediately before every upload.
+        // A revocation mid-pass stops the very next record, and the
+        // receipt riding the record is the consent current when it
+        // leaves the device.
+        final receipt = await consent();
+        if (receipt == null) {
+          // Checkpoint what already left — the sweep that follows
+          // keeps uploaded markers — then stop; dropPending,
+          // serialized behind this pass, owns everything that
+          // remains.
+          await _checkpoint(hash, records);
+          await _maybeConsume(hash, records);
+          return;
         }
         final outcome = await _uploadOne(
           base,
@@ -339,7 +374,14 @@ class UploadQueue {
   /// again, so the whole backlog goes: photos, sidecars, rows. The
   /// keep-photos switch holds the raw material here as everywhere
   /// else, falling back to the marker filter above it.
-  Future<void> dropPending() async {
+  ///
+  /// Serialized with passes (#68): called while a pass is
+  /// mid-flight — the settings screen's revoke-then-drop sequence —
+  /// it waits. The pass stops at its next consent read, then the
+  /// sweep owns the backlog with no checkpoint racing it back.
+  Future<void> dropPending() => _serialize(_dropPending);
+
+  Future<void> _dropPending() async {
     final consume = await consumeResolved();
     for (final hash in await photos.photoHashesWithRunRecords()) {
       final List<RunRecord> records;

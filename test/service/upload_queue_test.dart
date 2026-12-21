@@ -7,6 +7,7 @@
 /// (tiny) JPEG.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -80,6 +81,10 @@ class _FakeClient extends CollectionClient {
   Object? runFailure;
   Object? imageFailure;
 
+  /// Test hook (#68's race test): awaited inside uploadRun before
+  /// the body records, so a test can park a pass mid-upload.
+  Future<void> Function()? beforeUploadRun;
+
   @override
   Future<EnrollmentStatus> enrollmentStatus({
     required Uri base,
@@ -94,6 +99,7 @@ class _FakeClient extends CollectionClient {
     required String appToken,
     required String recordJson,
   }) async {
+    if (beforeUploadRun != null) await beforeUploadRun!();
     uploadRunBodies.add(recordJson);
     if (runFailure != null) throw runFailure!;
   }
@@ -229,26 +235,29 @@ void main() {
     queueClock = DateTime.now;
   });
 
+  /// A record pointing at the real stored photo (the sidecar form),
+  /// for tests that build their own record lists.
+  RunRecord atPhoto(RunRecord record) => RunRecord(
+    runId: record.runId,
+    recordedAt: record.recordedAt,
+    engine: record.engine,
+    photo: RunPhoto(
+      contentHash: photoHash,
+      width: record.photo.width,
+      height: record.photo.height,
+    ),
+    calibration: record.calibration,
+    candidates: record.candidates,
+    arrows: record.arrows,
+    context: record.context,
+  );
+
   RunRecord sidecarRecord({bool interesting = true}) {
     final record = _record(
       '00000000-0000-4000-8000-00000000000${interesting ? '1' : '0'}',
       interesting: interesting,
     );
-    // The record's photo must name the real stored photo.
-    final fixed = RunRecord(
-      runId: record.runId,
-      recordedAt: record.recordedAt,
-      engine: record.engine,
-      photo: RunPhoto(
-        contentHash: photoHash,
-        width: record.photo.width,
-        height: record.photo.height,
-      ),
-      calibration: record.calibration,
-      candidates: record.candidates,
-      arrows: record.arrows,
-      context: record.context,
-    );
+    final fixed = atPhoto(record);
     photos.runRecordsByHash[photoHash] = [fixed];
     return fixed;
   }
@@ -476,6 +485,81 @@ void main() {
     expect(kept, hasLength(1));
     expect(kept.single.runId, uploaded.runId);
     expect(kept.single.uploadedAt, isNotNull);
+  });
+
+  test('a revocation mid-pass stops the very next record (#68)', () async {
+    // Two interesting records on one entry. The consent closure
+    // counts reads — pass start, then before each record — and
+    // turns null after the first record's read: the user revoked
+    // while that record was in flight.
+    var reads = 0;
+    final revokingQueue = UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => ++reads <= 2 ? receipt : null,
+      appVersion: () async => '1.2.3+42',
+    );
+    photos.runRecordsByHash[photoHash] = [
+      atPhoto(_record('00000000-0000-4000-8000-000000000001')),
+      atPhoto(_record('00000000-0000-4000-8000-000000000002')),
+    ];
+
+    await revokingQueue.process();
+
+    // The in-flight record left; the next one never did.
+    expect(client.uploadRunBodies, hasLength(1));
+    // The abort checkpointed: the uploaded marker is set, so the
+    // sweep that follows keeps exactly what already left.
+    final stored = await photos.runRecords(photoHash);
+    expect(stored.first.uploadedAt, isNotNull);
+    expect(stored.last.uploadedAt, isNull);
+  });
+
+  test('the revocation sweep waits for a running pass; nothing from the revoked era rides a later consent (#68)', () async {
+    var consentOn = true;
+    final parked = Completer<void>();
+    final release = Completer<void>();
+    client.beforeUploadRun = () async {
+      if (!parked.isCompleted) parked.complete();
+      await release.future;
+    };
+    final raceQueue = UploadQueue(
+      photos: photos,
+      client: client,
+      identities: identities,
+      credentials: _FakeCredentials(appToken: 'app-token'),
+      consent: () async => consentOn ? receipt : null,
+      appVersion: () async => '1.2.3+42',
+    );
+    photos.runRecordsByHash[photoHash] = [
+      atPhoto(_record('00000000-0000-4000-8000-000000000001')),
+      atPhoto(_record('00000000-0000-4000-8000-000000000002')),
+    ];
+
+    // The settings screen's sequence, racing a live pass: the
+    // first record's upload parks mid-flight; the user revokes
+    // and drops while it is away.
+    final pass = raceQueue.process();
+    await parked.future;
+    consentOn = false;
+    final sweep = raceQueue.dropPending();
+    release.complete();
+    await pass;
+    await sweep;
+
+    // Only the in-flight record left under the old consent, and
+    // the sweep kept exactly it.
+    expect(client.uploadRunBodies, hasLength(1));
+    final kept = await photos.runRecords(photoHash);
+    expect(kept, hasLength(1));
+    expect(kept.single.uploadedAt, isNotNull);
+
+    // A later consent act uploads nothing from the revoked era.
+    consentOn = true;
+    await raceQueue.process();
+    expect(client.uploadRunBodies, hasLength(1));
   });
 
   group('consumption (2026-12-19: photos exist only to share or debug)', () {

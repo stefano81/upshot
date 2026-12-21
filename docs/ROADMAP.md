@@ -33,11 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#68 — revocation-safe uploads.** Consent is checked per
-      pass, not per record, and `dropPending` races a running
-      pass's checkpoints (dropped entries can resurrect); both
-      close gaps in the "never ride a later consent act"
-      invariant.
 - [ ] **#69 — queue robustness.** Only `ApiException` is caught
       in `_uploadOne`: one failing entry stalls every later pass.
 - [ ] **#70 — migration fail-soft identity.** The secure-storage
@@ -708,3 +703,15 @@ durable design decisions in DESIGN.md "Decided".
   Closes the gap where a consent-text bump re-gated only devices
   that toggled off and back on: the prerequisite for any consent
   rewording, including a publication-consent split.
+- #68 — revocation-safe uploads: consent is re-read immediately
+  before every upload (a revocation mid-pass stops the very next
+  record, and the receipt riding each record is the consent
+  current when it leaves the device), and the revocation sweep is
+  serialized with passes through a queue gate — a pass checkpoint
+  can no longer resurrect entries the sweep just dropped, so
+  records collected under a revoked consent never ride a later
+  consent act. The abort checkpoints what already left, so the
+  sweep keeps exactly the uploaded markers. Two fake-backed race
+  tests pin it: a consent closure that turns null mid-pass, and a
+  pass parked inside the fake client's upload while the
+  revoke-and-drop sequence runs against it.
