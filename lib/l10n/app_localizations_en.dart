@@ -1206,6 +1206,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mention your device ID (shown above) so the operator can find your request.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Set the endpoint (admin screen) and the app token first';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Set the service endpoint first';
 

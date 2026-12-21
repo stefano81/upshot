@@ -729,6 +729,7 @@
   "enrollmentCheck": "Durumu kontrol et",
   "enrollmentContact": "İşleticiyle iletişime geç",
   "enrollmentContactHint": "İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.",
+  "enrollmentNotConfigured": "Önce uç noktayı (yönetim ekranı) ve uygulama token'ını ayarlayın",
   "enrollmentNotConfiguredEndpoint": "Önce uç noktayı (yönetim ekranı) ayarlayın",
   "enrollmentNotConfiguredAppToken": "Önce uygulama token'ını girin",
   "enrollmentCodeRequired": "Önce bir kayıt kodu girin",

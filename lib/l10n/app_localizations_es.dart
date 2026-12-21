@@ -1216,6 +1216,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Menciona el ID de tu dispositivo (mostrado arriba) para que el operador encuentre tu solicitud.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Configura primero el punto de conexión (pantalla de administración) y el token de la app';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Configura primero el punto de conexión (pantalla de administración)';
 

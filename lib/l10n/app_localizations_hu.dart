@@ -1215,6 +1215,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Állítsd be előbb a végpontot (admin képernyő) és az app-token';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Állítsd be előbb a végpontot (admin képernyő)';
 

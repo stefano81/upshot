@@ -1219,6 +1219,10 @@ class AppLocalizationsCs extends AppLocalizations {
       'Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Nejprve nastavte endpoint (obrazovka správy) a token aplikace';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Nejprve nastavte endpoint (obrazovka správy)';
 

@@ -1221,6 +1221,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Najpierw ustaw punkt końcowy (ekran administracji) i token aplikacji';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Najpierw ustaw punkt końcowy (ekran administracji)';
 

@@ -1211,6 +1211,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Önce uç noktayı (yönetim ekranı) ve uygulama token\'ını ayarlayın';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Önce uç noktayı (yönetim ekranı) ayarlayın';
 

@@ -729,6 +729,7 @@
   "enrollmentCheck": "Zkontrolovat stav",
   "enrollmentContact": "Kontaktovat provozovatele",
   "enrollmentContactHint": "Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.",
+  "enrollmentNotConfigured": "Nejprve nastavte endpoint (obrazovka správy) a token aplikace",
   "enrollmentNotConfiguredEndpoint": "Nejprve nastavte endpoint (obrazovka správy)",
   "enrollmentNotConfiguredAppToken": "Nejprve zadejte token aplikace",
   "enrollmentCodeRequired": "Nejprve zadejte registrační kód",

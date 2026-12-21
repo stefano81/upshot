@@ -1218,6 +1218,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Zuerst Endpunkt (Verwaltung) und App-Token festlegen';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Zuerst den Endpunkt (Verwaltung) festlegen';
 

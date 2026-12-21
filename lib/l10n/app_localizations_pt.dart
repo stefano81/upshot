@@ -1215,6 +1215,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Mencione o ID do dispositivo (mostrado acima) para que o operador encontre o seu pedido.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Defina primeiro o endpoint (ecrã de administração) e o token da app';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Defina primeiro o endpoint (ecrã de administração)';
 
@@ -2529,6 +2533,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get enrollmentContactHint =>
       'Mencione o ID do seu dispositivo (mostrado acima) para que o operador encontre a sua solicitação.';
+
+  @override
+  String get enrollmentNotConfigured =>
+      'Defina primeiro o endpoint (tela de administração) e o token do app';
 
   @override
   String get enrollmentNotConfiguredEndpoint =>

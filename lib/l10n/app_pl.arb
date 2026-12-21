@@ -729,6 +729,7 @@
   "enrollmentCheck": "Sprawdź status",
   "enrollmentContact": "Skontaktuj się z operatorem",
   "enrollmentContactHint": "Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.",
+  "enrollmentNotConfigured": "Najpierw ustaw punkt końcowy (ekran administracji) i token aplikacji",
   "enrollmentNotConfiguredEndpoint": "Najpierw ustaw punkt końcowy (ekran administracji)",
   "enrollmentNotConfiguredAppToken": "Najpierw wprowadź token aplikacji",
   "enrollmentCodeRequired": "Najpierw wprowadź kod rejestracji",

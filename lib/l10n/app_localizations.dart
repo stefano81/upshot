@@ -1973,6 +1973,12 @@ abstract class AppLocalizations {
   /// **'Mention your device ID (shown above) so the operator can find your request.'**
   String get enrollmentContactHint;
 
+  /// No description provided for @enrollmentNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the endpoint (admin screen) and the app token first'**
+  String get enrollmentNotConfigured;
+
   /// No description provided for @enrollmentNotConfiguredEndpoint.
   ///
   /// In en, this message translates to:

@@ -729,6 +729,7 @@
   "enrollmentCheck": "Comprobar estado",
   "enrollmentContact": "Contactar con el operador",
   "enrollmentContactHint": "Menciona el ID de tu dispositivo (mostrado arriba) para que el operador encuentre tu solicitud.",
+  "enrollmentNotConfigured": "Configura primero el punto de conexión (pantalla de administración) y el token de la app",
   "enrollmentNotConfiguredEndpoint": "Configura primero el punto de conexión (pantalla de administración)",
   "enrollmentNotConfiguredAppToken": "Introduce primero el token de la app",
   "enrollmentCodeRequired": "Introduce primero un código de inscripción",

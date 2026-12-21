@@ -1216,6 +1216,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Stel eerst het endpoint (beheerscherm) en het app-token in';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Stel eerst het endpoint (beheerscherm) in';
 

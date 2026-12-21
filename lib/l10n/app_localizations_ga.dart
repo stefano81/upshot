@@ -1227,6 +1227,10 @@ class AppLocalizationsGa extends AppLocalizations {
       'Luaigh aitheantas do ghléis (léirithe thuas) le go bhfaighidh an t-oibreoir d\'iarratas.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Socraigh an críochphointe (scáileán riaracháin) ar dtús';
 

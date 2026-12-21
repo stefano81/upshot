@@ -1216,6 +1216,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mentionnez l\'identifiant de votre appareil (affiché ci-dessus) pour que l\'opérateur retrouve votre demande.';
 
   @override
+  String get enrollmentNotConfigured =>
+      'Définissez d\'abord le point de terminaison (écran admin) et le jeton de l\'application';
+
+  @override
   String get enrollmentNotConfiguredEndpoint =>
       'Définissez d\'abord le point de terminaison (écran admin)';
 

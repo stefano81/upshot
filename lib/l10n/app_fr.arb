@@ -745,6 +745,7 @@
   "enrollmentCheck": "Vérifier l'état",
   "enrollmentContact": "Contacter l'opérateur",
   "enrollmentContactHint": "Mentionnez l'identifiant de votre appareil (affiché ci-dessus) pour que l'opérateur retrouve votre demande.",
+  "enrollmentNotConfigured": "Définissez d'abord le point de terminaison (écran admin) et le jeton de l'application",
   "enrollmentNotConfiguredEndpoint": "Définissez d'abord le point de terminaison (écran admin)",
   "enrollmentNotConfiguredAppToken": "Saisissez d'abord le jeton de l'application",
   "enrollmentCodeRequired": "Saisissez d'abord un code d'inscription",

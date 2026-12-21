@@ -729,6 +729,7 @@
   "enrollmentCheck": "Állapot ellenőrzése",
   "enrollmentContact": "Kapcsolatfelvétel a kezelővel",
   "enrollmentContactHint": "Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.",
+  "enrollmentNotConfigured": "Állítsd be előbb a végpontot (admin képernyő) és az app-token",
   "enrollmentNotConfiguredEndpoint": "Állítsd be előbb a végpontot (admin képernyő)",
   "enrollmentNotConfiguredAppToken": "Add meg előbb az app-tokent",
   "enrollmentCodeRequired": "Adj meg előbb egy regisztrációs kódot",

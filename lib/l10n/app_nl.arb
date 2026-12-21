@@ -729,6 +729,7 @@
   "enrollmentCheck": "Status controleren",
   "enrollmentContact": "Contact opnemen met de beheerder",
   "enrollmentContactHint": "Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.",
+  "enrollmentNotConfigured": "Stel eerst het endpoint (beheerscherm) en het app-token in",
   "enrollmentNotConfiguredEndpoint": "Stel eerst het endpoint (beheerscherm) in",
   "enrollmentNotConfiguredAppToken": "Vul eerst het app-token in",
   "enrollmentCodeRequired": "Voer eerst een registratiecode in",

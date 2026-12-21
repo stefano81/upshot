@@ -729,6 +729,7 @@
   "enrollmentCheck": "Status prüfen",
   "enrollmentContact": "Verwaltung kontaktieren",
   "enrollmentContactHint": "Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.",
+  "enrollmentNotConfigured": "Zuerst Endpunkt (Verwaltung) und App-Token festlegen",
   "enrollmentNotConfiguredEndpoint": "Zuerst den Endpunkt (Verwaltung) festlegen",
   "enrollmentNotConfiguredAppToken": "Zuerst den App-Token festlegen",
   "enrollmentCodeRequired": "Zuerst einen Registrierungscode eingeben",
