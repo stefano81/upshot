@@ -8,9 +8,12 @@
 /// viewer's share action). This gate is what that output flows
 /// through before any label enters the training pool, in order:
 ///
-/// 1. `photo.contentHash` must match the SHA-256 of [processPhoto]
-///    applied to the provided ORIGINAL photo — the exact bytes the
-///    app stored, and therefore the pixel space the taps refer to;
+/// 1. the provided photo must hash to `photo.contentHash` — either
+///    the stored photo itself (its own SHA-256; what an export
+///    attaching photos hands over) or the picker bytes
+///    [processPhoto] reproduces the stored photo from. Both
+///    provenances land the gate in the stored photo's pixels, the
+///    space the taps refer to;
 /// 2. `context.faceId` must resolve against the seeded face catalog;
 /// 3. the four taps must reconstruct the calibration exactly as the
 ///    manual flow built it (`_handleCalibrationTap`'s math — the
@@ -45,7 +48,7 @@ import '../recognition/engine.dart' show recognitionResolution;
 import '../recognition/layout_check.dart' show LayoutVerdict, checkLayout;
 import '../recognition/sheet_calibration.dart' show spotFromUnitCircle;
 import 'homography.dart';
-import 'photo_processing.dart' show processPhoto;
+import 'photo_processing.dart' show decodeStoredPhoto, processPhoto;
 import 'rectify.dart' show rectifyToFace;
 import 'run_record.dart';
 
@@ -91,9 +94,11 @@ class LabelIngestReport {
   /// The record's run id — the batch's key for this verdict.
   final String runId;
 
-  /// Whether `photo.contentHash` matched the SHA-256 of the photo
-  /// re-processed exactly as capture did. False also when the photo
-  /// never made it through the pipeline (see [reasons]).
+  /// Whether `photo.contentHash` matched the provided photo — its
+  /// own SHA-256 (the stored photo) or the SHA-256 of its
+  /// re-processing exactly as capture did (the picker bytes). False
+  /// also when the photo made it through neither leg (see
+  /// [reasons]).
   final bool hashMatched;
 
   /// The face resolved from `context.faceId` (the catalog lookup,
@@ -160,21 +165,39 @@ LabelIngestReport ingestLabelRecord({
     );
   }
 
-  // -- The photo: reproduce the capture pipeline, verify the hash. -------
+  // -- The photo: two provenances, one pixel space. ----------------------
   // The record's hash is the photo store's key: SHA-256 of the
-  // PROCESSED bytes (photo_store.put's rule). The taps live in that
-  // photo's pixels, so the gate re-derives it from the original.
+  // PROCESSED bytes (photo_store.put's rule), and the taps live in
+  // that photo's pixels. Two byte strings carry that hash: the
+  // stored photo itself (what an export attaching photos hands
+  // over — hash it directly, since re-processing a stored JPEG
+  // re-encodes it) and the picker bytes the app received
+  // (processPhoto reproduces the stored photo from them). Anything
+  // else is a mismatch.
   img.Image? processed;
   String? processedHash;
-  try {
-    final stored = processPhoto(photoBytes);
-    processedHash = sha256.convert(stored).toString();
-    processed = img.decodeImage(stored);
-    if (processed == null) {
-      reasons.add('the processed photo does not decode');
+  final storedPhotoHash = sha256.convert(photoBytes).toString();
+  if (storedPhotoHash == record.photo.contentHash) {
+    processedHash = storedPhotoHash;
+    try {
+      processed = decodeStoredPhoto(photoBytes);
+      if (processed == null) {
+        reasons.add('the stored photo does not decode');
+      }
+    } on ArgumentError catch (error) {
+      reasons.add('the stored photo is not ingestible: ${error.message}');
     }
-  } on ArgumentError catch (error) {
-    reasons.add('photo rejected by the capture pipeline: ${error.message}');
+  } else {
+    try {
+      final stored = processPhoto(photoBytes);
+      processedHash = sha256.convert(stored).toString();
+      processed = img.decodeImage(stored);
+      if (processed == null) {
+        reasons.add('the processed photo does not decode');
+      }
+    } on ArgumentError catch (error) {
+      reasons.add('photo rejected by the capture pipeline: ${error.message}');
+    }
   }
   final hashMatched =
       processedHash != null && processedHash == record.photo.contentHash;

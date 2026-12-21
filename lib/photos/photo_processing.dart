@@ -83,6 +83,21 @@ Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
   return encodeJpg(result, quality: 85);
 }
 
+/// Decodes already-stored photo bytes under the same ingestion
+/// caps as [processPhoto].
+///
+/// #71's rule is that every decode path enters the guard: stored
+/// bytes reach decodes outside capture too (the label gate
+/// re-decoding an exported photo), and a crafted export is exactly
+/// the hand-placed-file case. Throws [ArgumentError] for bytes the
+/// caps or format check reject; returns null only for a
+/// signature-matching but corrupt payload — the same contract as
+/// [processPhoto]'s decode step.
+Image? decodeStoredPhoto(Uint8List bytes) {
+  final decoder = _guardedDecoder(bytes);
+  return decoder.decode(bytes);
+}
+
 /// The upload artifact (#44): the same re-encode pipeline at the
 /// artifact's smaller cap, returning the dimensions alongside the
 /// bytes — the run record's `photo.artifact*` fields must describe

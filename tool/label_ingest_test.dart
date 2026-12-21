@@ -14,11 +14,13 @@
 /// - `RECORDS` — the share sheet's export: one run record's JSON,
 ///   or the JSON array the photo viewer's share action produces.
 ///   Prints appear at the end of the run (`flutter test` buffers).
-/// - `PHOTOS` — the ORIGINAL photos as the app received them
-///   (before its `processPhoto` re-encode; camera-roll copies work
-///   when the picker passed them through unscaled). Each photo is
-///   re-processed exactly as capture did and indexed by the SHA-256
-///   the photo store keys on; records match photos by that hash.
+/// - `PHOTOS` — the photos to bind records to, in either
+///   provenance: the STORED photos an export attaching them hands
+///   over (their own SHA-256 is the record's key), or the originals
+///   as the app received them (re-processed exactly as capture did;
+///   camera-roll copies work when the picker passed them through
+///   unscaled). Each photo is indexed under both hashes; records
+///   match photos by either.
 ///
 /// The output ends with the batch summary (accepted/total) and the
 /// photos that matched no record — the negatives candidates.
@@ -57,8 +59,12 @@ void main() {
       throw ArgumentError('RECORDS held no run records');
     }
 
-    // -- The photos: originals indexed by their processed hash. ------
+    // -- The photos: indexed under both provenances' hashes. --------
+    // A stored photo matches its record by its own SHA-256; an
+    // as-received original matches through processPhoto. Indexing
+    // both lets one directory mix provenances.
     final photoByHash = <String, String>{};
+    final hashesByPath = <String, Set<String>>{};
     final unusable = <String, String>{};
     final photosDir = Directory(_photosDirPath);
     if (!photosDir.existsSync()) {
@@ -67,14 +73,20 @@ void main() {
     for (final entity in photosDir.listSync()) {
       if (entity is! File) continue;
       if (entity.uri.pathSegments.last.startsWith('.')) continue;
+      final bytes = entity.readAsBytesSync();
+      final direct = sha256.convert(bytes).toString();
+      final keys = {direct};
+      photoByHash[direct] = entity.path;
       try {
-        final hash = sha256
-            .convert(processPhoto(entity.readAsBytesSync()))
-            .toString();
-        photoByHash[hash] = entity.path;
+        final processed = sha256.convert(processPhoto(bytes)).toString();
+        keys.add(processed);
+        photoByHash[processed] = entity.path;
       } on ArgumentError catch (error) {
+        // Not picker-bytes material — but it may still be a stored
+        // photo matching some record by its own hash.
         unusable[entity.path] = error.message.toString();
       }
+      hashesByPath[entity.path] = keys;
     }
 
     // -- Every record through the gate. -------------------------------
@@ -85,21 +97,28 @@ void main() {
     }
 
     // -- The summary and the negatives candidates. --------------------
+    // A photo is a negatives candidate only when NONE of its hashes
+    // were referenced (a stored photo's re-processed hash matches
+    // nothing by construction and must not double-list it) and it
+    // survived the pipeline — a file processPhoto rejected is not a
+    // photo, and lists under the rejected line, not here.
     final negatives = [
-      ...photoByHash.entries.where(
-        (entry) => !referencedHashes.contains(entry.key),
+      ...hashesByPath.entries.where(
+        (entry) =>
+            !unusable.containsKey(entry.key) &&
+            entry.value.every((hash) => !referencedHashes.contains(hash)),
       ),
-    ]..sort((a, b) => a.value.compareTo(b.value));
+    ]..sort((a, b) => a.key.compareTo(b.key));
     print('');
     print('accepted $accepted of ${recordMaps.length} records');
     if (negatives.isNotEmpty) {
       print('photos matching no record (negatives candidates):');
       for (final entry in negatives) {
-        print('  ${entry.value} (${entry.key})');
+        print('  ${entry.key} (${entry.value.first})');
       }
     }
     if (unusable.isNotEmpty) {
-      print('photos the pipeline rejected (not candidates):');
+      print('photos the pipeline rejected (not picker-bytes candidates):');
       for (final entry in unusable.entries) {
         print('  ${entry.key} — ${entry.value}');
       }
@@ -130,7 +149,8 @@ bool _processRecord(
     if (photoPath == null) {
       print(
         '  REJECTED — no photo hashes to $contentHash '
-        '(photos must be the ORIGINALS, pre-processPhoto)',
+        '(photos must be the STORED exports or the picker-passed '
+        'originals)',
       );
       return false;
     }

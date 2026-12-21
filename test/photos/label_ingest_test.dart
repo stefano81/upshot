@@ -336,4 +336,52 @@ void main() {
     expect(report.accepted, isTrue, reason: report.reasons.join('; '));
     expect(report.spots.single.verdict, LabelSpotVerdict.pass);
   });
+
+  test('the stored photo itself is accepted (exports that attach photos)', () {
+    // The picker bytes are transient; the durable artifact an export
+    // can attach is the stored photo. Re-processing it re-encodes
+    // the JPEG, so only the direct hash can match.
+    final photoBytes = paintedFacePhotoBytes(face40Single);
+    final storedBytes = processPhoto(photoBytes);
+    expect(
+      sha256.convert(processPhoto(storedBytes)).toString(),
+      isNot(sha256.convert(storedBytes).toString()),
+      reason:
+          'the re-encode must change bytes, or the direct leg '
+          'would not be load-bearing',
+    );
+    final report = ingestLabelRecord(
+      recordJson: _exportedRecord(
+        face: face40Single,
+        photoBytes: photoBytes,
+        taps: _faceTaps,
+      ),
+      photoBytes: storedBytes,
+    );
+
+    expect(report.accepted, isTrue, reason: report.reasons.join('; '));
+    expect(report.hashMatched, isTrue);
+    expect(report.spots.single.verdict, LabelSpotVerdict.pass);
+    expect(report.storedHomographyAgreement!.agrees, isTrue);
+  });
+
+  test('stored bytes that do not decode are rejected', () {
+    // A crafted pair whose contentHash names undecodable bytes: the
+    // direct-hash leg matches, the guarded decode does not.
+    final garbage = Uint8List.fromList([1, 2, 3, 4, 5]);
+    final report = ingestLabelRecord(
+      recordJson: _exportedRecord(
+        face: face40Single,
+        photoBytes: paintedFacePhotoBytes(face40Single),
+        taps: _faceTaps,
+        contentHash: sha256.convert(garbage).toString(),
+      ),
+      photoBytes: garbage,
+    );
+
+    expect(report.accepted, isFalse);
+    expect(report.hashMatched, isTrue);
+    expect(report.reasons.single, contains('not ingestible'));
+    expect(report.spots.single.verdict, LabelSpotVerdict.skipped);
+  });
 }

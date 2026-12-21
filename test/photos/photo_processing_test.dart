@@ -159,4 +159,28 @@ void main() {
     expect(decoded.width, 64);
     expect(decoded.height, 48);
   });
+
+  test('decodeStoredPhoto decodes what processPhoto stored', () {
+    final stored = processPhoto(_jpegOf(3000, 2000));
+    final decoded = decodeStoredPhoto(stored)!;
+    expect(decoded.width, 1600);
+    expect(decoded.height, 1067);
+  });
+
+  test('decodeStoredPhoto guards the ingestion caps (#71)', () {
+    expect(
+      () => decodeStoredPhoto(Uint8List.fromList(List.filled(32, 0x7F))),
+      throwsArgumentError,
+    );
+    expect(
+      () => decodeStoredPhoto(_declaring(_jpegOf(64, 48), 50000, 50000)),
+      throwsA(
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('too large'),
+        ),
+      ),
+    );
+  });
 }
