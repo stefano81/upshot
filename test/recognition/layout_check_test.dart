@@ -6,6 +6,8 @@
 /// and the three verdicts on painted faces.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -115,6 +117,54 @@ void main() {
       );
       final result = checkLayout(canvas, face40Single);
       expect(result.verdict, LayoutVerdict.mismatch, reason: result.reason);
+    });
+
+    test('neighbor-target ink in one angular sector does not fail '
+        'a correct calibration', () {
+      // A foreign gold disk intruding from beyond the rim — what an
+      // oversized rim circle does to a nearly-touching neighbor on
+      // real crowded sheets. The pollution is local-angular; the
+      // band reading must take the circular consensus, not the
+      // whole-ring plurality (the field-review false-reject class).
+      final face = paintFace(face40Single, resolution: 512);
+      img.fillCircle(
+        face,
+        x: 600,
+        y: 256,
+        radius: 280,
+        color: img.ColorRgb8(255, 214, 10),
+      );
+      final result = checkLayout(face, face40Single);
+      expect(result.verdict, LayoutVerdict.pass, reason: result.reason);
+    });
+
+    test('a scale error hidden by an unreadable outer zone is '
+        'can\'t-verify, not pass', () {
+      // The thin-evidence admission the field review found: a ~12%
+      // oversized rim whose disproving boundary (black→white, the
+      // outermost) sits in an unclassifiable region. The readable
+      // three all fit, so the old rules passed it — but a pass the
+      // check could not fully verify is a lie the record repeats.
+      // Pass must require every expected boundary readable.
+      final painted = paintFace(face40Single, resolution: 456);
+      final canvas = img.Image(width: 512, height: 512, numChannels: 3);
+      img.compositeImage(
+        canvas,
+        painted,
+        dstX: (512 - 456) ~/ 2,
+        dstY: (512 - 456) ~/ 2,
+      );
+      // Gray the outer annulus: the white zone and the outer part
+      // of black stop classifying (radius ≥ 0.68 of the canvas).
+      for (final p in canvas) {
+        final dx = p.x - 255.5;
+        final dy = p.y - 255.5;
+        if (math.sqrt(dx * dx + dy * dy) >= 0.68 * 255.5) {
+          canvas.setPixelRgb(p.x, p.y, 128, 128, 128);
+        }
+      }
+      final result = checkLayout(canvas, face40Single);
+      expect(result.verdict, LayoutVerdict.cantVerify, reason: result.reason);
     });
   });
 

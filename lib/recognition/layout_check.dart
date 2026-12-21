@@ -177,9 +177,19 @@ LayoutCheckResult checkLayout(
   final faceRadius = (math.min(rectified.width, rectified.height) - 1) / 2;
 
   // Sample circles at 0.05…0.95 like the debug tool these rules
-  // were tuned with: 19 bands × 72 samples.
+  // were tuned with: 19 bands × 72 samples, read as a circular
+  // consensus: 12 angular sectors of 6 samples each, a sector
+  // confident only when half its samples agree, a band's label the
+  // modal sector label only when at least half the sectors agree.
+  // The field review found whole-ring plurality fragile twice:
+  // foreign ink from a neighboring target (an oversized rim pulls
+  // it into the outer annulus) and dim mid-zones both flip a
+  // plurality without ever being what the band is. Consensus makes
+  // those bands read unconfident — unreadable — instead of wrong.
   const bands = 19;
   const samples = 72;
+  const sectors = 12;
+  const samplesPerSector = samples ~/ sectors;
   final dominant = List<String>.filled(bands, 'other');
   var unclassifiable = 0;
   var total = 0;
@@ -187,41 +197,78 @@ LayoutCheckResult checkLayout(
 
   for (var band = 0; band < bands; band++) {
     final radius = (band + 1) * 0.05;
-    final counts = <String, int>{};
-    for (var s = 0; s < samples; s++) {
-      final angle = 2 * math.pi * s / samples;
-      final x = (centerX + radius * faceRadius * math.cos(angle)).round();
-      final y = (centerY + radius * faceRadius * math.sin(angle)).round();
-      if (x < 0 || y < 0 || x >= rectified.width || y >= rectified.height) {
-        continue;
+    final sectorLabels = List<String>.filled(sectors, 'other');
+    for (var sector = 0; sector < sectors; sector++) {
+      final counts = <String, int>{};
+      for (
+        var s = sector * samplesPerSector;
+        s < (sector + 1) * samplesPerSector;
+        s++
+      ) {
+        final angle = 2 * math.pi * s / samples;
+        final x = (centerX + radius * faceRadius * math.cos(angle)).round();
+        final y = (centerY + radius * faceRadius * math.sin(angle)).round();
+        if (x < 0 || y < 0 || x >= rectified.width || y >= rectified.height) {
+          continue;
+        }
+        final p = rectified.getPixel(x, y);
+        final label =
+            _classify(p.r.round(), p.g.round(), p.b.round()) ?? 'other';
+        counts[label] = (counts[label] ?? 0) + 1;
+        total++;
+        if (label == 'other') unclassifiable++;
       }
-      final p = rectified.getPixel(x, y);
-      final label = _classify(p.r.round(), p.g.round(), p.b.round()) ?? 'other';
-      counts[label] = (counts[label] ?? 0) + 1;
-      total++;
-      if (label == 'other') unclassifiable++;
+      final entries = counts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final winner = entries.isNotEmpty ? entries.first.key : 'other';
+      sectorLabels[sector] =
+          entries.isNotEmpty && entries.first.value * 2 > samplesPerSector
+          ? winner
+          : 'other';
     }
-    final winner = counts.entries.isNotEmpty
-        ? (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-              .first
-              .key
+    final sectorCounts = <String, int>{};
+    for (final label in sectorLabels) {
+      if (label == 'other') continue;
+      sectorCounts[label] = (sectorCounts[label] ?? 0) + 1;
+    }
+    final sectorEntries = sectorCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final bandLabel =
+        sectorEntries.isNotEmpty && sectorEntries.first.value * 2 >= sectors
+        ? sectorEntries.first.key
         : 'other';
-    dominant[band] = winner;
-    if (winner != 'other' && winner == _expectedColorAt(radius, expected)) {
+    dominant[band] = bandLabel;
+    if (bandLabel != 'other' &&
+        bandLabel == _expectedColorAt(radius, expected)) {
       matches++;
     }
   }
 
-  // First-dominance radius per color, in measurement order.
+  // Boundary positions from confident runs: a transition is
+  // measured at the midpoint of the mixed run separating the last
+  // confident band of the old color from the first confident band
+  // of the new one — boundary bands are mixed by nature, so
+  // first-confidence alone would read every transition one band
+  // late. A mixed run longer than three bands means the boundary
+  // is genuinely lost: unmeasured, not guessed.
   final measured = <String, double>{};
-  String? previous;
+  var lastLabel = 'other';
+  var lastConfidentBand = -1;
   for (var band = 0; band < bands; band++) {
-    final color = dominant[band];
-    if (color == 'other' || color == previous || measured.containsKey(color)) {
+    final label = dominant[band];
+    if (label == 'other') continue;
+    if (label == lastLabel) {
+      lastConfidentBand = band;
       continue;
     }
-    measured[color] = (band + 1) * 0.05;
-    previous = color;
+    if (lastLabel != 'other' && !measured.containsKey(label)) {
+      final runLength = band - lastConfidentBand - 1;
+      if (runLength <= 3) {
+        measured[label] = (lastConfidentBand + band + 2) * 0.025;
+      }
+    }
+    lastLabel = label;
+    lastConfidentBand = band;
   }
 
   final unclassifiableShare = total == 0 ? 1.0 : unclassifiable / total;
@@ -279,7 +326,10 @@ LayoutCheckResult checkLayout(
   for (final boundary in expected) {
     final at = measured[boundary.color];
     if (at == null) continue;
-    if ((at - boundary.at).abs() > thresholds.boundaryTolerance) {
+    // The epsilon: midpoint positions are multiples of 0.025, so a
+    // displacement of exactly the tolerance must not flip on
+    // binary floating point (0.325 - 0.4 is not exactly 0.075).
+    if ((at - boundary.at).abs() > thresholds.boundaryTolerance + 1e-9) {
       return result(
         verdict: LayoutVerdict.mismatch,
         reason:
@@ -307,11 +357,16 @@ LayoutCheckResult checkLayout(
     }
   }
 
-  // Thin evidence — half or fewer of the expected boundaries
-  // readable — is can't-verify, not pass: the label is telemetry
-  // (#62 records it per spot), and both verdicts proceed.
+  // Pass requires EVERY expected boundary readable. The field
+  // review found the partial-readability pass admitting a ~25%
+  // scale error whose disproving boundary sat in an unclassifiable
+  // region: a pass the check could not fully verify is a lie the
+  // record repeats. Partial readability with no contradiction is
+  // can't-verify — honest, and behaviorally identical (both
+  // verdicts proceed; only the derived-spot gate treats them
+  // differently, where strictness is the point).
   final readable = expected.where((b) => measured[b.color] != null).length;
-  if (readable * 2 <= expected.length) {
+  if (readable < expected.length) {
     return result(
       verdict: LayoutVerdict.cantVerify,
       reason: 'only $readable of ${expected.length} boundaries readable',
@@ -320,7 +375,7 @@ LayoutCheckResult checkLayout(
 
   return result(
     verdict: LayoutVerdict.pass,
-    reason: 'boundaries within tolerance ($readable/${expected.length})',
+    reason: 'all ${expected.length} boundaries within tolerance',
   );
 }
 
