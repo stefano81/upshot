@@ -215,9 +215,11 @@ labeling or eval-only, never raw into training.
   construction.
 - Lifecycle rule expires raw image artifacts after 90 days
   (decided 2026-12-18); label JSON (KBs) is kept.
-- Published datasets are built from rectified face crops only — the
-  warp removes background and bystanders, so the data is
-  de-identified by construction, not by policy alone.
+- A published dataset — conditional (M5): only if the consented
+  corpus grows large enough to be worth sharing — is built from
+  rectified face crops only: the warp removes background and
+  bystanders, so the data is de-identified by construction, not by
+  policy alone.
 - No raw IP addresses are stored; the service keeps only salted
   hashes for abuse limiting.
 
@@ -805,9 +807,16 @@ and remote usage only becomes corpus through the upload path.
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
       corpus exercises the loop end-to-end.
-- [ ] **M5 — publication.** HF dataset (rectified crops, CC BY 4.0
-      leaning), weights on Releases, training script + pinned
-      environment in-repo.
+- [ ] **M5 — publication, conditional.** Not a promised step:
+      publication earns itself only if the consented corpus grows
+      large enough to be worth sharing — a dataset others could
+      train from, not a few hundred crops. If that scale never
+      arrives, the flywheel has already paid its way (M4's
+      refinement trains the local engines on the same labels, and
+      nothing ever ships publicly). When it fires: HF dataset
+      (rectified crops, CC BY 4.0 leaning), weights on Releases,
+      training script + pinned environment in-repo — behind
+      #75's release gate.
 
 ## Open decisions
 

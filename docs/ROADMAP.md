@@ -63,13 +63,15 @@ availability and convergence items by season.
       ingestion.
 - [ ] **#75 — M5 publication constraints.** Per-sample consent
       filter, id stripping, provenance map, PRIVACY.md additions
-      — the milestone's requirements, collected for when it
-      fires.
+      — the milestone's requirements, collected for when — and
+      if — it fires.
 - [ ] **M4 → LearnedLocalEngine → M5** (trigger-gated) — the
-      training loop, learned engines, and dataset publication.
-      Fires on the accuracy signal plus corpus size, and only if
-      the classical port's measured field success rate stalls.
-      Contingency design: [TRAINING.md](TRAINING.md).
+      training loop and learned engines fire on the accuracy
+      signal plus corpus size, and only if the classical port's
+      measured field success rate stalls; dataset publication is
+      separately conditional (M5) — only if the consented corpus
+      grows large enough to be worth sharing. Contingency design:
+      [TRAINING.md](TRAINING.md).
 
 **Track D — photo quality (paced by photo availability):**
 

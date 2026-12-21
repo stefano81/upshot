@@ -380,7 +380,9 @@ measured against the same scenario.
   the GDPR story; Kaggle/Colab is the escape hatch. The upload
   policy (interesting runs plus a ~10% subsample of clean ones, as
   1024-px re-encodes) keeps free tiers permanent at club scale.
-  Publication: rectified face crops only (the warp removes
+  Publication — conditional (2026-12-21), not a promised step:
+  only if the consented corpus grows large enough to be worth
+  sharing. Rectified face crops only (the warp removes
   background and bystanders) on HF Datasets, CC BY 4.0 leaning;
   weights on GitHub Releases. Full plan, provider inventory, and
   milestones: [DATA_SERVICE.md](DATA_SERVICE.md).

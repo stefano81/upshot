@@ -91,10 +91,12 @@ sent along, so records can be interpreted correctly.
   device-to-device transfer (Android 12+) carries everything,
   photos included — you moving your own data between your own
   devices.
-- Published datasets contain only rectified crops of the target
-  face — the geometric warp removes background and bystanders, so
-  published data is de-identified by construction, not just by
-  promise.
+- A dataset is published only if enough consented contributions
+  accumulate to make one worth sharing — it is not a promised
+  step. If one ever is published, it contains only rectified
+  crops of the target face — the geometric warp removes
+  background and bystanders, so the data is de-identified by
+  construction, not just by promise.
 
 ## Retention and deletion
 
