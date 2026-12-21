@@ -1,6 +1,8 @@
 """Synthetic-generator tests: contracts, label exactness, and
 determinism."""
 
+import math
+
 import pytest
 import torch
 
@@ -12,6 +14,7 @@ from data.synthetic import (
     paint_face,
     paint_sheet,
     sheet_spot_centers,
+    warped_rim_extremes,
 )
 
 
@@ -121,6 +124,258 @@ def test_rim_synthetic_deterministic() -> None:
     scene_b, keypoints_b = dataset[1]
     assert torch.equal(scene_a, scene_b)
     assert torch.equal(keypoints_a, keypoints_b)
+
+
+def _map_points(h: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
+    """(N, 2) float64 points through h, float64 end to end — the
+    exactness probes need better than label float32."""
+    hom = torch.cat(
+        [points, torch.ones(len(points), 1, dtype=torch.float64)], dim=1
+    ) @ h.double().T
+    return hom[:, :2] / hom[:, 2:3]
+
+
+def _similarity(scale: float, tx: float, ty: float) -> torch.Tensor:
+    return torch.tensor(
+        [[scale, 0.0, tx], [0.0, scale, ty], [0.0, 0.0, 1.0]]
+    )
+
+
+def _rotation_about(
+    angle_deg: float, center: tuple[float, float], scale: float = 1.0
+) -> torch.Tensor:
+    """Rotation by ``angle_deg`` about ``center`` (source pixels),
+    then a uniform scale — a similarity with no translation."""
+    angle = math.radians(angle_deg)
+    cos, sin = math.cos(angle), math.sin(angle)
+    cx, cy = center
+    return torch.tensor(
+        [
+            [scale * cos, -scale * sin, cx - scale * (cos * cx - sin * cy)],
+            [scale * sin, scale * cos, cy - scale * (sin * cx + cos * cy)],
+            [0.0, 0.0, 1.0],
+        ]
+    )
+
+
+def _canonical_rim(center: float) -> torch.Tensor:
+    """The face-frame rim points (top, right, bottom, left) for a
+    face of size 2·center + 1."""
+    return torch.tensor(
+        [
+            [center, 0.0],
+            [2 * center, center],
+            [center, 2 * center],
+            [0.0, center],
+        ]
+    )
+
+
+def test_warped_rim_extremes_no_warp_matches_canonical() -> None:
+    # A pure scale+translate warp: the photo-frame extremes ARE the
+    # canonical rim points mapped through h — the conventions
+    # coincide exactly when nothing rotates.
+    center = 127.5
+    h = _similarity(1.7, 40.0, 65.0)
+    extremes = warped_rim_extremes(h, (center, center), center)
+    assert torch.allclose(
+        extremes, _apply_h(h, _canonical_rim(center)), atol=1e-3
+    )
+
+
+def test_warped_rim_extremes_quarter_turns_relabel_canonical() -> None:
+    # Pure rotations permute the canonical cross into photo order:
+    # the points are the rotated canonical points, only the labeling
+    # follows the photo frame. At +90° the old left becomes the new
+    # top; at 180° top and bottom swap; at −90° the old right does.
+    center = 99.5
+    canonical = _canonical_rim(center)
+    for angle, permutation in (
+        (90.0, (3, 0, 1, 2)),
+        (180.0, (2, 3, 0, 1)),
+        (-90.0, (1, 2, 3, 0)),
+    ):
+        h = _rotation_about(angle, (center, center), scale=1.3)
+        extremes = warped_rim_extremes(h, (center, center), center)
+        rotated = _apply_h(h, canonical)
+        assert torch.allclose(
+            extremes, rotated[list(permutation)], atol=1e-3
+        ), f"angle {angle}"
+
+
+def _jittered_homography(
+    generator: torch.Generator,
+    face_size: int,
+    canvas: int,
+    rotation_deg: float,
+    keystone: float,
+) -> torch.Tensor:
+    """The RimSynthetic dst-quad construction, verbatim, for warps
+    the exactness probe can draw repeatedly."""
+    from data.synthetic import _fit_quad, _homography_from_pairs
+
+    cx = 0.3 * canvas + float(torch.rand(1, generator=generator)) * 0.4 * canvas
+    cy = 0.3 * canvas + float(torch.rand(1, generator=generator)) * 0.4 * canvas
+    half = face_size / 2
+    angle = math.radians(
+        -rotation_deg + float(torch.rand(1, generator=generator)) * 2 * rotation_deg
+    )
+    cos, sin = math.cos(angle), math.sin(angle)
+    dst = []
+    for dx, dy in [(-half, -half), (half, -half), (half, half), (-half, half)]:
+        jx = (
+            -keystone + float(torch.rand(1, generator=generator)) * 2 * keystone
+        ) * face_size
+        jy = (
+            -keystone + float(torch.rand(1, generator=generator)) * 2 * keystone
+        ) * face_size
+        dst.append([cx + cos * dx - sin * dy + jx, cy + sin * dx + cos * dy + jy])
+    src = torch.tensor(
+        [
+            [0.0, 0.0],
+            [float(face_size - 1), 0.0],
+            [float(face_size - 1), float(face_size - 1)],
+            [0.0, float(face_size - 1)],
+        ]
+    )
+    return _homography_from_pairs(
+        src, _fit_quad(torch.tensor(dst), canvas)
+    )
+
+
+def test_warped_rim_extremes_exact_under_projective_warp() -> None:
+    # Generator-like warps (rotation + keystone): each extreme
+    # back-maps ONTO the rim circle (they are rim points), and a
+    # dense sampling of the warped circle never crosses their
+    # bounds and lands within a whisker of them — they are THE
+    # extremes, not merely nearby points.
+    generator = torch.Generator().manual_seed(7)
+    face_size, canvas = 320, 512
+    center = (face_size - 1) / 2
+    for _ in range(4):
+        h = _jittered_homography(generator, face_size, canvas, 20.0, 0.15)
+        extremes = warped_rim_extremes(h, (center, center), center).double()
+        # On the rim: the radial error after mapping back.
+        back = _map_points(torch.linalg.inv(h.double()), extremes)
+        radial = (back - torch.tensor([center, center])).norm(dim=1) - center
+        assert float(radial.abs().max()) < 1e-3
+        # Bounding: a million-point sampling of the warped rim.
+        theta = torch.linspace(0, 2 * math.pi, 1_000_001, dtype=torch.float64)[:-1]
+        rim = torch.stack(
+            [
+                center + center * torch.cos(theta),
+                center + center * torch.sin(theta),
+            ],
+            dim=1,
+        )
+        mapped = _map_points(h, rim)
+        top, right, bottom, left = extremes
+        assert float(mapped[:, 1].min() - top[1]) < 1e-3
+        assert float(mapped[:, 1].min() - top[1]) > -1e-3
+        assert float(mapped[:, 0].max() - right[0]) > -1e-3
+        assert float(mapped[:, 0].max() - right[0]) < 1e-3
+        assert float(mapped[:, 1].max() - bottom[1]) < 1e-3
+        assert float(mapped[:, 1].max() - bottom[1]) > -1e-3
+        assert float(mapped[:, 0].min() - left[0]) > -1e-3
+        assert float(mapped[:, 0].min() - left[0]) < 1e-3
+        # The sampled extremes sit within a whisker of the analytic
+        # points (the sampling's angular resolution is ~6e-6 rad).
+        nearest = {
+            "top": mapped[int(mapped[:, 1].argmin())],
+            "right": mapped[int(mapped[:, 0].argmax())],
+            "bottom": mapped[int(mapped[:, 1].argmax())],
+            "left": mapped[int(mapped[:, 0].argmin())],
+        }
+        for point, name in zip(extremes, ("top", "right", "bottom", "left")):
+            assert float((nearest[name] - point).norm()) < 0.05
+
+
+def test_warped_rim_extremes_rejects_horizon_crossing() -> None:
+    # A warp whose vanishing line (x = 110 here) cuts the rim circle
+    # (center 100, radius 50) bends it past a horizon: no photo-frame
+    # extremes exist, and the solver must say so instead of
+    # inventing labels.
+    center, radius = 100.0, 50.0
+    crossed = torch.tensor(
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [-1.0 / 110.0, 0.0, 1.0]]
+    )
+    with pytest.raises(ValueError, match="horizon"):
+        warped_rim_extremes(crossed, (center, center), radius)
+    # Just clear of the circle (vanishing line at x = 200): the rim
+    # stays a proper, if strongly eccentric, ellipse.
+    clear = torch.tensor(
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [-1.0 / 200.0, 0.0, 1.0]]
+    )
+    extremes = warped_rim_extremes(clear, (center, center), radius)
+    top, right, bottom, left = extremes
+    assert top[1] < bottom[1]
+    assert left[0] < right[0]
+
+
+@pytest.mark.parametrize(
+    "rotation_deg", [0.0, 30.0], ids=["zero-warp", "rotated"]
+)
+def test_rim_synthetic_labels_photo_frame(rotation_deg: float) -> None:
+    # Keystone off: the warped rim is a CIRCLE, so the photo-frame
+    # extremes form an exactly axis-aligned, equal-arm cross. The
+    # old convention (canonical points through h) would tilt the
+    # cross by the drawn rotation — at zero warp the two coincide,
+    # which is why the existing label checks survive the relabel.
+    dataset = RimSynthetic(
+        length=6,
+        canvas=256,
+        face_size_range=(120, 180),
+        rotation_deg=rotation_deg,
+        keystone=0.0,
+    )
+    for index in range(len(dataset)):
+        scene, keypoints = dataset[index]
+        top, right, bottom, left = keypoints * 255
+        assert float((top[0] - bottom[0]).abs()) < 1e-2
+        assert float((right[1] - left[1]).abs()) < 1e-2
+        center = (top + bottom) / 2
+        assert float(((right + left) / 2 - center).abs().max()) < 1e-2
+        arms = torch.stack(
+            [
+                (top - center).norm(),
+                (right - center).norm(),
+                (bottom - center).norm(),
+                (left - center).norm(),
+            ]
+        )
+        assert float(arms.max() - arms.min()) < 1e-2
+        # The label center lands on the face's gold: labels and
+        # pixels agree.
+        x, y = int(center[0]), int(center[1])
+        k = max(2, int(0.2 * float(arms.mean())))
+        window = scene[:, y - k : y + k + 1, x - k : x + k + 1]
+        gold = (window[0] > 0.75) & (window[1] > 0.7) & (window[2] < 0.25)
+        assert float(gold.float().mean()) > 0.3
+
+
+def test_rim_synthetic_labels_track_keystone_extremes() -> None:
+    # With keystone on, the warped rim is an ellipse: the extremes
+    # still bound it (top is the topmost rim point), the cross stays
+    # photo-ordered, and the label center still lands on the gold.
+    dataset = RimSynthetic(
+        length=4,
+        canvas=256,
+        face_size_range=(120, 180),
+        rotation_deg=20.0,
+        keystone=0.15,
+    )
+    for index in range(len(dataset)):
+        scene, keypoints = dataset[index]
+        top, right, bottom, left = keypoints * 255
+        assert top[1] < bottom[1]
+        assert left[0] < right[0]
+        center = (top + bottom) / 2
+        x, y = int(center[0]), int(center[1])
+        radius = float((top - bottom).norm()) / 2
+        k = max(2, int(0.2 * radius))
+        window = scene[:, y - k : y + k + 1, x - k : x + k + 1]
+        gold = (window[0] > 0.75) & (window[1] > 0.7) & (window[2] < 0.25)
+        assert float(gold.float().mean()) > 0.3
 
 
 def _fit_homography(src: torch.Tensor, dst: torch.Tensor) -> torch.Tensor:

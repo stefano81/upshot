@@ -6,12 +6,23 @@ resolution, holes punched at true scale, crease negatives, the
 camera model (Gaussian blur + JPEG round-trip) and impulse noise.
 Task B (`RimSynthetic`): whole scenes — a painted face embedded in
 a random background under a random rotation/scale/keystone warp —
-with EXACT rim-keypoint labels (the four canonical rim points
-mapped through the same homography as the pixels).
+with EXACT rim-keypoint labels in the PHOTO-FRAME convention: the
+topmost/rightmost/bottommost/leftmost points of the warped rim
+(`warped_rim_extremes`), the same convention as the manual taps and
+the zone-seed boxes. A painted face is rotationally symmetric, so
+labels that track the face frame (the canonical rim points through
+the homography) name structure the photo does not show — the model
+can only hit them by hallucinating rotation (the step-1 transfer
+test's finding); the photo-frame extremes name only observable
+structure. At zero rotation and keystone the two conventions
+coincide.
 Task B sheets (`SheetSynthetic`): the same scene treatment for
 printed 3-spot sheets — three 5-zone spots on white paper at the
 printed 2.1-radii spacing, vertical column and apex-up triangle,
-one detection instance with three exact keypoint sets (#64).
+one detection instance with three exact keypoint sets (#64). The
+sheet labels keep the CANONICAL per-spot convention for now — the
+photo-frame relabel is scoped to the single-face scenes the task-B
+chain trains on; the sheet's own relabel is #64 follow-up work.
 
 Deterministic per index under the dataset's seed, so a training
 run is reproducible regardless of DataLoader order. The camera
@@ -327,6 +338,88 @@ def _apply_h(h: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
     return hom[:, :2] / hom[:, 2:3]
 
 
+def warped_rim_extremes(
+    h: torch.Tensor,
+    center: tuple[float, float],
+    radius: float,
+) -> torch.Tensor:
+    """The photo-frame extremes of a rim circle under a homography.
+
+    The rim is the circle of ``radius`` about ``center`` in source
+    pixel coordinates; ``h`` maps source to photo pixels — the same
+    map the pixels went through. Returns (4, 2) photo pixel
+    coordinates ordered top, right, bottom, left: the topmost,
+    rightmost, bottommost and leftmost points of the warped rim,
+    i.e. the edge midpoints of its bounding box — the manual-tap and
+    zone-seed convention, so the label names only structure
+    observable in the photo.
+
+    Exact from the warp: the circle's image is a conic, and each
+    extreme is its tangent point with a horizontal or vertical
+    tangent line. The implicit conic plus a tangent-condition line
+    reduce to a quadratic (solved in closed form, float64). Raises
+    ValueError when the warp's vanishing line cuts the rim (the
+    conic is not an ellipse) — no photo-frame extremes exist there,
+    and over RimSynthetic's warp ranges the margin is orders of
+    magnitude wide (a keystone of 0.4 is where the horizon first
+    comes into reach).
+    """
+    if radius <= 0:
+        raise ValueError(f"radius must be positive, got {radius!r}")
+    cx, cy = center
+    # The circle's point-conic matrix in source coordinates:
+    # X^T C0 X = 0 for X = (x, y, 1)^T.
+    c0 = torch.tensor(
+        [
+            [1.0, 0.0, -cx],
+            [0.0, 1.0, -cy],
+            [-cx, -cy, cx * cx + cy * cy - radius * radius],
+        ],
+        dtype=torch.float64,
+    )
+    # Pushed to photo coordinates: C = h^{-T} C0 h^{-1}.
+    inverse = torch.linalg.inv(h.double())
+    conic = inverse.T @ c0 @ inverse
+    # Standard form x^T-conic: A x² + B xy + C y² + D x + E y + F = 0.
+    a, c = float(conic[0, 0]), float(conic[1, 1])
+    b = float(2 * conic[0, 1])
+    d, e = float(2 * conic[0, 2]), float(2 * conic[1, 2])
+    f0 = float(conic[2, 2])
+    if b * b - 4 * a * c >= 0:
+        raise ValueError(
+            "the warp bends the rim past a horizon (the image conic "
+            "is not an ellipse); photo-frame extremes do not exist"
+        )
+    lead = 4 * a * c - b * b  # > 0 exactly when the conic is an ellipse
+
+    def _roots(mid: float, const: float) -> tuple[float, float]:
+        """The two roots of lead·t² + mid·t + const = 0, low first."""
+        disc = mid * mid - 4 * lead * const
+        if disc < 0:
+            raise ValueError(
+                "no real tangent points for the warped rim "
+                "(degenerate conic); photo-frame extremes do not exist"
+            )
+        root = math.sqrt(disc)
+        return (-mid - root) / (2 * lead), (-mid + root) / (2 * lead)
+
+    # Vertical tangents (the leftmost/rightmost points): the conic
+    # and its y-partial Bx + 2Cy + E = 0 together give
+    # lead·x² + (4CD − 2BE)x + (4CF − E²) = 0.
+    x_low, x_high = _roots(4 * c * d - 2 * b * e, 4 * c * f0 - e * e)
+    left = (x_low, -(b * x_low + e) / (2 * c))
+    right = (x_high, -(b * x_high + e) / (2 * c))
+    # Horizontal tangents (the topmost/bottommost points): the conic
+    # and its x-partial 2Ax + By + D = 0 together give
+    # lead·y² + (4AE − 2BD)y + (4AF − D²) = 0.
+    y_low, y_high = _roots(4 * a * e - 2 * b * d, 4 * a * f0 - d * d)
+    top = (-(b * y_low + d) / (2 * a), y_low)
+    bottom = (-(b * y_high + d) / (2 * a), y_high)
+    return torch.tensor(
+        [top, right, bottom, left], dtype=torch.float32
+    )
+
+
 def _fit_quad(dst: torch.Tensor, canvas: int, margin: float = 2.0) -> torch.Tensor:
     """Shrinks the quad about its centroid until it fits the canvas
     — the homography is built from the FITTED quad, so labels stay
@@ -359,12 +452,18 @@ def _random_background(size: int, generator: torch.Generator) -> torch.Tensor:
 
 class RimSynthetic(Dataset):
     """Task B examples: a face in a scene under a random
-    rotation/scale/keystone warp, exact rim-keypoint labels.
+    rotation/scale/keystone warp, exact rim-keypoint labels in the
+    photo-frame convention.
 
-    The four canonical rim points (top, right, bottom, left of the
-    outer ring) map through the SAME homography as the pixels, so
-    the labels are exact by construction — including under
-    keystone, where no bbox-derived label could be.
+    The labels are the warped rim's photo-frame extremes — the
+    topmost/rightmost/bottommost/leftmost points of the warped rim
+    (`warped_rim_extremes`), exact from the same homography the
+    pixels went through, including under keystone where no
+    bbox-derived label could be. This is the manual-tap and
+    zone-seed convention: a painted face is rotationally symmetric,
+    so its face-frame orientation is not observable in the photo —
+    labels that track it teach rotation hallucination, not rim
+    finding (the step-1 transfer test's zero-shot failure).
     """
 
     def __init__(
@@ -473,17 +572,15 @@ class RimSynthetic(Dataset):
                 scene.unsqueeze(0), self.impulse_share, generator
             ).squeeze(0)
 
-        # Labels: the canonical rim points through the same h.
+        # Labels: the warped rim's photo-frame extremes — the same
+        # convention as the manual taps and the zone-seed boxes, so
+        # rotation and keystone leave nothing unobservable in the
+        # label. At zero rotation and keystone these coincide with
+        # the canonical rim points mapped through h.
         center = (face_size - 1) / 2
-        rim = torch.tensor(
-            [
-                [center, 0.0],                      # top
-                [float(face_size - 1), center],     # right
-                [center, float(face_size - 1)],     # bottom
-                [0.0, center],                      # left
-            ]
+        keypoints = warped_rim_extremes(h, (center, center), center) / (
+            self.canvas - 1
         )
-        keypoints = _apply_h(h, rim) / (self.canvas - 1)
         return scene, keypoints
 
 

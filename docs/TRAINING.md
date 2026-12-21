@@ -207,7 +207,16 @@ rather than a subpixel regression net.
   `paintFace` logic (test/recognition/synthetic_face.dart) to a
   generator script: faces embedded into varied backgrounds at random
   scales, rotations and keystone, with blur + JPEG round-trips.
-  Labels are exact by construction.
+  Labels are exact by construction. Decided 2026-12-21 (the step-1
+  transfer test): the rim labels are the warped rim's PHOTO-FRAME
+  extremes (topmost/rightmost/bottommost/leftmost, like the manual
+  taps and the zone-seed boxes), not the canonical face-frame points
+  pushed through the homography — a painted face is rotationally
+  symmetric, so face-frame labels name structure the photo does not
+  show and the net learns rotation hallucination instead of rim
+  finding (zero-shot 127.5 px, 2.3× the trivial baseline); the
+  extremes are computed exactly from the warp
+  (`warped_rim_extremes`, closed-form conic tangency).
 - **Variance to cover:** indoor/outdoor lighting, face-fill fraction
   (~20–90% of the frame), tilt/keystone, motion blur, face sizes
   (40–122 cm and 3-spot), glare.
