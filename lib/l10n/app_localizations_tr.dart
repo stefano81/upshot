@@ -331,6 +331,20 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer';
 
   @override
+  String get impactPatterns => 'İsabet desenleri';
+
+  @override
+  String get impactGroupByFaceDistance => 'Hedef ve mesafe';
+
+  @override
+  String get impactGroupByFace => 'Hedef';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count hedef';
+  }
+
+  @override
   String get perEnd => 'Seri başına';
 
   @override

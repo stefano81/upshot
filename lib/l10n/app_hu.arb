@@ -201,6 +201,17 @@
   "faceViewGrouping": "Csoportosulás",
   "faceViewDensity": "Sűrűség",
   "densitySemantics": "Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott",
+  "impactPatterns": "Találati mintázatok",
+  "impactGroupByFaceDistance": "Tábla és távolság",
+  "impactGroupByFace": "Tábla",
+  "spotCountLabel": "{count} cél",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Menetenként",
   "endLabel": "Menet {index}",
   "@endLabel": {

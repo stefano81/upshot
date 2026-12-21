@@ -7,6 +7,7 @@ import 'equipment.dart';
 import 'equipment_specs.dart';
 import 'scoring_session.dart';
 import 'session.dart';
+import 'target_face.dart';
 
 /// Grouping statistics for a set of positioned arrows, in
 /// face-normalized units — multiply by the face radius to get
@@ -362,4 +363,93 @@ List<EquipmentUsage> equipmentComparison(List<ScoringSession> sessions) {
         specs: profiles[entry.key]!.specs,
       ),
   ]..sort((a, b) => b.arrowCount.compareTo(a.arrowCount));
+}
+
+/// How the impact-pattern cards group sessions (#78 phase 2): by
+/// face and distance — the same-sight-mark reading, the default —
+/// or by face alone, every distance that face was shot at (the
+/// face-level reading; both are honest within one face, whose
+/// spot-local coordinates share scale — only cross-face is not).
+enum FaceAggregateGrouping { faceAndDistance, face }
+
+/// One impact-pattern aggregate (#78 phase 2): the sessions that
+/// shot [face] at [distanceM] — null when grouping by face alone —
+/// the cross-session unit the persistent-bias reading needs. A
+/// single session is noise; months of the same sight mark are not.
+class FaceAggregate {
+  const FaceAggregate({
+    required this.face,
+    this.distanceM,
+    required this.sessions,
+  });
+
+  final TargetFace face;
+
+  /// The distance the sessions were shot at; null when [sessions]
+  /// spans every distance this face was used at.
+  final double? distanceM;
+
+  /// Chronological, oldest first.
+  final List<ScoringSession> sessions;
+
+  /// The aggregate's positioned scoring arrows, per spot in face
+  /// order — what the density view and the grouping stats consume.
+  List<List<ScoredArrow>> get arrowsBySpot {
+    final spots = List.generate(face.spotCount, (_) => <ScoredArrow>[]);
+    for (final session in sessions) {
+      for (final arrow in session.arrows) {
+        if (!arrow.hasPosition) continue;
+        if (arrow.spot >= 0 && arrow.spot < spots.length) {
+          spots[arrow.spot].add(arrow);
+        }
+      }
+    }
+    return spots;
+  }
+
+  /// Positioned arrows across every spot.
+  int get positionedCount =>
+      arrowsBySpot.fold(0, (sum, spot) => sum + spot.length);
+
+  /// The aggregate's span, oldest session first — the aggregation
+  /// period, stated rather than implied.
+  DateTime? get firstDate => sessions.isEmpty ? null : sessions.first.startedAt;
+}
+
+/// The impact-pattern aggregates over [sessions]: one per (face,
+/// distance) or per face, per [grouping] — only groups with at
+/// least one positioned arrow (a card of nothing is not a reading),
+/// most recently shot first.
+List<FaceAggregate> faceAggregates(
+  List<ScoringSession> sessions, {
+  FaceAggregateGrouping grouping = FaceAggregateGrouping.faceAndDistance,
+}) {
+  final groups = <String, FaceAggregate>{};
+  for (final session in sessions) {
+    // Chronological input keeps the per-group lists ordered; the
+    // caller's allSessionsProvider loads oldest first.
+    final key = grouping == FaceAggregateGrouping.faceAndDistance
+        ? '${session.face.id}@${session.distanceM}'
+        : session.face.id;
+    final group = groups.putIfAbsent(
+      key,
+      () => FaceAggregate(
+        face: session.face,
+        distanceM: grouping == FaceAggregateGrouping.faceAndDistance
+            ? session.distanceM
+            : null,
+        sessions: [],
+      ),
+    );
+    group.sessions.add(session);
+  }
+  final withArrows = groups.values.where((group) => group.positionedCount > 0);
+  return [
+    for (final group
+        in withArrows.toList()..sort(
+          (a, b) =>
+              b.sessions.last.startedAt.compareTo(a.sessions.last.startedAt),
+        ))
+      group,
+  ];
 }

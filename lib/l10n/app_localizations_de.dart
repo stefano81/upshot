@@ -331,6 +331,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort';
 
   @override
+  String get impactPatterns => 'Trefferbilder';
+
+  @override
+  String get impactGroupByFaceDistance => 'Blatt & Distanz';
+
+  @override
+  String get impactGroupByFace => 'Blatt';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-Blatt';
+  }
+
+  @override
   String get perEnd => 'Je Pass';
 
   @override

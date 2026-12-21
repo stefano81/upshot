@@ -335,6 +335,20 @@ class AppLocalizationsPl extends AppLocalizations {
       'Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia';
 
   @override
+  String get impactPatterns => 'Wzorce trafień';
+
+  @override
+  String get impactGroupByFaceDistance => 'Tarcza i dystans';
+
+  @override
+  String get impactGroupByFace => 'Tarcza';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-tarczowy';
+  }
+
+  @override
   String get perEnd => 'Na serię';
 
   @override

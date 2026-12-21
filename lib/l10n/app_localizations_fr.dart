@@ -332,6 +332,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Densité d\'impacts par blason : plus l\'or est soutenu, plus de flèches s\'y groupent';
 
   @override
+  String get impactPatterns => 'Répartition des impacts';
+
+  @override
+  String get impactGroupByFaceDistance => 'Blason et distance';
+
+  @override
+  String get impactGroupByFace => 'Blason';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count blasons';
+  }
+
+  @override
   String get perEnd => 'Par volée';
 
   @override

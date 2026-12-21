@@ -331,6 +331,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Impact density by spot: the deeper the gold, the more arrows land there';
 
   @override
+  String get impactPatterns => 'Impact patterns';
+
+  @override
+  String get impactGroupByFaceDistance => 'Face & distance';
+
+  @override
+  String get impactGroupByFace => 'Face';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-spot';
+  }
+
+  @override
   String get perEnd => 'Per end';
 
   @override

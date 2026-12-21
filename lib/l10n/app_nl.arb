@@ -201,6 +201,17 @@
   "faceViewGrouping": "Groepering",
   "faceViewDensity": "Dichtheid",
   "densitySemantics": "Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen",
+  "impactPatterns": "Trefpatronen",
+  "impactGroupByFaceDistance": "Blad en afstand",
+  "impactGroupByFace": "Blad",
+  "spotCountLabel": "{count}-blad",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Per beurt",
   "endLabel": "Beurt {index}",
   "@endLabel": {

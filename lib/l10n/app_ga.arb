@@ -201,6 +201,17 @@
   "faceViewGrouping": "Grúpáil",
   "faceViewDensity": "Dlús",
   "densitySemantics": "Dlús buillí de réir sprioce: dá doimhne an t-ór, is ea is mó saighead a thitínn ann",
+  "impactPatterns": "Patrúin bhuillí",
+  "impactGroupByFaceDistance": "Sprioc agus fad",
+  "impactGroupByFace": "Sprioc",
+  "spotCountLabel": "{count}-sprioc",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "In aghaidh an deiridh",
   "endLabel": "Deireadh {index}",
   "@endLabel": {

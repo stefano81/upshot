@@ -331,6 +331,20 @@ class AppLocalizationsHu extends AppLocalizations {
       'Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott';
 
   @override
+  String get impactPatterns => 'Találati mintázatok';
+
+  @override
+  String get impactGroupByFaceDistance => 'Tábla és távolság';
+
+  @override
+  String get impactGroupByFace => 'Tábla';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count cél';
+  }
+
+  @override
   String get perEnd => 'Menetenként';
 
   @override

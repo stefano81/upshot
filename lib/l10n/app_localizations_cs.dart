@@ -335,6 +335,20 @@ class AppLocalizationsCs extends AppLocalizations {
       'Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo';
 
   @override
+  String get impactPatterns => 'Vzory zásahů';
+
+  @override
+  String get impactGroupByFaceDistance => 'Terč a vzdálenost';
+
+  @override
+  String get impactGroupByFace => 'Terč';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-terčový';
+  }
+
+  @override
   String get perEnd => 'Na sérii';
 
   @override

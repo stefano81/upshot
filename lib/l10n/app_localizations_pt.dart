@@ -331,6 +331,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
 
   @override
+  String get impactPatterns => 'Padrões de impacto';
+
+  @override
+  String get impactGroupByFaceDistance => 'Alvo e distância';
+
+  @override
+  String get impactGroupByFace => 'Alvo';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count alvos';
+  }
+
+  @override
   String get perEnd => 'Por série';
 
   @override
@@ -1692,6 +1706,20 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get densitySemantics =>
       'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
+
+  @override
+  String get impactPatterns => 'Padrões de impacto';
+
+  @override
+  String get impactGroupByFaceDistance => 'Alvo e distância';
+
+  @override
+  String get impactGroupByFace => 'Alvo';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count alvos';
+  }
 
   @override
   String get perEnd => 'Por série';

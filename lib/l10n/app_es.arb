@@ -201,6 +201,17 @@
   "faceViewGrouping": "Agrupación",
   "faceViewDensity": "Densidad",
   "densitySemantics": "Densidad de impactos por diana: cuanto más intenso el dorado, más flechas caen ahí",
+  "impactPatterns": "Patrones de impacto",
+  "impactGroupByFaceDistance": "Diana y distancia",
+  "impactGroupByFace": "Diana",
+  "spotCountLabel": "{count} dianas",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Por tanda",
   "endLabel": "Tanda {index}",
   "@endLabel": {

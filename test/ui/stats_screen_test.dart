@@ -113,9 +113,78 @@ void main() {
     expect(find.text('30 m'), findsOneWidget);
     expect(find.text('66'), findsOneWidget);
 
-    // Equipment comparison row for the tagged profile.
+    // Equipment comparison row for the tagged profile — below the
+    // impact-pattern cards on the test surface, so scroll to it.
+    await tester.scrollUntilVisible(
+      find.text('Test recurve'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Test recurve'), findsOneWidget);
     expect(find.text('avg 9.0 per arrow'), findsOneWidget);
+  });
+
+  // #78 phase 2: the impact-pattern cards group by face and
+  // distance — the same-sight-mark reading — and re-group by face.
+  testWidgets('impact patterns group by face & distance, regroup by face', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+    var s25 = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 25, face: face40Triple, arrowsPerEnd: 3),
+      id: 'free-25',
+      startedAt: DateTime(2026, 1, 4),
+    );
+    for (var i = 0; i < 6; i++) {
+      s25 = s25.addArrow(
+        ScoredArrow(value: 9, spot: i % 3, x: 0.1 * (i % 3), y: 0.05),
+      );
+    }
+    repository.sessions['free-25'] = s25;
+
+    await pumpApp(tester, repository: repository);
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    // The section sits below the trends — drag near it (raw: the
+    // card labels start beyond the list's cache extent, so
+    // dragUntilVisible cannot target them directly), then settle
+    // onto the toggle.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('impact-grouping')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Default grouping — face & distance: two cards, the most
+    // recently shot first (the Jan 4 free practice, 25 m).
+    expect(find.text('20 cm · 3-spot · 25 m'), findsOneWidget);
+    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+
+    // The second card waits below the fold — drag down to it (raw
+    // drags: dragUntilVisible needs its target built, and a lazy
+    // list disposes what a big card pushes out of the cache).
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('20 cm · 3-spot · 18 m'), findsOneWidget);
+
+    // Re-group by face: drag back up to the toggle, one merged card,
+    // no distance in the label.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('impact-grouping')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Face'));
+    await tester.pumpAndSettle();
+    expect(find.text('20 cm · 3-spot'), findsOneWidget);
+    expect(find.text('20 cm · 3-spot · 25 m'), findsNothing);
   });
 
   testWidgets('summary shows distribution and group spread', (tester) async {
@@ -171,7 +240,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-stats')));
     await tester.pumpAndSettle();
 
-    // The engine row: rate, counts, face size.
+    // The engine row: rate, counts, face size — the section sits
+    // below the impact-pattern cards, so scroll to it.
+    await tester.scrollUntilVisible(
+      find.text('Recognition accuracy'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Recognition accuracy'), findsOneWidget);
     expect(find.text('Peak · 20 cm'), findsOneWidget);
     expect(find.text('75% kept'), findsOneWidget);

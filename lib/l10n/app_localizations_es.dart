@@ -331,6 +331,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Densidad de impactos por diana: cuanto más intenso el dorado, más flechas caen ahí';
 
   @override
+  String get impactPatterns => 'Patrones de impacto';
+
+  @override
+  String get impactGroupByFaceDistance => 'Diana y distancia';
+
+  @override
+  String get impactGroupByFace => 'Diana';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count dianas';
+  }
+
+  @override
   String get perEnd => 'Por tanda';
 
   @override

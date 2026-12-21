@@ -173,6 +173,17 @@
   "faceViewGrouping": "Grouping",
   "faceViewDensity": "Density",
   "densitySemantics": "Impact density by spot: the deeper the gold, the more arrows land there",
+  "impactPatterns": "Impact patterns",
+  "impactGroupByFaceDistance": "Face & distance",
+  "impactGroupByFace": "Face",
+  "spotCountLabel": "{count}-spot",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Per end",
   "endLabel": "End {index}",
   "@endLabel": {

@@ -201,6 +201,17 @@
   "faceViewGrouping": "Gruplama",
   "faceViewDensity": "Yoğunluk",
   "densitySemantics": "Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer",
+  "impactPatterns": "İsabet desenleri",
+  "impactGroupByFaceDistance": "Hedef ve mesafe",
+  "impactGroupByFace": "Hedef",
+  "spotCountLabel": "{count} hedef",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Seri başına",
   "endLabel": "Seri {index}",
   "@endLabel": {

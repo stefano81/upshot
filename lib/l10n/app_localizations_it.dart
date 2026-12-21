@@ -331,6 +331,20 @@ class AppLocalizationsIt extends AppLocalizations {
       'Densità degli impatti per bersaglio: più intenso l\'oro, più frecce cadono lì';
 
   @override
+  String get impactPatterns => 'Pattern di impatto';
+
+  @override
+  String get impactGroupByFaceDistance => 'Bersaglio e distanza';
+
+  @override
+  String get impactGroupByFace => 'Bersaglio';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count bersagli';
+  }
+
+  @override
   String get perEnd => 'Per volée';
 
   @override

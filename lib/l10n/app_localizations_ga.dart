@@ -337,6 +337,20 @@ class AppLocalizationsGa extends AppLocalizations {
       'Dlús buillí de réir sprioce: dá doimhne an t-ór, is ea is mó saighead a thitínn ann';
 
   @override
+  String get impactPatterns => 'Patrúin bhuillí';
+
+  @override
+  String get impactGroupByFaceDistance => 'Sprioc agus fad';
+
+  @override
+  String get impactGroupByFace => 'Sprioc';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-sprioc';
+  }
+
+  @override
   String get perEnd => 'In aghaidh an deiridh';
 
   @override

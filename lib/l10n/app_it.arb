@@ -201,6 +201,17 @@
   "faceViewGrouping": "Gruppo",
   "faceViewDensity": "Densità",
   "densitySemantics": "Densità degli impatti per bersaglio: più intenso l'oro, più frecce cadono lì",
+  "impactPatterns": "Pattern di impatto",
+  "impactGroupByFaceDistance": "Bersaglio e distanza",
+  "impactGroupByFace": "Bersaglio",
+  "spotCountLabel": "{count} bersagli",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Per volée",
   "endLabel": "Volée {index}",
   "@endLabel": {

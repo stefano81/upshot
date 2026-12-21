@@ -1,9 +1,12 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/scoring_session.dart';
+import '../domain/target_face.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
+import 'impact_density_view.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -31,13 +34,24 @@ class StatsScreen extends ConsumerWidget {
   }
 }
 
-class _StatsBody extends ConsumerWidget {
+class _StatsBody extends ConsumerStatefulWidget {
   const _StatsBody({required this.sessions});
 
   final List<ScoringSession> sessions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StatsBody> createState() => _StatsBodyState();
+}
+
+class _StatsBodyState extends ConsumerState<_StatsBody> {
+  /// The impact-pattern grouping (#78 phase 2): face & distance by
+  /// default — the same-sight-mark reading; by face merges every
+  /// distance one face was shot at.
+  FaceAggregateGrouping _grouping = FaceAggregateGrouping.faceAndDistance;
+
+  @override
+  Widget build(BuildContext context) {
+    final sessions = widget.sessions;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final scored = sessions
@@ -90,6 +104,12 @@ class _StatsBody extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: _TrendRow(trend: trend),
             ),
+          ..._impactPatternsSection(
+            context,
+            scored,
+            _grouping,
+            (grouping) => setState(() => _grouping = grouping),
+          ),
           if (equipment.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(l10n.equipmentTitle, style: theme.textTheme.titleMedium),
@@ -149,6 +169,172 @@ class _StatsBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The impact-pattern section (#78 phase 2): one aggregate card per
+/// grouping — the cross-session density face with its per-spot
+/// numbers, the persistent-bias reading.
+List<Widget> _impactPatternsSection(
+  BuildContext context,
+  List<ScoringSession> sessions,
+  FaceAggregateGrouping grouping,
+  void Function(FaceAggregateGrouping) onGroupingChanged,
+) {
+  final theme = Theme.of(context);
+  final l10n = AppLocalizations.of(context)!;
+  final aggregates = faceAggregates(sessions, grouping: grouping);
+  if (aggregates.isEmpty) return const [];
+  return [
+    const SizedBox(height: 12),
+    Text(l10n.impactPatterns, style: theme.textTheme.titleMedium),
+    const SizedBox(height: 8),
+    SegmentedButton<FaceAggregateGrouping>(
+      key: const ValueKey('impact-grouping'),
+      segments: [
+        ButtonSegment(
+          value: FaceAggregateGrouping.faceAndDistance,
+          label: Text(l10n.impactGroupByFaceDistance),
+        ),
+        ButtonSegment(
+          value: FaceAggregateGrouping.face,
+          label: Text(l10n.impactGroupByFace),
+        ),
+      ],
+      selected: {grouping},
+      onSelectionChanged: (selection) => onGroupingChanged(selection.first),
+    ),
+    const SizedBox(height: 8),
+    for (final aggregate in aggregates)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: _ImpactPatternCard(aggregate: aggregate),
+      ),
+  ];
+}
+
+/// One aggregate: the density face over the grouped sessions'
+/// arrows, with the per-spot numbers beside it — the bias shown and
+/// quantified.
+class _ImpactPatternCard extends StatelessWidget {
+  const _ImpactPatternCard({required this.aggregate});
+
+  final FaceAggregate aggregate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final face = aggregate.face;
+    final multiSpot = face.spotCount > 1;
+    final dateFormat = DateFormat.yMMMd(
+      AppLocalizations.of(context)!.localeName,
+    );
+    final distance = aggregate.distanceM;
+    final label = distance == null
+        ? _faceLabel(l10n, face)
+        : '${_faceLabel(l10n, face)} · ${distance.toInt()} m';
+    final first = aggregate.firstDate;
+    final last = aggregate.sessions.last.startedAt;
+    final span = first == null
+        ? ''
+        : ' · ${dateFormat.format(first)} – ${dateFormat.format(last)}';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(label, style: theme.textTheme.titleMedium),
+              const Spacer(),
+              Text(
+                '${l10n.sessionCount(aggregate.sessions.length)} · '
+                '${l10n.arrowsShort(aggregate.positionedCount)}',
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
+              ),
+            ],
+          ),
+          if (span.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                span.substring(3),
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 320,
+            child: ImpactDensityView(face: face, spots: aggregate.arrowsBySpot),
+          ),
+          for (var spot = 0; spot < face.spotCount; spot++)
+            _aggregateSpotRow(context, spot),
+        ],
+      ),
+    );
+  }
+
+  /// The spot's aggregate numbers: median radius and center offset,
+  /// in on-face centimeters — the bias quantified.
+  Widget _aggregateSpotRow(BuildContext context, int spot) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final stats = groupStats(aggregate.arrowsBySpot[spot]);
+    if (stats == null) return const SizedBox.shrink();
+    final cm = aggregate.face.radiusCm;
+    String describe(double dxCm, double dyCm) {
+      String axis(double value, String positive, String negative) =>
+          value.abs() < 0.1 ? '' : (value > 0 ? positive : negative);
+      final parts = [
+        axis(
+          dxCm,
+          l10n.offsetRight(dxCm.toStringAsFixed(1)),
+          l10n.offsetLeft(dxCm.abs().toStringAsFixed(1)),
+        ),
+        axis(
+          dyCm,
+          l10n.offsetLow(dyCm.toStringAsFixed(1)),
+          l10n.offsetHigh(dyCm.abs().toStringAsFixed(1)),
+        ),
+      ].where((part) => part.isNotEmpty).toList();
+      return parts.isEmpty ? l10n.onCenter : parts.join(' · ');
+    }
+
+    final prefix = aggregate.face.spotCount > 1
+        ? '${l10n.spotLabel(spot + 1)} · '
+        : '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        '$prefix${l10n.medianRadius} '
+        '${(stats.medianRadius * cm).toStringAsFixed(1)} cm · '
+        '${l10n.groupCenter} ${describe(stats.centroidX * cm, stats.centroidY * cm)}',
+        style: theme.textTheme.bodySmall?.apply(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// The card's face label: diameter plus spot count on multi-spot
+/// faces ('40 cm · 3-spot').
+String _faceLabel(AppLocalizations l10n, TargetFace face) {
+  final diameter = face.diameterCm % 1 == 0
+      ? face.diameterCm.toInt()
+      : face.diameterCm;
+  return face.spotCount > 1
+      ? '$diameter cm · ${l10n.spotCountLabel(face.spotCount)}'
+      : '$diameter cm';
 }
 
 /// Display names for the recognition engines, matching the settings

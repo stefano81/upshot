@@ -593,6 +593,30 @@ abstract class AppLocalizations {
   /// **'Impact density by spot: the deeper the gold, the more arrows land there'**
   String get densitySemantics;
 
+  /// No description provided for @impactPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Impact patterns'**
+  String get impactPatterns;
+
+  /// No description provided for @impactGroupByFaceDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Face & distance'**
+  String get impactGroupByFaceDistance;
+
+  /// No description provided for @impactGroupByFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face'**
+  String get impactGroupByFace;
+
+  /// No description provided for @spotCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-spot'**
+  String spotCountLabel(int count);
+
   /// No description provided for @perEnd.
   ///
   /// In en, this message translates to:

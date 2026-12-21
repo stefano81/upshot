@@ -201,6 +201,17 @@
   "faceViewGrouping": "Skupiny",
   "faceViewDensity": "Hustota",
   "densitySemantics": "Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo",
+  "impactPatterns": "Vzory zásahů",
+  "impactGroupByFaceDistance": "Terč a vzdálenost",
+  "impactGroupByFace": "Terč",
+  "spotCountLabel": "{count}-terčový",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Na sérii",
   "endLabel": "Série {index}",
   "@endLabel": {

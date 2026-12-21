@@ -458,4 +458,75 @@ void main() {
       expect(empty.keptRate.isNaN, isFalse);
     });
   });
+  group('faceAggregates', () {
+    test('groups by face and distance, most recently shot first', () {
+      final sessions = [
+        _sessionWithArrows(
+          [const ScoredArrow(value: 9, x: 0.1, y: 0)],
+          startedAt: DateTime(2026, 1, 1),
+          distanceM: 18,
+        ),
+        _sessionWithArrows(
+          [const ScoredArrow(value: 9, x: 0.2, y: 0)],
+          startedAt: DateTime(2026, 3, 1),
+          distanceM: 18,
+        ),
+        _sessionWithArrows(
+          [const ScoredArrow(value: 9, x: 0, y: 0.1)],
+          startedAt: DateTime(2026, 2, 1),
+          distanceM: 25,
+        ),
+      ];
+
+      final aggregates = faceAggregates(sessions);
+      expect(aggregates.length, 2);
+      // The 18 m group was shot most recently (March) — first card.
+      expect(aggregates.first.distanceM, 18);
+      expect(aggregates.first.sessions.length, 2);
+      // Chronological within the group.
+      expect(aggregates.first.firstDate, DateTime(2026, 1, 1));
+      // The per-spot arrows accumulate across the group.
+      expect(aggregates.first.arrowsBySpot[0], hasLength(2));
+      expect(aggregates.first.positionedCount, 2);
+      expect(aggregates.last.distanceM, 25);
+    });
+
+    test('different faces never merge — the scales differ', () {
+      final sessions = [
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.1, y: 0),
+        ], face: face40Single),
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.1, y: 0),
+        ], face: face40Triple),
+      ];
+      expect(faceAggregates(sessions), hasLength(2));
+    });
+
+    test('grouping by face merges every distance of that face', () {
+      final sessions = [
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.1, y: 0),
+        ], distanceM: 18),
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.2, y: 0),
+        ], distanceM: 25),
+      ];
+      final aggregates = faceAggregates(
+        sessions,
+        grouping: FaceAggregateGrouping.face,
+      );
+      expect(aggregates, hasLength(1));
+      expect(aggregates.single.distanceM, isNull);
+      expect(aggregates.single.positionedCount, 2);
+    });
+
+    test('sessions without positioned arrows are filtered', () {
+      final sessions = _sessionWithArrows([
+        const ScoredArrow(value: 9),
+        const ScoredArrow(value: 10),
+      ]);
+      expect(faceAggregates([sessions]), isEmpty);
+    });
+  });
 }

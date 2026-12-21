@@ -201,6 +201,17 @@
   "faceViewGrouping": "Gruppierung",
   "faceViewDensity": "Dichte",
   "densitySemantics": "Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort",
+  "impactPatterns": "Trefferbilder",
+  "impactGroupByFaceDistance": "Blatt & Distanz",
+  "impactGroupByFace": "Blatt",
+  "spotCountLabel": "{count}-Blatt",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Je Pass",
   "endLabel": "Pass {index}",
   "@endLabel": {

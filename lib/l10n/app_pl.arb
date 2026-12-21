@@ -201,6 +201,17 @@
   "faceViewGrouping": "Grupowanie",
   "faceViewDensity": "Gęstość",
   "densitySemantics": "Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia",
+  "impactPatterns": "Wzorce trafień",
+  "impactGroupByFaceDistance": "Tarcza i dystans",
+  "impactGroupByFace": "Tarcza",
+  "spotCountLabel": "{count}-tarczowy",
+  "@spotCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perEnd": "Na serię",
   "endLabel": "Seria {index}",
   "@endLabel": {

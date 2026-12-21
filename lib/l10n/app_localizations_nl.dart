@@ -331,6 +331,20 @@ class AppLocalizationsNl extends AppLocalizations {
       'Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen';
 
   @override
+  String get impactPatterns => 'Trefpatronen';
+
+  @override
+  String get impactGroupByFaceDistance => 'Blad en afstand';
+
+  @override
+  String get impactGroupByFace => 'Blad';
+
+  @override
+  String spotCountLabel(int count) {
+    return '$count-blad';
+  }
+
+  @override
   String get perEnd => 'Per beurt';
 
   @override
