@@ -768,3 +768,15 @@ durable design decisions in DESIGN.md "Decided".
   lives at the repo level, not in CI jobs). A CI gitleaks job was
   considered and skipped: push protection already blocks the
   secret before it lands. Track F lands with this; #75 rides M5.
+- Task A phase 1 — the learned hole detector's export path and
+  Dart engine: `arrow_engine/export.py` validates an
+  `ArrowHeatmapNet` checkpoint into a LiteRT artifact (NHWC
+  float32 in, NCHW heatmap/offset out — the flat layouts the Dart
+  seam consumes; torch-vs-artifact deviation gated at 1e-5, JSON
+  sidecar carrying shapes, decode parameters and provenance), and
+  `LearnedArrowEngine` ports the validated decode (3×3 local
+  maxima, strict 0.5, offset-refined, ×2) behind an injectable
+  inference seam — phase 2 is only the flutter_litert adapter and
+  the settings entry. The engine id `learned` exists; nothing
+  constructs the engine yet (highly experimental; the taska2
+  checkpoint is synthetic-trained only).

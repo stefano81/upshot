@@ -18,9 +18,12 @@ both tasks), the external-pool adapter (`data/external.py` —
 fletching shift, arrow-anchored radius, eccentricity gate,
 provenance) and the v2 zone-nest seed (`data/zone_seed.py` — the
 nested zone boxes' outermost box as the rim-keypoint source,
-usability gates plus a 10-zone type check, provenance). LiteRT
-export and the Dart seams are the follow-ups,
-one task per commit.
+usability gates plus a 10-zone type check, provenance). Task A's
+export path (`arrow_engine/export.py` — NHWC-in/NCHW-out artifact,
+torch-vs-artifact deviation gate, JSON sidecar) and its Dart
+engine (`LearnedArrowEngine`, decoding behind an injectable
+inference seam) landed 2026-12-21; the flutter_litert adapter and
+the settings entry are the remaining wiring.
 
 ```
 uv sync                                # creates .venv, pins uv.lock
@@ -75,7 +78,9 @@ afternoon of calibration taps accelerates it if wanted).
 ## Stack and licensing
 
 PyTorch (BSD) → `litert-torch` (Apache-2.0) → `flutter_litert`
-(Apache-2.0). Conv-only graphs: clean conversion, int8-ready,
+(Apache-2.0); litert-torch 0.11 caps torch below 2.16, so the
+pin follows the converter's ceiling. Conv-only graphs: clean
+conversion, int8-ready,
 CPU/XNNPACK first (the device performance probe picks engine
 defaults; GPU/NPU paths have documented precision caveats and are
 not the v1 target). **No AGPL trainers** — this supersedes the
