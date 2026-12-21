@@ -10,6 +10,12 @@
 /// - `app_icon.png` — 1024×1024, the coin at 96% over opaque black:
 ///   the iOS AppIcon set and the Android legacy launcher icon. RGB
 ///   only — iOS rejects an alpha channel in the marketing icon.
+/// - `app_icon_store.png` — 512×512, the same composition for the
+///   Google Play store listing, which asks for a 512 px PNG or JPEG
+///   up to 1 MB (kept opaque and full-bleed, as there too).
+/// - `app_feature_graphic.png` — 1024×500, the Play Console's
+///   feature graphic: the coin centered in its own ring language,
+///   faint gold target rings radiating across obsidian.
 /// - `app_icon_adaptive_fg.png` — the coin scaled into the Android
 ///   adaptive-icon safe zone (66/108 of the canvas), on
 ///   transparency; the obsidian background layer is the
@@ -45,6 +51,18 @@ import 'dart:io';
 import 'package:image/image.dart';
 
 const _size = 1024;
+
+/// The Play Console's store-listing icon size, downscaled from the
+/// same master as the platform icons.
+const _storeIconSize = 512;
+
+/// The Play Console's feature graphic: a 1024×500 banner.
+const _featureWidth = 1024;
+const _featureHeight = 500;
+
+/// Brushed gold — the theme's `brandGold` (lib/ui/app_theme.dart),
+/// the color the logo's own rings and fletching carry.
+final _gold = ColorRgb8(0xAB, 0x90, 0x5E);
 
 /// The coin's share of the full icon (iOS, Android legacy): a hair
 /// of black breathing room, so the white rim never touches the
@@ -83,6 +101,8 @@ void main(List<String> args) {
   final adaptiveFg = _adaptiveLayer(logo, monochrome: false);
   final monochrome = _adaptiveLayer(logo, monochrome: true);
   _write(outDir, 'app_icon.png', full);
+  _writeResized(full, _storeIconSize, '$outDir/app_icon_store.png');
+  _write(outDir, 'app_feature_graphic.png', _featureGraphic(logo));
   _write(outDir, 'app_icon_adaptive_fg.png', adaptiveFg);
   _write(outDir, 'app_icon_monochrome.png', monochrome);
   if (installDir != null) {
@@ -103,6 +123,65 @@ Image _fullIcon(Image logo) {
     coin,
     dstX: (_size - coin.width) ~/ 2,
     dstY: (_size - coin.height) ~/ 2,
+  );
+  return canvas.convert(numChannels: 3);
+}
+
+/// The feature graphic: the coin at the center of its own ring
+/// language — faint brushed-gold target rings stepping outward
+/// across obsidian, clipping past the banner's edges. The
+/// composition is centered and carries no text: Play crops and
+/// overlays the edges of feature graphics, and text would not
+/// localize across the thirteen locales.
+Image _featureGraphic(Image logo) {
+  final coinDiameter = (_featureHeight * 0.66).round();
+  final coin = _coin(logo, coinDiameter);
+  final canvas = Image(
+    width: _featureWidth,
+    height: _featureHeight,
+    numChannels: 4,
+  );
+  fillRect(
+    canvas,
+    x1: 0,
+    y1: 0,
+    x2: _featureWidth - 1,
+    y2: _featureHeight - 1,
+    color: _black,
+  );
+  const cx = _featureWidth ~/ 2;
+  const cy = _featureHeight ~/ 2;
+  const coinRadius = _featureHeight * 0.33;
+  // Rings from just past the coin's rim to beyond the banner's
+  // corners, fading as they go; each drawn twice for a ~2 px stroke
+  // that survives being scaled down.
+  for (var radius = coinRadius + 45; radius < 640; radius += 55) {
+    final fade = (0x4A - ((radius - coinRadius) * 0.12).round()).clamp(
+      0x1E,
+      0x4A,
+    );
+    final color = ColorRgba8(
+      _gold.r.toInt(),
+      _gold.g.toInt(),
+      _gold.b.toInt(),
+      fade,
+    );
+    for (final r in [radius, radius + 1]) {
+      drawCircle(
+        canvas,
+        x: cx,
+        y: cy,
+        radius: r.round(),
+        color: color,
+        antialias: true,
+      );
+    }
+  }
+  compositeImage(
+    canvas,
+    coin,
+    dstX: cx - coin.width ~/ 2,
+    dstY: cy - coin.height ~/ 2,
   );
   return canvas.convert(numChannels: 3);
 }
