@@ -64,3 +64,12 @@ service/worker/.dev.vars
 # Claude Code local settings (machine-specific permissions);
 # shared project config under .claude/ stays committable
 .claude/settings.local.json
+
+# Store-listing deliverables (Play Store screenshots, feature graphic,
+# store icon) and their capture harness — local working files,
+# not repo content
+tool/screenshots/
+tool/app_icon/app_icon_store.png
+tool/app_icon/app_feature_graphic.png
+integration_test/screenshots_test.dart
+test_driver/integration_test.dart
