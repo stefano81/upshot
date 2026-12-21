@@ -28,6 +28,11 @@ class ArrowScore {
 /// scores the inner zone. An arrow whose *center* lies exactly on a
 /// line scores the outer zone — a measure-zero case for tapped or
 /// recognized positions, documented here so the convention is explicit.
+///
+/// A zone's score is [TargetFace.zoneValue] — the face's explicit
+/// table when it carries one (non-WA rulesets: the Kings of Archery
+/// recurve qualification scores the whole gold as 10), otherwise the
+/// linear `maxValue − zoneIndex`.
 ArrowScore scoreArrow(TargetFace face, double x, double y) {
   final radiusMm = _effectiveRadiusMm(face, x, y);
   final zoneWidthMm = face.zoneWidthCm * 10;
@@ -38,19 +43,20 @@ ArrowScore scoreArrow(TargetFace face, double x, double y) {
     return const ArrowScore(value: 0, isX: false);
   }
 
-  var value = face.maxValue - zoneIndex;
-  // The inner-ten boundary sits at half the innermost zone's
-  // width: the X ring on 122/80 cm faces, and the compound 10-ring
-  // itself on 60/40 cm faces — where the small ring is not an X
-  // (no such ring exists there) but WA's compound 10, and `value`
-  // alone separates it from the 9 (#17).
+  var value = face.zoneValue(zoneIndex);
+  // The inner-ten boundary sits at [TargetFace.xRingZoneFraction] of
+  // the innermost zone's width — half of it, the printed WA ring, by
+  // default; the whole innermost zone where a ruleset marks it all
+  // as X. Where the small ring is not an X but WA's compound 10
+  // (the 60/40 cm compound faces), `value` alone separates it from
+  // the 9 (#17).
   final inInnerTen = zoneIndex == 0 && radiusMm <= face.xRingRadiusCm * 10;
   final isX = inInnerTen && face.hasXRing;
 
   // Compound variant: outside the inner ten, the rest of the
   // innermost zone scores one less.
   if (face.innerTenOnly && zoneIndex == 0 && !inInnerTen) {
-    value = face.maxValue - 1;
+    value = face.zoneValue(0) - 1;
   }
 
   return ArrowScore(value: value, isX: isX);

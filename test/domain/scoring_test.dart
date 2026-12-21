@@ -180,6 +180,67 @@ void main() {
     });
   });
 
+  group('Kings of Archery 3-spot (rulebook v1.6)', () {
+    // Spot radius is 10 cm, zones 2 cm wide; the 4.65 mm shaft
+    // allowance is 0.0465 of the radius.
+
+    test('compound qualification: X and the 10-ring both score 10', () {
+      // Inside the small ring: X.
+      final inner = scoreArrow(koaFace3SpotCompound, 0.05, 0);
+      expect(inner.value, 10);
+      expect(inner.isX, isTrue);
+
+      // The rest of the 10-ring: a plain 10 (the Vegas scoring).
+      final outer = scoreArrow(koaFace3SpotCompound, 0.15, 0);
+      expect(outer.value, 10);
+      expect(outer.isX, isFalse);
+
+      // The outer gold: 9.
+      expect(scoreArrow(koaFace3SpotCompound, 0.25, 0).value, 9);
+    });
+
+    test('recurve qualification: the whole yellow scores 10', () {
+      // Both inner rings count as X ("X10-X10-10"): the X region
+      // spans the whole 10-ring, not just the small printed ring.
+      final deep = scoreArrow(koaFace3SpotRecurve, 0.05, 0);
+      expect(deep.value, 10);
+      expect(deep.isX, isTrue);
+
+      // Past the small ring but still inside the 10-ring: still X.
+      final mid = scoreArrow(koaFace3SpotRecurve, 0.15, 0);
+      expect(mid.value, 10);
+      expect(mid.isX, isTrue);
+
+      // The 9-ring: a plain 10 — no arrow on this face scores 9.
+      final outer = scoreArrow(koaFace3SpotRecurve, 0.25, 0);
+      expect(outer.value, 10);
+      expect(outer.isX, isFalse);
+
+      // Then the table steps straight from 10 to 8.
+      expect(scoreArrow(koaFace3SpotRecurve, 0.45, 0).value, 8);
+      expect(scoreArrow(koaFace3SpotRecurve, 0.9, 0).value, 6);
+    });
+
+    test('recurve line breaker: touching the 10-ring line stays X', () {
+      // Center past the 10-ring boundary, shaft reaching back
+      // across it — the higher score, an X, applies.
+      expect(scoreArrow(koaFace3SpotRecurve, 0.21, 0).isX, isTrue);
+      // One notch further out and even the shaft no longer reaches.
+      expect(scoreArrow(koaFace3SpotRecurve, 0.25, 0).isX, isFalse);
+    });
+
+    test('score values follow the table, not a countdown', () {
+      expect(koaFace3SpotRecurve.scoreValues, [10, 8, 7, 6]);
+      expect(koaFace3SpotCompound.scoreValues, [10, 9, 8, 7, 6]);
+      // Linear faces are unchanged.
+      expect(metricFace122.scoreValues, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    });
+
+    test('past the spot edge is a miss', () {
+      expect(scoreArrow(koaFace3SpotRecurve, 1.06, 0).value, 0);
+    });
+  });
+
   group('notation', () {
     test('X, M and plain numbers', () {
       expect(const ArrowScore(value: 10, isX: true).notation, 'X');

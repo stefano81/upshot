@@ -85,6 +85,32 @@ void main() {
       expect(wa18mCompound.maxScore, 600);
     });
 
+    test('KOA rounds are 30 arrows with a 300 maximum', () {
+      for (final round in [koa30Recurve, koa30Barebow, koa30Compound]) {
+        expect(round.arrowCount, 30, reason: round.id);
+        expect(round.maxScore, 300, reason: round.id);
+        expect(round.segments.single.distanceM, 18, reason: round.id);
+      }
+    });
+
+    test('KOA faces resolve by id', () {
+      expect(faceById('koa-3spot-recurve'), koaFace3SpotRecurve);
+      expect(faceById('koa-3spot-compound'), koaFace3SpotCompound);
+      expect(faceById('koa-40-single'), koaFace40Single);
+    });
+
+    test('explicit zone tables carry one value per zone', () {
+      // The const constructor cannot assert this (no `.length` in
+      // constant evaluation), so the seeded definitions are
+      // checked here.
+      for (final face in standardFaces) {
+        final values = face.zoneValues;
+        if (values == null) continue;
+        expect(values.length, face.zoneCount, reason: face.id);
+        expect(values.first, face.maxValue, reason: face.id);
+      }
+    });
+
     test('seeded rounds have stable unique ids', () {
       final ids = standardRounds.map((round) => round.id).toSet();
       expect(ids.length, standardRounds.length);

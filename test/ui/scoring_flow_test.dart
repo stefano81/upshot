@@ -1119,6 +1119,53 @@ void main() {
     expect(tester.widget<Slider>(sliderFinder).value, 12);
   });
 
+  testWidgets('a Kings of Archery recurve round scores the whole gold as 10', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+    // The KOA rounds sit below the fold on the test surface.
+    await tester.scrollUntilVisible(
+      find.text('Kings of Archery 30 — Recurve'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kings of Archery 30 — Recurve'));
+    await tester.pumpAndSettle();
+    // No practice ends.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<int>),
+        matching: find.text('None'),
+      ),
+    );
+    await tester.pump();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // The pad carries the ruleset: X and 10, but no 9 — the whole
+    // gold scores 10 and nothing on the face scores 9.
+    expect(find.byKey(const ValueKey('pad-X')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pad-10')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pad-9')), findsNothing);
+    expect(find.byKey(const ValueKey('pad-8')), findsOneWidget);
+
+    // The X toggle rides the face's own ring, on by default here.
+    expect(repo.sessions.values.single.hasXRing, isTrue);
+
+    // An X key entry is a 10-value inner ten.
+    await tester.tap(find.byKey(const ValueKey('pad-X')));
+    await tester.pumpAndSettle();
+    final session = repo.sessions.values.single;
+    expect(session.arrows.single.value, 10);
+    expect(session.arrows.single.isX, isTrue);
+  });
+
   testWidgets('deleting a history session asks, then removes it for good', (
     tester,
   ) async {

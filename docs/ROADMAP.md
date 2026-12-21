@@ -577,3 +577,13 @@ durable design decisions in DESIGN.md "Decided".
   the scorecard strip already wrapped — and the slot's notation
   scales down instead of wrapping, so a two-digit score stays
   one line under large text-scale settings too.
+
+- Kings of Archery rulesets — per-zone scoring tables land in the
+  kernel (`zoneValues`, plus `xRingZoneFraction` for X regions
+  wider than the printed ring), and the KOA qualification rounds
+  ship seeded: 30 arrows at 18 m for recurve, barebow and
+  compound on the Vegas 3-spot — recurve/barebow score the whole
+  gold as 10 with the doubled X, compound keeps X-and-10 both 10.
+  The value pad follows the face's score set (no 9 key on the
+  recurve face); finals and Joker stay unmodeled (match play),
+  and the barebow single-40 option is a free-practice face.

@@ -1167,7 +1167,7 @@ class _PhotoOverlayPainter extends CustomPainter {
           canvas,
           toPhoto,
           display,
-          0.5 / face.zoneCount,
+          face.xRingZoneFraction / face.zoneCount,
           ringPaint,
         );
       }

@@ -38,6 +38,9 @@ const List<TargetFace> _faces = [
   face40Single,
   face40Triple,
   face40TripleTriangle,
+  koaFace3SpotCompound,
+  koaFace3SpotRecurve,
+  koaFace40Single,
 ];
 
 class NewSessionScreen extends ConsumerStatefulWidget {

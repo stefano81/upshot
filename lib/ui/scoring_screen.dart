@@ -1106,9 +1106,10 @@ class _ValuePad extends StatelessWidget {
   const _ValuePad({required this.face, required this.onKey});
 
   /// The face being shot — the pad offers exactly the values it can
-  /// score, from [TargetFace.maxValue] down to
-  /// [TargetFace.minHitValue] (a 5-ring 3-spot offers no 5..1:
-  /// outside its 6-ring is a miss, not a score).
+  /// score, [TargetFace.scoreValues] (a 5-ring 3-spot offers no
+  /// 5..1: outside its 6-ring is a miss, not a score; a face with a
+  /// per-zone table offers only the values its rings actually
+  /// carry — the KOA recurve qualification has no 9).
   final TargetFace face;
 
   final void Function(int value, bool isX) onKey;
@@ -1117,8 +1118,7 @@ class _ValuePad extends StatelessWidget {
     // No X key on 60/40 cm faces: they have no X ring (#17) — the
     // compound inner 10 is a plain 10 there.
     if (face.hasXRing) (label: 'X', value: face.maxValue, isX: true),
-    for (var v = face.maxValue; v >= face.minHitValue; v--)
-      (label: '$v', value: v, isX: false),
+    for (final v in face.scoreValues) (label: '$v', value: v, isX: false),
     (label: 'M', value: 0, isX: false),
   ];
 

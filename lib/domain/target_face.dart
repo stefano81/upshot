@@ -44,14 +44,20 @@ class TargetFace {
     required this.diameterCm,
     required this.zoneCount,
     this.maxValue = 10,
+    this.zoneValues,
     this.hasXRing = true,
+    this.xRingZoneFraction = 0.5,
     this.innerTenOnly = false,
     this.spotCount = 1,
     this.spotArrangement = SpotArrangement.vertical,
     this.lineBreaker = true,
     this.shaftRadiusMm = 4.65,
   }) : assert(zoneCount >= 1, 'a face needs at least one scoring zone'),
-       assert(maxValue >= 1, 'maxValue must be positive');
+       assert(maxValue >= 1, 'maxValue must be positive'),
+       assert(
+         xRingZoneFraction > 0 && xRingZoneFraction <= 1,
+         'the X region is a fraction of the innermost zone width',
+       );
 
   /// Stable identifier (used by round definitions and, later, the DB).
   final String id;
@@ -70,12 +76,32 @@ class TargetFace {
   /// Score of the innermost zone (10 for metric faces, 6 for field).
   final int maxValue;
 
+  /// Explicit per-zone score table, innermost zone first — the
+  /// exception lane for rulesets whose rings do not step by one:
+  /// the Kings of Archery recurve qualification scores the whole
+  /// gold as 10 ([10, 10, 8, 7, 6] on a 5-zone spot). Null (every
+  /// WA face) keeps the linear `maxValue − zoneIndex` walk.
+  ///
+  /// Must carry exactly [zoneCount] entries — a const constructor
+  /// cannot assert that (no `.length` in constant evaluation), so
+  /// the invariant is enforced on the seeded definitions by
+  /// `test/domain/rounds_test.dart`.
+  final List<int>? zoneValues;
+
   /// Whether the face has an inner-10 (X) ring — only the 122/80 cm
   /// faces do (Book 2 §7.2.2.1). The 60/40 cm faces and WA field
   /// faces have none; on compound 60/40 cm faces the small ring is
   /// the 10-ring itself, carried by [innerTenOnly] + [maxValue],
   /// not by an X bit (#17).
   final bool hasXRing;
+
+  /// How far the X region extends across the innermost zone, as a
+  /// fraction of that zone's width. 0.5 (the default) is the
+  /// printed WA ring — the small circle at half the innermost
+  /// zone. 1.0 marks the *whole* innermost zone as X: the KOA
+  /// recurve ruleset counts both gold rings inside the 10-ring
+  /// boundary as X ("X10-X10-10", rulebook v1.6).
+  final double xRingZoneFraction;
 
   /// Compound scoring variant: only the inner 10 (X ring) scores
   /// [maxValue]; the rest of the innermost zone scores one less.
@@ -105,17 +131,33 @@ class TargetFace {
   /// Radial width of one scoring zone, in centimeters.
   double get zoneWidthCm => diameterCm / (2 * zoneCount);
 
-  /// Radius of the inner-10 (X) ring in centimeters — half the
-  /// innermost zone's width, matching printed WA faces.
-  double get xRingRadiusCm => zoneWidthCm / 2;
+  /// The score of zone [zoneIndex] (0 = innermost): the explicit
+  /// [zoneValues] entry when the face carries one, otherwise the
+  /// linear `maxValue − zoneIndex` walk.
+  int zoneValue(int zoneIndex) =>
+      zoneValues?[zoneIndex] ?? maxValue - zoneIndex;
+
+  /// The distinct scores a hit can carry, highest first — the value
+  /// pad's key set. A face with an explicit [zoneValues] table may
+  /// skip numbers (the KOA recurve qualification has no 9), so the
+  /// keys come from the table, not from counting down.
+  List<int> get scoreValues => zoneValues == null
+      ? [for (var v = maxValue; v >= minHitValue; v--) v]
+      : (zoneValues!.toSet().toList()..sort((a, b) => b.compareTo(a)));
+
+  /// Radius of the inner-10 (X) region in centimeters —
+  /// [xRingZoneFraction] of the innermost zone's width (half of it,
+  /// the printed WA ring, by default).
+  double get xRingRadiusCm => zoneWidthCm * xRingZoneFraction;
 
   /// Face radius in centimeters.
   double get radiusCm => diameterCm / 2;
 
   /// Lowest score a hit can receive (innermost zone minus zoneCount
   /// plus one): 1 on a 10-zone face, 6 on a 5-ring 3-spot, 5 on the
-  /// compound 6-ring face.
-  int get minHitValue => maxValue - zoneCount + 1;
+  /// compound 6-ring face. An explicit [zoneValues] table's last
+  /// entry wins.
+  int get minHitValue => zoneValues?.last ?? maxValue - zoneCount + 1;
 
   // -- Sheet geometry (#24) ---------------------------------------------
 
@@ -223,7 +265,9 @@ class TargetFace {
     double? diameterCm,
     int? zoneCount,
     int? maxValue,
+    List<int>? zoneValues,
     bool? hasXRing,
+    double? xRingZoneFraction,
     bool? innerTenOnly,
     int? spotCount,
     SpotArrangement? spotArrangement,
@@ -235,7 +279,9 @@ class TargetFace {
     diameterCm: diameterCm ?? this.diameterCm,
     zoneCount: zoneCount ?? this.zoneCount,
     maxValue: maxValue ?? this.maxValue,
+    zoneValues: zoneValues ?? this.zoneValues,
     hasXRing: hasXRing ?? this.hasXRing,
+    xRingZoneFraction: xRingZoneFraction ?? this.xRingZoneFraction,
     innerTenOnly: innerTenOnly ?? this.innerTenOnly,
     spotCount: spotCount ?? this.spotCount,
     spotArrangement: spotArrangement ?? this.spotArrangement,

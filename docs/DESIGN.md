@@ -545,6 +545,30 @@ measured against the same scenario.
   default (18 m, triangular 3-spot, ends of 3); a remembered face
   id the sheet no longer offers resolves to that default rather
   than breaking the dropdown's value contract.
+- **Per-zone scoring tables → the exception lane for non-WA
+  rulesets** (2026-12-21). Supersedes the out-of-scope note in
+  the 2026-12-20 X-ring entry above: the club shoots Kings of
+  Archery (the JVD Open), whose recurve qualification scores the
+  *complete* yellow as 10 — two adjacent zones carrying the same
+  value, which no linear `maxValue − zoneIndex` walk can express.
+  `TargetFace.zoneValues` (innermost first; null keeps the linear
+  walk every WA face uses) is that lane, and
+  `xRingZoneFraction` (default 0.5, the printed WA ring; 1.0
+  spans the whole innermost zone) extends the X region — KOA's
+  "X10-X10-10" marks both rings inside the 10-ring boundary as X.
+  A const constructor cannot assert the table's length (no
+  `.length` in constant evaluation), so the seeded definitions
+  carry that invariant in `test/domain/rounds_test.dart`. The
+  value pad derives its keys from the face's actual score set
+  (the KOA recurve face offers no 9); the painted face and the
+  photo overlay take zone colors and the X ring from the same
+  parameters. Seeded on WA 3-spot geometry — photo scoring and
+  calibration carry over unchanged — three KOA faces and the
+  30-arrow qualification rounds for recurve, barebow and compound
+  (the "Vegas 300"; the event's 900 is three of them). Still
+  unmodeled on purpose: the finals and Joker match-play formats
+  and the 10 mm ExtraMiddle tiebreak dot — competition
+  structures, not scoring rules, waiting with WA match play.
 
 ## Open decisions
 

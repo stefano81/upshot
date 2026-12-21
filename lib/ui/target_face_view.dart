@@ -337,7 +337,7 @@ class _FacePainter extends CustomPainter {
     final r = layout.radius;
     // Zones outside-in: filled circles, largest first.
     for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
-      final value = face.maxValue - zone;
+      final value = face.zoneValue(zone);
       final outer = r * (zone + 1) / face.zoneCount;
       final isDarkZone = value >= 3 && value <= 4;
       final border = isDarkZone ? Colors.white : Colors.black26;
@@ -354,7 +354,7 @@ class _FacePainter extends CustomPainter {
     if (face.hasXRing) {
       canvas.drawCircle(
         center,
-        r * 0.5 / face.zoneCount,
+        r * face.xRingZoneFraction / face.zoneCount,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1

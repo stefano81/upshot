@@ -160,6 +160,56 @@ const TargetFace compoundFace80 = TargetFace(
 /// normalized geometry is identical to the 80 cm 6-ring face.
 const String retiredCompoundFace122Id = 'wa-122-6zone';
 
+// ---------------------------------------------------------------------------
+// Kings of Archery faces
+//
+// The JVD Open / Kings of Archery series (rulebook v1.6) shoots an
+// IFAA-Vegas-style 3-spot at 18 m — the same printed geometry as
+// the WA vertical 3-spot — under its own scoring rules, which vary
+// by division and stage. The qualification rulesets are below;
+// the finals/Joker formats are match play and stay unmodeled (the
+// triangular finals face for free practice is [face40TripleTriangle]).
+// ---------------------------------------------------------------------------
+
+/// KOA compound qualification: X and the 10-ring both score 10,
+/// the outer gold 9 ("X10-10-9") — the Vegas-round scoring. Recurve
+/// finals scoring is the same face. WA geometry, so photo scoring
+/// and calibration carry over unchanged.
+const TargetFace koaFace3SpotCompound = TargetFace(
+  id: 'koa-3spot-compound',
+  name: 'KOA 3-spot (compound qualification)',
+  diameterCm: 20,
+  zoneCount: 5,
+  hasXRing: true,
+);
+
+/// KOA recurve/barebow qualification: the *complete* yellow scores
+/// 10 ("X10-X10-10") — a per-zone value table, because no linear
+/// walk expresses two adjacent zones scoring the same. The two
+/// innermost rings both count as X (their tiebreak criterion), so
+/// the X region spans the whole 10-ring, not just the small
+/// printed ring. Barebow shoots the same ruleset.
+const TargetFace koaFace3SpotRecurve = TargetFace(
+  id: 'koa-3spot-recurve',
+  name: 'KOA 3-spot (recurve/barebow qualification)',
+  diameterCm: 20,
+  zoneCount: 5,
+  zoneValues: [10, 10, 8, 7, 6],
+  hasXRing: true,
+  xRingZoneFraction: 1.0,
+);
+
+/// KOA barebow option: a single 40 cm face "with scoring rings
+/// from 1 to x" for qualification — WA geometry plus the X ring,
+/// linear values. Not a round of its own; free practice picks it.
+const TargetFace koaFace40Single = TargetFace(
+  id: 'koa-40-single',
+  name: 'KOA 40 cm single (barebow option)',
+  diameterCm: 40,
+  zoneCount: 10,
+  hasXRing: true,
+);
+
 // TODO(domain): field faces (6..1, no X ring, spot variants) once the
 // field discipline is implemented; 3D faces are out of scope for now.
 
@@ -229,6 +279,52 @@ const RoundDefinition wa18mCompound = RoundDefinition(
   ],
 );
 
+/// KOA qualification, recurve: 30 arrows (10 ends of 3) — one
+/// competition session; the event's 900 is three of these. Max 300
+/// ("Vegas 300").
+const RoundDefinition koa30Recurve = RoundDefinition(
+  id: 'koa-30-recurve',
+  name: 'Kings of Archery 30 — Recurve',
+  segments: [
+    RoundSegment(
+      distanceM: 18,
+      face: koaFace3SpotRecurve,
+      ends: 10,
+      arrowsPerEnd: 3,
+    ),
+  ],
+);
+
+/// KOA qualification, barebow: the same ruleset as recurve (the
+/// division differs, the face and scoring do not).
+const RoundDefinition koa30Barebow = RoundDefinition(
+  id: 'koa-30-barebow',
+  name: 'Kings of Archery 30 — Barebow',
+  segments: [
+    RoundSegment(
+      distanceM: 18,
+      face: koaFace3SpotRecurve,
+      ends: 10,
+      arrowsPerEnd: 3,
+    ),
+  ],
+);
+
+/// KOA qualification, compound: 30 arrows on the Vegas-scoring
+/// 3-spot (X and 10-ring both 10, outer gold 9).
+const RoundDefinition koa30Compound = RoundDefinition(
+  id: 'koa-30-compound',
+  name: 'Kings of Archery 30 — Compound',
+  segments: [
+    RoundSegment(
+      distanceM: 18,
+      face: koaFace3SpotCompound,
+      ends: 10,
+      arrowsPerEnd: 3,
+    ),
+  ],
+);
+
 /// All seeded rounds, for pickers and validation.
 const List<RoundDefinition> standardRounds = [
   wa720Recurve,
@@ -236,6 +332,9 @@ const List<RoundDefinition> standardRounds = [
   wa720Barebow,
   wa18mRecurve,
   wa18mCompound,
+  koa30Recurve,
+  koa30Barebow,
+  koa30Compound,
 ];
 
 /// All standard faces, for pickers and id lookups.
@@ -248,6 +347,9 @@ const List<TargetFace> standardFaces = [
   face40TripleCompound,
   face40TripleTriangle,
   compoundFace80,
+  koaFace3SpotCompound,
+  koaFace3SpotRecurve,
+  koaFace40Single,
 ];
 
 /// Round lookup by stable id (persistence restore path).
