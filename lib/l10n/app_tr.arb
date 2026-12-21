@@ -401,6 +401,7 @@
   "distanceLabel": "Mesafe",
   "faceLabel": "Hedef",
   "arrowsPerEnd": "{count} ok / seri",
+  "arrowsPerEndLabel": "Seri başına ok",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Durumu kontrol et",
   "enrollmentContact": "İşleticiyle iletişime geç",
   "enrollmentContactHint": "İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.",
-  "enrollmentNotConfigured": "Önce uç noktayı (yönetim ekranı) ve uygulama token'ını ayarlayın",
+  "enrollmentNotConfiguredEndpoint": "Önce uç noktayı (yönetim ekranı) ayarlayın",
+  "enrollmentNotConfiguredAppToken": "Önce uygulama token'ını girin",
   "enrollmentCodeRequired": "Önce bir kayıt kodu girin",
   "qrScanTitle": "Kayıt kodunu tara",
   "enrollmentConfirmTitle": "{host} adresine bağlanılsın mı?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Bağlan",
   "enrollmentQrUnsupported": "Bu QR kodu uygulamanın daha yeni bir sürümünü gerektiriyor.",
   "enrollmentAppTokenRefused": "Hizmet bu uygulamanın token'ını reddetti. Elle girdiyseniz kontrol edin; değilse bu uygulama sürümü çok eski — güncelleyin.",
+  "dismissProposal": "Bu öneriyi reddet",
   "enrollmentDeleteData": "Verilerinizi hizmetten silin",
   "enrollmentDeleteDataDescription": "Yüklenen her çalışma kaydı ve fotoğraf hizmetten kalıcı olarak çıkar; bu telefondaki hiçbir şeye dokunulmaz",
   "enrollmentDeleteConfirmTitle": "Her şey silinsin mi?",

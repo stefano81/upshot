@@ -1145,6 +1145,12 @@ abstract class AppLocalizations {
   /// **'{count} arrows / end'**
   String arrowsPerEnd(int count);
 
+  /// No description provided for @arrowsPerEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows per end'**
+  String get arrowsPerEndLabel;
+
   /// No description provided for @practiceEndLabel.
   ///
   /// In en, this message translates to:
@@ -1967,11 +1973,17 @@ abstract class AppLocalizations {
   /// **'Mention your device ID (shown above) so the operator can find your request.'**
   String get enrollmentContactHint;
 
-  /// No description provided for @enrollmentNotConfigured.
+  /// No description provided for @enrollmentNotConfiguredEndpoint.
   ///
   /// In en, this message translates to:
-  /// **'Set the endpoint (admin screen) and the app token first'**
-  String get enrollmentNotConfigured;
+  /// **'Set the service endpoint first'**
+  String get enrollmentNotConfiguredEndpoint;
+
+  /// No description provided for @enrollmentNotConfiguredAppToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the app token first'**
+  String get enrollmentNotConfiguredAppToken;
 
   /// No description provided for @enrollmentCodeRequired.
   ///

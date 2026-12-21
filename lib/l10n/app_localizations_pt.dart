@@ -685,6 +685,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Flechas por série';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1212,8 +1215,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Mencione o ID do dispositivo (mostrado acima) para que o operador encontre o seu pedido.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Defina primeiro o endpoint (ecrã de administração) e o token da app';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Defina primeiro o endpoint (ecrã de administração)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Introduza primeiro o token da app';
 
   @override
   String get enrollmentCodeRequired =>
@@ -1244,7 +1251,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'O serviço recusou o token desta app. Se o introduziu à mão, verifique-o; caso contrário, esta versão da app é antiga demais — atualize-a.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Rejeitar esta proposta';
 
   @override
   String get enrollmentDeleteData => 'Eliminar os seus dados do serviço';
@@ -1993,6 +2000,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Flechas por série';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -2521,8 +2531,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Mencione o ID do seu dispositivo (mostrado acima) para que o operador encontre a sua solicitação.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Defina primeiro o endpoint (tela de administração) e o token do app';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Defina primeiro o endpoint (tela de administração)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Informe primeiro o token do app';
 
   @override
   String get enrollmentCodeRequired => 'Digite primeiro um código de inscrição';
@@ -2550,6 +2564,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get enrollmentAppTokenRefused =>
       'O serviço recusou o token deste app. Se você o digitou manualmente, confira; caso contrário, esta versão do app é antiga demais — atualize.';
+
+  @override
+  String get dismissProposal => 'Descartar esta proposta';
 
   @override
   String get enrollmentDeleteData => 'Excluir seus dados do serviço';

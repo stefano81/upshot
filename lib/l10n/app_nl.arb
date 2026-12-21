@@ -401,6 +401,7 @@
   "distanceLabel": "Afstand",
   "faceLabel": "Blazoen",
   "arrowsPerEnd": "{count} pijlen / beurt",
+  "arrowsPerEndLabel": "Pijlen per beurt",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Status controleren",
   "enrollmentContact": "Contact opnemen met de beheerder",
   "enrollmentContactHint": "Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.",
-  "enrollmentNotConfigured": "Stel eerst het endpoint (beheerscherm) en het app-token in",
+  "enrollmentNotConfiguredEndpoint": "Stel eerst het endpoint (beheerscherm) in",
+  "enrollmentNotConfiguredAppToken": "Vul eerst het app-token in",
   "enrollmentCodeRequired": "Voer eerst een registratiecode in",
   "qrScanTitle": "Registratiecode scannen",
   "enrollmentConfirmTitle": "Verbinden met {host}?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Verbinden",
   "enrollmentQrUnsupported": "Deze QR-code heeft een nieuwere versie van de app nodig.",
   "enrollmentAppTokenRefused": "De dienst weigerde het token van deze app. Als je het handmatig invoerde, controleer het; anders is deze app-versie te oud — werk haar bij.",
+  "dismissProposal": "Dit voorstel verwerpen",
   "enrollmentDeleteData": "Je gegevens bij de dienst verwijderen",
   "enrollmentDeleteDataDescription": "Elke geüploade runregistratie en foto verlaat de dienst voorgoed; er wordt niets op deze telefoon aangeraakt",
   "enrollmentDeleteConfirmTitle": "Alles verwijderen?",

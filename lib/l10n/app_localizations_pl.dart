@@ -689,6 +689,9 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Strzały na serię';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1218,8 +1221,12 @@ class AppLocalizationsPl extends AppLocalizations {
       'Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Najpierw ustaw punkt końcowy (ekran administracji) i token aplikacji';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Najpierw ustaw punkt końcowy (ekran administracji)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Najpierw wprowadź token aplikacji';
 
   @override
   String get enrollmentCodeRequired => 'Najpierw wprowadź kod rejestracji';
@@ -1249,7 +1256,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Usługa odrzuciła token tej aplikacji. Jeśli wpisałeś go ręcznie, sprawdź go; w przeciwnym razie ta wersja aplikacji jest zbyt stara — zaktualizuj ją.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Odrzuć tę propozycję';
 
   @override
   String get enrollmentDeleteData => 'Usuń swoje dane z usługi';

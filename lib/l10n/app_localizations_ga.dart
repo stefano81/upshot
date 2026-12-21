@@ -691,6 +691,9 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Saighead in aghaidh an deiridh';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1224,8 +1227,12 @@ class AppLocalizationsGa extends AppLocalizations {
       'Luaigh aitheantas do ghléis (léirithe thuas) le go bhfaighidh an t-oibreoir d\'iarratas.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Socraigh an críochphointe (scáileán riaracháin) ar dtús';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Cuir isteach tógan na haipe ar dtús';
 
   @override
   String get enrollmentCodeRequired => 'Cuir isteach cód clárúcháin ar dtús';

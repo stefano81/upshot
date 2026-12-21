@@ -401,6 +401,7 @@
   "distanceLabel": "Vzdálenost",
   "faceLabel": "Terč",
   "arrowsPerEnd": "{count} šípů / série",
+  "arrowsPerEndLabel": "Šípů na sérii",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Zkontrolovat stav",
   "enrollmentContact": "Kontaktovat provozovatele",
   "enrollmentContactHint": "Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.",
-  "enrollmentNotConfigured": "Nejprve nastavte endpoint (obrazovka správy) a token aplikace",
+  "enrollmentNotConfiguredEndpoint": "Nejprve nastavte endpoint (obrazovka správy)",
+  "enrollmentNotConfiguredAppToken": "Nejprve zadejte token aplikace",
   "enrollmentCodeRequired": "Nejprve zadejte registrační kód",
   "qrScanTitle": "Naskenovat registrační kód",
   "enrollmentConfirmTitle": "Připojit k {host}?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Připojit",
   "enrollmentQrUnsupported": "Tento kód QR vyžaduje novější verzi aplikace.",
   "enrollmentAppTokenRefused": "Služba odmítla token této aplikace. Pokud jste ho zadali ručně, zkontrolujte ho; jinak je tato verze aplikace příliš stará — aktualizujte ji.",
+  "dismissProposal": "Odmítnout tento návrh",
   "enrollmentDeleteData": "Smazat vaše data ze služby",
   "enrollmentDeleteDataDescription": "Každý nahraný záznam běhu a fotka ze služby nadobro zmizí; na tomto telefonu se nic nedotkne",
   "enrollmentDeleteConfirmTitle": "Smazat vše?",

@@ -401,6 +401,7 @@
   "distanceLabel": "Távolság",
   "faceLabel": "Cél",
   "arrowsPerEnd": "{count} nyíl / menet",
+  "arrowsPerEndLabel": "Nyilak soronként",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Állapot ellenőrzése",
   "enrollmentContact": "Kapcsolatfelvétel a kezelővel",
   "enrollmentContactHint": "Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.",
-  "enrollmentNotConfigured": "Állítsd be előbb a végpontot (admin képernyő) és az app-token",
+  "enrollmentNotConfiguredEndpoint": "Állítsd be előbb a végpontot (admin képernyő)",
+  "enrollmentNotConfiguredAppToken": "Add meg előbb az app-tokent",
   "enrollmentCodeRequired": "Adj meg előbb egy regisztrációs kódot",
   "qrScanTitle": "Regisztrációs kód beolvasása",
   "enrollmentConfirmTitle": "Kapcsolódás ehhez: {host}?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Kapcsolódás",
   "enrollmentQrUnsupported": "Ehhez a QR-kódhoz az app újabb verziója kell.",
   "enrollmentAppTokenRefused": "A szolgáltatás elutasította az app tokenjét. Ha kézzel adtad meg, ellenőrizd; különben ez az appverzió túl régi — frissítsd.",
+  "dismissProposal": "Javaslat elvetése",
   "enrollmentDeleteData": "Adataid törlése a szolgáltatásból",
   "enrollmentDeleteDataDescription": "Minden feltöltött futási rekord és fotó végleg eltávozik a szolgáltatásból; ezen a telefonon semmihez nem nyúl",
   "enrollmentDeleteConfirmTitle": "Mindent törölsz?",

@@ -401,6 +401,7 @@
   "distanceLabel": "Distância",
   "faceLabel": "Face",
   "arrowsPerEnd": "{count} flechas / série",
+  "arrowsPerEndLabel": "Flechas por série",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Verificar status",
   "enrollmentContact": "Contatar o operador",
   "enrollmentContactHint": "Mencione o ID do seu dispositivo (mostrado acima) para que o operador encontre a sua solicitação.",
-  "enrollmentNotConfigured": "Defina primeiro o endpoint (tela de administração) e o token do app",
+  "enrollmentNotConfiguredEndpoint": "Defina primeiro o endpoint (tela de administração)",
+  "enrollmentNotConfiguredAppToken": "Informe primeiro o token do app",
   "enrollmentCodeRequired": "Digite primeiro um código de inscrição",
   "qrScanTitle": "Escanear código de inscrição",
   "enrollmentConfirmTitle": "Conectar a {host}?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Conectar",
   "enrollmentQrUnsupported": "Este código QR precisa de uma versão mais recente do aplicativo.",
   "enrollmentAppTokenRefused": "O serviço recusou o token deste app. Se você o digitou manualmente, confira; caso contrário, esta versão do app é antiga demais — atualize.",
+  "dismissProposal": "Descartar esta proposta",
   "enrollmentDeleteData": "Excluir seus dados do serviço",
   "enrollmentDeleteDataDescription": "Cada registro e foto enviados saem do serviço para sempre; nada neste telefone é tocado",
   "enrollmentDeleteConfirmTitle": "Excluir tudo?",

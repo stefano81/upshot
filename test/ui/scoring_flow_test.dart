@@ -1067,6 +1067,58 @@ void main() {
     expect(find.text('WA 122 cm (10-zone)'), findsOneWidget);
   });
 
+  testWidgets('free practice arrows per end slides from 1 to 12', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = await pumpApp(tester);
+
+    Future<void> openSheet() async {
+      await tester.tap(find.byKey(const ValueKey('home-new-session')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('free-practice-tile')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+      await tester.pumpAndSettle();
+    }
+
+    // The seeded default is 3; the slider reaches 12.
+    final sliderFinder = find.byKey(const ValueKey('arrows-per-end-slider'));
+    await openSheet();
+    expect(tester.widget<Slider>(sliderFinder).value, 3);
+    await tester.drag(sliderFinder, const Offset(1000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(sliderFinder).value, 12);
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // A twelve-arrow end fills, completes, and its slots wrap
+    // instead of squeezing into one row.
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-10')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    final session = repo.sessions.values.single;
+    expect(session.arrowsPerEnd, 12);
+    expect(session.arrows.length, 12);
+    expect(session.completedEndCount, 1);
+
+    // The choice rides the setup memory.
+    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+    await openSheet();
+    expect(tester.widget<Slider>(sliderFinder).value, 12);
+  });
+
   testWidgets('deleting a history session asks, then removes it for good', (
     tester,
   ) async {

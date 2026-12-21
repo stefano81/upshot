@@ -685,6 +685,9 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Frecce per volée';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1214,8 +1217,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Menziona l\'ID del tuo dispositivo (mostrato sopra) così che l\'operatore trovi la tua richiesta.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Imposta prima l\'endpoint (schermata admin) e il token dell\'app';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Imposta prima l\'endpoint (schermata admin)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Inserisci prima il token dell\'app';
 
   @override
   String get enrollmentCodeRequired =>

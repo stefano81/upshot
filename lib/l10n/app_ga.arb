@@ -417,6 +417,7 @@
   "distanceLabel": "Fad",
   "faceLabel": "Aghaidh",
   "arrowsPerEnd": "{count} saighead / deireadh",
+  "arrowsPerEndLabel": "Saighead in aghaidh an deiridh",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -744,7 +745,8 @@
   "enrollmentCheck": "Seiceáil an stádas",
   "enrollmentContact": "Déan teagmháil leis an oibreoir",
   "enrollmentContactHint": "Luaigh aitheantas do ghléis (léirithe thuas) le go bhfaighidh an t-oibreoir d'iarratas.",
-  "enrollmentNotConfigured": "Socraigh an críochphointe (scáileán riaracháin) agus tógan na haipe ar dtús",
+  "enrollmentNotConfiguredEndpoint": "Socraigh an críochphointe (scáileán riaracháin) ar dtús",
+  "enrollmentNotConfiguredAppToken": "Cuir isteach tógan na haipe ar dtús",
   "enrollmentCodeRequired": "Cuir isteach cód clárúcháin ar dtús",
   "qrScanTitle": "Scan cód an chlárúcháin",
   "enrollmentConfirmTitle": "Ceangal le {host}?",

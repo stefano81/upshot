@@ -685,6 +685,9 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Nyilak soronként';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1212,8 +1215,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'Add meg a fent látható eszközazonosítót, hogy a kezelő megtalálja a kérelmedet.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Állítsd be előbb a végpontot (admin képernyő) és az app-token';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Állítsd be előbb a végpontot (admin képernyő)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken => 'Add meg előbb az app-tokent';
 
   @override
   String get enrollmentCodeRequired => 'Adj meg előbb egy regisztrációs kódot';
@@ -1243,7 +1249,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'A szolgáltatás elutasította az app tokenjét. Ha kézzel adtad meg, ellenőrizd; különben ez az appverzió túl régi — frissítsd.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Javaslat elvetése';
 
   @override
   String get enrollmentDeleteData => 'Adataid törlése a szolgáltatásból';

@@ -686,6 +686,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Flèches par volée';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1213,8 +1216,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mentionnez l\'identifiant de votre appareil (affiché ci-dessus) pour que l\'opérateur retrouve votre demande.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Définissez d\'abord le point de terminaison (écran admin) et le jeton de l\'application';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Définissez d\'abord le point de terminaison (écran admin)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Saisissez d\'abord le jeton de l\'application';
 
   @override
   String get enrollmentCodeRequired =>

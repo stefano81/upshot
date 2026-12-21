@@ -685,6 +685,9 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Pijlen per beurt';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1213,8 +1216,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vermeld je apparaat-ID (hierboven weergegeven) zodat de beheerder je verzoek kan vinden.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Stel eerst het endpoint (beheerscherm) en het app-token in';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Stel eerst het endpoint (beheerscherm) in';
+
+  @override
+  String get enrollmentNotConfiguredAppToken => 'Vul eerst het app-token in';
 
   @override
   String get enrollmentCodeRequired => 'Voer eerst een registratiecode in';
@@ -1244,7 +1250,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'De dienst weigerde het token van deze app. Als je het handmatig invoerde, controleer het; anders is deze app-versie te oud — werk haar bij.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Dit voorstel verwerpen';
 
   @override
   String get enrollmentDeleteData => 'Je gegevens bij de dienst verwijderen';

@@ -796,6 +796,31 @@ class _EndPanelState extends State<_EndPanel> {
     );
     final endTotal = effective.fold<int>(0, (sum, arrow) => sum + arrow.value);
 
+    _ArrowSlot slot(int i) => _ArrowSlot(
+      arrow: i < effective.length ? effective[i] : null,
+      penalized: i < arrows.length && effective[i].value != arrows[i].value,
+      wasNotation: i < arrows.length ? arrows[i].notation : null,
+    );
+    final totalAndUndo = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 56,
+          child: Text(
+            '$endTotal',
+            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        IconButton(
+          key: const ValueKey('undo-last'),
+          tooltip: AppLocalizations.of(context)!.undoLastArrow,
+          icon: const Icon(Symbols.undo_rounded),
+          onPressed: widget.canUndo ? widget.onUndo : null,
+        ),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -804,39 +829,37 @@ class _EndPanelState extends State<_EndPanel> {
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            for (var i = 0; i < widget.slots; i++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: i == widget.slots - 1 ? 0 : 6,
-                  ),
-                  child: _ArrowSlot(
-                    arrow: i < effective.length ? effective[i] : null,
-                    penalized:
-                        i < arrows.length &&
-                        effective[i].value != arrows[i].value,
-                    wasNotation: i < arrows.length ? arrows[i].notation : null,
+        // Wide ends (free practice allows up to 12 arrows) cannot
+        // fit one row of expanding slots: they wrap at a fixed slot
+        // width, with the total and undo on a row of their own.
+        // Rounds never exceed 6 and keep the single-row layout.
+        if (widget.slots <= 6)
+          Row(
+            children: [
+              for (var i = 0; i < widget.slots; i++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: i == widget.slots - 1 ? 0 : 6,
+                    ),
+                    child: slot(i),
                   ),
                 ),
-              ),
-            SizedBox(
-              width: 56,
-              child: Text(
-                '$endTotal',
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            IconButton(
-              key: const ValueKey('undo-last'),
-              tooltip: AppLocalizations.of(context)!.undoLastArrow,
-              icon: const Icon(Symbols.undo_rounded),
-              onPressed: widget.canUndo ? widget.onUndo : null,
-            ),
-          ],
-        ),
+              totalAndUndo,
+            ],
+          )
+        else ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < widget.slots; i++)
+                SizedBox(width: 44, child: slot(i)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(children: [const Spacer(), totalAndUndo]),
+        ],
         if (hold)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -895,19 +918,26 @@ class _ArrowSlot extends StatelessWidget {
                   ? AppLocalizations.of(context)!
                         .duplicateSpotMiss(wasNotation!)
                   : null,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(arrow!.notation, style: theme.textTheme.titleLarge),
-                  if (penalized)
-                    Text(
-                      AppLocalizations.of(context)!.wasLabel(wasNotation!),
-                      style: theme.textTheme.bodySmall?.apply(
-                        color: theme.colorScheme.error,
-                        decoration: TextDecoration.lineThrough,
+              // Scale down rather than wrap: the wrapped wide-end
+              // layout gives slots a fixed width, and a two-digit
+              // notation must stay one line there — under large
+              // text-scale settings too.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(arrow!.notation, style: theme.textTheme.titleLarge),
+                    if (penalized)
+                      Text(
+                        AppLocalizations.of(context)!.wasLabel(wasNotation!),
+                        style: theme.textTheme.bodySmall?.apply(
+                          color: theme.colorScheme.error,
+                          decoration: TextDecoration.lineThrough,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             )
           : null,

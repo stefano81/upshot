@@ -397,6 +397,7 @@
   "distanceLabel": "Distance",
   "faceLabel": "Face",
   "arrowsPerEnd": "{count} arrows / end",
+  "arrowsPerEndLabel": "Arrows per end",
   "@roundSubtitle": {
     "placeholders": {
       "arrows": {
@@ -744,7 +745,8 @@
   "enrollmentCheck": "Check status",
   "enrollmentContact": "Contact the operator",
   "enrollmentContactHint": "Mention your device ID (shown above) so the operator can find your request.",
-  "enrollmentNotConfigured": "Set the endpoint (admin screen) and the app token first",
+  "enrollmentNotConfiguredEndpoint": "Set the service endpoint first",
+  "enrollmentNotConfiguredAppToken": "Enter the app token first",
   "enrollmentCodeRequired": "Enter an enrollment code first",
   "qrScanTitle": "Scan enrollment code",
   "enrollmentConfirmTitle": "Connect to {host}?",

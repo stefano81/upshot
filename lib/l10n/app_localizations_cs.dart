@@ -690,6 +690,9 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Šípů na sérii';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1216,8 +1219,12 @@ class AppLocalizationsCs extends AppLocalizations {
       'Zmiňte ID zařízení (zobrazené výše), aby provozovatel vaši žádost našel.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Nejprve nastavte endpoint (obrazovka správy) a token aplikace';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Nejprve nastavte endpoint (obrazovka správy)';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Nejprve zadejte token aplikace';
 
   @override
   String get enrollmentCodeRequired => 'Nejprve zadejte registrační kód';
@@ -1247,7 +1254,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Služba odmítla token této aplikace. Pokud jste ho zadali ručně, zkontrolujte ho; jinak je tato verze aplikace příliš stará — aktualizujte ji.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Odmítnout tento návrh';
 
   @override
   String get enrollmentDeleteData => 'Smazat vaše data ze služby';

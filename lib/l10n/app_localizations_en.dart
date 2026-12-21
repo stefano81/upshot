@@ -685,6 +685,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Arrows per end';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1203,8 +1206,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mention your device ID (shown above) so the operator can find your request.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Set the endpoint (admin screen) and the app token first';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Set the service endpoint first';
+
+  @override
+  String get enrollmentNotConfiguredAppToken => 'Enter the app token first';
 
   @override
   String get enrollmentCodeRequired => 'Enter an enrollment code first';

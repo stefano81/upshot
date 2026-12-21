@@ -382,7 +382,8 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
     }
     final rememberedArrows = settings?.lastFreeArrowsPerEnd;
     if (rememberedArrows != null &&
-        (rememberedArrows == 3 || rememberedArrows == 6)) {
+        rememberedArrows >= 1 &&
+        rememberedArrows <= 12) {
       _arrowsPerEnd = rememberedArrows;
     }
     _xRing = _face.hasXRing;
@@ -443,14 +444,34 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
               ],
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: [
-                ButtonSegment(value: 3, label: Text(l10n.arrowsPerEnd(3))),
-                ButtonSegment(value: 6, label: Text(l10n.arrowsPerEnd(6))),
+            // Ends of 1–12 arrows — training is not round-shaped:
+            // blank-bale drills, walk-up ladders, stamina ends all
+            // want sizes the 3-or-6 segments could not express.
+            Row(
+              children: [
+                Text(l10n.arrowsPerEndLabel),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Slider(
+                    key: const ValueKey('arrows-per-end-slider'),
+                    min: 1,
+                    max: 12,
+                    divisions: 11,
+                    label: '$_arrowsPerEnd',
+                    value: _arrowsPerEnd.toDouble(),
+                    onChanged: (value) =>
+                        setState(() => _arrowsPerEnd = value.round()),
+                  ),
+                ),
+                SizedBox(
+                  width: 32,
+                  child: Text(
+                    '$_arrowsPerEnd',
+                    style: theme.textTheme.titleMedium,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
               ],
-              selected: {_arrowsPerEnd},
-              onSelectionChanged: (selection) =>
-                  setState(() => _arrowsPerEnd = selection.first),
             ),
             const SizedBox(height: 8),
             SwitchListTile(

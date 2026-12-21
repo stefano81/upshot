@@ -401,6 +401,7 @@
   "distanceLabel": "Dystans",
   "faceLabel": "Tarcza",
   "arrowsPerEnd": "{count} strzał / seria",
+  "arrowsPerEndLabel": "Strzały na serię",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Sprawdź status",
   "enrollmentContact": "Skontaktuj się z operatorem",
   "enrollmentContactHint": "Podaj identyfikator urządzenia (widoczny powyżej), aby operator mógł znaleźć Twoje zgłoszenie.",
-  "enrollmentNotConfigured": "Najpierw ustaw punkt końcowy (ekran administracji) i token aplikacji",
+  "enrollmentNotConfiguredEndpoint": "Najpierw ustaw punkt końcowy (ekran administracji)",
+  "enrollmentNotConfiguredAppToken": "Najpierw wprowadź token aplikacji",
   "enrollmentCodeRequired": "Najpierw wprowadź kod rejestracji",
   "qrScanTitle": "Zeskanuj kod rejestracji",
   "enrollmentConfirmTitle": "Połączyć z {host}?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Połącz",
   "enrollmentQrUnsupported": "Ten kod QR wymaga nowszej wersji aplikacji.",
   "enrollmentAppTokenRefused": "Usługa odrzuciła token tej aplikacji. Jeśli wpisałeś go ręcznie, sprawdź go; w przeciwnym razie ta wersja aplikacji jest zbyt stara — zaktualizuj ją.",
+  "dismissProposal": "Odrzuć tę propozycję",
   "enrollmentDeleteData": "Usuń swoje dane z usługi",
   "enrollmentDeleteDataDescription": "Każdy wysłany rejestr przebiegu i zdjęcie opuszczają usługę na zawsze; nic na tym telefonie nie jest dotykane",
   "enrollmentDeleteConfirmTitle": "Usunąć wszystko?",

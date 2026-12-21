@@ -685,6 +685,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Seri başına ok';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1208,8 +1211,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'İşletici talebini bulabilsin diye cihaz kimliğini (yukarıda görünen) belirt.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Önce uç noktayı (yönetim ekranı) ve uygulama token\'ını ayarlayın';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Önce uç noktayı (yönetim ekranı) ayarlayın';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Önce uygulama token\'ını girin';
 
   @override
   String get enrollmentCodeRequired => 'Önce bir kayıt kodu girin';
@@ -1239,7 +1246,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hizmet bu uygulamanın token\'ını reddetti. Elle girdiyseniz kontrol edin; değilse bu uygulama sürümü çok eski — güncelleyin.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Bu öneriyi reddet';
 
   @override
   String get enrollmentDeleteData => 'Verilerinizi hizmetten silin';

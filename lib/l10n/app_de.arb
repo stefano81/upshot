@@ -401,6 +401,7 @@
   "distanceLabel": "Entfernung",
   "faceLabel": "Auflage",
   "arrowsPerEnd": "{count} Pfeile / Pass",
+  "arrowsPerEndLabel": "Pfeile pro Pass",
   "@arrowsPerEnd": {
     "placeholders": {
       "count": {
@@ -728,7 +729,8 @@
   "enrollmentCheck": "Status prüfen",
   "enrollmentContact": "Verwaltung kontaktieren",
   "enrollmentContactHint": "Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.",
-  "enrollmentNotConfigured": "Zuerst Endpunkt (Verwaltung) und App-Token festlegen",
+  "enrollmentNotConfiguredEndpoint": "Zuerst den Endpunkt (Verwaltung) festlegen",
+  "enrollmentNotConfiguredAppToken": "Zuerst den App-Token festlegen",
   "enrollmentCodeRequired": "Zuerst einen Registrierungscode eingeben",
   "qrScanTitle": "Registrierungscode scannen",
   "enrollmentConfirmTitle": "Mit {host} verbinden?",
@@ -736,6 +738,7 @@
   "enrollmentConfirmAction": "Verbinden",
   "enrollmentQrUnsupported": "Dieser QR-Code benötigt eine neuere Version der App.",
   "enrollmentAppTokenRefused": "Der Dienst hat das Token dieser App abgelehnt. Falls du es von Hand eingegeben hast, prüfe es; andernfalls ist diese App-Version zu alt — aktualisiere sie.",
+  "dismissProposal": "Diesen Vorschlag verwerfen",
   "enrollmentDeleteData": "Deine Daten im Dienst löschen",
   "enrollmentDeleteDataDescription": "Jeder hochgeladene Erkennungslauf und jedes Foto verlässt den Dienst endgültig; nichts auf diesem Telefon wird angetastet",
   "enrollmentDeleteConfirmTitle": "Alles löschen?",

@@ -685,6 +685,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get arrowsPerEndLabel => 'Pfeile pro Pass';
+
+  @override
   String practiceEndLabel(int index) {
     final intl.NumberFormat indexNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1215,8 +1218,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte die Geräte-ID (oben angezeigt) angeben, damit die Verwaltung die Anfrage zuordnen kann.';
 
   @override
-  String get enrollmentNotConfigured =>
-      'Zuerst Endpunkt (Verwaltung) und App-Token festlegen';
+  String get enrollmentNotConfiguredEndpoint =>
+      'Zuerst den Endpunkt (Verwaltung) festlegen';
+
+  @override
+  String get enrollmentNotConfiguredAppToken =>
+      'Zuerst den App-Token festlegen';
 
   @override
   String get enrollmentCodeRequired =>
@@ -1247,7 +1254,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Dienst hat das Token dieser App abgelehnt. Falls du es von Hand eingegeben hast, prüfe es; andernfalls ist diese App-Version zu alt — aktualisiere sie.';
 
   @override
-  String get dismissProposal => 'Dismiss this proposal';
+  String get dismissProposal => 'Diesen Vorschlag verwerfen';
 
   @override
   String get enrollmentDeleteData => 'Deine Daten im Dienst löschen';

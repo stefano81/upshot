@@ -566,3 +566,14 @@ durable design decisions in DESIGN.md "Decided".
   photo ceiling — the ring overlay centered but crossing the rim
   at ±15% by azimuth at ~45° viewing — is the calibration model's
   boundary, not the stage's: tracked as #66.
+
+### 2026-12-21
+
+- Free-practice end size — 1–12 arrows per end on a slider
+  (default 3, remembered with the rest of the setup): training
+  is not round-shaped, and the 3-or-6 segments could not express
+  blank-bale drills, walk-up ladders or stamina ends. The live
+  end panel wraps its slots at a fixed width beyond six arrows —
+  the scorecard strip already wrapped — and the slot's notation
+  scales down instead of wrapping, so a two-digit score stays
+  one line under large text-scale settings too.
