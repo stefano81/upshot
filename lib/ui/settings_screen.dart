@@ -34,6 +34,60 @@ String _lensSizeTerm(AppLocalizations l10n, LensSize size) => switch (size) {
   LensSize.xlarge => l10n.lensSizeExtraLarge,
 };
 
+/// The consent screen (#43): the program's terms before the toggle
+/// flips. Shown on every switch-on — a fresh consent act, never a
+/// stale one — with the full policy linked for the detail the
+/// screen deliberately omits. Also the #67 re-prompt's content:
+/// the stale-consent presenter below shows it, so a material text
+/// change reaches an already-consented device, not only fresh
+/// opt-ins.
+Future<void> _showConsentDialog(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context)!;
+  final agreed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.consentTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.consentWhat),
+            const SizedBox(height: 12),
+            Text(l10n.consentRights),
+            const SizedBox(height: 12),
+            Text(l10n.consentNot),
+            const SizedBox(height: 12),
+            Text(l10n.consentClosing),
+            TextButton(
+              key: const ValueKey('consent-policy-link'),
+              onPressed: () => launchUrl(
+                Uri.parse(privacyPolicyUrl),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Text(l10n.consentPolicyLink),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('consent-cancel'),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('consent-agree'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.consentEnable),
+        ),
+      ],
+    ),
+  );
+  if (agreed ?? false) {
+    await ref.read(settingsProvider.notifier).agreeRecognitionData();
+  }
+}
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -55,6 +109,12 @@ class SettingsScreen extends ConsumerWidget {
         data: (settings) => ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [
+            // #67: a superseded consent re-prompts here. The
+            // prompt follows consent itself, not the
+            // recognition-data section's placement below — stored
+            // consent outlives that developer-mode gate, and a
+            // paused consent must stay answerable.
+            const _StaleConsentPrompt(),
             SettingsSection(
               label: l10n.recognitionEngineTitle,
               children: [
@@ -305,7 +365,7 @@ class SettingsScreen extends ConsumerWidget {
                     value: settings.recognitionDataConsent,
                     onChanged: (value) {
                       if (value) {
-                        _showConsent(context, ref);
+                        _showConsentDialog(context, ref);
                       } else {
                         ref
                             .read(settingsProvider.notifier)
@@ -590,57 +650,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  /// The consent screen (#43): the program's terms before the
-  /// toggle flips. Shown on every switch-on — a fresh consent act,
-  /// never a stale one — with the full policy linked for the
-  /// detail the screen deliberately omits.
-  Future<void> _showConsent(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context)!;
-    final agreed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.consentTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.consentWhat),
-              const SizedBox(height: 12),
-              Text(l10n.consentRights),
-              const SizedBox(height: 12),
-              Text(l10n.consentNot),
-              const SizedBox(height: 12),
-              Text(l10n.consentClosing),
-              TextButton(
-                key: const ValueKey('consent-policy-link'),
-                onPressed: () => launchUrl(
-                  Uri.parse(privacyPolicyUrl),
-                  mode: LaunchMode.externalApplication,
-                ),
-                child: Text(l10n.consentPolicyLink),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('consent-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey('consent-agree'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.consentEnable),
-          ),
-        ],
-      ),
-    );
-    if (agreed ?? false) {
-      await ref.read(settingsProvider.notifier).agreeRecognitionData();
-    }
-  }
-
   Future<void> _pickLanguage(
     BuildContext context,
     WidgetRef ref,
@@ -674,5 +683,38 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Re-prompts a superseded consent (#67): consent is on but was
+/// agreed against an older text version, so the upload path is
+/// paused ([AppSettings.consentStale]). Presents the consent
+/// screen once per settings visit — cancel keeps the stored
+/// (paused) consent, the next visit or the toggle's switch-on
+/// path re-presents, and agreeing refreshes the receipt to the
+/// current version. Renders nothing.
+class _StaleConsentPrompt extends ConsumerStatefulWidget {
+  const _StaleConsentPrompt();
+
+  @override
+  ConsumerState<_StaleConsentPrompt> createState() =>
+      _StaleConsentPromptState();
+}
+
+class _StaleConsentPromptState extends ConsumerState<_StaleConsentPrompt> {
+  bool _prompted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider).value;
+    if (!_prompted && settings != null && settings.consentStale) {
+      // One prompt per visit — a plain field, not setState: the
+      // dialog is the side effect, nothing here rebuilds on it.
+      _prompted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showConsentDialog(context, ref);
+      });
+    }
+    return const SizedBox.shrink();
   }
 }

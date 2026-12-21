@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../photos/run_record.dart';
 import '../recognition/dart_cv_engine.dart';
 import '../recognition/engine.dart';
 import '../recognition/open_cv_engine.dart';
@@ -142,6 +143,34 @@ class AppSettings {
   /// When consent was last granted (unix seconds), for the signed
   /// consent receipt the upload path carries.
   final int? consentedAt;
+
+  /// Whether the agreed consent text is superseded (#67): consent
+  /// is on, but granted against an older wording than the current
+  /// [consentTextVersion]. Stale consent reads as off to the upload
+  /// path — uploads pause rather than silently continue under
+  /// terms the user never saw — and the settings screen
+  /// re-presents the consent dialog. The comparison is
+  /// one-directional: a device that agreed to a *newer* version
+  /// than this build carries (an app downgrade) is not stale — its
+  /// agreement outranks the build's text.
+  bool get consentStale =>
+      recognitionDataConsent && agreedConsentTextVersion < consentTextVersion;
+
+  /// The consent receipt for the upload path (#44), or null while
+  /// consent is off, not yet granted, or stale (#67 — a superseded
+  /// agreement pauses uploads until the user re-agrees to the
+  /// current terms). Carries the version actually agreed to: the
+  /// current one, or a newer one on a downgraded build — the
+  /// honest record of the consent act.
+  RunConsentReceipt? get consentReceipt {
+    if (!recognitionDataConsent || consentStale) return null;
+    final at = consentedAt;
+    if (at == null) return null;
+    return RunConsentReceipt(
+      version: agreedConsentTextVersion,
+      consentedAt: DateTime.fromMillisecondsSinceEpoch(at * 1000),
+    );
+  }
 
   /// Minimum inner-vs-outer luminance difference (0–255) for a hole
   /// candidate — every engine's contrast floor.

@@ -789,6 +789,102 @@ void main() {
     },
   );
 
+  // #67: a consent agreed against an older text version reads as
+  // off to the upload path, and the settings screen re-presents
+  // the terms — a material text change must reach a consented
+  // device, not only fresh opt-ins.
+  testWidgets('a superseded consent re-prompts on the settings screen', (
+    tester,
+  ) async {
+    // Consented at version 1 while the app carries 2. No developer
+    // mode: the re-prompt follows consent itself, not the
+    // recognition-data section's placement.
+    SharedPreferences.setMockInitialValues({
+      'recognition.dataConsent': true,
+      'recognition.consentTextVersion': 1,
+      'recognition.consentedAt': 1700000000,
+    });
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    // The terms present themselves; agreeing refreshes the
+    // receipt to the current version.
+    expect(find.byKey(const ValueKey('consent-agree')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('consent-agree')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('consent-agree')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('recognition.dataConsent'), isTrue);
+    expect(prefs.getInt('recognition.consentTextVersion'), 2);
+  });
+
+  testWidgets('a current consent does not re-prompt', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'recognition.dataConsent': true,
+      'recognition.consentTextVersion': 2,
+      'recognition.consentedAt': 1700000000,
+    });
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('consent-agree')), findsNothing);
+  });
+
+  testWidgets('canceling the stale re-prompt keeps consent stored and paused', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'debug.developerMode': true,
+      'recognition.dataConsent': true,
+      'recognition.consentTextVersion': 1,
+      'recognition.consentedAt': 1700000000,
+    });
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consent-cancel')));
+    await tester.pumpAndSettle();
+
+    // No refire within the visit; the stored consent is untouched
+    // (stale — uploads paused), and the toggle still reads on.
+    expect(find.byKey(const ValueKey('consent-agree')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('recognition-data-toggle')),
+          )
+          .value,
+      isTrue,
+    );
+
+    // The switch-on path re-presents the terms; agreeing resumes
+    // at the current version. Off first (the revoke), then on.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('recognition-data-toggle')),
+          )
+          .value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consent-agree')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('recognition.dataConsent'), isTrue);
+    expect(prefs.getInt('recognition.consentTextVersion'), 2);
+  });
+
   testWidgets('the consent screen links the full privacy policy', (
     tester,
   ) async {

@@ -96,16 +96,12 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
     client: ref.watch(collectionClientProvider),
     identities: ref.watch(deviceIdentityProvider),
     credentials: ref.watch(adminCredentialStoreProvider),
-    consent: () async {
-      final settings = await ref.read(settingsProvider.future);
-      if (!settings.recognitionDataConsent) return null;
-      final consentedAt = settings.consentedAt;
-      if (consentedAt == null) return null;
-      return RunConsentReceipt(
-        version: settings.agreedConsentTextVersion,
-        consentedAt: DateTime.fromMillisecondsSinceEpoch(consentedAt * 1000),
-      );
-    },
+    // The consent policy lives on AppSettings (#67): off, not yet
+    // granted, or agreed to a superseded text version all read as
+    // null here — the whole pass is a no-op until the user
+    // re-agrees to the current terms.
+    consent: () async =>
+        (await ref.read(settingsProvider.future)).consentReceipt,
     appVersion: () async =>
         appVersionString(await ref.read(packageInfoProvider.future)),
     consumeResolved: () async =>
