@@ -667,6 +667,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuenta las flechas en el diez interior como X. Por defecto sigue la cara: World Archery solo imprime el anillo X en las caras de 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Comenzar la puntuación automáticamente';
+
+  @override
+  String get autoBeginDescription =>
+      'Tras las series de práctica configuradas, la pregunta del cambio de caras inicia la ronda por sí sola';
+
+  @override
   String get start => 'Empezar';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get beginScoring => 'Empezar a puntuar';
+
+  @override
+  String get keepPracticing => 'Seguir practicando';
 
   @override
   String get facesChangedTitle => '¿Caras cambiadas tras la práctica?';

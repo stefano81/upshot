@@ -671,6 +671,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Liczy strzały w wewnętrzną dziesiątkę jako X. Domyślnie zgodnie z tarczą: World Archery drukuje pierścień X tylko na tarczach 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Automatyczny start punktacji';
+
+  @override
+  String get autoBeginDescription =>
+      'Po ustawionych końcach treningowych pytanie o zmianę tarcz samo rozpoczyna rundę';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -726,6 +733,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get beginScoring => 'Rozpocznij punktację';
+
+  @override
+  String get keepPracticing => 'Ćwicz dalej';
 
   @override
   String get facesChangedTitle => 'Tarcze zmienione po treningu?';

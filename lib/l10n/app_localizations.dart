@@ -1121,6 +1121,18 @@ abstract class AppLocalizations {
   /// **'Counts arrows in the inner ten as X. Defaults to the face: World Archery prints the X ring only on 122/80 cm faces.'**
   String get xRingDescription;
 
+  /// No description provided for @autoBeginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-start scoring'**
+  String get autoBeginTitle;
+
+  /// No description provided for @autoBeginDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'After the configured practice ends, the face-change question starts the round on its own'**
+  String get autoBeginDescription;
+
   /// No description provided for @start.
   ///
   /// In en, this message translates to:
@@ -1186,6 +1198,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Begin scoring'**
   String get beginScoring;
+
+  /// No description provided for @keepPracticing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get keepPracticing;
 
   /// No description provided for @facesChangedTitle.
   ///

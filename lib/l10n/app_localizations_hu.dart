@@ -667,6 +667,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'A belső tízesbe talált nyilakat X-ként számolja. Alapértelmezésben a lapot követi: a World Archery csak 122/80 cm-es lapokon nyomtat X-gyűrűt.';
 
   @override
+  String get autoBeginTitle => 'Pontozás automatikus indítása';
+
+  @override
+  String get autoBeginDescription =>
+      'A beállított gyakorló végek után a céltábla-csere kérdése magától felteszi és elindítja a kört';
+
+  @override
   String get start => 'Indítás';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get beginScoring => 'Pontozás indítása';
+
+  @override
+  String get keepPracticing => 'Gyakorlás folytatása';
 
   @override
   String get facesChangedTitle => 'Cserélted a célokat az edzés után?';

@@ -672,6 +672,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'Počítá šípy ve vnitřní desítce jako X. Ve výchozím stavu odpovídá terči: World Archery tiskne prstenec X jen na terčích 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Automatický start hodnocení';
+
+  @override
+  String get autoBeginDescription =>
+      'Po nastavených tréninkových konci se otázka o výměně terčů sama objeví a zahájí kolo';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -727,6 +734,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get beginScoring => 'Začít bodovat';
+
+  @override
+  String get keepPracticing => 'Pokračovat v tréninku';
 
   @override
   String get facesChangedTitle => 'Terče vyměněny po tréninku?';

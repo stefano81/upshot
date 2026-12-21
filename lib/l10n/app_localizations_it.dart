@@ -667,6 +667,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Conta le frecce nel dieci interno come X. Segue la faccia: la World Archery stampa l\'anello X solo sulle facce da 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Avvia il punteggio automaticamente';
+
+  @override
+  String get autoBeginDescription =>
+      'Dopo le serie di allenamento previste, la domanda del cambio bersagli avvia il turno da sola';
+
+  @override
   String get start => 'Avvia';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get beginScoring => 'Inizia il punteggio';
+
+  @override
+  String get keepPracticing => 'Continua ad allenarti';
 
   @override
   String get facesChangedTitle => 'Facce cambiate dopo la pratica?';

@@ -667,6 +667,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'İç onluk isabetleri X olarak sayar. Varsayılan olarak hedefe uyar: World Archery X halkasını yalnızca 122/80 cm hedeflerde basar.';
 
   @override
+  String get autoBeginTitle => 'Puanlamayı otomatik başlat';
+
+  @override
+  String get autoBeginDescription =>
+      'Ayarlanan antrenman uçlarından sonra yüz değişimi sorusu turu kendiliğinden başlatır';
+
+  @override
   String get start => 'Başlat';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get beginScoring => 'Puanlamayı başlat';
+
+  @override
+  String get keepPracticing => 'Antrenmana devam et';
 
   @override
   String get facesChangedTitle => 'Antrenmandan sonra hedefler değişti mi?';

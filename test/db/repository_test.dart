@@ -384,6 +384,22 @@ void main() {
     expect((await repo.loadSession('lb-2'))!.lineBreaker, isTrue);
   });
 
+  test('the auto-begin flag round-trips (#77)', () async {
+    await repo.syncSession(
+      ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'ab-1',
+        practiceEnds: 2,
+        autoBeginScoring: true,
+      ),
+    );
+    expect((await repo.loadSession('ab-1'))!.autoBeginScoring, isTrue);
+
+    // Default off — today's explicit button.
+    await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'ab-2'));
+    expect((await repo.loadSession('ab-2'))!.autoBeginScoring, isFalse);
+  });
+
   test('the X-ring override round-trips', () async {
     // A Vegas-style 18 m session: X on where the face has none.
     await repo.syncSession(

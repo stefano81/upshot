@@ -617,6 +617,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       'CHECK ("x_ring" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _autoBeginScoringMeta = const VerificationMeta(
+    'autoBeginScoring',
+  );
+  @override
+  late final GeneratedColumn<bool> autoBeginScoring = GeneratedColumn<bool>(
+    'auto_begin_scoring',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_begin_scoring" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _equipmentIdMeta = const VerificationMeta(
     'equipmentId',
   );
@@ -673,6 +688,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     newFaceFromEnd,
     lineBreaker,
     xRing,
+    autoBeginScoring,
     equipmentId,
     date,
     createdAt,
@@ -782,6 +798,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         xRing.isAcceptableOrUnknown(data['x_ring']!, _xRingMeta),
       );
     }
+    if (data.containsKey('auto_begin_scoring')) {
+      context.handle(
+        _autoBeginScoringMeta,
+        autoBeginScoring.isAcceptableOrUnknown(
+          data['auto_begin_scoring']!,
+          _autoBeginScoringMeta,
+        ),
+      );
+    }
     if (data.containsKey('equipment_id')) {
       context.handle(
         _equipmentIdMeta,
@@ -872,6 +897,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.bool,
         data['${effectivePrefix}x_ring'],
       ),
+      autoBeginScoring: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_begin_scoring'],
+      )!,
       equipmentId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}equipment_id'],
@@ -924,6 +953,11 @@ class Session extends DataClass implements Insertable<Session> {
   /// shooter's ruleset (Vegas-style events count inner tens at 18 m).
   /// Fixed at creation, like [lineBreaker].
   final bool? xRing;
+
+  /// Whether the faces-changed confirm fires by itself when the last
+  /// configured practice end completes (#77). A flow preference, not
+  /// a scoring rule — never rides the run record.
+  final bool autoBeginScoring;
   final String? equipmentId;
   final DateTime date;
   final DateTime createdAt;
@@ -941,6 +975,7 @@ class Session extends DataClass implements Insertable<Session> {
     this.newFaceFromEnd,
     required this.lineBreaker,
     this.xRing,
+    required this.autoBeginScoring,
     this.equipmentId,
     required this.date,
     required this.createdAt,
@@ -975,6 +1010,7 @@ class Session extends DataClass implements Insertable<Session> {
     if (!nullToAbsent || xRing != null) {
       map['x_ring'] = Variable<bool>(xRing);
     }
+    map['auto_begin_scoring'] = Variable<bool>(autoBeginScoring);
     if (!nullToAbsent || equipmentId != null) {
       map['equipment_id'] = Variable<String>(equipmentId);
     }
@@ -1010,6 +1046,7 @@ class Session extends DataClass implements Insertable<Session> {
       xRing: xRing == null && nullToAbsent
           ? const Value.absent()
           : Value(xRing),
+      autoBeginScoring: Value(autoBeginScoring),
       equipmentId: equipmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(equipmentId),
@@ -1041,6 +1078,7 @@ class Session extends DataClass implements Insertable<Session> {
       newFaceFromEnd: serializer.fromJson<int?>(json['newFaceFromEnd']),
       lineBreaker: serializer.fromJson<bool>(json['lineBreaker']),
       xRing: serializer.fromJson<bool?>(json['xRing']),
+      autoBeginScoring: serializer.fromJson<bool>(json['autoBeginScoring']),
       equipmentId: serializer.fromJson<String?>(json['equipmentId']),
       date: serializer.fromJson<DateTime>(json['date']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1065,6 +1103,7 @@ class Session extends DataClass implements Insertable<Session> {
       'newFaceFromEnd': serializer.toJson<int?>(newFaceFromEnd),
       'lineBreaker': serializer.toJson<bool>(lineBreaker),
       'xRing': serializer.toJson<bool?>(xRing),
+      'autoBeginScoring': serializer.toJson<bool>(autoBeginScoring),
       'equipmentId': serializer.toJson<String?>(equipmentId),
       'date': serializer.toJson<DateTime>(date),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1085,6 +1124,7 @@ class Session extends DataClass implements Insertable<Session> {
     Value<int?> newFaceFromEnd = const Value.absent(),
     bool? lineBreaker,
     Value<bool?> xRing = const Value.absent(),
+    bool? autoBeginScoring,
     Value<String?> equipmentId = const Value.absent(),
     DateTime? date,
     DateTime? createdAt,
@@ -1107,6 +1147,7 @@ class Session extends DataClass implements Insertable<Session> {
         : this.newFaceFromEnd,
     lineBreaker: lineBreaker ?? this.lineBreaker,
     xRing: xRing.present ? xRing.value : this.xRing,
+    autoBeginScoring: autoBeginScoring ?? this.autoBeginScoring,
     equipmentId: equipmentId.present ? equipmentId.value : this.equipmentId,
     date: date ?? this.date,
     createdAt: createdAt ?? this.createdAt,
@@ -1140,6 +1181,9 @@ class Session extends DataClass implements Insertable<Session> {
           ? data.lineBreaker.value
           : this.lineBreaker,
       xRing: data.xRing.present ? data.xRing.value : this.xRing,
+      autoBeginScoring: data.autoBeginScoring.present
+          ? data.autoBeginScoring.value
+          : this.autoBeginScoring,
       equipmentId: data.equipmentId.present
           ? data.equipmentId.value
           : this.equipmentId,
@@ -1166,6 +1210,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('newFaceFromEnd: $newFaceFromEnd, ')
           ..write('lineBreaker: $lineBreaker, ')
           ..write('xRing: $xRing, ')
+          ..write('autoBeginScoring: $autoBeginScoring, ')
           ..write('equipmentId: $equipmentId, ')
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
@@ -1188,6 +1233,7 @@ class Session extends DataClass implements Insertable<Session> {
     newFaceFromEnd,
     lineBreaker,
     xRing,
+    autoBeginScoring,
     equipmentId,
     date,
     createdAt,
@@ -1209,6 +1255,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.newFaceFromEnd == this.newFaceFromEnd &&
           other.lineBreaker == this.lineBreaker &&
           other.xRing == this.xRing &&
+          other.autoBeginScoring == this.autoBeginScoring &&
           other.equipmentId == this.equipmentId &&
           other.date == this.date &&
           other.createdAt == this.createdAt &&
@@ -1228,6 +1275,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<int?> newFaceFromEnd;
   final Value<bool> lineBreaker;
   final Value<bool?> xRing;
+  final Value<bool> autoBeginScoring;
   final Value<String?> equipmentId;
   final Value<DateTime> date;
   final Value<DateTime> createdAt;
@@ -1246,6 +1294,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.newFaceFromEnd = const Value.absent(),
     this.lineBreaker = const Value.absent(),
     this.xRing = const Value.absent(),
+    this.autoBeginScoring = const Value.absent(),
     this.equipmentId = const Value.absent(),
     this.date = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1265,6 +1314,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.newFaceFromEnd = const Value.absent(),
     this.lineBreaker = const Value.absent(),
     this.xRing = const Value.absent(),
+    this.autoBeginScoring = const Value.absent(),
     this.equipmentId = const Value.absent(),
     required DateTime date,
     required DateTime createdAt,
@@ -1287,6 +1337,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<int>? newFaceFromEnd,
     Expression<bool>? lineBreaker,
     Expression<bool>? xRing,
+    Expression<bool>? autoBeginScoring,
     Expression<String>? equipmentId,
     Expression<DateTime>? date,
     Expression<DateTime>? createdAt,
@@ -1308,6 +1359,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (newFaceFromEnd != null) 'new_face_from_end': newFaceFromEnd,
       if (lineBreaker != null) 'line_breaker': lineBreaker,
       if (xRing != null) 'x_ring': xRing,
+      if (autoBeginScoring != null) 'auto_begin_scoring': autoBeginScoring,
       if (equipmentId != null) 'equipment_id': equipmentId,
       if (date != null) 'date': date,
       if (createdAt != null) 'created_at': createdAt,
@@ -1329,6 +1381,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<int?>? newFaceFromEnd,
     Value<bool>? lineBreaker,
     Value<bool?>? xRing,
+    Value<bool>? autoBeginScoring,
     Value<String?>? equipmentId,
     Value<DateTime>? date,
     Value<DateTime>? createdAt,
@@ -1349,6 +1402,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
       lineBreaker: lineBreaker ?? this.lineBreaker,
       xRing: xRing ?? this.xRing,
+      autoBeginScoring: autoBeginScoring ?? this.autoBeginScoring,
       equipmentId: equipmentId ?? this.equipmentId,
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
@@ -1400,6 +1454,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (xRing.present) {
       map['x_ring'] = Variable<bool>(xRing.value);
     }
+    if (autoBeginScoring.present) {
+      map['auto_begin_scoring'] = Variable<bool>(autoBeginScoring.value);
+    }
     if (equipmentId.present) {
       map['equipment_id'] = Variable<String>(equipmentId.value);
     }
@@ -1433,6 +1490,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('newFaceFromEnd: $newFaceFromEnd, ')
           ..write('lineBreaker: $lineBreaker, ')
           ..write('xRing: $xRing, ')
+          ..write('autoBeginScoring: $autoBeginScoring, ')
           ..write('equipmentId: $equipmentId, ')
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
@@ -3170,6 +3228,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<int?> newFaceFromEnd,
   Value<bool> lineBreaker,
   Value<bool?> xRing,
+  Value<bool> autoBeginScoring,
   Value<String?> equipmentId,
   required DateTime date,
   required DateTime createdAt,
@@ -3189,6 +3248,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<int?> newFaceFromEnd,
   Value<bool> lineBreaker,
   Value<bool?> xRing,
+  Value<bool> autoBeginScoring,
   Value<String?> equipmentId,
   Value<DateTime> date,
   Value<DateTime> createdAt,
@@ -3262,6 +3322,11 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<bool> get xRing => $composableBuilder(
     column: $table.xRing,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoBeginScoring => $composableBuilder(
+    column: $table.autoBeginScoring,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3355,6 +3420,11 @@ class $$SessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get autoBeginScoring => $composableBuilder(
+    column: $table.autoBeginScoring,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get equipmentId => $composableBuilder(
     column: $table.equipmentId,
     builder: (column) => ColumnOrderings(column),
@@ -3435,6 +3505,11 @@ class $$SessionsTableAnnotationComposer
   GeneratedColumn<bool> get xRing =>
       $composableBuilder(column: $table.xRing, builder: (column) => column);
 
+  GeneratedColumn<bool> get autoBeginScoring => $composableBuilder(
+    column: $table.autoBeginScoring,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get equipmentId => $composableBuilder(
     column: $table.equipmentId,
     builder: (column) => column,
@@ -3492,6 +3567,7 @@ class $$SessionsTableTableManager
                 Value<int?> newFaceFromEnd = const Value.absent(),
                 Value<bool> lineBreaker = const Value.absent(),
                 Value<bool?> xRing = const Value.absent(),
+                Value<bool> autoBeginScoring = const Value.absent(),
                 Value<String?> equipmentId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -3510,6 +3586,7 @@ class $$SessionsTableTableManager
                 newFaceFromEnd: newFaceFromEnd,
                 lineBreaker: lineBreaker,
                 xRing: xRing,
+                autoBeginScoring: autoBeginScoring,
                 equipmentId: equipmentId,
                 date: date,
                 createdAt: createdAt,
@@ -3530,6 +3607,7 @@ class $$SessionsTableTableManager
                 Value<int?> newFaceFromEnd = const Value.absent(),
                 Value<bool> lineBreaker = const Value.absent(),
                 Value<bool?> xRing = const Value.absent(),
+                Value<bool> autoBeginScoring = const Value.absent(),
                 Value<String?> equipmentId = const Value.absent(),
                 required DateTime date,
                 required DateTime createdAt,
@@ -3548,6 +3626,7 @@ class $$SessionsTableTableManager
                 newFaceFromEnd: newFaceFromEnd,
                 lineBreaker: lineBreaker,
                 xRing: xRing,
+                autoBeginScoring: autoBeginScoring,
                 equipmentId: equipmentId,
                 date: date,
                 createdAt: createdAt,

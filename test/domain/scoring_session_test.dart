@@ -489,5 +489,44 @@ void main() {
       );
       expect(session.hasXRing, isTrue);
     });
+
+    test('the auto-begin flag is creation state, not derived (#77)', () {
+      // Off by default; on when chosen; restore preserves it.
+      expect(
+        ScoringSession.forRound(wa18mRecurve, id: 'a').autoBeginScoring,
+        isFalse,
+      );
+      expect(
+        ScoringSession.forRound(
+          wa18mRecurve,
+          id: 'a',
+          practiceEnds: 2,
+          autoBeginScoring: true,
+        ).autoBeginScoring,
+        isTrue,
+      );
+      expect(
+        ScoringSession.restore(
+          id: 'a',
+          startedAt: DateTime(2026, 12, 21),
+          round: wa18mRecurve,
+          practiceEndsTotal: 2,
+          autoBeginScoring: true,
+        ).autoBeginScoring,
+        isTrue,
+      );
+      // Free practice has no boundary to arm.
+      expect(
+        ScoringSession.forFreePractice(
+          FreePracticeSpec(
+            distanceM: 18,
+            face: wa18mRecurve.segments.single.face,
+            arrowsPerEnd: 3,
+          ),
+          id: 'a',
+        ).autoBeginScoring,
+        isFalse,
+      );
+    });
   });
 }

@@ -117,16 +117,18 @@ class _PracticeView extends ConsumerWidget {
                     ref,
                     session,
                     currentArrows: session.currentPracticeEndArrows,
-                    onArrow: (value, isX, spot, x, y, source) =>
-                        _addArrowToSession(
-                          ref,
-                          value,
-                          isX,
-                          spot: spot,
-                          x: x,
-                          y: y,
-                          source: source,
-                        ),
+                    onArrow: (value, isX, spot, x, y, source) {
+                      _addArrowToSession(
+                        ref,
+                        value,
+                        isX,
+                        spot: spot,
+                        x: x,
+                        y: y,
+                        source: source,
+                      );
+                      _maybeAutoBeginScoring(context, ref);
+                    },
                   ),
                 ),
               )
@@ -134,7 +136,10 @@ class _PracticeView extends ConsumerWidget {
               const Spacer(),
               _ValuePad(
                 face: _effectiveFace(session),
-                onKey: (value, isX) => _addArrowToSession(ref, value, isX),
+                onKey: (value, isX) {
+                  _addArrowToSession(ref, value, isX);
+                  _maybeAutoBeginScoring(context, ref);
+                },
               ),
             ],
             Padding(
@@ -149,39 +154,60 @@ class _PracticeView extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// The practice→scoring boundary is explicit: confirm whether the
-  /// faces were changed, because that decides whether practice holes
-  /// stay known holes for later photo scoring.
-  void _confirmBeginScoring(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(AppLocalizations.of(dialogContext)!.facesChangedTitle),
-        content: Text(AppLocalizations.of(dialogContext)!.facesChangedBody),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              ref
-                  .read(sessionProvider.notifier)
-                  .beginScoring(faceChanged: false);
-            },
-            child: Text(AppLocalizations.of(dialogContext)!.sameFaces),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              ref
-                  .read(sessionProvider.notifier)
-                  .beginScoring(faceChanged: true);
-            },
-            child: Text(AppLocalizations.of(dialogContext)!.changed),
-          ),
-        ],
-      ),
-    );
+/// #77: the armed auto-transition. Called after every practice arrow
+/// lands; fires the faces-changed confirm when that arrow completed
+/// the last *configured* practice end — the boundary state is
+/// "configured ends complete, none of the next end started", so extra
+/// practice ends never re-fire it and undoing back across the
+/// boundary legitimately does. Dismissing keeps practicing; the
+/// manual button stays for every later crossing.
+void _maybeAutoBeginScoring(BuildContext context, WidgetRef ref) {
+  final session = ref.read(sessionProvider);
+  if (session == null ||
+      !session.autoBeginScoring ||
+      session.completedPracticeEndCount != session.practiceEndsTotal ||
+      session.currentPracticeEndArrows.isNotEmpty) {
+    return;
   }
+  _confirmBeginScoring(context, ref);
+}
+
+/// The practice→scoring boundary is explicit: confirm whether the
+/// faces were changed, because that decides whether practice holes
+/// stay known holes for later photo scoring. The dialog is
+/// dismissible — "keep practicing" and tapping outside both leave
+/// the session in practice, which the auto-fired path (#77) needs
+/// as its escape hatch and the button path loses nothing by.
+void _confirmBeginScoring(BuildContext context, WidgetRef ref) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(dialogContext)!.facesChangedTitle),
+      content: Text(AppLocalizations.of(dialogContext)!.facesChangedBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(AppLocalizations.of(dialogContext)!.keepPracticing),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(dialogContext).pop();
+            ref.read(sessionProvider.notifier).beginScoring(faceChanged: false);
+          },
+          child: Text(AppLocalizations.of(dialogContext)!.sameFaces),
+        ),
+        FilledButton(
+          onPressed: () {
+            Navigator.of(dialogContext).pop();
+            ref.read(sessionProvider.notifier).beginScoring(faceChanged: true);
+          },
+          child: Text(AppLocalizations.of(dialogContext)!.changed),
+        ),
+      ],
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------

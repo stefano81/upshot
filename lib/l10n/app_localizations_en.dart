@@ -667,6 +667,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Counts arrows in the inner ten as X. Defaults to the face: World Archery prints the X ring only on 122/80 cm faces.';
 
   @override
+  String get autoBeginTitle => 'Auto-start scoring';
+
+  @override
+  String get autoBeginDescription =>
+      'After the configured practice ends, the face-change question starts the round on its own';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get beginScoring => 'Begin scoring';
+
+  @override
+  String get keepPracticing => 'Keep practicing';
 
   @override
   String get facesChangedTitle => 'Faces changed after practice?';

@@ -53,10 +53,11 @@ Future<FakeSessionRepository> pumpApp(
 }
 
 /// Opens a round from the home screen, optionally with practice
-/// ends.
+/// ends and the auto-transition armed (#77).
 Future<void> startRound(
   WidgetTester tester, {
   bool withPractice = false,
+  bool autoBegin = false,
 }) async {
   await tester.tap(find.byKey(const ValueKey('home-new-session')));
   await tester.pumpAndSettle();
@@ -69,6 +70,14 @@ Future<void> startRound(
         matching: find.text('None'),
       ),
     );
+    await tester.pump();
+  }
+  if (autoBegin) {
+    await tester.ensureVisible(find.byKey(const ValueKey('auto-begin-switch')));
+    // Settle the scroll before tapping — one pump leaves the sheet
+    // mid-animation and the tap lands off the switch.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('auto-begin-switch')));
     await tester.pump();
   }
   // The setup sheet scrolls on small surfaces; bring the button
@@ -125,6 +134,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Faces changed after practice?'), findsOneWidget);
     await tester.tap(find.text('Changed'));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1/20'), findsOneWidget);
+  });
+
+  testWidgets('the armed transition fires the confirm at the boundary (#77)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester, withPractice: true, autoBegin: true);
+
+    // Two configured practice ends of three arrows — the sixth
+    // arrow completes the boundary.
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-10')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    // No Begin-scoring tap: the faces-changed confirm fired itself.
+    expect(find.text('Faces changed after practice?'), findsOneWidget);
+    await tester.tap(find.text('Changed'));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1/20'), findsOneWidget);
+  });
+
+  testWidgets('dismissing the auto-confirm keeps practicing, once (#77)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await startRound(tester, withPractice: true, autoBegin: true);
+
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-10')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Faces changed after practice?'), findsOneWidget);
+
+    // The escape hatch: keep practicing — no transition, and the
+    // extra end (past the configured count) is what's next.
+    await tester.tap(find.text('Keep practicing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faces changed after practice?'), findsNothing);
+    expect(find.text('Begin scoring'), findsOneWidget);
+    expect(find.text('Practice end 3'), findsOneWidget);
+
+    // An extra practice end does not re-fire the confirm — the
+    // boundary is the configured count, not "any completed end".
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-9')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Faces changed after practice?'), findsNothing);
+    expect(find.text('Practice end 4'), findsOneWidget);
+
+    // And the manual path still carries the transition.
+    await tester.tap(find.text('Begin scoring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Same faces'));
     await tester.pumpAndSettle();
     expect(find.text('End 1/20'), findsOneWidget);
   });

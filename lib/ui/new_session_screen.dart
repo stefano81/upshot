@@ -241,6 +241,11 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
   int _practiceArrowsPerEnd = 3;
   bool _lineBreaker = true;
 
+  // #77: the faces-changed confirm firing by itself once the
+  // configured practice ends are shot. Off by default — the
+  // explicit button is today's habit.
+  bool _autoBegin = false;
+
   // The face's own ring is the default (WA prints X only on 122/80
   // cm — #17); Vegas-style rulesets flip it on for the short faces.
   late bool _xRing = widget.round.segments.single.face.hasXRing;
@@ -319,6 +324,17 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
               value: _xRing,
               onChanged: (value) => setState(() => _xRing = value),
             ),
+            // Meaningless without practice ends — the session starts
+            // in scoring anyway.
+            if (_practiceEnds > 0)
+              SwitchListTile(
+                key: const ValueKey('auto-begin-switch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.autoBeginTitle),
+                subtitle: Text(l10n.autoBeginDescription),
+                value: _autoBegin,
+                onChanged: (value) => setState(() => _autoBegin = value),
+              ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () {
@@ -331,6 +347,7 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
                       practiceArrowsPerEnd: _practiceArrowsPerEnd,
                       lineBreaker: _lineBreaker,
                       xRing: _xRing,
+                      autoBeginScoring: _autoBegin,
                     );
                 // Pop the sheet *and* this setup screen: the home
                 // route underneath now shows the scoring screen.

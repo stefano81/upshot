@@ -668,6 +668,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Compte les flèches dans le dix central comme X. Suit la cible par défaut : la World Archery n\'imprime l\'anneau X que sur les cibles de 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Démarrer le score automatiquement';
+
+  @override
+  String get autoBeginDescription =>
+      'Après les volées d\'échauffement prévues, la question du changement de blason lance la série toute seule';
+
+  @override
   String get start => 'Démarrer';
 
   @override
@@ -723,6 +730,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get beginScoring => 'Commencer le score';
+
+  @override
+  String get keepPracticing => 'Continuer l\'échauffement';
 
   @override
   String get facesChangedTitle => 'Blasons changés après l\'échauffement ?';

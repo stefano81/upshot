@@ -667,6 +667,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zählt Pfeile im inneren Zehner als X. Folgt standardmäßig der Auflage: Die World Archery druckt den X-Ring nur auf 122/80-cm-Auflagen.';
 
   @override
+  String get autoBeginTitle => 'Wertung automatisch starten';
+
+  @override
+  String get autoBeginDescription =>
+      'Nach den eingestellten Übungs-Pässen stellt sich die Frage zum Blattwechsel selbst und startet die Runde';
+
+  @override
   String get start => 'Starten';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get beginScoring => 'Wertung beginnen';
+
+  @override
+  String get keepPracticing => 'Weiter üben';
 
   @override
   String get facesChangedTitle => 'Auflagen nach dem Training gewechselt?';

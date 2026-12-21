@@ -667,6 +667,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Telt pijlen in de innerste tien als X. Volgt standaard het blazoen: World Archery drukt de X-ring alleen op 122/80 cm-blazoenen.';
 
   @override
+  String get autoBeginTitle => 'Scoren automatisch starten';
+
+  @override
+  String get autoBeginDescription =>
+      'Na de ingestelde oefenends stelt de vraag over het wisselen van de bladen de ronde zelf in';
+
+  @override
   String get start => 'Start';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get beginScoring => 'Beginnen met scoren';
+
+  @override
+  String get keepPracticing => 'Doorgaan met oefenen';
 
   @override
   String get facesChangedTitle => 'Blazoenen gewisseld na de training?';

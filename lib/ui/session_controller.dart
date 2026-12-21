@@ -213,6 +213,7 @@ class SessionController extends Notifier<ScoringSession?> {
     int practiceArrowsPerEnd = 3,
     bool lineBreaker = true,
     bool? xRing,
+    bool autoBeginScoring = false,
   }) {
     state = ScoringSession.forRound(
       round,
@@ -222,6 +223,7 @@ class SessionController extends Notifier<ScoringSession?> {
       practiceArrowsPerEnd: practiceArrowsPerEnd,
       lineBreaker: lineBreaker,
       xRing: xRing,
+      autoBeginScoring: autoBeginScoring,
     );
     _persist();
   }
@@ -424,6 +426,7 @@ class SessionController extends Notifier<ScoringSession?> {
       practiceArrowsPerEnd: session.practiceArrowsPerEnd,
       lineBreaker: session.lineBreaker,
       xRing: session.xRing,
+      autoBeginScoring: session.autoBeginScoring,
     );
     _persist();
   }

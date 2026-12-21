@@ -673,6 +673,13 @@ class AppLocalizationsGa extends AppLocalizations {
       'Áiríonn saigheada sa deich lár mar X. Leanann an sprioc de réir réamhshocraithe: ní chlódhann World Archery an fáinne X ach ar spriocanna 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Tosaigh an scóráil go huathoibríoch';
+
+  @override
+  String get autoBeginDescription =>
+      'Tar éis na gcríoch cleachtaidh socraithe, cuirfidh cheist athraithe na spriocanna tús leis an bhfearthuras beagán beag ar a haon';
+
+  @override
   String get start => 'Tosaigh';
 
   @override
@@ -728,6 +735,9 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get beginScoring => 'Tosaigh an scóráil';
+
+  @override
+  String get keepPracticing => 'Lean ort ag cleachtadh';
 
   @override
   String get facesChangedTitle =>

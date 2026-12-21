@@ -89,6 +89,7 @@ class ScoringSession {
     this.faceChangedAfterPractice = true,
     this.lineBreaker = true,
     this.xRing,
+    this.autoBeginScoring = false,
     this.newFaceFromEnd,
     this.arrows = const [],
   }) : assert(
@@ -104,6 +105,7 @@ class ScoringSession {
     int practiceArrowsPerEnd = 3,
     bool lineBreaker = true,
     bool? xRing,
+    bool autoBeginScoring = false,
     DateTime? startedAt,
   }) => ScoringSession._(
     id: id,
@@ -114,6 +116,7 @@ class ScoringSession {
     practiceArrowsPerEnd: practiceArrowsPerEnd,
     lineBreaker: lineBreaker,
     xRing: xRing,
+    autoBeginScoring: autoBeginScoring,
   );
 
   /// Free practice is scoring from the first arrow; it has no practice
@@ -150,6 +153,7 @@ class ScoringSession {
     bool faceChangedAfterPractice = true,
     bool lineBreaker = true,
     bool? xRing,
+    bool autoBeginScoring = false,
     int? newFaceFromEnd,
     List<ScoredArrow> arrows = const [],
   }) => ScoringSession._(
@@ -165,6 +169,7 @@ class ScoringSession {
     faceChangedAfterPractice: faceChangedAfterPractice,
     lineBreaker: lineBreaker,
     xRing: xRing,
+    autoBeginScoring: autoBeginScoring,
     newFaceFromEnd: newFaceFromEnd,
     arrows: arrows,
   );
@@ -216,6 +221,15 @@ class ScoringSession {
   /// rows and any caller that does not care), a concrete value is the
   /// shooter's ruleset. Read it through [hasXRing], never directly.
   final bool? xRing;
+
+  /// Whether the faces-changed confirm fires by itself when the last
+  /// configured practice end completes (#77) — the same explicit
+  /// [beginScoring] boundary as the button, minus the navigation.
+  /// Fixed at creation, like [lineBreaker]: a flow preference, not a
+  /// scoring rule — it changes nothing scored, so it never rides the
+  /// run record. Dismissing the auto-fired dialog keeps practicing;
+  /// the manual button stays for every later crossing.
+  final bool autoBeginScoring;
 
   /// The X rule this session scores under: the override when set,
   /// otherwise the face's own ring.
@@ -519,6 +533,7 @@ class ScoringSession {
         faceChangedAfterPractice ?? this.faceChangedAfterPractice,
     lineBreaker: lineBreaker,
     xRing: xRing,
+    autoBeginScoring: autoBeginScoring,
     newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
     arrows: arrows ?? this.arrows,
   );

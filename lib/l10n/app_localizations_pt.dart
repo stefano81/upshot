@@ -667,6 +667,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Conta as flechas no dez interno como X. Por defeito segue a face: a World Archery só imprime o anel X nas faces de 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Iniciar a pontuação automaticamente';
+
+  @override
+  String get autoBeginDescription =>
+      'Após as séries de treino configuradas, a pergunta da mudança de alvos inicia a ronda sozinha';
+
+  @override
   String get start => 'Iniciar';
 
   @override
@@ -722,6 +729,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get beginScoring => 'Começar a pontuar';
+
+  @override
+  String get keepPracticing => 'Continuar a treinar';
 
   @override
   String get facesChangedTitle => 'Faces trocadas depois do treino?';
@@ -2007,6 +2017,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Conta as flechas no dez interno como X. Por padrão segue a face: a World Archery só imprime o anel X nas faces de 122/80 cm.';
 
   @override
+  String get autoBeginTitle => 'Iniciar a pontuação automaticamente';
+
+  @override
+  String get autoBeginDescription =>
+      'Após as séries de treino configuradas, a pergunta da troca de alvos inicia a rodada sozinha';
+
+  @override
   String get start => 'Começar';
 
   @override
@@ -2062,6 +2079,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get beginScoring => 'Começar a pontuar';
+
+  @override
+  String get keepPracticing => 'Continuar treinando';
 
   @override
   String get facesChangedTitle => 'Faces trocadas depois do treino?';

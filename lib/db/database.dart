@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +58,13 @@ class AppDatabase extends _$AppDatabase {
         // rows behave exactly as before — no backfill, no rewrite
         // (#17's "data is not rewritten" holds).
         await m.addColumn(sessions, sessions.xRing);
+      }
+      if (from < 8) {
+        // v8: the auto-transition into scoring (#77) — the
+        // faces-changed confirm firing by itself at the last
+        // configured practice end. Defaults off: existing sessions
+        // and habits keep today's explicit button.
+        await m.addColumn(sessions, sessions.autoBeginScoring);
       }
     },
   );

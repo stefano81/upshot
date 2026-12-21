@@ -71,6 +71,12 @@ class Sessions extends Table {
   /// Fixed at creation, like [lineBreaker].
   BoolColumn get xRing => boolean().nullable()();
 
+  /// Whether the faces-changed confirm fires by itself when the last
+  /// configured practice end completes (#77). A flow preference, not
+  /// a scoring rule — never rides the run record.
+  BoolColumn get autoBeginScoring =>
+      boolean().withDefault(const Constant(false))();
+
   TextColumn get equipmentId => text().nullable()();
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get createdAt => dateTime()();
