@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Tábla és távolság",
   "impactGroupByFace": "Tábla",
   "spotCountLabel": "{count} cél",
+  "untaggedEquipment": "Felszerelés nélkül",
+  "noEquipment": "Felszerelés nélkül",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Felszerelés hozzáadása",
   "editEquipment": "Felszerelés szerkesztése",
   "showArchived": "Archiváltak mutatása",
-  "noEquipment": "Még nincs felszerelés",
   "noSpecs": "Még nincsenek adatok",
   "archivedName": "{name} (archiválva)",
   "@archivedName": {

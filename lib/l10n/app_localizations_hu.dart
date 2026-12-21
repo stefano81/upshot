@@ -345,6 +345,12 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Felszerelés nélkül';
+
+  @override
+  String get noEquipment => 'Felszerelés nélkül';
+
+  @override
   String get perEnd => 'Menetenként';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get showArchived => 'Archiváltak mutatása';
-
-  @override
-  String get noEquipment => 'Még nincs felszerelés';
 
   @override
   String get noSpecs => 'Még nincsenek adatok';

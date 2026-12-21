@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Alvo e distância",
   "impactGroupByFace": "Alvo",
   "spotCountLabel": "{count} alvos",
+  "untaggedEquipment": "Sem equipamento",
+  "noEquipment": "Sem equipamento",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Adicionar equipamento",
   "editEquipment": "Editar equipamento",
   "showArchived": "Mostrar arquivados",
-  "noEquipment": "Ainda sem equipamento",
   "noSpecs": "Ainda sem especificações",
   "archivedName": "{name} (arquivado)",
   "@archivedName": {

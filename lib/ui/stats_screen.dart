@@ -230,9 +230,12 @@ class _ImpactPatternCard extends StatelessWidget {
       AppLocalizations.of(context)!.localeName,
     );
     final distance = aggregate.distanceM;
+    final equipment = aggregate.equipment == null
+        ? l10n.untaggedEquipment
+        : aggregate.equipment!.name;
     final label = distance == null
-        ? _faceLabel(l10n, face)
-        : '${_faceLabel(l10n, face)} · ${distance.toInt()} m';
+        ? '${_faceLabel(l10n, face)} · $equipment'
+        : '${_faceLabel(l10n, face)} · ${distance.toInt()} m · $equipment';
     final first = aggregate.firstDate;
     final last = aggregate.sessions.last.startedAt;
     final span = first == null
@@ -250,8 +253,10 @@ class _ImpactPatternCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(label, style: theme.textTheme.titleMedium),
-              const Spacer(),
+              // The label carries face · distance · equipment and
+              // wraps on narrow surfaces; the counts stay put.
+              Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
+              const SizedBox(width: 8),
               Text(
                 '${l10n.sessionCount(aggregate.sessions.length)} · '
                 '${l10n.arrowsShort(aggregate.positionedCount)}',

@@ -345,6 +345,12 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Ekipmansız';
+
+  @override
+  String get noEquipment => 'Ekipmansız';
+
+  @override
   String get perEnd => 'Seri başına';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get showArchived => 'Arşivlenenleri göster';
-
-  @override
-  String get noEquipment => 'Henüz ekipman yok';
 
   @override
   String get noSpecs => 'Henüz özellik yok';

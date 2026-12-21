@@ -617,6 +617,18 @@ abstract class AppLocalizations {
   /// **'{count}-spot'**
   String spotCountLabel(int count);
 
+  /// No description provided for @untaggedEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'No equipment'**
+  String get untaggedEquipment;
+
+  /// No description provided for @noEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'No equipment'**
+  String get noEquipment;
+
   /// No description provided for @perEnd.
   ///
   /// In en, this message translates to:
@@ -772,12 +784,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show archived'**
   String get showArchived;
-
-  /// No description provided for @noEquipment.
-  ///
-  /// In en, this message translates to:
-  /// **'No equipment yet'**
-  String get noEquipment;
 
   /// No description provided for @noSpecs.
   ///

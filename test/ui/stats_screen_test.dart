@@ -163,7 +163,7 @@ void main() {
 
     // Default grouping — face & distance: two cards, the most
     // recently shot first (the Jan 4 free practice, 25 m).
-    expect(find.text('20 cm · 3-spot · 25 m'), findsOneWidget);
+    expect(find.text('20 cm · 3-spot · 25 m · No equipment'), findsOneWidget);
     expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
 
     // The second card waits below the fold — drag down to it (raw
@@ -171,10 +171,12 @@ void main() {
     // list disposes what a big card pushes out of the cache).
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pumpAndSettle();
-    expect(find.text('20 cm · 3-spot · 18 m'), findsOneWidget);
+    expect(find.text('20 cm · 3-spot · 18 m · Test recurve'), findsOneWidget);
 
-    // Re-group by face: drag back up to the toggle, one merged card,
-    // no distance in the label.
+    // Re-group by face: drag back up to the toggle — still two
+    // cards, because equipment always splits (a compound's impacts
+    // and a longbow's differ by machine, not shooter; untagged is
+    // its own group). The distance leaves the labels.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
@@ -183,8 +185,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Face'));
     await tester.pumpAndSettle();
-    expect(find.text('20 cm · 3-spot'), findsOneWidget);
+    // The untagged group leads (most recently shot, Jan 4); the
+    // recurve card follows below the fold.
+    expect(find.text('20 cm · 3-spot · No equipment'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('20 cm · 3-spot · Test recurve'), findsOneWidget);
     expect(find.text('20 cm · 3-spot · 25 m'), findsNothing);
+    expect(find.text('20 cm · 3-spot · 18 m'), findsNothing);
   });
 
   testWidgets('summary shows distribution and group spread', (tester) async {

@@ -349,6 +349,12 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Beze vybavení';
+
+  @override
+  String get noEquipment => 'Beze vybavení';
+
+  @override
   String get perEnd => 'Na sérii';
 
   @override
@@ -477,9 +483,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get showArchived => 'Zobrazit archivované';
-
-  @override
-  String get noEquipment => 'Zatím žádné vybavení';
 
   @override
   String get noSpecs => 'Zatím žádné údaje';

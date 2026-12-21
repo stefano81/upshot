@@ -345,6 +345,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Senza attrezzatura';
+
+  @override
+  String get noEquipment => 'Senza attrezzatura';
+
+  @override
   String get perEnd => 'Per volée';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get showArchived => 'Mostra archiviate';
-
-  @override
-  String get noEquipment => 'Ancora nessuna attrezzatura';
 
   @override
   String get noSpecs => 'Ancora nessuna specifica';

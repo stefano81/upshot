@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Hedef ve mesafe",
   "impactGroupByFace": "Hedef",
   "spotCountLabel": "{count} hedef",
+  "untaggedEquipment": "Ekipmansız",
+  "noEquipment": "Ekipmansız",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Ekipman ekle",
   "editEquipment": "Ekipmanı düzenle",
   "showArchived": "Arşivlenenleri göster",
-  "noEquipment": "Henüz ekipman yok",
   "noSpecs": "Henüz özellik yok",
   "archivedName": "{name} (arşivlendi)",
   "@archivedName": {

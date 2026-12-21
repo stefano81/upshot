@@ -351,6 +351,12 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Gan trealamh';
+
+  @override
+  String get noEquipment => 'Gan trealamh';
+
+  @override
   String get perEnd => 'In aghaidh an deiridh';
 
   @override
@@ -479,9 +485,6 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get showArchived => 'Taispeáin cinn chartlannaithe';
-
-  @override
-  String get noEquipment => 'Níl aon trealamh fós';
 
   @override
   String get noSpecs => 'Níl aon shonrú fós';

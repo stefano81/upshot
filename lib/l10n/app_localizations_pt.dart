@@ -345,6 +345,12 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Sem equipamento';
+
+  @override
+  String get noEquipment => 'Sem equipamento';
+
+  @override
   String get perEnd => 'Por série';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get showArchived => 'Mostrar arquivados';
-
-  @override
-  String get noEquipment => 'Ainda sem equipamento';
 
   @override
   String get noSpecs => 'Ainda sem especificações';
@@ -1722,6 +1725,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String get untaggedEquipment => 'Sem equipamento';
+
+  @override
+  String get noEquipment => 'Sem equipamento';
+
+  @override
   String get perEnd => 'Por série';
 
   @override
@@ -1850,9 +1859,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get showArchived => 'Mostrar arquivados';
-
-  @override
-  String get noEquipment => 'Ainda sem equipamento';
 
   @override
   String get noSpecs => 'Ainda sem especificações';

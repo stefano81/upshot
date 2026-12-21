@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Bersaglio e distanza",
   "impactGroupByFace": "Bersaglio",
   "spotCountLabel": "{count} bersagli",
+  "untaggedEquipment": "Senza attrezzatura",
+  "noEquipment": "Senza attrezzatura",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -328,7 +330,6 @@
   "addEquipment": "Aggiungi attrezzatura",
   "editEquipment": "Modifica attrezzatura",
   "showArchived": "Mostra archiviate",
-  "noEquipment": "Ancora nessuna attrezzatura",
   "noSpecs": "Ancora nessuna specifica",
   "archivedName": "{name} (archiviata)",
   "@archivedName": {

@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Blatt & Distanz",
   "impactGroupByFace": "Blatt",
   "spotCountLabel": "{count}-Blatt",
+  "untaggedEquipment": "Ohne Equipment",
+  "noEquipment": "Ohne Equipment",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Ausrüstung hinzufügen",
   "editEquipment": "Ausrüstung bearbeiten",
   "showArchived": "Archivierte zeigen",
-  "noEquipment": "Noch keine Ausrüstung",
   "noSpecs": "Noch keine Daten",
   "archivedName": "{name} (archiviert)",
   "@archivedName": {

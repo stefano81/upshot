@@ -370,6 +370,13 @@ List<EquipmentUsage> equipmentComparison(List<ScoringSession> sessions) {
 /// or by face alone, every distance that face was shot at (the
 /// face-level reading; both are honest within one face, whose
 /// spot-local coordinates share scale — only cross-face is not).
+///
+/// Equipment always splits the grouping on top of either mode:
+/// mixing a compound's impacts with a longbow's is never a reading
+/// — the distributions differ by machine, not by shooter. The
+/// split uses the equipment comparison's sibling rule: one profile
+/// re-tuned (different specs) is a different setup, because that
+/// is exactly the tuning comparison the bias reading exists for.
 enum FaceAggregateGrouping { faceAndDistance, face }
 
 /// One impact-pattern aggregate (#78 phase 2): the sessions that
@@ -380,6 +387,7 @@ class FaceAggregate {
   const FaceAggregate({
     required this.face,
     this.distanceM,
+    this.equipment,
     required this.sessions,
   });
 
@@ -388,6 +396,10 @@ class FaceAggregate {
   /// The distance the sessions were shot at; null when [sessions]
   /// spans every distance this face was used at.
   final double? distanceM;
+
+  /// The setup the sessions were tagged with; null when untagged.
+  /// Part of the grouping key, not a display filter.
+  final EquipmentProfile? equipment;
 
   /// Chronological, oldest first.
   final List<ScoringSession> sessions;
@@ -428,9 +440,12 @@ List<FaceAggregate> faceAggregates(
   for (final session in sessions) {
     // Chronological input keeps the per-group lists ordered; the
     // caller's allSessionsProvider loads oldest first.
-    final key = grouping == FaceAggregateGrouping.faceAndDistance
-        ? '${session.face.id}@${session.distanceM}'
-        : session.face.id;
+    final equipment = session.equipment;
+    final equipmentKey = equipment == null
+        ? '-'
+        : '${equipment.id}:${encodeEquipmentSpecs(equipment.specs) ?? '-'}';
+    final key =
+        '${grouping == FaceAggregateGrouping.faceAndDistance ? '${session.face.id}@${session.distanceM}' : session.face.id}@$equipmentKey';
     final group = groups.putIfAbsent(
       key,
       () => FaceAggregate(
@@ -438,6 +453,7 @@ List<FaceAggregate> faceAggregates(
         distanceM: grouping == FaceAggregateGrouping.faceAndDistance
             ? session.distanceM
             : null,
+        equipment: equipment,
         sessions: [],
       ),
     );

@@ -521,6 +521,66 @@ void main() {
       expect(aggregates.single.positionedCount, 2);
     });
 
+    test('equipment always splits the grouping — machine, not shooter', () {
+      final recurve = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+      );
+      final longbow = EquipmentProfile(
+        id: 'l',
+        name: 'Longbow',
+        type: EquipmentType.longbow,
+      );
+      final sessions = [
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.1, y: 0),
+        ], equipment: recurve),
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.2, y: 0),
+        ], equipment: longbow),
+        // Untagged is its own group, not a merger of the two.
+        _sessionWithArrows([const ScoredArrow(value: 9, x: 0, y: 0)]),
+      ];
+
+      final aggregates = faceAggregates(sessions);
+      expect(aggregates, hasLength(3));
+      expect(aggregates.map((a) => a.equipment?.name).toSet(), {
+        'Recurve',
+        'Longbow',
+        null,
+      });
+
+      // The split holds under the by-face grouping too.
+      expect(
+        faceAggregates(sessions, grouping: FaceAggregateGrouping.face),
+        hasLength(3),
+      );
+    });
+
+    test('one profile re-tuned is a different setup (the sibling rule)', () {
+      const base = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+      );
+      const retuned = EquipmentProfile(
+        id: 'r',
+        name: 'Recurve',
+        type: EquipmentType.recurve,
+        specs: EquipmentSpecs(bow: BowSpecs(drawWeightLb: 42)),
+      );
+      final sessions = [
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.1, y: 0),
+        ], equipment: base),
+        _sessionWithArrows([
+          const ScoredArrow(value: 9, x: 0.2, y: 0),
+        ], equipment: retuned),
+      ];
+      expect(faceAggregates(sessions), hasLength(2));
+    });
+
     test('sessions without positioned arrows are filtered', () {
       final sessions = _sessionWithArrows([
         const ScoredArrow(value: 9),

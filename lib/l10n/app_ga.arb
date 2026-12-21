@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Sprioc agus fad",
   "impactGroupByFace": "Sprioc",
   "spotCountLabel": "{count}-sprioc",
+  "untaggedEquipment": "Gan trealamh",
+  "noEquipment": "Gan trealamh",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -328,7 +330,6 @@
   "addEquipment": "Cuir trealamh leis",
   "editEquipment": "Cuir trealamh in eagar",
   "showArchived": "Taispeáin cinn chartlannaithe",
-  "noEquipment": "Níl aon trealamh fós",
   "noSpecs": "Níl aon shonrú fós",
   "archivedName": "{name} (cartlannaithe)",
   "@archivedName": {

@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Diana y distancia",
   "impactGroupByFace": "Diana",
   "spotCountLabel": "{count} dianas",
+  "untaggedEquipment": "Sin equipo",
+  "noEquipment": "Sin equipo",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Añadir equipo",
   "editEquipment": "Editar equipo",
   "showArchived": "Mostrar archivados",
-  "noEquipment": "Aún sin equipo",
   "noSpecs": "Aún sin detalles",
   "archivedName": "{name} (archivado)",
   "@archivedName": {

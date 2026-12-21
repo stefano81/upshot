@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Tarcza i dystans",
   "impactGroupByFace": "Tarcza",
   "spotCountLabel": "{count}-tarczowy",
+  "untaggedEquipment": "Bez sprzętu",
+  "noEquipment": "Bez sprzętu",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Dodaj sprzęt",
   "editEquipment": "Edytuj sprzęt",
   "showArchived": "Pokaż zarchiwizowane",
-  "noEquipment": "Jeszcze brak sprzętu",
   "noSpecs": "Jeszcze brak danych",
   "archivedName": "{name} (zarchiwizowany)",
   "@archivedName": {

@@ -177,6 +177,8 @@
   "impactGroupByFaceDistance": "Face & distance",
   "impactGroupByFace": "Face",
   "spotCountLabel": "{count}-spot",
+  "untaggedEquipment": "No equipment",
+  "noEquipment": "No equipment",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -328,7 +330,6 @@
   "addEquipment": "Add equipment",
   "editEquipment": "Edit equipment",
   "showArchived": "Show archived",
-  "noEquipment": "No equipment yet",
   "noSpecs": "No specs yet",
   "archivedName": "{name} (archived)",
   "copyName": "{name} (copy)",

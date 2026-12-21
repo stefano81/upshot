@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Terč a vzdálenost",
   "impactGroupByFace": "Terč",
   "spotCountLabel": "{count}-terčový",
+  "untaggedEquipment": "Beze vybavení",
+  "noEquipment": "Beze vybavení",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Přidat vybavení",
   "editEquipment": "Upravit vybavení",
   "showArchived": "Zobrazit archivované",
-  "noEquipment": "Zatím žádné vybavení",
   "noSpecs": "Zatím žádné údaje",
   "archivedName": "{name} (archivováno)",
   "@archivedName": {

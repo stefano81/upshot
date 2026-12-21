@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Blason et distance",
   "impactGroupByFace": "Blason",
   "spotCountLabel": "{count} blasons",
+  "untaggedEquipment": "Sans équipement",
+  "noEquipment": "Sans équipement",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -328,7 +330,6 @@
   "addEquipment": "Ajouter du matériel",
   "editEquipment": "Modifier le matériel",
   "showArchived": "Montrer les archivés",
-  "noEquipment": "Aucun matériel pour l'instant",
   "noSpecs": "Aucune fiche technique pour l'instant",
   "archivedName": "{name} (archivé)",
   "@archivedName": {

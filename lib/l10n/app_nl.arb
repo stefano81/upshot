@@ -205,6 +205,8 @@
   "impactGroupByFaceDistance": "Blad en afstand",
   "impactGroupByFace": "Blad",
   "spotCountLabel": "{count}-blad",
+  "untaggedEquipment": "Zonder uitrusting",
+  "noEquipment": "Zonder uitrusting",
   "@spotCountLabel": {
     "placeholders": {
       "count": {
@@ -312,7 +314,6 @@
   "addEquipment": "Uitrusting toevoegen",
   "editEquipment": "Uitrusting bewerken",
   "showArchived": "Gearchiveerd tonen",
-  "noEquipment": "Nog geen uitrusting",
   "noSpecs": "Nog geen specificaties",
   "archivedName": "{name} (gearchiveerd)",
   "@archivedName": {

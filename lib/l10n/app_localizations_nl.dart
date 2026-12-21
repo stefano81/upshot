@@ -345,6 +345,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'Zonder uitrusting';
+
+  @override
+  String get noEquipment => 'Zonder uitrusting';
+
+  @override
   String get perEnd => 'Per beurt';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get showArchived => 'Gearchiveerd tonen';
-
-  @override
-  String get noEquipment => 'Nog geen uitrusting';
 
   @override
   String get noSpecs => 'Nog geen specificaties';

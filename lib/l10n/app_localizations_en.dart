@@ -345,6 +345,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get untaggedEquipment => 'No equipment';
+
+  @override
+  String get noEquipment => 'No equipment';
+
+  @override
   String get perEnd => 'Per end';
 
   @override
@@ -473,9 +479,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showArchived => 'Show archived';
-
-  @override
-  String get noEquipment => 'No equipment yet';
 
   @override
   String get noSpecs => 'No specs yet';
