@@ -783,3 +783,24 @@ durable design decisions in DESIGN.md "Decided".
   the settings entry. The engine id `learned` exists; nothing
   constructs the engine yet (highly experimental; the taska2
   checkpoint is synthetic-trained only).
+- Task A phase 2 — the learned engine wired in as a developer-mode
+  alpha: `flutter_litert` 4.5.0 (tflite_flutter's google.dev
+  successor; FFI, so it runs inside the recognition isolates where
+  a platform channel could not) behind the `ArrowNetInference`
+  seam (`learned_inference.dart`: the sidecar's I/O contract
+  checked at compile time — a layout mismatch fails with the
+  contract named, never as an opaque XNNPack reshape error — and a
+  per-call compile+close, ~2 ms here, because flutter_litert has
+  no finalizer and a cached session would leak at the isolate's
+  death), the artifact bundled at assets/models/taska2.litert
+  (sha256 in the assets/models README and the commit), and the
+  settings segment behind the developer gate, localized as
+  "Learned (experimental)" with the description carrying the
+  honest numbers — on real photos today ~29% Peak-candidate
+  recovery and over-firing, so it is for trying, not trusting. A
+  stored choice behind a closed gate runs (and shows) the default
+  peak engine — placement only, the consent section's precedent.
+  The real interpreter runs in `flutter test` (the pub cache ships
+  the native library): a painted face decodes to its punched holes
+  through the real model, inside the real recognition isolate;
+  PeakEngine stays the default.

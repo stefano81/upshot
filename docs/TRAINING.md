@@ -314,7 +314,15 @@ Deployment is ROADMAP Phase 3(d): `LearnedLocalEngine` via
 `flutter_litert` (`tflite_flutter` is discontinued; google.dev
 publishes the source-compatible successor), engine id `learned`,
 selectable in Settings; `PeakEngine` stays the default until the
-gate passes in the field.
+gate passes in the field. The alpha wiring landed 2026-12-21
+(phase 2): the taska2 artifact is bundled
+(assets/models/taska2.litert), the adapter
+(`lib/recognition/learned_inference.dart`) serves it behind the
+engine's inference seam, and the selector entry — "Learned
+(experimental)", localized — sits behind the developer-mode gate.
+On real photos today the engine recovers ~29% of the peak engine's
+candidates and over-fires (synthetic-only training); the label
+says so.
 
 ## Parked — task C: face-type detection
 
