@@ -66,6 +66,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   cryptography: ^2.9.0
   mobile_scanner: ^7.5.1
+  flutter_litert: ^4.5.0
 
 # Native-assets build options for dartcv4 (opencv_dart's native part):
 # only the modules the recognition engines use — core is always
@@ -113,8 +114,11 @@ flutter:
   uses-material-design: true
 
   # Equipment-type glyphs (see assets/icons/README.md for provenance).
+  # The learned engine's LiteRT artifact (see assets/models/README.md
+  # for provenance and the export that produced it).
   assets:
     - assets/icons/
+    - assets/models/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
