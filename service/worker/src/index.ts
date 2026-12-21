@@ -59,6 +59,18 @@ export default {
         return jsonResponse({ version: SERVICE_VERSION });
       }
 
+      // The codeless door's missing half: a random installer whose
+      // request sits pending needs a path to the operator. Static
+      // public config (OPERATOR_CONTACT_URL, a [vars] value), so —
+      // like health — it rides before the kill switch and the
+      // secrets check: it is exactly the "how do I reach a human"
+      // escape hatch, most useful when the service is unreachable
+      // or disabled, and it reads no secret and no PII.
+      if (path === '/v1/operator') {
+        if (request.method !== 'GET') return methodNotAllowed();
+        return jsonResponse({ contactUrl: env.OPERATOR_CONTACT_URL ?? null });
+      }
+
       // Kill switch (everything but health).
       if (isDisabled(env)) return serviceDisabled();
 

@@ -13,6 +13,14 @@ export interface Env {
   APP_TOKEN_PREVIOUS?: string;
   /** Operator bearer token (secret), for /v1/stats. */
   OPERATOR_TOKEN: string;
+  /** Where a waiting contributor reaches this service's operator —
+   * served by GET /v1/operator (public, static, no PII) so the
+   * codeless door's pending state can point a random installer at
+   * a human. A plain [vars] value, not a secret: it is public
+   * information by construction, and per-endpoint so self-hosters
+   * name their own channel. Null (unset) means the endpoint
+   * answers `contactUrl: null` and the app hides the section. */
+  OPERATOR_CONTACT_URL?: string;
   /** Kill switch: 'true' or '1' disables everything but /v1/health. */
   DISABLED?: string;
   /**
