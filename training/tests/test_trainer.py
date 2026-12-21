@@ -1,6 +1,8 @@
-"""Trainer mechanics: the loop learns a toy problem and its
-checkpoints round-trip."""
+"""Trainer mechanics: the loop learns a toy problem, its
+checkpoints round-trip, and best.pt tracks the caller's metric when
+loss and metric disagree about the best epoch."""
 
+import pytest
 import torch
 from torch import nn
 
@@ -47,3 +49,48 @@ def test_trainer_validates_and_saves_best(tmp_path) -> None:
 
     assert all("val_loss" in row for row in history)
     assert (tmp_path / "best.pt").exists()
+
+
+def test_trainer_best_tracks_val_metric_over_loss(tmp_path) -> None:
+    # Loss and metric disagree about the best epoch: the loss pulls
+    # a single weight toward 1.0, the metric scores |weight − 0.5| —
+    # minimal mid-training, on the way up. best.pt must hold the
+    # METRIC's pick (weight ≈ 0.5), not the loss's (weight ≈ 1.0).
+    batch = [(torch.ones(4, 1), torch.ones(4, 1))]
+
+    def loss_fn(model: nn.Module, batch_):
+        x, y = batch_
+        return ((model(x) - y) ** 2).mean(), {}
+
+    def distance_from_half(model: nn.Module) -> float:
+        return abs(float(model.weight.detach()) - 0.5)
+
+    def run(val_metric):
+        torch.manual_seed(6)
+        model = nn.Linear(1, 1, bias=False)
+        with torch.no_grad():
+            model.weight.fill_(0.0)
+        trainer = Trainer(
+            model,
+            loss_fn,
+            lr=0.07,
+            epochs=30,
+            checkpoint_dir=tmp_path,
+            val_metric=val_metric,
+        )
+        history = trainer.fit(batch, val_loader=batch)
+        checkpoint = torch.load(tmp_path / "best.pt", weights_only=True)
+        weight = float(checkpoint["model"]["weight"])
+        return history, checkpoint, weight
+
+    history, checkpoint, metric_weight = run(distance_from_half)
+    assert all("val_metric" in row for row in history)
+    assert checkpoint["val_metric"] == pytest.approx(abs(metric_weight - 0.5))
+    # The metric's pick: the weight was still near 0.5.
+    assert abs(metric_weight - 0.5) < 0.2
+    # The loss's pick (a control run without a metric, same
+    # trajectory): the weight had converged near 1.0 — so the two
+    # criteria genuinely disagreed.
+    _, _, loss_weight = run(None)
+    assert abs(loss_weight - 1.0) < 0.2
+    assert abs(metric_weight - 0.5) < abs(loss_weight - 0.5)
