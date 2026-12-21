@@ -13,6 +13,25 @@ method.
 > decisions live in [docs/DESIGN.md](docs/DESIGN.md); the working list
 > in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+<p align="center">
+  <img src="docs/screenshots/03_pad_scoring.png" width="280" alt="Scoring an end on a 40 cm face with the value pad, two of three arrows in">
+  <img src="docs/screenshots/04_lens_triangular.png" width="280" alt="Marking an arrow through the magnifier lens on a triangular 3-spot face">
+  <img src="docs/screenshots/06_progression.png" width="280" alt="End-by-end replay with the group overlay and the per-end score trend">
+</p>
+<p align="center"><sub>Value-pad scoring · the magnifier lens · end-by-end replay and trends</sub></p>
+
+<details>
+<summary>More screenshots</summary>
+
+<p align="center">
+  <img src="docs/screenshots/01_home_history.png" width="280" alt="The home screen: action cards over a session history with competition rounds and practice sessions">
+  <img src="docs/screenshots/02_equipment.png" width="280" alt="The equipment manager with three bow profiles and their specs">
+  <img src="docs/screenshots/05_groupings.png" width="280" alt="Grouping statistics: per-spot groups, extreme spread and tightness in centimeters">
+</p>
+<p align="center"><sub>The home screen · equipment profiles · grouping stats</sub></p>
+
+</details>
+
 ## What it does today
 
 - **Manual scoring, two input modes** — a value pad (X/10–1/M) and a
