@@ -176,7 +176,6 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           ListTile(
             key: const ValueKey('free-practice-tile'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Symbols.target_rounded),
             title: Text(l10n.freePractice),
             subtitle: Text(l10n.freePracticeHint),
             onTap: () => showModalBottomSheet<void>(
