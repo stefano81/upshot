@@ -1,11 +1,16 @@
-/// Generates the app icon set from the brand logo,
-/// `tool/app_icon/logo_2.png` — the Millennium Archers mark the app
-/// theme is derived from (lib/ui/app_theme.dart: obsidian black,
-/// brushed gold, off-white). The logo is a full-bleed circle on
-/// transparency — white rim, light plate, gold rings, a dark figure
-/// — so every platform renders the same composition: the medallion
-/// on obsidian black (`brandBlack`, which replaces the pre-rebrand
-/// green the launcher icon still carried).
+/// Generates the app icon set from the brand mark's raster master,
+/// `tool/app_icon/logo_2.png` — itself an export of the vector
+/// source of truth, `assets/icons/logo.svg`, by
+/// `tool/app_icon/export_logo.swift` (rerun that when the SVG
+/// changes; this script only reads the PNG). The mark is the
+/// Millennium Archers coin the app theme is derived from
+/// (lib/ui/app_theme.dart: obsidian black, brushed gold, off-white):
+/// a full-bleed white disc carrying the Upshot monogram — the
+/// black U whose right stem is an arrow under a gold chevron head,
+/// the gold S, a small black chevron at the rim — so every platform
+/// renders the same composition: the medallion on obsidian black
+/// (`brandBlack`, which replaces the pre-rebrand green the
+/// launcher icon still carried).
 ///
 /// - `app_icon.png` — 1024×1024, the coin at 96% over opaque black:
 ///   the iOS AppIcon set and the Android legacy launcher icon. RGB
@@ -61,7 +66,10 @@ const _featureWidth = 1024;
 const _featureHeight = 500;
 
 /// Brushed gold — the theme's `brandGold` (lib/ui/app_theme.dart),
-/// the color the logo's own rings and fletching carry.
+/// the color of the feature graphic's radiating rings. The mark's
+/// own gold is a hair apart (`#B2925D` in the SVG) and stays that
+/// way: fidelity to the shipped coin beats repainting it to the
+/// theme swatch.
 final _gold = ColorRgb8(0xAB, 0x90, 0x5E);
 
 /// The coin's share of the full icon (iOS, Android legacy): a hair

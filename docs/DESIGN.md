@@ -520,6 +520,23 @@ measured against the same scenario.
   load resolves well inside it, a zero-floor provider seam keeps
   the widget suites off the hold, and there is no text, so nothing
   to translate.
+- **The mark's source of truth → vector, `assets/icons/logo.svg`**
+  (2026-12-21). The coin above shipped from a 512 px PNG master —
+  opaque provenance, and every output above 512 px (iOS's 1024
+  marketing icon) was an upscale. The Inkscape vector redraw of
+  the same mark is now the master, cleaned of editor namespaces
+  and live path effects, every fill explicit, path data verbatim;
+  the figure sits ~2% higher and ~4% smaller than the old PNG's —
+  a tracing nudge, invisible at icon sizes.
+  `tool/app_icon/export_logo.swift` rasterizes it to the 1024 px
+  `tool/app_icon/logo_2.png` this generator consumes (NSImage
+  decode — ImageIO reads no SVG on this system, and QuickLook
+  flattens alpha onto white), and the README serves the SVG
+  directly. Rasters are artifacts of the SVG now: the splash keeps
+  `logo.png` until a later cleanup, and platform icons regenerate
+  on the next generator run. The mark's gold stays `#B2925D` — a
+  hair off the theme's `brandGold` `#AB905E`, kept for fidelity to
+  the shipped coin.
 - **DartCvEngine impulse-noise handling → 3×3 median prefilter**
   (2026-12-19). Salt-and-pepper speckle both fakes hole-scale
   candidates and erodes real holes; thresholds can't fix both
