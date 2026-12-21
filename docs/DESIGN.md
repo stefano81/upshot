@@ -580,6 +580,32 @@ measured against the same scenario.
   and the 10 mm ExtraMiddle tiebreak dot — competition
   structures, not scoring rules, waiting with WA match play.
 
+- **Database encryption → plaintext in the sandbox, decided
+  deliberately** (2026-12-21, #73). The scores store is plaintext
+  SQLite in app-private storage, and that is a decision, not an
+  omission. What the database holds — training history, arrow
+  coordinates, equipment profiles — is personal but not sensitive
+  (nothing beyond the shooting itself), and the store is already
+  protected by the platform's own layers: the app
+  sandbox (no other app reads it), Android file-based encryption
+  at rest, and auto-backup carrying the scores DB and settings
+  encrypted by Android to Google's backup store (the photo store
+  and secure storage excluded — "Photo retention" above).
+  App-level encryption (SQLCipher or equivalent) would add a
+  native dependency and a key-management surface to defend
+  against an attacker who already owns the filesystem — on a
+  rooted device that attacker reads the app's process memory
+  anyway, so the key protects nothing that is actually at risk.
+  The revisit triggers are named, not vague: a sync backend that
+  stores the database server-side, or the planned `Session.notes`
+  column landing with content sensitive enough to change the
+  calculus — the drift schema is sync-friendly without re-keying
+  either way. The one plaintext channel that leaves the sandbox
+  on purpose: the backup/export zip (#40) is unencrypted — it is
+  user-initiated and user-shared through the share sheet, the
+  user owns the channel, and an optional passphrase can ride it
+  later without a schema change.
+
 ## Open decisions
 
 - Cross-session face continuity: hole tracking currently resets per session

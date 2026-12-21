@@ -73,9 +73,6 @@ availability and convergence items by season.
 
 **Track F — hardening (before wider release):**
 
-- [ ] **#73 — the database-encryption decision.** Plaintext
-      SQLite in the sandbox may well be right — decide it, write
-      the DESIGN entry, note the plaintext export zip.
 - [ ] **#74 — CI pinning + scanning.** Actions float on major
       tags and nothing scans for secrets; pin or Dependabot,
       enable push protection.
@@ -749,3 +746,16 @@ durable design decisions in DESIGN.md "Decided".
   claim in the same bullet corrected to the 2026-12-18
   opt-in-everywhere flip. A captured-debugPrint test pins the
   default-off behavior.
+- #73 — the database-encryption decision, written down (DESIGN
+  "Decided"): plaintext SQLite in the sandbox is deliberate —
+  confidentiality rests on the platform layers (sandbox, Android
+  FBE at rest, auto-backup encrypted by Android with the photo
+  store and secure storage excluded), and app-level encryption
+  would add a native dependency and key-management surface
+  against an attacker who already owns the filesystem (a rooted
+  device reads process memory anyway). The revisit triggers are
+  named — a sync backend storing the DB server-side, or
+  Session.notes landing with sensitive content — and the export
+  zip's plaintext is documented as deliberate (user-initiated,
+  user-owned channel; an optional passphrase can ride later
+  without a schema change).
