@@ -197,6 +197,10 @@
   },
   "onCenter": "ar an lár",
   "replaySession": "Atsheinm an tseisiúin",
+  "faceViewPoints": "Buillí",
+  "faceViewGrouping": "Grúpáil",
+  "faceViewDensity": "Dlús",
+  "densitySemantics": "Dlús buillí de réir sprioce: dá doimhne an t-ór, is ea is mó saighead a thitínn ann",
   "perEnd": "In aghaidh an deiridh",
   "endLabel": "Deireadh {index}",
   "@endLabel": {

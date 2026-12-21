@@ -318,6 +318,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get replaySession => 'Session abspielen';
 
   @override
+  String get faceViewPoints => 'Treffer';
+
+  @override
+  String get faceViewGrouping => 'Gruppierung';
+
+  @override
+  String get faceViewDensity => 'Dichte';
+
+  @override
+  String get densitySemantics =>
+      'Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort';
+
+  @override
   String get perEnd => 'Je Pass';
 
   @override

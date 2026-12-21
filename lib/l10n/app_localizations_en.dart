@@ -318,6 +318,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replaySession => 'Replay session';
 
   @override
+  String get faceViewPoints => 'Points';
+
+  @override
+  String get faceViewGrouping => 'Grouping';
+
+  @override
+  String get faceViewDensity => 'Density';
+
+  @override
+  String get densitySemantics =>
+      'Impact density by spot: the deeper the gold, the more arrows land there';
+
+  @override
   String get perEnd => 'Per end';
 
   @override

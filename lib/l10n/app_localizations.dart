@@ -569,6 +569,30 @@ abstract class AppLocalizations {
   /// **'Replay session'**
   String get replaySession;
 
+  /// No description provided for @faceViewPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get faceViewPoints;
+
+  /// No description provided for @faceViewGrouping.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouping'**
+  String get faceViewGrouping;
+
+  /// No description provided for @faceViewDensity.
+  ///
+  /// In en, this message translates to:
+  /// **'Density'**
+  String get faceViewDensity;
+
+  /// No description provided for @densitySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Impact density by spot: the deeper the gold, the more arrows land there'**
+  String get densitySemantics;
+
   /// No description provided for @perEnd.
   ///
   /// In en, this message translates to:

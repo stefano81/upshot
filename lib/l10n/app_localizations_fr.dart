@@ -319,6 +319,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get replaySession => 'Revoir la session';
 
   @override
+  String get faceViewPoints => 'Impacts';
+
+  @override
+  String get faceViewGrouping => 'Regroupement';
+
+  @override
+  String get faceViewDensity => 'Densité';
+
+  @override
+  String get densitySemantics =>
+      'Densité d\'impacts par blason : plus l\'or est soutenu, plus de flèches s\'y groupent';
+
+  @override
   String get perEnd => 'Par volée';
 
   @override

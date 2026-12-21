@@ -318,6 +318,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get replaySession => 'Rivedi la sessione';
 
   @override
+  String get faceViewPoints => 'Impatti';
+
+  @override
+  String get faceViewGrouping => 'Gruppo';
+
+  @override
+  String get faceViewDensity => 'Densità';
+
+  @override
+  String get densitySemantics =>
+      'Densità degli impatti per bersaglio: più intenso l\'oro, più frecce cadono lì';
+
+  @override
   String get perEnd => 'Per volée';
 
   @override

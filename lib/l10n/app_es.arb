@@ -197,6 +197,10 @@
   },
   "onCenter": "en el centro",
   "replaySession": "Repetir sesión",
+  "faceViewPoints": "Impactos",
+  "faceViewGrouping": "Agrupación",
+  "faceViewDensity": "Densidad",
+  "densitySemantics": "Densidad de impactos por diana: cuanto más intenso el dorado, más flechas caen ahí",
   "perEnd": "Por tanda",
   "endLabel": "Tanda {index}",
   "@endLabel": {

@@ -318,6 +318,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replaySession => 'Rever a sessão';
 
   @override
+  String get faceViewPoints => 'Impactos';
+
+  @override
+  String get faceViewGrouping => 'Agrupamento';
+
+  @override
+  String get faceViewDensity => 'Densidade';
+
+  @override
+  String get densitySemantics =>
+      'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
+
+  @override
   String get perEnd => 'Por série';
 
   @override
@@ -1666,6 +1679,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get replaySession => 'Rever a sessão';
+
+  @override
+  String get faceViewPoints => 'Impactos';
+
+  @override
+  String get faceViewGrouping => 'Agrupamento';
+
+  @override
+  String get faceViewDensity => 'Densidade';
+
+  @override
+  String get densitySemantics =>
+      'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
 
   @override
   String get perEnd => 'Por série';

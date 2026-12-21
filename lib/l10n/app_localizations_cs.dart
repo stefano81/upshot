@@ -322,6 +322,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get replaySession => 'Přehrát relaci';
 
   @override
+  String get faceViewPoints => 'Zásahy';
+
+  @override
+  String get faceViewGrouping => 'Skupiny';
+
+  @override
+  String get faceViewDensity => 'Hustota';
+
+  @override
+  String get densitySemantics =>
+      'Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo';
+
+  @override
   String get perEnd => 'Na sérii';
 
   @override

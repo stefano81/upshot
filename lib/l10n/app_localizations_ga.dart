@@ -324,6 +324,19 @@ class AppLocalizationsGa extends AppLocalizations {
   String get replaySession => 'Atsheinm an tseisiúin';
 
   @override
+  String get faceViewPoints => 'Buillí';
+
+  @override
+  String get faceViewGrouping => 'Grúpáil';
+
+  @override
+  String get faceViewDensity => 'Dlús';
+
+  @override
+  String get densitySemantics =>
+      'Dlús buillí de réir sprioce: dá doimhne an t-ór, is ea is mó saighead a thitínn ann';
+
+  @override
   String get perEnd => 'In aghaidh an deiridh';
 
   @override

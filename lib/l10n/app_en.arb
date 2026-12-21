@@ -169,6 +169,10 @@
   "offsetHigh": "{value} cm high",
   "onCenter": "on center",
   "replaySession": "Replay session",
+  "faceViewPoints": "Points",
+  "faceViewGrouping": "Grouping",
+  "faceViewDensity": "Density",
+  "densitySemantics": "Impact density by spot: the deeper the gold, the more arrows land there",
   "perEnd": "Per end",
   "endLabel": "End {index}",
   "@endLabel": {

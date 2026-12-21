@@ -107,7 +107,7 @@ class TargetFaceView extends StatefulWidget {
 
   /// The shared placement path — the tap and the lens's release
   /// both land here, so the lens is a precise tap, nothing more.
-  void _handleTap(Offset position, _SpotLayout layout) {
+  void _handleTap(Offset position, SpotLayout layout) {
     // Nearest spot wins; the tap position is stored relative to it.
     var spot = 0;
     var best = double.infinity;
@@ -140,7 +140,7 @@ class _TargetFaceViewState extends State<TargetFaceView> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = _SpotLayout.of(constraints.biggest, widget.face);
+        final layout = SpotLayout.of(constraints.biggest, widget.face);
         final contentSize = constraints.biggest;
         Widget facePaint() => CustomPaint(
           size: Size.infinite,
@@ -207,8 +207,10 @@ class _TargetFaceViewState extends State<TargetFaceView> {
 }
 
 /// Widget-space layout of the spots: circle centers and radius.
-class _SpotLayout {
-  const _SpotLayout(this.centers, this.radius);
+/// Public for the stats face views (#78) — the density view paints
+/// its own face and needs the same geometry.
+class SpotLayout {
+  const SpotLayout(this.centers, this.radius);
 
   final List<Offset> centers;
   final double radius;
@@ -217,14 +219,14 @@ class _SpotLayout {
   /// on real sheets, each circle fitting `height / (2 * spotCount)`.
   /// Triangular: an equilateral triangle with one spot at the apex
   /// above two at the base, edge gaps matching the stack's.
-  static _SpotLayout of(Size size, TargetFace face) {
+  static SpotLayout of(Size size, TargetFace face) {
     if (face.spotArrangement == SpotArrangement.triangular) {
       return _triangular(size);
     }
     final spotCount = face.spotCount;
     final radius =
         math.min(size.width / 2, size.height / (2 * spotCount)) * 0.95;
-    return _SpotLayout([
+    return SpotLayout([
       for (var i = 0; i < spotCount; i++)
         Offset(size.width / 2, size.height * (2 * i + 1) / (2 * spotCount)),
     ], radius);
@@ -234,7 +236,7 @@ class _SpotLayout {
   /// with `2 * radius = 0.95 * s` — the stack's edge gap — and the
   /// bounding box centered in [size]. Spot order is reading order:
   /// apex, base left, base right.
-  static _SpotLayout _triangular(Size size) {
+  static SpotLayout _triangular(Size size) {
     const gap = 0.95;
     final side = math.min(
       size.width / (1 + gap),
@@ -246,7 +248,7 @@ class _SpotLayout {
     final centerX = size.width / 2;
     final apexY = top + radius;
     final baseY = apexY + triangleHeight;
-    return _SpotLayout([
+    return SpotLayout([
       Offset(centerX, apexY),
       Offset(centerX - side / 2, baseY),
       Offset(centerX + side / 2, baseY),
@@ -264,7 +266,7 @@ class _FacePainter extends CustomPainter {
   });
 
   final TargetFace face;
-  final _SpotLayout layout;
+  final SpotLayout layout;
   final List<ScoredArrow> currentArrows;
   final List<ArrowHole> knownHoles;
   final GroupOverlay? groupOverlay;

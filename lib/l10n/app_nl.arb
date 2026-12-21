@@ -197,6 +197,10 @@
   },
   "onCenter": "in het midden",
   "replaySession": "Sessie terugkijken",
+  "faceViewPoints": "Treffers",
+  "faceViewGrouping": "Groepering",
+  "faceViewDensity": "Dichtheid",
+  "densitySemantics": "Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen",
   "perEnd": "Per beurt",
   "endLabel": "Beurt {index}",
   "@endLabel": {

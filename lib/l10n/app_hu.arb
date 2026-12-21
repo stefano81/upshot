@@ -197,6 +197,10 @@
   },
   "onCenter": "a középen",
   "replaySession": "Munkamenet visszajátszása",
+  "faceViewPoints": "Találatok",
+  "faceViewGrouping": "Csoportosulás",
+  "faceViewDensity": "Sűrűség",
+  "densitySemantics": "Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott",
   "perEnd": "Menetenként",
   "endLabel": "Menet {index}",
   "@endLabel": {

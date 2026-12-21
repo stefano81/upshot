@@ -318,6 +318,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get replaySession => 'Sessie terugkijken';
 
   @override
+  String get faceViewPoints => 'Treffers';
+
+  @override
+  String get faceViewGrouping => 'Groepering';
+
+  @override
+  String get faceViewDensity => 'Dichtheid';
+
+  @override
+  String get densitySemantics =>
+      'Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen';
+
+  @override
   String get perEnd => 'Per beurt';
 
   @override

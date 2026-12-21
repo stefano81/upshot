@@ -197,6 +197,10 @@
   },
   "onCenter": "merkezde",
   "replaySession": "Seansı yeniden oynat",
+  "faceViewPoints": "İsabetler",
+  "faceViewGrouping": "Gruplama",
+  "faceViewDensity": "Yoğunluk",
+  "densitySemantics": "Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer",
   "perEnd": "Seri başına",
   "endLabel": "Seri {index}",
   "@endLabel": {

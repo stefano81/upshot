@@ -318,6 +318,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get replaySession => 'Seansı yeniden oynat';
 
   @override
+  String get faceViewPoints => 'İsabetler';
+
+  @override
+  String get faceViewGrouping => 'Gruplama';
+
+  @override
+  String get faceViewDensity => 'Yoğunluk';
+
+  @override
+  String get densitySemantics =>
+      'Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer';
+
+  @override
   String get perEnd => 'Seri başına';
 
   @override

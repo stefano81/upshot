@@ -197,6 +197,10 @@
   },
   "onCenter": "no centro",
   "replaySession": "Rever a sessão",
+  "faceViewPoints": "Impactos",
+  "faceViewGrouping": "Agrupamento",
+  "faceViewDensity": "Densidade",
+  "densitySemantics": "Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí",
   "perEnd": "Por série",
   "endLabel": "Série {index}",
   "@endLabel": {

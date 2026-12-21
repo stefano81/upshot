@@ -59,6 +59,14 @@ void main() {
     expect(find.text('1.2 cm'), findsOneWidget);
     expect(find.text('2.6 cm'), findsOneWidget);
     expect(find.text('11.3 cm'), findsOneWidget);
+    // The face section (#78) pushes the per-end rows below the fold
+    // on the test surface — scroll to them before expecting.
+    await tester.scrollUntilVisible(
+      find.text('End 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('End 1'), findsOneWidget);
     expect(find.text('End 2'), findsOneWidget);
     expect(find.textContaining('median 0.4 cm'), findsOneWidget);
@@ -97,6 +105,15 @@ void main() {
       ),
     );
 
+    // The face section (#78) pushes the grouping rows below the
+    // fold on the test surface — scroll to them first.
+    await tester.scrollUntilVisible(
+      find.text('Spot 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
     // Whole session, per spot: spot 0's three arrows sit at
     // (0,0), (0.1,0), (0.2,0) — median radius 1.0 cm, mean 0.7 cm,
     // spread 2.0 cm, center 1.0 cm right. Spot 1's two arrows sit
@@ -115,6 +132,12 @@ void main() {
 
     // Per end: end 1's spot-0 pair groups (median 0.5 cm, spread
     // 1.0 cm); end 2 has one arrow per spot — the quiet dash.
+    await tester.scrollUntilVisible(
+      find.text('End 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.textContaining('median 0.5 cm'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.text('End 1'), findsOneWidget);
@@ -191,10 +214,24 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('open-session-stats')));
     await tester.pumpAndSettle();
     expect(find.text('Grouping — whole session'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('End 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('End 1'), findsOneWidget);
     expect(find.textContaining('median'), findsWidgets);
 
-    // Position data present: the replay is reachable.
+    // Position data present: the replay is reachable — above the
+    // scrolled-to per-end rows, so scroll back up (negative delta)
+    // to it.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('open-replay')),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-replay')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('replay-scrubber')), findsOneWidget);
@@ -219,5 +256,121 @@ void main() {
     );
     expect(find.text('End 1'), findsNothing);
     expect(find.text('Replay session'), findsNothing);
+  });
+
+  // #78: the face section reads the impacts three ways — the
+  // familiar points, the per-spot grouping circles, and the kernel
+  // density field on a neutralized face.
+  testWidgets('the face section offers points, grouping, and density', (
+    tester,
+  ) async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      id: 'views',
+      startedAt: DateTime(2026, 1, 1),
+    );
+    for (final arrow in const [
+      ScoredArrow(value: 10, x: 0.08, y: 0.0),
+      ScoredArrow(value: 10, x: 0.12, y: 0.0),
+      ScoredArrow(value: 9, x: 0.10, y: 0.02),
+      ScoredArrow(value: 9, x: -0.2, y: -0.2),
+      ScoredArrow(value: 8, x: 0.2, y: 0.2),
+      ScoredArrow(value: 8, x: 0.0, y: 0.0),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SessionStatsScreen(session: session),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Default: the familiar marker face.
+    expect(find.byKey(const ValueKey('stats-face-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('impact-density-view')), findsNothing);
+
+    // Density: the neutralized face with the kernel field — the
+    // async image decode lands within a settle.
+    await tester.tap(find.text('Density'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+
+    // Grouping: back to the face view, now with the per-spot
+    // circles.
+    await tester.tap(find.text('Grouping'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('impact-density-view')), findsNothing);
+  });
+
+  testWidgets('a position-less session shows no face section', (tester) async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      id: 'manual',
+      startedAt: DateTime(2026, 1, 1),
+    );
+    session = session.addArrow(const ScoredArrow(value: 10));
+    session = session.addArrow(const ScoredArrow(value: 9));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SessionStatsScreen(session: session),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('stats-face-view')), findsNothing);
+    expect(
+      find.textContaining('Fewer than two positioned arrows'),
+      findsOneWidget,
+    );
+  });
+
+  // Small-n honesty: below the kernel threshold the density view
+  // renders the spot's points on the neutralized face — never a
+  // kernel costume for three arrows.
+  testWidgets('the density view falls back to points under the threshold', (
+    tester,
+  ) async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      id: 'small-n',
+      startedAt: DateTime(2026, 1, 1),
+    );
+    for (final arrow in const [
+      ScoredArrow(value: 10, x: 0.0, y: 0.0),
+      ScoredArrow(value: 9, x: 0.1, y: 0.0),
+      ScoredArrow(value: 8, x: 0.0, y: 0.1),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SessionStatsScreen(session: session),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Density'));
+    await tester.pumpAndSettle();
+    // The view renders (no density image, no hang) — the fallback
+    // is per-spot, inside the same painter.
+    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
   });
 }

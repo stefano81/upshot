@@ -197,6 +197,10 @@
   },
   "onCenter": "w środku",
   "replaySession": "Odtwórz sesję",
+  "faceViewPoints": "Trafienia",
+  "faceViewGrouping": "Grupowanie",
+  "faceViewDensity": "Gęstość",
+  "densitySemantics": "Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia",
   "perEnd": "Na serię",
   "endLabel": "Seria {index}",
   "@endLabel": {

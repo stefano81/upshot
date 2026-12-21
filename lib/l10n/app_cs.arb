@@ -197,6 +197,10 @@
   },
   "onCenter": "ve středu",
   "replaySession": "Přehrát relaci",
+  "faceViewPoints": "Zásahy",
+  "faceViewGrouping": "Skupiny",
+  "faceViewDensity": "Hustota",
+  "densitySemantics": "Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo",
   "perEnd": "Na sérii",
   "endLabel": "Série {index}",
   "@endLabel": {

@@ -322,6 +322,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get replaySession => 'Odtwórz sesję';
 
   @override
+  String get faceViewPoints => 'Trafienia';
+
+  @override
+  String get faceViewGrouping => 'Grupowanie';
+
+  @override
+  String get faceViewDensity => 'Gęstość';
+
+  @override
+  String get densitySemantics =>
+      'Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia';
+
+  @override
   String get perEnd => 'Na serię';
 
   @override

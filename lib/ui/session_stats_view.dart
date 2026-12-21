@@ -4,21 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
+import 'impact_density_view.dart';
 import 'session_replay_view.dart';
 import 'settings_controller.dart';
+import 'target_face_view.dart';
 import 'units.dart';
+
+/// The face section's views (#78): the familiar markers, the
+/// per-spot grouping circles, or the kernel density field.
+enum _FaceView { points, grouping, density }
 
 /// Per-session grouping stats, in on-face centimeters: the whole
 /// session and each end. Reachable from the summary view, from
 /// history (complete sessions reopen in the summary) and from the
 /// live session's menu.
-class SessionStatsScreen extends ConsumerWidget {
+class SessionStatsScreen extends ConsumerStatefulWidget {
   const SessionStatsScreen({super.key, required this.session});
 
   final ScoringSession session;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SessionStatsScreen> createState() => _SessionStatsScreenState();
+}
+
+class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
+  /// The face section's selected view (#78); points by default —
+  /// the familiar reading first, the density one deliberate tap
+  /// away.
+  _FaceView _view = _FaceView.points;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = widget.session;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final face = session.face;
@@ -31,6 +48,20 @@ class SessionStatsScreen extends ConsumerWidget {
     final anyOverallGroup = multiSpot
         ? group.overallBySpot.any((spotGroup) => spotGroup != null)
         : overall != null;
+
+    // The face section's data (#78): every positioned scoring arrow,
+    // per spot. Position-less sessions keep the explainer below.
+    final positioned = [
+      for (final arrow in session.arrows)
+        if (arrow.hasPosition) arrow,
+    ];
+    final perSpot = [
+      for (var spot = 0; spot < face.spotCount; spot++)
+        [
+          for (final arrow in positioned)
+            if (arrow.spot == spot) arrow,
+        ],
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(session.title)),
@@ -67,6 +98,74 @@ class SessionStatsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+            ],
+            const SizedBox(height: 16),
+            // The face section (#78): the impacts, three ways to read
+            // them. Points is the familiar marker face; grouping the
+            // per-spot circles; density the kernel field on a
+            // neutralized face. The stat rows below stay beside it —
+            // the numbers companion to every view.
+            if (positioned.isNotEmpty) ...[
+              SegmentedButton<_FaceView>(
+                key: const ValueKey('stats-face-view'),
+                segments: [
+                  ButtonSegment(
+                    value: _FaceView.points,
+                    label: Text(l10n.faceViewPoints),
+                  ),
+                  ButtonSegment(
+                    value: _FaceView.grouping,
+                    label: Text(l10n.faceViewGrouping),
+                  ),
+                  ButtonSegment(
+                    value: _FaceView.density,
+                    label: Text(l10n.faceViewDensity),
+                  ),
+                ],
+                selected: {_view},
+                onSelectionChanged: (selection) =>
+                    setState(() => _view = selection.first),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 320,
+                child: switch (_view) {
+                  _FaceView.points => TargetFaceView(
+                    face: face,
+                    currentArrows: positioned,
+                    knownHoles: const [],
+                    onArrow: (_, _, _, _, _, _) {},
+                  ),
+                  _FaceView.grouping => TargetFaceView(
+                    face: face,
+                    currentArrows: positioned,
+                    knownHoles: const [],
+                    onArrow: (_, _, _, _, _, _) {},
+                    groupOverlay: GroupOverlay(
+                      spots: [
+                        for (
+                          var spot = 0;
+                          spot < group.overallBySpot.length;
+                          spot++
+                        )
+                          if (group.overallBySpot[spot] != null)
+                            GroupSpotOverlay(
+                              spot: spot,
+                              centroidX: group.overallBySpot[spot]!.centroidX,
+                              centroidY: group.overallBySpot[spot]!.centroidY,
+                              radius: group.overallBySpot[spot]!.medianRadius,
+                            ),
+                      ],
+                      color: theme.colorScheme.primary,
+                      endColor: theme.colorScheme.tertiary,
+                    ),
+                  ),
+                  _FaceView.density => ImpactDensityView(
+                    face: face,
+                    spots: perSpot,
+                  ),
+                },
+              ),
             ],
             const SizedBox(height: 16),
             Text(l10n.groupingWholeSession, style: theme.textTheme.titleSmall),

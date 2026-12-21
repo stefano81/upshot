@@ -318,6 +318,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get replaySession => 'Munkamenet visszajátszása';
 
   @override
+  String get faceViewPoints => 'Találatok';
+
+  @override
+  String get faceViewGrouping => 'Csoportosulás';
+
+  @override
+  String get faceViewDensity => 'Sűrűség';
+
+  @override
+  String get densitySemantics =>
+      'Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott';
+
+  @override
   String get perEnd => 'Menetenként';
 
   @override

@@ -197,6 +197,10 @@
   },
   "onCenter": "au centre",
   "replaySession": "Revoir la session",
+  "faceViewPoints": "Impacts",
+  "faceViewGrouping": "Regroupement",
+  "faceViewDensity": "Densité",
+  "densitySemantics": "Densité d'impacts par blason : plus l'or est soutenu, plus de flèches s'y groupent",
   "perEnd": "Par volée",
   "endLabel": "Volée {index}",
   "@endLabel": {

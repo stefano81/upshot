@@ -197,6 +197,10 @@
   },
   "onCenter": "im Zentrum",
   "replaySession": "Session abspielen",
+  "faceViewPoints": "Treffer",
+  "faceViewGrouping": "Gruppierung",
+  "faceViewDensity": "Dichte",
+  "densitySemantics": "Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort",
   "perEnd": "Je Pass",
   "endLabel": "Pass {index}",
   "@endLabel": {
