@@ -1,0 +1,19 @@
+# Dependency updates (#74): the workflow actions are pinned to
+# commit SHAs, so Dependabot is what makes drift visible — it
+# understands SHA-pinned actions and opens PRs when new versions
+# release. The npm ecosystem covers service/worker's package.json;
+# pub covers the app itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /service/worker
+    schedule:
+      interval: weekly
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly

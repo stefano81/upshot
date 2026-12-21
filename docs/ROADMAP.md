@@ -71,12 +71,6 @@ availability and convergence items by season.
       the classical port's measured field success rate stalls.
       Contingency design: [TRAINING.md](TRAINING.md).
 
-**Track F — hardening (before wider release):**
-
-- [ ] **#74 — CI pinning + scanning.** Actions float on major
-      tags and nothing scans for secrets; pin or Dependabot,
-      enable push protection.
-
 **Track D — photo quality (paced by photo availability):**
 
 - [ ] **#29 — real-photo rounds** (recurring). Validate the port,
@@ -759,3 +753,16 @@ durable design decisions in DESIGN.md "Decided".
   zip's plaintext is documented as deliberate (user-initiated,
   user-owned channel; an optional passphrase can ride later
   without a schema change).
+- #74 — CI pinning + scanning: every workflow action is pinned to
+  its commit SHA with the version kept as a comment (a floating
+  major tag is a mutable reference — anyone with write access to
+  the upstream action repo moves what "v7" means), and
+  .github/dependabot.yml makes the drift visible: weekly update
+  PRs for the SHA-pinned actions, service/worker's npm manifest,
+  and the app's pub deps. On the repo settings side, secret
+  scanning, push protection, and Dependabot security updates are
+  enabled — the last closes the loop the workflows opened by
+  stripping CodeQL from the runners for disk space (the scanning
+  lives at the repo level, not in CI jobs). A CI gitleaks job was
+  considered and skipped: push protection already blocks the
+  secret before it lands. Track F lands with this; #75 rides M5.
