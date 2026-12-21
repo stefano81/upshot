@@ -1,5 +1,6 @@
-import 'dart:convert' show JsonEncoder;
+import 'dart:convert' show JsonEncoder, utf8;
 import 'dart:math' as math;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -583,12 +584,33 @@ Future<void> _showPhotoViewer(BuildContext context, WidgetRef ref) async {
                     }
                     return;
                   }
+                  // The labeling bundle: the records file plus the
+                  // stored photo they bind to by hash. The picker
+                  // bytes are long gone, so the stored photo — its
+                  // own SHA-256 is the record's contentHash — is the
+                  // only artifact the label gate can verify against.
+                  // The JSON text stays as the M0 bridge for
+                  // paste-into-a-message.
+                  final json = const JsonEncoder.withIndent('  ')
+                      .convert([for (final record in records) record.toJson()]);
+                  final hash = photo.contentHash;
                   await SharePlus.instance.share(
                     ShareParams(
                       title: l10n.recognitionRuns,
-                      text: const JsonEncoder.withIndent('  ').convert([
-                        for (final record in records) record.toJson(),
-                      ]),
+                      text: json,
+                      // cross_file ignores XFile.fromData's name on
+                      // IO platforms — the overrides carry the names.
+                      fileNameOverrides: [
+                        'upshot-records-$hash.json',
+                        '$hash.jpg',
+                      ],
+                      files: [
+                        XFile.fromData(
+                          Uint8List.fromList(utf8.encode(json)),
+                          mimeType: 'application/json',
+                        ),
+                        XFile.fromData(bytes, mimeType: 'image/jpeg'),
+                      ],
                     ),
                   );
                 },

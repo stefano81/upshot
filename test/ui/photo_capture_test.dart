@@ -367,6 +367,23 @@ void main() {
     expect(text, contains('"schemaVersion": 1'));
     expect(text, contains('"arrowsPerEnd": 3'));
     expect(text, contains('"taps"'));
+
+    // The labeling bundle: the records as a file plus the stored
+    // photo, named by the hash that binds them — what the label
+    // gate's batch tool consumes (the stored photo is the only
+    // durable artifact that hashes to the record's key). The names
+    // ride fileNameOverrides: cross_file ignores fromData's name on
+    // IO platforms.
+    final shared = share.shared.single;
+    final files = shared.files!;
+    expect(files, hasLength(2));
+    expect(files.first.mimeType, 'application/json');
+    expect(files.last.mimeType, 'image/jpeg');
+    final hash = photoStore.runRecordsByHash.keys.single;
+    expect(shared.fileNameOverrides, [
+      'upshot-records-$hash.json',
+      '$hash.jpg',
+    ]);
   });
 
   testWidgets('a cancelled pick changes nothing', (tester) async {
