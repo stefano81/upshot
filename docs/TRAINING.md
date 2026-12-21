@@ -309,9 +309,14 @@ live in `training/`):
   points are the manual-tap quadruple (no box hierarchy to decode).
   A YOLO-class detector would regress structure the contract
   already fixes.
-- **Licensing is a constraint, not a preference:** Ultralytics
-  (YOLO11n, AGPL-3.0) is out — upshot is MIT and distributed. The
-  stack is PyTorch (BSD) → `litert-torch` (Apache-2.0) →
+- **Licensing:** upshot is GPLv3 (corrected 2026-12-21 — this
+  bullet's earlier draft claimed MIT, which was wrong). GPLv3 §13
+  permits combining with AGPL-3.0 works, so Ultralytics in the
+  training loop is not flatly excluded; the unsettled question is
+  the distributed artifact — Ultralytics asserts its AGPL reaches
+  models trained with their stack, and resting the app's shipped
+  model file on that interpretation is a risk the clean stack
+  avoids: PyTorch (BSD) → `litert-torch` (Apache-2.0) →
   `flutter_litert` (Apache-2.0; `tflite_flutter` is discontinued,
   this is its official successor), verified 2026-12-20.
 - **Width is the device dial:** `TinyFpn(width)` scales channels;
