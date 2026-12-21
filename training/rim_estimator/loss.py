@@ -12,14 +12,30 @@ keypoints within tolerance", which is what the chain gates on.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import torch
 import torch.nn.functional as F
 from torch import nn
 
 
-def keypoint_l1_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """Mean L1 over (B, 4, 2), in letterbox-normalized units."""
-    return (pred - target).abs().mean()
+def keypoint_l1_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    channel_weights: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Mean L1 over (B, 4, 2), in letterbox-normalized units.
+
+    ``channel_weights``: optional per-keypoint weights (shape (4,)) —
+    a channel that trains poorly (the measured top-channel rim bias)
+    gets a larger share of the gradient. A weighted mean: all-ones
+    weights reproduce the unweighted loss exactly.
+    """
+    diff = (pred - target).abs()
+    if channel_weights is None:
+        return diff.mean()
+    weights = channel_weights.reshape(1, 4, 1).to(diff)
+    return (diff * weights).sum() / (weights.sum() * diff.shape[0] * 2)
 
 
 def spread_regularizer(probs: torch.Tensor) -> torch.Tensor:
@@ -55,13 +71,20 @@ def confidence_bce_loss(
 
 
 class RimLoss(nn.Module):
-    """Coordinate L1 + spread regularizer + confidence BCE."""
+    """Coordinate L1 + spread regularizer + confidence BCE.
+
+    ``channel_weights`` upweights chosen keypoint channels in the
+    coordinate L1 only — the confidence target keeps scoring the
+    TRUE per-sample error (all four channels, unweighted), because
+    the chain's gate cares about reality, not the training emphasis.
+    """
 
     def __init__(
         self,
         spread_weight: float = 1.0,
         confidence_weight: float = 0.5,
         tolerance: float = 0.02,
+        channel_weights: Sequence[float] | None = None,
     ):
         super().__init__()
         self.spread_weight = spread_weight
@@ -69,6 +92,11 @@ class RimLoss(nn.Module):
         # 0.02 of the 512² letterbox ≈ 10 px — the order the manual
         # taps and the classical refinement tolerate.
         self.tolerance = tolerance
+        self.channel_weights = (
+            torch.tensor(channel_weights, dtype=torch.float32)
+            if channel_weights is not None
+            else None
+        )
 
     def forward(
         self,
@@ -77,7 +105,7 @@ class RimLoss(nn.Module):
         probs: torch.Tensor,
         target_kp: torch.Tensor,
     ) -> tuple[torch.Tensor, dict[str, float]]:
-        l1 = keypoint_l1_loss(keypoints, target_kp)
+        l1 = keypoint_l1_loss(keypoints, target_kp, self.channel_weights)
         spread = spread_regularizer(probs)
         error = (keypoints - target_kp).abs().mean(dim=(1, 2))
         conf = confidence_bce_loss(confidence, error, self.tolerance)
