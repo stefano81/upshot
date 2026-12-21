@@ -270,9 +270,11 @@ Uint8List paintedFacePhotoBytes(
 }
 
 /// The vertical 3-spot sheet photo the UI tests' sheet taps assume:
-/// rims at 50 px, spot centers at (200, 95), (200, 200) and
-/// (200, 305) on the 400×400 canvas (5 px/cm, the sheet's printed
-/// 2.1-radii spacing).
+/// rims at 50 px, spot centers at (140, 95), (140, 200) and
+/// (140, 305) on the 400×400 canvas (5 px/cm, the sheet's printed
+/// 2.1-radii spacing) — the compositing offset below lands the
+/// 120-px-wide sheet paint at x=80..200, so the measured centers
+/// sit at x=140, not the canvas center.
 Uint8List paintedSheetPhotoBytes(TargetFace face, {int canvasPx = 400}) {
   final sheet = paintSheet(face, cmToPx: 5);
   final image = img.Image(width: canvasPx, height: canvasPx, numChannels: 3);
