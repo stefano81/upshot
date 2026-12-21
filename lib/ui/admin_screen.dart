@@ -211,13 +211,15 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     await _run(() async {
       final config = _configured();
       if (config == null) return;
-      final adminId = await _api.promoteDevice(
+      final promoted = await _api.promoteDevice(
         base: config.base,
         token: config.token,
         deviceId: deviceId,
       );
+      // The minted promotion secret (when the service sends one)
+      // gets its hand-off display with the signature door below.
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.adminPromoted(adminId))),
+        SnackBar(content: Text(l10n.adminPromoted(promoted.adminId))),
       );
     });
   }

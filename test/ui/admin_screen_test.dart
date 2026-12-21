@@ -70,14 +70,14 @@ class _FakeApi extends AdminApi {
   }
 
   @override
-  Future<String> promoteDevice({
+  Future<PromotionResult> promoteDevice({
     required Uri base,
     required String token,
     required String deviceId,
   }) async {
     if (failure != null) throw failure!;
     promotions.add(deviceId);
-    return 'admin-id-1';
+    return (adminId: 'admin-id-1', secret: 'promo-secret');
   }
 }
 
@@ -90,6 +90,12 @@ class _NoClient implements http.Client {
 }
 
 class _FakeStore implements AdminCredentialStore {
+  @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
   String? token;
   String? endpoint;
 
@@ -146,6 +152,12 @@ Future<void> _configure(WidgetTester tester) async {
 /// A store whose endpoint read hangs until the test completes it —
 /// the shape of a slow secure-storage read.
 class _CompleterStore implements AdminCredentialStore {
+  @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
   _CompleterStore({required this.endpoint});
 
   final Future<String?> endpoint;

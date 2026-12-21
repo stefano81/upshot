@@ -129,6 +129,12 @@ class _NoClient implements http.Client {
 }
 
 class _FakeCredentialStore implements AdminCredentialStore {
+  @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
   _FakeCredentialStore({this.endpoint, this.appToken});
 
   final String? endpoint;

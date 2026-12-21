@@ -36,6 +36,38 @@ class _FakeStore implements DeviceIdentityStore {
 Future<DeviceIdentity> _identity(DeviceIdentityService service) =>
     service.ensure();
 
+/// The signature-contract check the register/status tests inline,
+/// factored for the signed admin actions: the payload must verify
+/// against the SPKI on the wire over exactly `METHOD\nsignedPath\n
+/// sha256(body)\ntimestamp`.
+Future<void> _expectValidSignature(
+  http.Request seen,
+  String method,
+  String signedPath,
+  String body,
+  DeviceIdentity identity,
+) async {
+  final timestamp = seen.headers['x-timestamp']!;
+  final bodyHash = (await Sha256().hash(utf8.encode(body))).bytes
+      .map((b) => b.toRadixString(16).padLeft(2, '0'))
+      .join();
+  final payload = utf8.encode('$method\n$signedPath\n$bodyHash\n$timestamp');
+  final wireKey = SimplePublicKey(
+    base64Decode(identity.publicKeySpkiBase64).sublist(12),
+    type: KeyPairType.ed25519,
+  );
+  expect(
+    await Ed25519().verify(
+      payload,
+      signature: Signature(
+        base64Decode(seen.headers['x-signature']!),
+        publicKey: wireKey,
+      ),
+    ),
+    isTrue,
+  );
+}
+
 void main() {
   test(
     'the identity derives deviceId from the SPKI and round-trips storage',
@@ -260,5 +292,204 @@ void main() {
         isTrue,
       );
     }
+  });
+
+  test('the signed mint posts the exact body with both factors', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+
+    late http.Request seen;
+    final client = CollectionClient(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response(
+          jsonEncode({
+            'codes': [
+              {'code': 'AB1CD2EFGH', 'expiresAt': 1767225600},
+            ],
+          }),
+          201,
+        );
+      }),
+    );
+
+    final codes = await client.adminMintCodes(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+      count: 5,
+    );
+    expect(codes.single.code, 'AB1CD2EFGH');
+
+    expect(seen.url.toString(), 'https://svc.example/v1/admin/codes');
+    expect(seen.method, 'POST');
+    expect(seen.headers['x-admin-secret'], 'promo-secret');
+    // The signature (plus the secret) is the whole credential — no
+    // bearer rides a signed admin call.
+    expect(seen.headers.containsKey('authorization'), isFalse);
+    expect(jsonDecode(seen.body), {'count': 5, 'ttlSeconds': 14 * 24 * 3600});
+    await _expectValidSignature(
+      seen,
+      'POST',
+      '/v1/admin/codes',
+      seen.body,
+      identity,
+    );
+  });
+
+  test('the signed list sends the query but signs the bare path', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+
+    late http.Request seen;
+    final client = CollectionClient(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response(
+          jsonEncode({
+            'enrollments': [
+              {
+                'device_id': '0123456789abcdef0123456789abcdef',
+                'public_key': identity.publicKeySpkiBase64,
+                'status': 'pending',
+                'platform': 'android',
+                'app_version': null,
+                'created_at': 1767139200,
+                'expires_at': 1768348800,
+              },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+
+    final enrollments = await client.adminListEnrollments(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+    );
+    expect(enrollments.single.deviceId, '0123456789abcdef0123456789abcdef');
+
+    // The query rides the URL; the signature covers the pathname
+    // only — the Worker verifies `new URL(url).pathname`.
+    expect(
+      seen.url.toString(),
+      'https://svc.example/v1/admin/enrollments?status=pending',
+    );
+    expect(seen.method, 'GET');
+    await _expectValidSignature(
+      seen,
+      'GET',
+      '/v1/admin/enrollments',
+      '',
+      identity,
+    );
+  });
+
+  test('the signed decision posts an empty body signed as empty', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+
+    late http.Request seen;
+    final client = CollectionClient(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response('', 204);
+      }),
+    );
+
+    await client.adminDecideEnrollment(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+      deviceId: '0123456789abcdef0123456789abcdef',
+      approve: true,
+    );
+
+    expect(
+      seen.url.toString(),
+      'https://svc.example/v1/admin/enrollments/0123456789abcdef0123456789abcdef/approve',
+    );
+    expect(seen.method, 'POST');
+    expect(seen.body, '');
+    expect(seen.headers['x-admin-secret'], 'promo-secret');
+    await _expectValidSignature(
+      seen,
+      'POST',
+      '/v1/admin/enrollments/0123456789abcdef0123456789abcdef/approve',
+      '',
+      identity,
+    );
+  });
+
+  test('the signed promote returns the minted secret', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+
+    late http.Request seen;
+    final client = CollectionClient(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response('{"adminId": "abc-123", "secret": "s3cret"}', 201);
+      }),
+    );
+
+    final promoted = await client.adminPromoteDevice(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+      deviceId: '0123456789abcdef0123456789abcdef',
+    );
+
+    expect(promoted.adminId, 'abc-123');
+    expect(promoted.secret, 's3cret');
+    expect(jsonDecode(seen.body), {
+      'kind': 'device',
+      'deviceId': '0123456789abcdef0123456789abcdef',
+    });
+    await _expectValidSignature(
+      seen,
+      'POST',
+      '/v1/admin/admins',
+      seen.body,
+      identity,
+    );
+  });
+
+  test('adminMe carries the secret only when one exists', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+
+    late http.Request seen;
+    final client = CollectionClient(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response(
+          jsonEncode({
+            'kind': 'admin',
+            'adminId': 'abc-123',
+            'deviceId': identity.deviceId,
+            'pendingEnrollments': 2,
+          }),
+          200,
+        );
+      }),
+    );
+
+    final withSecret = await client.adminMe(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+    );
+    expect(withSecret.pendingEnrollments, 2);
+    expect(seen.headers['x-admin-secret'], 'promo-secret');
+
+    // The legacy shape: no secret stored, no header sent.
+    await client.adminMe(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+    );
+    expect(seen.headers.containsKey('x-admin-secret'), isFalse);
   });
 }

@@ -109,4 +109,26 @@ void main() {
       expect(await store.readAppToken(), 'baked-token');
     },
   );
+
+  test('the promotion secret persists and clears, keyed apart', () async {
+    final storage = _FakeSecureStorage();
+    final store = _store(storage, 'baked-token');
+
+    expect(await store.readAdminSecret(), isNull);
+    await store.writeAdminSecret('promo-secret');
+    expect(storage.values['service.adminSecret'], 'promo-secret');
+    expect(await store.readAdminSecret(), 'promo-secret');
+
+    // A distinct key from the admin token — the two doors' inputs
+    // never shadow one another.
+    await store.writeToken('op-token');
+    expect(storage.values.keys.toSet(), {
+      'service.adminSecret',
+      'service.adminToken',
+    });
+
+    await store.writeAdminSecret(null);
+    expect(storage.values.containsKey('service.adminSecret'), isFalse);
+    expect(await store.readAdminSecret(), isNull);
+  });
 }

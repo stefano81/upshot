@@ -19,6 +19,12 @@ import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
 
 class _GateStore implements AdminCredentialStore {
+  @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
   _GateStore({this.token, this.endpoint, this.verified = false});
 
   final String? token;
@@ -89,6 +95,7 @@ class _FakeClient extends CollectionClient {
   Future<AdminActorEcho> adminMe({
     required Uri base,
     required DeviceIdentity identity,
+    String? secret,
   }) async {
     if (adminMeFailure != null) throw adminMeFailure!;
     adminMeCalls.add(base);

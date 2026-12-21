@@ -45,6 +45,15 @@ abstract class AdminCredentialStore {
   /// Persists the token; null clears it.
   Future<void> writeToken(String? token);
 
+  /// The promotion secret — the promoted device's second factor
+  /// (2026-12-21), typed once from the operator's `npm run promote`
+  /// output and kept beside the enrollment seed. Null when this
+  /// device was never promoted, or holds a legacy secretless row.
+  Future<String?> readAdminSecret();
+
+  /// Persists the promotion secret; null clears it.
+  Future<void> writeAdminSecret(String? secret);
+
   /// The app bearer token — the coarse gate every /v1 endpoint
   /// wants (topology decision, 2026-12-15). The stored developer
   /// override (entered on the enrollment screen, #42), falling
@@ -89,6 +98,7 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
 
   static const _tokenKey = 'service.adminToken';
   static const _appTokenKey = 'service.appToken';
+  static const _adminSecretKey = 'service.adminSecret';
 
   @override
   Future<String?> readToken() => _storage.read(key: _tokenKey);
@@ -99,6 +109,18 @@ class SecureAdminCredentialStore implements AdminCredentialStore {
       await _storage.delete(key: _tokenKey);
     } else {
       await _storage.write(key: _tokenKey, value: token);
+    }
+  }
+
+  @override
+  Future<String?> readAdminSecret() => _storage.read(key: _adminSecretKey);
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {
+    if (secret == null) {
+      await _storage.delete(key: _adminSecretKey);
+    } else {
+      await _storage.write(key: _adminSecretKey, value: secret);
     }
   }
 

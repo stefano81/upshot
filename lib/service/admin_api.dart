@@ -34,6 +34,11 @@ class MintedCode {
   final DateTime expiresAt;
 }
 
+/// A promote outcome: the adminId plus, on services since
+/// 2026-12-21, the minted promotion secret — the device door's
+/// second factor, shown exactly once at hand-off.
+typedef PromotionResult = ({String adminId, String? secret});
+
 /// The actor echo — `GET /v1/admin/me`'s answer (#49): which
 /// credential opened the admin surface. The app's verified-admin
 /// gate watches this, not any local flag; a 401 (the transport's
@@ -105,6 +110,47 @@ class EnrollmentInfo {
 /// Constructs the API with a real client; tests inject a fake.
 final adminApiProvider = Provider<AdminApi>((_) => AdminApi());
 
+/// The Worker stores unix seconds.
+DateTime _date(int seconds) =>
+    DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+
+/// Parses a mint response — one reader for the Worker's shape, shared
+/// by the bearer door here and the signature door in the collection
+/// client, so the two cannot drift.
+List<MintedCode> parseMintedCodes(Map<String, dynamic> body) {
+  final codes = expectList(body, 'codes');
+  return [
+    for (final entry in codes)
+      MintedCode(
+        code: entry['code'] as String,
+        expiresAt: _date(entry['expiresAt'] as int),
+      ),
+  ];
+}
+
+/// Parses an enrollments list — see [parseMintedCodes] for why one
+/// reader.
+List<EnrollmentInfo> parseEnrollments(Map<String, dynamic> body) {
+  final enrollments = expectList(body, 'enrollments');
+  return [
+    for (final entry in enrollments)
+      EnrollmentInfo(
+        deviceId: entry['device_id'] as String,
+        publicKey: entry['public_key'] as String,
+        status: entry['status'] as String,
+        platform: entry['platform'] as String?,
+        appVersion: entry['app_version'] as String?,
+        createdAt: _date(entry['created_at'] as int),
+        expiresAt: _date(entry['expires_at'] as int),
+      ),
+  ];
+}
+
+/// Parses a promote response — the secret rides only services since
+/// 2026-12-21; older ones answer adminId alone.
+PromotionResult parsePromotion(Map<String, dynamic> body) =>
+    (adminId: body['adminId'] as String, secret: body['secret'] as String?);
+
 class AdminApi {
   AdminApi({http.Client? client, this.timeout = const Duration(seconds: 15)})
     : _client = client ?? http.Client();
@@ -157,14 +203,7 @@ class AdminApi {
       body: {'count': count, 'ttlSeconds': ttlSeconds},
       timeout: timeout,
     );
-    final codes = expectList(body, 'codes');
-    return [
-      for (final entry in codes)
-        MintedCode(
-          code: entry['code'] as String,
-          expiresAt: _date(entry['expiresAt'] as int),
-        ),
-    ];
+    return parseMintedCodes(body);
   }
 
   Future<List<EnrollmentInfo>> listEnrollments({
@@ -182,19 +221,7 @@ class AdminApi {
       bearerToken: token,
       timeout: timeout,
     );
-    final enrollments = expectList(body, 'enrollments');
-    return [
-      for (final entry in enrollments)
-        EnrollmentInfo(
-          deviceId: entry['device_id'] as String,
-          publicKey: entry['public_key'] as String,
-          status: entry['status'] as String,
-          platform: entry['platform'] as String?,
-          appVersion: entry['app_version'] as String?,
-          createdAt: _date(entry['created_at'] as int),
-          expiresAt: _date(entry['expires_at'] as int),
-        ),
-    ];
+    return parseEnrollments(body);
   }
 
   /// The async door's decision. Approving a dead identity is the
@@ -213,9 +240,11 @@ class AdminApi {
     timeout: timeout,
   );
 
-  /// Promotes a registered device to admin by its deviceId; its own
-  /// Ed25519 signature then authorizes admin calls.
-  Future<String> promoteDevice({
+  /// Promotes a registered device to admin by its deviceId. Since
+  /// 2026-12-21 the response also carries the minted promotion
+  /// secret — the second factor the device types into its admin
+  /// screen once; older services answer adminId alone.
+  Future<PromotionResult> promoteDevice({
     required Uri base,
     required String token,
     required String deviceId,
@@ -229,10 +258,6 @@ class AdminApi {
       body: {'kind': 'device', 'deviceId': deviceId},
       timeout: timeout,
     );
-    return body['adminId'] as String;
+    return parsePromotion(body);
   }
-
-  /// The Worker stores unix seconds.
-  static DateTime _date(int seconds) =>
-      DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
 }

@@ -2,7 +2,12 @@
 /// the enrollment procedure (docs/DATA_SERVICE.md "Enrollment
 /// procedure"). Both doors of POST /v1/register, the request
 /// door's polling via GET /v1/enrollment/status, and — for a
-/// promoted device — the signed actor echo GET /v1/admin/me (#49).
+/// promoted device — the whole admin surface over its own
+/// signature: the actor echo GET /v1/admin/me (#49) plus the
+/// signed twins of the admin screen's actions (mint, list, decide,
+/// promote). The promoted device's admin credential is two-factor
+/// (2026-12-21): the signature plus the promotion secret the
+/// operator hands over at promotion, riding `X-Admin-Secret`.
 ///
 /// The signature contract (the executable spec is the Worker's
 /// src/auth.ts doc comment + test/helpers.ts — the Dart side must
@@ -13,11 +18,14 @@
 /// signed with the device's Ed25519 key, sent as standard base64 in
 /// `X-Signature`; `X-Device-Id` (32 hex) and `X-Timestamp` (ISO
 /// 8601 UTC, no milliseconds — the Worker's own helper format) ride
-/// along. The Worker verifies where the key is already known — the
-/// status poll here, and the run/data endpoints once enrolled —
-/// with ±5 min of skew allowed; register itself is gated by the
-/// bearer token and the two doors (a first contact's key cannot be
-/// looked up yet — possession is first proven at the status poll).
+/// along. The path is the URL pathname only — no query string — so
+/// the signed list call below signs `/v1/admin/enrollments` while
+/// sending `?status=…`. The Worker verifies where the key is
+/// already known — the status poll here, and the run/data endpoints
+/// once enrolled — with ±5 min of skew allowed; register itself is
+/// gated by the bearer token and the two doors (a first contact's
+/// key cannot be looked up yet — possession is first proven at the
+/// status poll).
 library;
 
 import 'dart:convert';
@@ -144,27 +152,134 @@ class CollectionClient {
   /// promoted device's half of the verified-admin gate (#49). The
   /// signature is checked against the admins row the promotion
   /// created; a device that is not admin gets the transport's 401.
-  /// No bearer: the signature is the whole credential here (the
+  /// [secret] is the promotion secret when one was handed over —
+  /// a secreted row refuses the signature alone. No bearer: the
+  /// signature (plus the secret) is the whole credential here (the
   /// Worker's admin dispatch never wants the app token).
   Future<AdminActorEcho> adminMe({
     required Uri base,
     required DeviceIdentity identity,
+    String? secret,
   }) async {
-    final headers = await _signedHeaders(
+    final response = await _signedAdmin(
+      base,
       identity,
+      secret,
       method: 'GET',
       path: '/v1/admin/me',
-      body: Uint8List(0),
-    );
-    final response = await sendJson(
-      base: base,
-      path: '/v1/admin/me',
-      method: 'GET',
-      client: _client,
-      extraHeaders: headers,
-      timeout: timeout,
     );
     return AdminActorEcho.fromJson(response);
+  }
+
+  /// POST /v1/admin/codes — the signed twin of the admin screen's
+  /// mint, for a promoted device acting with its own credential.
+  Future<List<MintedCode>> adminMintCodes({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    int count = 1,
+    int ttlSeconds = 14 * 24 * 3600,
+  }) async {
+    final rawBody = jsonEncode({'count': count, 'ttlSeconds': ttlSeconds});
+    final body = await _signedAdmin(
+      base,
+      identity,
+      secret,
+      method: 'POST',
+      path: '/v1/admin/codes',
+      rawBody: rawBody,
+    );
+    return parseMintedCodes(body);
+  }
+
+  /// GET /v1/admin/enrollments — the signed twin of the pending
+  /// list. The signature covers the bare path (the Worker verifies
+  /// the pathname only); the query rides unsigned beside it.
+  Future<List<EnrollmentInfo>> adminListEnrollments({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    String status = 'pending',
+  }) async {
+    final body = await _signedAdmin(
+      base,
+      identity,
+      secret,
+      method: 'GET',
+      path: '/v1/admin/enrollments',
+      query: 'status=${Uri.encodeQueryComponent(status)}',
+    );
+    return parseEnrollments(body);
+  }
+
+  /// POST /v1/admin/enrollments/{deviceId}/approve|reject — the
+  /// signed twin of the decision.
+  Future<void> adminDecideEnrollment({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    required String deviceId,
+    required bool approve,
+  }) => _signedAdmin(
+    base,
+    identity,
+    secret,
+    method: 'POST',
+    path: '/v1/admin/enrollments/$deviceId/${approve ? 'approve' : 'reject'}',
+  );
+
+  /// POST /v1/admin/admins — the signed twin of the promote. The
+  /// response carries the new device's promotion secret (services
+  /// since 2026-12-21): this device is its operator stand-in and
+  /// must hand the secret over.
+  Future<PromotionResult> adminPromoteDevice({
+    required Uri base,
+    required DeviceIdentity identity,
+    String? secret,
+    required String deviceId,
+  }) async {
+    final rawBody = jsonEncode({'kind': 'device', 'deviceId': deviceId});
+    final body = await _signedAdmin(
+      base,
+      identity,
+      secret,
+      method: 'POST',
+      path: '/v1/admin/admins',
+      rawBody: rawBody,
+    );
+    return parsePromotion(body);
+  }
+
+  /// One admin-surface call under the device's own credential: the
+  /// three signature headers over the exact contract bytes, the
+  /// promotion secret beside them when one exists, no bearer. POSTs
+  /// without [rawBody] sign the empty byte sequence (the decision
+  /// endpoint reads no body).
+  Future<Map<String, dynamic>> _signedAdmin(
+    Uri base,
+    DeviceIdentity identity,
+    String? secret, {
+    required String method,
+    required String path,
+    String? rawBody,
+    String? query,
+  }) async {
+    final bodyBytes = rawBody == null ? Uint8List(0) : utf8.encode(rawBody);
+    final headers = await _signedHeaders(
+      identity,
+      method: method,
+      path: path,
+      body: bodyBytes,
+    );
+    return sendJson(
+      base: base,
+      path: query == null ? path : '$path?$query',
+      method: method,
+      client: _client,
+      extraHeaders: {...headers, 'x-admin-secret': ?secret},
+      rawBody: rawBody,
+      timeout: timeout,
+    );
   }
 
   /// POST /v1/runs — the signed run record (#44). [recordJson] is

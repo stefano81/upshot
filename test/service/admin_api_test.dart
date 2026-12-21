@@ -134,31 +134,29 @@ void main() {
     }
   });
 
-  test(
-    'promoteDevice posts the device kind and returns the admin id',
-    () async {
-      late http.Request seen;
-      final api = AdminApi(
-        client: MockClient((request) async {
-          seen = request;
-          return http.Response('{"adminId": "abc-123"}', 201);
-        }),
-      );
+  test('promoteDevice posts the device kind and returns id + secret', () async {
+    late http.Request seen;
+    final api = AdminApi(
+      client: MockClient((request) async {
+        seen = request;
+        return http.Response('{"adminId": "abc-123", "secret": "s3cret"}', 201);
+      }),
+    );
 
-      final adminId = await api.promoteDevice(
-        base: Uri.parse('https://svc.example'),
-        token: 'op-token',
-        deviceId: '0123456789abcdef0123456789abcdef',
-      );
+    final promoted = await api.promoteDevice(
+      base: Uri.parse('https://svc.example'),
+      token: 'op-token',
+      deviceId: '0123456789abcdef0123456789abcdef',
+    );
 
-      expect(seen.url.toString(), 'https://svc.example/v1/admin/admins');
-      expect(jsonDecode(seen.body), {
-        'kind': 'device',
-        'deviceId': '0123456789abcdef0123456789abcdef',
-      });
-      expect(adminId, 'abc-123');
-    },
-  );
+    expect(seen.url.toString(), 'https://svc.example/v1/admin/admins');
+    expect(jsonDecode(seen.body), {
+      'kind': 'device',
+      'deviceId': '0123456789abcdef0123456789abcdef',
+    });
+    expect(promoted.adminId, 'abc-123');
+    expect(promoted.secret, 's3cret');
+  });
 
   test('errors carry the Worker uniform body', () async {
     final api = AdminApi(

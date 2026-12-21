@@ -47,6 +47,12 @@ class _RecordingLauncher extends UrlLauncherPlatform {
 /// from settings needs the store seam too.
 class _NullAdminStore implements AdminCredentialStore {
   @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
+  @override
   Future<String?> readToken() async => null;
 
   @override
@@ -85,6 +91,12 @@ class _NoHttpClient implements http.Client {
 }
 
 class _GateStore implements AdminCredentialStore {
+  @override
+  Future<String?> readAdminSecret() async => null;
+
+  @override
+  Future<void> writeAdminSecret(String? secret) async {}
+
   _GateStore({this.token, this.endpoint, this.verified = false});
 
   final String? token;
@@ -148,6 +160,7 @@ class _GateCollectionClient extends CollectionClient {
   Future<AdminActorEcho> adminMe({
     required Uri base,
     required DeviceIdentity identity,
+    String? secret,
   }) async {
     if (adminMeFailure != null) throw adminMeFailure!;
     adminMeCalls.add(base);
