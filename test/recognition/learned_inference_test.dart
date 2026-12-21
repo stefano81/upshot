@@ -492,14 +492,14 @@ void main() {
           HomographyPointPair(photoX: 0, photoY: center, faceX: -1, faceY: 0),
         ]);
 
-        final candidates = await Isolate.run(
+        final candidates = (await Isolate.run(
           recognitionWork(
             bytes: photoBytes,
             face: face,
             engine: LearnedArrowEngine(inference: learnedInference(modelBytes)),
             spotHomographies: [rim],
           ),
-        );
+        )).candidates;
 
         expect(candidates, isNotEmpty);
         for (final hole in holes) {

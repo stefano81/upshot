@@ -510,7 +510,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         for (final provenance in _spotProvenance ?? const <SpotProvenance>[])
           provenance == SpotProvenance.derived,
       ];
-      final candidates = await widget.runWork(
+      final result = await widget.runWork(
         recognitionWork(
           bytes: bytes,
           face: face,
@@ -522,7 +522,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       if (!mounted) return;
       setState(() {
         _matches = matchAgainstKnownHoles(
-          candidates: candidates,
+          candidates: result.candidates,
           knownHoles: widget.knownHolesForRecognition,
           face: widget.face,
         );

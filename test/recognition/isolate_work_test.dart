@@ -59,7 +59,8 @@ void main() {
     // metric color family the #62 layout check verifies, so the
     // check steps aside (cantVerify — proceed by design) whatever
     // the pixels: this test is about the send, and must not lean on
-    // the check's tuning.
+    // the check's tuning. The result type itself crosses the port
+    // — candidates and telemetry both.
     final found = await Isolate.run(
       recognitionWork(
         bytes: bytes,
@@ -68,7 +69,13 @@ void main() {
         spotHomographies: [_identityHomography()],
       ),
     );
-    expect(found, isEmpty);
+    expect(found.candidates, isEmpty);
+    // The step-aside reads `skipped` in the telemetry vocabulary,
+    // not the can't-verify the check operationalizes it as.
+    expect(found.checks, hasLength(1));
+    expect(found.checks.single.spot, 0);
+    expect(found.checks.single.verdict, SpotLayoutVerdict.skipped);
+    expect(found.checks.single.measured, isEmpty);
   });
 
   group('the measure → correct → re-verify loop (#66)', () {
@@ -97,7 +104,15 @@ void main() {
         engine: const _NoopEngine(),
         spotHomographies: [rimCircle(115)],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
+      // The telemetry carries the post-correction verdict: a pass
+      // measured through the corrected calibration, all four
+      // boundaries readable.
+      expect(found.checks.single.verdict, SpotLayoutVerdict.pass);
+      expect(
+        found.checks.single.measured.keys,
+        containsAll(['R', 'B', 'K', 'W']),
+      );
     });
 
     test('a corrected pass satisfies the derived-spot gate', () async {
@@ -110,7 +125,7 @@ void main() {
         spotHomographies: [rimCircle(115)],
         requireLayoutPass: [true],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
     });
 
     test('a mismatch relaxed to can\'t-verify is kept, not thrown', () async {
@@ -166,7 +181,11 @@ void main() {
         engine: const _NoopEngine(),
         spotHomographies: [rimCircle(120)],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
+      // Relaxed, not rescued: the kept verdict is the honest
+      // can't-verify (the white boundary too dim to read).
+      expect(found.checks.single.verdict, SpotLayoutVerdict.cantVerify);
+      expect(found.checks.single.measured.containsKey('W'), isFalse);
     });
 
     test('a correction that does not improve is dropped', () async {
@@ -204,11 +223,16 @@ void main() {
           spotHomographies: [rimCircle(100)],
         )(),
         throwsA(
-          isA<LayoutMismatchException>().having(
-            (e) => e.result.reason,
-            'reason',
-            contains('center'),
-          ),
+          isA<LayoutMismatchException>()
+              .having((e) => e.result.reason, 'reason', contains('center'))
+              // The aborting run's telemetry rides the exception —
+              // the mismatch verdict the degraded record carries.
+              .having((e) => e.checks, 'checks', hasLength(1))
+              .having(
+                (e) => e.checks.single.verdict,
+                'verdict',
+                SpotLayoutVerdict.mismatch,
+              ),
         ),
       );
     });
@@ -242,11 +266,19 @@ void main() {
             requireLayoutPass: [true],
           )(),
           throwsA(
-            isA<LayoutMismatchException>().having(
-              (e) => e.toString(),
-              'toString',
-              contains('derived calibration unverifiable'),
-            ),
+            isA<LayoutMismatchException>()
+                .having(
+                  (e) => e.toString(),
+                  'toString',
+                  contains('derived calibration unverifiable'),
+                )
+                // The gate's abort carries the unconfirmed spot's
+                // verdict: can't-verify, the reason it fired.
+                .having(
+                  (e) => e.checks.single.verdict,
+                  'verdict',
+                  SpotLayoutVerdict.cantVerify,
+                ),
           ),
         );
       },
@@ -260,7 +292,12 @@ void main() {
         spotHomographies: [_identityHomography()],
         requireLayoutPass: [false],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
+      expect(found.checks.single.verdict, SpotLayoutVerdict.cantVerify);
+      // The dimness proxy: a featureless gray rectifies to nothing
+      // classifiable — the share the record carries.
+      expect(found.checks.single.unclassifiableShare, greaterThan(0.5));
+      expect(found.checks.single.measured, isEmpty);
     });
 
     test('the default flags no spot — existing callers unchanged', () async {
@@ -270,7 +307,7 @@ void main() {
         engine: const _NoopEngine(),
         spotHomographies: [_identityHomography()],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
     });
 
     test('a flag past the list\'s end reads as false', () async {
@@ -281,7 +318,7 @@ void main() {
         spotHomographies: [_identityHomography()],
         requireLayoutPass: [],
       )();
-      expect(found, isEmpty);
+      expect(found.candidates, isEmpty);
     });
   });
 }

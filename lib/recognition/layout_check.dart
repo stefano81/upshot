@@ -49,6 +49,13 @@ typedef LayoutBoundary = ({String color, double at});
 /// The check's verdicts. See the library docs for semantics.
 enum LayoutVerdict { pass, mismatch, cantVerify }
 
+/// Whether the check measures [face] at all: non-metric color
+/// families (maxValue ≠ 10) have no zone table to verify against.
+/// The check operationalizes the step-aside as can't-verify
+/// (proceed, no prompt — #62's philosophy); the telemetry records
+/// it as [SpotLayoutVerdict.skipped].
+bool layoutCheckStepsAside(TargetFace face) => face.maxValue != 10;
+
 /// Tunable thresholds; the defaults are tuned on the debug
 /// regression set — see the library docs before changing them.
 class LayoutCheckThresholds {
@@ -98,6 +105,72 @@ class LayoutCheckResult {
   /// expectation — telemetry only; the verdict is
   /// displacement-driven (see the library docs).
   final double bandMatchRate;
+}
+
+/// The telemetry verdict vocabulary (#63's run-record v2): the
+/// check's three operational verdicts plus `skipped` — the check
+/// stepping aside entirely for a face it cannot measure. The
+/// flow's decisions stay on [LayoutVerdict]; this vocabulary is
+/// the record's.
+enum SpotLayoutVerdict { pass, mismatch, cantVerify, skipped }
+
+/// One spot's layout-check telemetry, in the run record's shape
+/// (#63's v2 `layoutChecks` entry): the compact, sendable summary
+/// of a [LayoutCheckResult] — the verdict, the reason, the
+/// unclassifiable share, and the measured boundary positions, the
+/// measurement layer's quantitative payload (docs/TRAINING.md).
+///
+/// Pure data: it crosses the recognition isolate's port inside
+/// the work result, and the scoring view maps it into the run
+/// record.
+class SpotLayoutCheck {
+  const SpotLayoutCheck({
+    required this.spot,
+    required this.verdict,
+    required this.reason,
+    required this.unclassifiableShare,
+    required this.measured,
+  });
+
+  /// Summarizes [result] as spot [spot] of [face] — the check's
+  /// own verdict vocabulary translated to the telemetry's: a face
+  /// the check steps aside for ([layoutCheckStepsAside]) reads
+  /// `skipped`, not the can't-verify the check operationalizes it
+  /// as.
+  factory SpotLayoutCheck.fromResult({
+    required int spot,
+    required TargetFace face,
+    required LayoutCheckResult result,
+  }) => SpotLayoutCheck(
+    spot: spot,
+    verdict: layoutCheckStepsAside(face)
+        ? SpotLayoutVerdict.skipped
+        : switch (result.verdict) {
+            LayoutVerdict.pass => SpotLayoutVerdict.pass,
+            LayoutVerdict.mismatch => SpotLayoutVerdict.mismatch,
+            LayoutVerdict.cantVerify => SpotLayoutVerdict.cantVerify,
+          },
+    reason: result.reason,
+    unclassifiableShare: result.unclassifiableShare,
+    measured: result.measured,
+  );
+
+  /// The spot this check judged (0 on single faces).
+  final int spot;
+
+  final SpotLayoutVerdict verdict;
+
+  /// [LayoutCheckResult.reason], verbatim.
+  final String reason;
+
+  /// [LayoutCheckResult.unclassifiableShare] — the field-dimness
+  /// proxy (#63: its distribution across real usage is task B's
+  /// contingency trigger, as data instead of assertion).
+  final double unclassifiableShare;
+
+  /// [LayoutCheckResult.measured]: the measured first-dominance
+  /// radius per zone color, in face radii, where readable.
+  final Map<String, double> measured;
 }
 
 /// The WA zone palette with black and white — the full set the
@@ -161,7 +234,7 @@ LayoutCheckResult checkLayout(
   LayoutCheckThresholds thresholds = const LayoutCheckThresholds(),
 }) {
   final expected = expectedBoundaries(face);
-  if (face.maxValue != 10) {
+  if (layoutCheckStepsAside(face)) {
     return LayoutCheckResult(
       verdict: LayoutVerdict.cantVerify,
       reason: 'not the metric color family (maxValue ${face.maxValue})',
@@ -407,6 +480,7 @@ class LayoutMismatchException implements Exception {
     required this.spot,
     required this.result,
     this.reason,
+    this.checks = const [],
   });
 
   /// The spot whose rectified face mismatched (0 on single faces).
@@ -419,6 +493,11 @@ class LayoutMismatchException implements Exception {
   /// measurement itself — the derived-spot gate names what it
   /// rejected ("derived calibration unverifiable — …").
   final String? reason;
+
+  /// The per-spot telemetry computed before the abort, the failing
+  /// spot's entry included (#63: a mismatched run is an
+  /// interesting run — its verdicts ride the degraded record).
+  final List<SpotLayoutCheck> checks;
 
   @override
   String toString() =>

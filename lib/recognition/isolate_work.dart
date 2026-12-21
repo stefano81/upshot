@@ -52,6 +52,22 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
   return photo == null ? null : const AutoCalibration().estimate(photo, face);
 };
 
+/// Recognition's work result: the candidates the engines found,
+/// and the per-spot layout-check telemetry (#63's run-record v2)
+/// computed along the way — the checks the scoring view carries
+/// into the run record. Pure data, sendable across the isolate's
+/// port.
+class RecognitionWorkResult {
+  const RecognitionWorkResult({required this.candidates, required this.checks});
+
+  final List<ArrowCandidate> candidates;
+
+  /// One [SpotLayoutCheck] per spot, in spot order — on pass and
+  /// can't-verify too: the field-success rate needs its
+  /// denominator.
+  final List<SpotLayoutCheck> checks;
+}
+
 /// Recognition: decode once, rectify per spot, run the engine per
 /// rectified spot. The engines are spot-agnostic (they see one
 /// rectified spot); the spot index is this loop's to assign.
@@ -70,7 +86,7 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
 /// pass, because an unverifiable derivation is an unconfirmed
 /// calibration. Defaults to none (every existing caller), and a
 /// list shorter than the spot count reads as false beyond its end.
-FutureOr<List<ArrowCandidate>> Function() recognitionWork({
+FutureOr<RecognitionWorkResult> Function() recognitionWork({
   required Uint8List bytes,
   required TargetFace face,
   required ArrowRecognitionEngine engine,
@@ -81,6 +97,7 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
   if (photo == null) throw ArgumentError('undecodable photo');
   final resolution = recognitionResolution(face);
   final found = <ArrowCandidate>[];
+  final checks = <SpotLayoutCheck>[];
   for (var spot = 0; spot < spotHomographies.length; spot++) {
     var rectified = rectifyToFace(
       photo,
@@ -119,8 +136,14 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
         }
       }
     }
+    // #63's telemetry: the check's per-spot summary rides the work
+    // result — and the mismatch exception, below — into the run
+    // record, the failing spot's entry included.
+    checks.add(
+      SpotLayoutCheck.fromResult(spot: spot, face: face, result: layout),
+    );
     if (layout.verdict == LayoutVerdict.mismatch) {
-      throw LayoutMismatchException(spot: spot, result: layout);
+      throw LayoutMismatchException(spot: spot, result: layout, checks: checks);
     }
     // The derived-spot gate: a spot placed by geometry alone must
     // earn a pass — can't-verify is enough for a rim-confirmed or
@@ -132,6 +155,7 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
         spot: spot,
         result: layout,
         reason: 'derived calibration unverifiable — ${layout.reason}',
+        checks: checks,
       );
     }
     final spotCandidates = await engine.detectArrows(
@@ -147,7 +171,7 @@ FutureOr<List<ArrowCandidate>> Function() recognitionWork({
         ),
     ]);
   }
-  return found;
+  return RecognitionWorkResult(candidates: found, checks: checks);
 };
 
 /// The largest radial-scale correction the loop attempts, relative
