@@ -1,10 +1,14 @@
 /// The density view of a session's impacts (#78, phase 1): the face
-/// neutralized to recessive ring outlines on the theme surface, with
-/// each spot's Gaussian-kernel density as the only filled color —
-/// one sequential hue, transparent at zero to the brand gold at the
-/// hot pole. Density is magnitude, never identity: no rainbow, and
-/// the per-spot arrow count rides beside the color so no spot's
-/// story is color-alone.
+/// neutralized to recessive ring outlines on a quiet panel — the
+/// obsidian surface in dark mode, one step down from the page in
+/// light (a white disc glared) — with each spot's Gaussian-kernel
+/// density as the only filled color: one sequential hue,
+/// transparent at zero into a vivid gold at the hot pole. The
+/// brand's hue, but at real chroma: the logo-sampled golds sit
+/// below the chroma floor where a hue reads as gray, and the field
+/// washed out into a beige smudge. Density is magnitude, never
+/// identity: no rainbow, and the per-spot arrow count rides beside
+/// the color so no spot's story is color-alone.
 ///
 /// The face is neutralized on purpose: overlaid on the real colored
 /// rings, any density hue would fight them — dark marks vanish on
@@ -27,8 +31,35 @@ import '../domain/density.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
-import 'app_theme.dart';
 import 'target_face_view.dart';
+
+/// The dark ramp's one color: bright gold, OKLCH L 0.80 / C 0.16 /
+/// H 82° — the brand's exact hue at full sRGB chroma, 10.2:1 on the
+/// obsidian face.
+const Color _brightGold = Color(0xFFF0B21B);
+
+/// The light ramp's hot pole: deep gold, OKLCH L 0.55 / C 0.11 /
+/// H 79°, 4.7:1 on the cream face. The deepened brand gold measured
+/// C 0.07 there — under the floor where a hue reads as gray.
+const Color _deepGold = Color(0xFF956800);
+
+/// The light ramp's pale pole, where the RGB walk starts at low
+/// density (OKLCH L 0.86 / C 0.11 / H 85°).
+const Color _paleGold = Color(0xFFF2CC7A);
+
+/// A color channel's linear-light value — the space the ramp's walk
+/// lerps in (a straight sRGB lerp detours through mud).
+double _linear(double channel) => channel <= 0.04045
+    ? channel / 12.92
+    : math.pow((channel + 0.055) / 1.055, 2.4).toDouble();
+
+/// Linear light back to the sRGB byte the image decoder expects.
+int _srgbByte(double light) {
+  final scaled = light <= 0.0031308
+      ? 12.92 * light
+      : 1.055 * math.pow(light, 1 / 2.4).toDouble() - 0.055;
+  return (255 * scaled).round().clamp(0, 255);
+}
 
 class ImpactDensityView extends StatefulWidget {
   const ImpactDensityView({
@@ -60,8 +91,8 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
   /// brightness change; the painter scales them to the spot circles.
   List<ui.Image?> _images = const [];
 
-  /// The ramp's hot pole follows the theme: the deepened gold reads
-  /// against light surfaces, the brushed gold against dark ones.
+  /// The brightness the current ramp was built for — the poles are
+  /// chosen per surface.
   Brightness _brightness = Brightness.light;
   int _generation = 0;
 
@@ -121,31 +152,46 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
     if (pending == 0) _images = images;
   }
 
-  /// The sequential ramp as pixels: one gold at an alpha that rises
-  /// with the normalized density (a gentle gamma keeps the mid-range
-  /// visible), fully transparent at zero. Lightness and alpha carry
-  /// the magnitude together — never a hue change.
+  /// The sequential ramp as pixels: one gold family, fully
+  /// transparent at zero, the normalized density driving alpha and
+  /// a lightness walk through the hue together (a gentle gamma
+  /// keeps the mid-range visible). Never a hue change.
+  ///
+  /// The pole structure follows the physics of alpha blending.
+  /// Toward the obsidian face an alpha ramp keeps its chroma — at
+  /// 0.6 alpha, 83% of it survives — so dark mode is one bright
+  /// gold at rising alpha. Toward the cream face alpha crushes
+  /// chroma (27% survives at the same alpha); a lone deep gold
+  /// washed the mid-range to beige, so the light ramp also walks
+  /// its RGB from a pale gold to the deep one, supplying the
+  /// chroma the blend destroys.
   Uint8List _rampBytes(DensityField field) {
     const gamma = 0.75;
-    final hot = _brightness == Brightness.dark ? brandGold : brandGoldDark;
+    final bright = _brightness == Brightness.dark;
+    final hot = bright ? _brightGold : _deepGold;
+    final cold = bright ? hot : _paleGold;
     // Flutter 3.50 deprecated the int channel getters; the double
     // .r/.g/.b are the source of truth. Loop-invariant, so hoisted
-    // out of the per-pixel loop.
-    final hotR = (hot.r * 255.0).round().clamp(0, 255);
-    final hotG = (hot.g * 255.0).round().clamp(0, 255);
-    final hotB = (hot.b * 255.0).round().clamp(0, 255);
+    // out of the per-pixel loop — linearized, the space the walk
+    // lerps in.
+    final coldR = _linear(cold.r);
+    final coldG = _linear(cold.g);
+    final coldB = _linear(cold.b);
+    final hotR = _linear(hot.r);
+    final hotG = _linear(hot.g);
+    final hotB = _linear(hot.b);
     final bytes = Uint8List(field.raw.length * 4);
     for (var i = 0; i < field.raw.length; i++) {
-      bytes[4 * i] = hotR;
-      bytes[4 * i + 1] = hotG;
-      bytes[4 * i + 2] = hotB;
-      bytes[4 * i + 3] =
-          (255 *
-                  math.pow(
-                    field.valueAt(i % field.resolution, i ~/ field.resolution),
-                    gamma,
-                  ))
-              .round();
+      final t = math
+          .pow(
+            field.valueAt(i % field.resolution, i ~/ field.resolution),
+            gamma,
+          )
+          .toDouble();
+      bytes[4 * i] = _srgbByte(coldR + (hotR - coldR) * t);
+      bytes[4 * i + 1] = _srgbByte(coldG + (hotG - coldG) * t);
+      bytes[4 * i + 2] = _srgbByte(coldB + (hotB - coldB) * t);
+      bytes[4 * i + 3] = (255 * t).round();
     }
     return bytes;
   }
@@ -162,7 +208,14 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
           face: widget.face,
           images: _images,
           spots: widget.spots,
-          surface: theme.colorScheme.surface,
+          // The light face steps one container down from the page —
+          // the theme surface there is near-white and glared, and
+          // the deeper warm neutral feeds the ramp's mid-range a
+          // little chroma besides. The dark surface is already the
+          // obsidian the ramp wants.
+          surface: Theme.brightnessOf(context) == Brightness.dark
+              ? theme.colorScheme.surface
+              : theme.colorScheme.surfaceContainer,
           outline: theme.colorScheme.outlineVariant,
           label:
               theme.textTheme.labelSmall?.apply(
@@ -228,7 +281,7 @@ class _DensityPainter extends CustomPainter {
     }
   }
 
-  /// The recessive face: rings as 1px outlines on the surface — the
+  /// The recessive face: rings as 1px outlines on the panel — the
   /// grid, not the data.
   void _paintNeutralFace(Canvas canvas, Offset center, double radius) {
     canvas.drawCircle(center, radius, Paint()..color = surface);
