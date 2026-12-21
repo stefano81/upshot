@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
@@ -272,6 +271,25 @@ Future<void> _calibrate(WidgetTester tester) async {
 Rect _viewRect(WidgetTester tester) =>
     tester.getRect(find.byKey(const ValueKey('photo-scoring-view')));
 
+/// Captures [debugPrint] output while [body] runs. The developer-mode
+/// failure-path tests below exercise the view's console log on
+/// purpose; capturing it keeps the expected "recognition failed: …"
+/// line (stack trace included) out of the runner output, where it
+/// reads like breakage. The `finally` restore is not optional: the
+/// test binding asserts `debugPrint` is back to its own value after
+/// every test.
+Future<List<String>> _captureConsole(Future<void> Function() body) async {
+  final previous = debugPrint;
+  final lines = <String>[];
+  debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
+  try {
+    await body();
+  } finally {
+    debugPrint = previous;
+  }
+  return lines;
+}
+
 /// Press-and-hold opens the lens (#61); the drag moves the
 /// crosshair from [start] to [end]; the release places at it.
 Future<void> _lensPlace(WidgetTester tester, Offset start, Offset end) async {
@@ -534,15 +552,17 @@ void main() {
     await tester.pumpWidget(
       _harness(capture, engine: _ThrowingEngine(), developerMode: true),
     );
-    await _calibrate(tester);
+    final console = await _captureConsole(() => _calibrate(tester));
 
     // The chip carries the engine's reason alongside the fallback
-    // instruction, instead of a bare "it failed".
+    // instruction, instead of a bare "it failed" — and the console,
+    // the always-on half of the deal, says it too.
     expect(find.textContaining('Recognition failed'), findsOneWidget);
     expect(
       find.textContaining('Bad state: engine unavailable'),
       findsOneWidget,
     );
+    expect(console.join('\n'), contains('engine unavailable'));
   });
 
   testWidgets('a spot calibrated as a single fails the layout check', (
@@ -571,12 +591,14 @@ void main() {
     await tester.pumpWidget(
       _harness(capture, photoBytes: _paintedSpotPhoto(), developerMode: true),
     );
-    await _calibrate(tester);
+    final console = await _captureConsole(() => _calibrate(tester));
 
     // The chip carries the check's measurement: the gold→red
-    // boundary sits where the 10-zone table cannot have it.
+    // boundary sits where the 10-zone table cannot have it — on the
+    // console as well.
     expect(find.textContaining('Recognition failed'), findsOneWidget);
     expect(find.textContaining('gold→red'), findsOneWidget);
+    expect(console.join('\n'), contains('layout mismatch on spot 0'));
   });
 
   testWidgets('automatic mode calibrates from the rings', (tester) async {
