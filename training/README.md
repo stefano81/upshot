@@ -14,9 +14,12 @@ Architecture skeletons (smoke-runnable — each `model.py`'s
 (task losses, a data-agnostic trainer, impulse-noise augmentation),
 and the data layer: the synthetic generator (`data/synthetic.py` —
 the Dart `paintFace` promoted, exact labels by construction for
-both tasks) and the external-pool adapter (`data/external.py` —
+both tasks), the external-pool adapter (`data/external.py` —
 fletching shift, arrow-anchored radius, eccentricity gate,
-provenance). LiteRT export and the Dart seams are the follow-ups,
+provenance) and the v2 zone-nest seed (`data/zone_seed.py` — the
+nested zone boxes' outermost box as the rim-keypoint source,
+usability gates plus a 10-zone type check, provenance). LiteRT
+export and the Dart seams are the follow-ups,
 one task per commit.
 
 ```
@@ -26,11 +29,13 @@ uv run python -m arrow_engine.model    # the model smokes
 uv run python -m rim_estimator.model
 ```
 
-The external-pool tests run against a synthetic COCO fixture; the
-real-pool smoke is env-gated and skips silently elsewhere:
+The external-pool and zone-seed tests run against synthetic COCO
+fixtures; the real-pool smokes are env-gated and skip silently
+elsewhere:
 
 ```
 UPSHOT_EXTERNAL_COCO=/path/to/pool uv run python -m pytest tests/test_external.py -q
+UPSHOT_ZONE_COCO=/path/to/v2-coco uv run python -m pytest tests/test_zone_seed.py -q
 ```
 
 ## The two nets and their contracts
