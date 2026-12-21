@@ -835,6 +835,115 @@ void main() {
     expect(snapshots.single.calibration.mode, RunCalibrationMode.manual);
   });
 
+  testWidgets('the run snapshot carries the per-spot layout verdicts', (
+    tester,
+  ) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        remainingArrows: 1,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    await _calibrate(tester);
+
+    // Confirm the proposal and complete the end around the run.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 0,
+    );
+    await tester.pump();
+
+    // #63's telemetry: the painted 122 cm face under a true
+    // calibration passes the layout check, and the snapshot
+    // carries the measurement — all four boundaries read at their
+    // zone positions (gold→red at 0.2, black→white at 0.8 on the
+    // 10-zone table), the quantitative payload.
+    expect(snapshots, hasLength(1));
+    final checks = snapshots.single.layoutChecks!;
+    expect(checks, hasLength(1));
+    expect(checks.single.spot, 0);
+    expect(checks.single.verdict, RunLayoutCheckVerdict.pass);
+    expect(checks.single.measured.keys, containsAll(['R', 'B', 'K', 'W']));
+    expect(checks.single.measured['R'], closeTo(0.2, 0.05));
+    expect(checks.single.measured['W'], closeTo(0.8, 0.05));
+    expect(checks.single.unclassifiableShare, lessThan(0.5));
+  });
+
+  testWidgets('a mismatched run carries its verdicts into the record', (
+    tester,
+  ) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: _paintedSpotPhoto(),
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    await _calibrate(tester);
+
+    // #62: the spot's 5-zone layout cannot match the selected
+    // 10-zone table — recognition refuses.
+    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
+
+    // The degraded run still reports, and its mismatch verdict
+    // rides along (#63: mismatches are the interesting runs).
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(remaining: 0);
+    await tester.pump();
+
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.degradedToManual, isTrue);
+    final checks = snapshots.single.layoutChecks!;
+    expect(checks.single.verdict, RunLayoutCheckVerdict.mismatch);
+    expect(checks.single.reason, contains('gold→red'));
+    // The displacement itself: the spot's gold runs to 0.4 where
+    // the 10-zone table has red start at 0.2.
+    expect(checks.single.measured['R'], closeTo(0.4, 0.05));
+  });
+
+  testWidgets('an engine failure reports no layout checks', (tester) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        engine: _ThrowingEngine(),
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    await _calibrate(tester);
+    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
+
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(remaining: 0);
+    await tester.pump();
+
+    // The engine died after the check passed but before any result
+    // came back: no checks to carry, and the field stays absent.
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.layoutChecks, isNull);
+  });
+
   testWidgets('a re-run finalizes the previous run as pending', (tester) async {
     final snapshots = <RunSnapshot>[];
     final capture = _CapturedArrow();

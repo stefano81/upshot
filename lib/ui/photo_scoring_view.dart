@@ -17,6 +17,7 @@ import '../photos/homography.dart';
 import '../photos/run_record.dart';
 import '../recognition/engine.dart';
 import '../recognition/isolate_work.dart';
+import '../recognition/layout_check.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/sheet_calibration.dart';
 import 'settings_controller.dart';
@@ -241,6 +242,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   RunCalibration? _runCalibration;
   bool _runFinalized = true;
 
+  /// The current run's per-spot layout-check telemetry (#63's v2
+  /// record), in the record's shape — captured when recognition
+  /// answers (the work result, or the mismatch exception's
+  /// checks-so-far), null when the run produced none.
+  List<RunLayoutCheck>? _runLayoutChecks;
+
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
@@ -455,6 +462,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         arrows: [...widget.currentArrows, ?completingArrow],
         endCompleted: endCompleted,
         degradedToManual: _recognitionFailed && !_recognitionSucceeded,
+        layoutChecks: _runLayoutChecks,
       ),
     );
   }
@@ -473,6 +481,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _recognitionError = null;
     _autoCalibrating = false;
     _runCalibration = null;
+    _runLayoutChecks = null;
     _runFinalized = true;
   }
 
@@ -496,6 +505,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // The calibration this run executes under, snapshotted before
       // anything can change it.
       _runCalibration = _calibrationSnapshot;
+      _runLayoutChecks = null;
       _runFinalized = false;
     });
     try {
@@ -526,6 +536,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           knownHoles: widget.knownHolesForRecognition,
           face: widget.face,
         );
+        _runLayoutChecks = _recordLayoutChecks(result.checks);
         _recognizing = false;
         _recognitionSucceeded = true;
       });
@@ -541,9 +552,34 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _recognizing = false;
         _recognitionFailed = true;
         _recognitionError = error;
+        // A mismatched run is an interesting run (#63): its per-spot
+        // verdicts ride the degraded record too.
+        if (error is LayoutMismatchException) {
+          _runLayoutChecks = _recordLayoutChecks(error.checks);
+        }
       });
     }
   }
+
+  /// Maps the recognition layer's per-spot checks into the record's
+  /// shape — the summary vocabulary into the record's (#63's v2
+  /// telemetry; the record cannot import the recognition layer, so
+  /// the view translates, as it does for spot provenance).
+  List<RunLayoutCheck> _recordLayoutChecks(List<SpotLayoutCheck> checks) => [
+    for (final check in checks)
+      RunLayoutCheck(
+        spot: check.spot,
+        verdict: switch (check.verdict) {
+          SpotLayoutVerdict.pass => RunLayoutCheckVerdict.pass,
+          SpotLayoutVerdict.mismatch => RunLayoutCheckVerdict.mismatch,
+          SpotLayoutVerdict.cantVerify => RunLayoutCheckVerdict.cantVerify,
+          SpotLayoutVerdict.skipped => RunLayoutCheckVerdict.skipped,
+        },
+        reason: check.reason,
+        unclassifiableShare: check.unclassifiableShare,
+        measured: check.measured,
+      ),
+  ];
 
   /// Proposals already turned into arrows — derived from the current
   /// end's arrows, so undo restores a proposal by itself.

@@ -398,6 +398,7 @@ void _completeRunRecord(
     arrows: snapshot.arrows,
     endCompleted: snapshot.endCompleted,
     degradedToManual: snapshot.degradedToManual,
+    layoutChecks: snapshot.layoutChecks,
     face: session.face,
     // Discipline is not modeled on the session yet (DESIGN.md plans
     // it); free practice is derivable, rounds record "unknown"
