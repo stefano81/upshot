@@ -236,13 +236,14 @@ void main() {
   });
 
   /// A record pointing at the real stored photo (the sidecar form),
-  /// for tests that build their own record lists.
-  RunRecord atPhoto(RunRecord record) => RunRecord(
+  /// for tests that build their own record lists — or at [hash]
+  /// when given.
+  RunRecord atPhoto(RunRecord record, {String? hash}) => RunRecord(
     runId: record.runId,
     recordedAt: record.recordedAt,
     engine: record.engine,
     photo: RunPhoto(
-      contentHash: photoHash,
+      contentHash: hash ?? photoHash,
       width: record.photo.width,
       height: record.photo.height,
     ),
@@ -560,6 +561,35 @@ void main() {
     consentOn = true;
     await raceQueue.process();
     expect(client.uploadRunBodies, hasLength(1));
+  });
+
+  test('a poison record backs off without stalling the pass (#69)', () async {
+    // Two entries, poison first: bytes no decoder accepts behind
+    // the first record, a real photo behind the second. Only
+    // ApiException was caught before — the re-encode's ArgumentError
+    // killed the pass at the first record, and every later kick
+    // died at the same place.
+    final poisonHash = await photos.put(Uint8List(64));
+    final poison = _record('00000000-0000-4000-8000-000000000001');
+    final good = _record('00000000-0000-4000-8000-000000000002');
+    photos.runRecordsByHash.clear();
+    photos.runRecordsByHash[poisonHash] = [atPhoto(poison, hash: poisonHash)];
+    photos.runRecordsByHash[photoHash] = [atPhoto(good)];
+
+    await queue.process();
+
+    // The pass survived the poison record and uploaded the good
+    // one behind it.
+    expect(client.uploadRunBodies, hasLength(1));
+    expect(
+      (jsonDecode(client.uploadRunBodies.single) as Map)['runId'],
+      good.runId,
+    );
+    // The poison record backed off — attempts counted, nothing sent.
+    final stored = await photos.runRecords(poisonHash);
+    expect(stored.single.uploadAttempts, 1);
+    expect(stored.single.uploadNotBefore, isNotNull);
+    expect(stored.single.uploadedAt, isNull);
   });
 
   group('consumption (2026-12-19: photos exist only to share or debug)', () {

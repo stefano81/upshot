@@ -317,6 +317,21 @@ class UploadQueue {
         record: record.markUploadBackoff(_backoff(now, record.uploadAttempts)),
         continuePass: false,
       );
+    } catch (error, stack) {
+      // #69: anything else — a poison artifact the re-encode cannot
+      // decode, a storage read error — must not stall the queue:
+      // with only the ApiException catch above, every later pass
+      // dies at the same record. Back it off like a transient
+      // failure (it may be one) and keep the pass moving, the
+      // console loud. The corrupt-sidecar skip one level up is the
+      // same philosophy for unreadable sidecars.
+      debugPrint(
+        'upload queue: upload failed for ${record.runId}: $error\n$stack',
+      );
+      return (
+        record: record.markUploadBackoff(_backoff(now, record.uploadAttempts)),
+        continuePass: true,
+      );
     }
   }
 

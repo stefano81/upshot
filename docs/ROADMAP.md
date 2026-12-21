@@ -33,8 +33,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#69 — queue robustness.** Only `ApiException` is caught
-      in `_uploadOne`: one failing entry stalls every later pass.
 - [ ] **#70 — migration fail-soft identity.** The secure-storage
       file rides device-to-device transfer without its Keystore
       key; reads must fail soft (clear + fresh mint), not throw
@@ -715,3 +713,11 @@ durable design decisions in DESIGN.md "Decided".
   tests pin it: a consent closure that turns null mid-pass, and a
   pass parked inside the fake client's upload while the
   revoke-and-drop sequence runs against it.
+- #69 — queue robustness: `_uploadOne` grows a catch-all beyond
+  ApiException — a poison artifact the re-encode cannot decode, or
+  any other unexpected throw, backs that record off and keeps the
+  pass moving instead of killing it at that record forever (the
+  pass dies, and every later kick dies at the same place — the
+  sidecar enumeration order is stable). The corrupt-sidecar skip
+  one level up was already this philosophy; the upload path now
+  matches. Console loud, backoff exponential, the pass continues.
