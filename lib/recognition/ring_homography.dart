@@ -109,21 +109,56 @@ class RingHomographyEstimator {
   /// Estimates the photo-pixel → face-space homography, or null when
   /// no plausible rim is found (let the caller fall back to manual
   /// calibration).
-  Homography? estimate(img.Image photo) {
+  ///
+  /// [candidates] reuses an already-enumerated pool (the selection
+  /// shares one Canny pass with this stage). [selectionIndex] is
+  /// #63's advisory seam: the selection's winner replaces the
+  /// largest-contour lock — the rim encloses every other ring on a
+  /// single-target photo, but on a multi-target one the largest
+  /// contour is simply the biggest thing, spot or face alike. The
+  /// same plausibility gates apply to whichever candidate is
+  /// chosen, and a selected candidate that fails them relaxes to
+  /// today's largest-area choice: the seam is never worse than
+  /// frame-wide.
+  Homography? estimate(
+    img.Image photo, {
+    List<RimCandidate>? candidates,
+    int? selectionIndex,
+  }) {
     final width = photo.width;
     final height = photo.height;
-    final candidates = rimCandidates(photo);
+    final pool = candidates ?? rimCandidates(photo);
 
     // The rim encloses every other ring: the largest enclosed
     // area — first candidate, or nothing.
-    if (candidates.isEmpty) return null;
-    final ellipse = candidates.first.ellipse;
+    if (pool.isEmpty) return null;
+    var index = 0;
+    if (selectionIndex != null &&
+        selectionIndex > 0 &&
+        selectionIndex < pool.length) {
+      index = selectionIndex;
+    }
+    final homography = _plausibleHomography(pool[index], width, height);
+    if (homography != null) return homography;
+    if (index != 0) {
+      // The selection's winner failed the plausibility gates —
+      // relax to today's largest-contour choice.
+      return _plausibleHomography(pool.first, width, height);
+    }
+    return null;
+  }
+
+  /// Plausibility: a round-enough, substantial ellipse near the
+  /// middle of the photo. Anything else is a misdetected rim.
+  Homography? _plausibleHomography(
+    RimCandidate candidate,
+    int width,
+    int height,
+  ) {
+    final ellipse = candidate.ellipse;
     final center = ellipse.center;
     final major = math.max(ellipse.size.width, ellipse.size.height);
     final minor = math.min(ellipse.size.width, ellipse.size.height);
-
-    // Plausibility: a round-enough, substantial ellipse near the
-    // middle of the photo. Anything else is a misdetected rim.
     if (minor <= 0 || major / minor > maxAxisRatio) return null;
     if (major < math.min(width, height) / 8) return null;
     final margin = major;

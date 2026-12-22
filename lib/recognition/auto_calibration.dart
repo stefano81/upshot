@@ -20,6 +20,7 @@ import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'gradient_voting.dart';
 import 'ring_homography.dart';
+import 'target_selection.dart';
 import 'zone_profile.dart';
 
 /// Which chain stage produced (or last failed) a calibration.
@@ -40,6 +41,7 @@ class AutoCalibrationResult {
     this.homography,
     required this.stage,
     this.failureReason,
+    this.selection,
   });
 
   /// The calibration (photo pixels → face space), or null.
@@ -51,6 +53,12 @@ class AutoCalibrationResult {
 
   /// Why the chain failed, when it did.
   final String? failureReason;
+
+  /// #63's target selection, when it ran (single-spot faces): the
+  /// scored pool and the aim it gave the contour stage. Pure data —
+  /// it crosses the recognition isolate's port into the run
+  /// record's `selection` telemetry.
+  final SelectionResult? selection;
 }
 
 class AutoCalibration {
@@ -67,12 +75,42 @@ class AutoCalibration {
   /// Runs the chain on [photo]. The zone-profile stage derives its
   /// ink-run geometry from [face]; the contour and voting stages
   /// measure the rim directly and stay face-agnostic.
+  ///
+  /// #63's advisory seam runs first on single-spot faces: the
+  /// selection scores the contour pool and aims the contour stage —
+  /// the winner's ellipse instead of the largest-contour lock. Every
+  /// relax path (empty pool, no survivor, unresolved ambiguity, a
+  /// winner failing the plausibility gates) lands exactly on today's
+  /// behavior, so the seam is never worse than frame-wide. Multi-spot
+  /// faces keep the sheet fit's own candidate handling; extending
+  /// the pool interface there is the follow-up. The later stages
+  /// stay frame-wide for now — per-stage region parameters grow
+  /// opportunistically after.
   AutoCalibrationResult estimate(img.Image photo, TargetFace face) {
-    final fromContour = contour.estimate(photo);
+    SelectionResult? selection;
+    List<RimCandidate>? pool;
+    if (face.spotCount == 1) {
+      pool = rimCandidates(photo);
+      selection = selectTarget(photo, face, pool: pool);
+    }
+    final fromContour = pool == null
+        ? contour.estimate(photo)
+        : contour.estimate(
+            photo,
+            candidates: pool,
+            selectionIndex:
+                selection != null &&
+                    !selection.relaxed &&
+                    !selection.ambiguous &&
+                    selection.winnerPoolIndex >= 0
+                ? selection.winnerPoolIndex
+                : null,
+          );
     if (fromContour != null) {
       return AutoCalibrationResult(
         homography: fromContour,
         stage: AutoCalibrationStage.rimContour,
+        selection: selection,
       );
     }
     final fromVoting = voting.estimateDetailed(photo);
@@ -80,6 +118,7 @@ class AutoCalibration {
       return AutoCalibrationResult(
         homography: fromVoting.homography,
         stage: AutoCalibrationStage.gradientVote,
+        selection: selection,
       );
     }
     final fromZones = zoneProfile.estimateDetailed(photo, face);
@@ -87,6 +126,7 @@ class AutoCalibration {
       homography: fromZones.homography,
       stage: AutoCalibrationStage.zoneProfile,
       failureReason: fromZones.rejection,
+      selection: selection,
     );
   }
 }
