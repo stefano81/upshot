@@ -8,10 +8,12 @@ method.
 
 > **Status:** the scoring core, photo capture, and assisted recognition
 > have all shipped — single-spot and 3-spot faces, automatic
-> calibration, per-spot scoring. The opt-in recognition-data program is
-> live. iOS is not built yet. The plan, data model and architecture
-> decisions live in [docs/DESIGN.md](docs/DESIGN.md); the working list
-> in [docs/ROADMAP.md](docs/ROADMAP.md).
+> calibration with target selection on crowded photos, per-spot
+> scoring. The opt-in recognition-data program is live. iOS is not
+> built yet. The plan, data model and architecture decisions live in
+> [docs/DESIGN.md](docs/DESIGN.md); open work is tracked in
+> [the issues](https://github.com/stefano81/upshot/issues), the
+> ordering narrative in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 <p align="center">
   <img src="docs/screenshots/03_pad_scoring.png" width="280" alt="Scoring an end on a 40 cm face with the value pad, two of three arrows in">
@@ -167,8 +169,20 @@ dart run tool/app_icon/generate.dart --install .
   program (Cloudflare Workers + R2 + D1)
 - [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
   icon generator, the recognition debug harness
+
+## Documentation
+
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
-  architecture; [docs/ROADMAP.md](docs/ROADMAP.md) — working list
+  architecture, and the decided-design log
+- [docs/DATA_SERVICE.md](docs/DATA_SERVICE.md) — the collection
+  service: topology, run-record contract, enrollment, milestones
+- [docs/TRAINING.md](docs/TRAINING.md) — the training contingency:
+  tasks, data, export stack, and the measurement layer
+- [docs/RELEASE.md](docs/RELEASE.md) — how a tag becomes a release:
+  channels, signing, the one-time console setup
+- [docs/PRIVACY.md](docs/PRIVACY.md) — the privacy policy
+- [docs/ROADMAP.md](docs/ROADMAP.md) — what orders the work and why
+  (open items live in the issues)
 
 ## Contributing
 

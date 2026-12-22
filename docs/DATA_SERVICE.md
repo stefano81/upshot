@@ -816,9 +816,12 @@ service/
 ## Milestones
 
 The single place service milestone status flips. Re-prioritized
-2026-12-17 (ROADMAP Track C): M1 began as soon as M0's contract
-existed, rather than after it was exercised — adoption is live,
-and remote usage only becomes corpus through the upload path.
+2026-12-17 (the flywheel track, `track/flywheel`): M1 began as
+soon as M0's contract existed, rather than after it was exercised
+— adoption is live, and remote usage only becomes corpus through
+the upload path. The service is deployed and auto-deploying since
+2026-12-21 (worker-ci: tests → migrations → deploy → lifecycle →
+health on every merge touching `service/`).
 
 - [x] **M0 — capture (no service), 2026-12-17.** PhotoStore sidecars with the
       run-record schema; the outcome taxonomy distinguishes

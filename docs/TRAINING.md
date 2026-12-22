@@ -10,34 +10,44 @@ back-of-the-envelope numbers carry ±2× uncertainty — the shipping
 decision is always the held-out eval against the incumbent, never a
 corpus size.
 
-## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20)
+## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20; task A shipped experimental 2026-12-21)
 
 Revised after the model-vs-classical discussion: the classical
-auto-calibration port (ROADMAP Phase 2 / Track D — zone colors +
-robust circle fitting + radial refinement) ships first, and the run
-records measure its field success rate. A learned model for either
-task is built only if that measurement stalls. The corpus collects
-regardless — M0 sidecars plus the collection service (pulled ahead
-in Track C for exactly this reason) — so no path wastes work and no
+auto-calibration port (zone colors + robust circle fitting + radial
+refinement) ships first, and the run records measure its field
+success rate. A learned model for either task is built only if that
+measurement stalls. The corpus collects regardless — M0 sidecars
+plus the collection service — so no path wastes work and no
 decision waits on data.
 
-If the contingency triggers, B-before-A still holds: alignment is
-the likelier failure (the current rim estimator fails outright on
-dim photos), while hole detection must beat `PeakEngine` — a harder
-gate fed by the same corpus.
+B-before-A did not survive contact with the data: task A's engine
+(hole detection on the rectified face) is **shipped as a highly
+experimental fourth engine** since 2026-12-21 — synthetic-trained
+(`assets/models/taska2.litert`), off by default, user-selectable,
+never auto-chosen. Its real-photo eval measured 29% Peak recovery
+at 1.7× over-fire; the first fix cycle took over-fire to parity
+(true positives user-verified) at 21% recall — the next knob is
+full-face exposure or real-photo fine-tuning. Task B (alignment)
+remains contingency: its step-1 transfer test measured the
+label-convention bug (fixed — synthetic rotation error 0.28 px)
+and then the real bars: domain shift plus a too-small corpus
+(239 effective scenes). **The flywheel's real taps are
+load-bearing** — the cold-start batch (`track/flywheel` #65) is
+what unblocks it, and the sheet scenes' labels now teach the
+manual-tap convention (photo-frame rim extremes, #64).
 
-The architecture track started early (2026-12-20): the two model
-skeletons, their losses and the settled design decisions live in
-`training/` — smoke- and test-runnable, no trained weights yet.
-That changes nothing about the gates below: skeletons existing does
-not decide when a learned engine replaces a classical one; the
-field-measured ship gates do.
+The architecture track's skeletons, losses and settled design
+decisions live in `training/`; the export stack
+(PyTorch → litert-torch → flutter_litert) is proven end-to-end
+with round-trip validation at ~5e-7. What still decides when a
+learned engine replaces a classical one is the field-measured
+gate, never a corpus size.
 
-## The pipeline the tasks live in (2026-12-20)
+## The pipeline the tasks live in (2026-12-20; stages 3 and 5 landed 2026-12-21/22)
 
 Where the learned engines slot in, and what each stage records for
-the corpus. Stages 3 and 5 are #62/#63 — planned, not yet built;
-everything else exists today.
+the corpus. Every stage exists today — #62's layout check and #63's
+target selection (with its `selection` telemetry) included.
 
 On-device, per photo:
 
