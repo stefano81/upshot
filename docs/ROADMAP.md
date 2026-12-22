@@ -36,9 +36,6 @@ availability and convergence items by season.
 
 **Track C — the data flywheel (active):**
 
-- [ ] **#38 — worker deploy on tag.** Mirror `apk-on-tag.yml`'s
-      tag trigger for `wrangler deploy`; small, lands with the
-      first tagged service release.
 - [ ] **#51 — native translation passes.** The full string surface
       now exists in every locale (2026-12-19 completion pass), so
       the review need widened with it: consent and enrollment
@@ -48,10 +45,6 @@ availability and convergence items by season.
       (DATA_SERVICE.md); the nine widened locales' general UI
       polish rides as native speakers are found. The contribution
       call is out: #58.
-- [ ] **#55 — Play Data Safety declaration.** When #44 ships,
-      photos + telemetry + device IDs actually flow (consent-gated,
-      opt-in): the console form declares them, mirroring
-      PRIVACY.md. Rides #44's first Play release.
 - [ ] **#64 — synthetic 3-spot sheet scenes.** Task B's
       pretraining shows only 10-zone singles while the field is
       half sheets. The `zones=5` painting rule is already correct
@@ -818,3 +811,28 @@ durable design decisions in DESIGN.md "Decided".
   references it, the session count when something does. A session
   open in memory while its equipment is deleted re-writes the
   stale id on its next sync — harmless, it resolves to none.
+
+### 2026-12-22
+
+- #38 — closed as superseded: the worker deploys on merge, not
+  on tags (tests → migrations → deploy → lifecycle → health on
+  every main push touching service/**), landed 2026-12-21 and
+  proven green since — RELEASE.md's Worker section carries the
+  story.
+- #98 — the controller-side privacy gaps: PRIVACY.md's Third
+  parties now documents Cloudflare's processing reality (edge
+  locations per the account's plan, its customer DPA and
+  subprocessor list), the Children section asks clubs to put a
+  guardian's consent *before* a junior's device contributes, and
+  DATA_SERVICE's Consent & privacy states that self-hosters are
+  their own controller, naming the machinery they must operate.
+  Docs-only, landed before the program's first real
+  contribution — the issue's trigger.
+- #55 (prep) — the Data Safety declaration has its transcription
+  home: RELEASE.md's one-time setup carries the form's answers
+  (collected-not-shared, optional, App functionality: photos,
+  app interactions, device IDs), sourced from PRIVACY.md. The
+  console form-fill itself rides the first Play release, per the
+  issue's pacing. Same edit: RELEASE.md's Worker section now
+  describes the deploy-on-merge reality (first green deploys
+  2026-12-21) instead of #38's not-yet-wired plan.

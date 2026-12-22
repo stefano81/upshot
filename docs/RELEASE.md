@@ -71,6 +71,9 @@ worse than no release.
   [docs/PRIVACY.md](PRIVACY.md)'s GitHub page
   (`https://github.com/stefano81/upshot/blob/main/docs/PRIVACY.md`),
   after filling in the contact address in it.
+- **App content → Data safety**: fill the form per
+  [section 5](#5-the-data-safety-declaration-55) — the
+  recognition-data program is collected data, declared optional.
 - **The first AAB upload is manual, through the console** — the
   API cannot create the app, and the console is where the
   Play App Signing choice is made. Build it locally:
@@ -100,6 +103,54 @@ worse than no release.
   privilege that can upload — release access to testing tracks.
 - Download its JSON key and store it as the
   `PLAY_SERVICE_ACCOUNT_JSON` repo secret.
+
+### 5. The Data Safety declaration (#55)
+
+Play's **App content → Data safety** form, filled once — the
+recognition-data program is real collection, so the app's answer
+to the form's opening question is **yes**, and everything below
+records how each answer is reached. The source of truth is
+[PRIVACY.md](PRIVACY.md); this section is its transcription into
+the form's shape, next to the keystore and listing entries so a
+release-prep pass finds them together.
+
+The form's top-level questions:
+
+| Play asks | the answer |
+| --- | --- |
+| Collects or shares any required user data types? | **Yes** — collects; shares nothing |
+| All collected user data encrypted in transit? | **Yes** — https only, plain http refused (#57) |
+| Users can request that their data be deleted? | **Yes** — the signed delete in Settings wipes the device's contributions |
+
+The declared types — all **collected, not shared, optional** (the
+program is off by default behind its own consent screen), for the
+purpose **App functionality** (improving the app's own recognition
+engines — the closest mapping of PRIVACY.md's stated purpose; the
+form has no "ML training" option):
+
+| Play's data type | what it is here |
+| --- | --- |
+| Photos and videos | the 1024-px, EXIF-stripped artifact of a scored target face |
+| App interactions | the recognition run records: proposed arrows, corrections, calibration, context |
+| Device or other IDs | the fingerprint of a device-generated key — no account, email, or name |
+
+Notes for whoever transcribes:
+
+- **Ephemeral = no** for all three: contributed artifacts are
+  stored (90-day lifecycle for images; records kept while the
+  program runs), not processed transiently. Photos of users who
+  never opt in never leave the device, so they are not
+  "collected" in Play's sense and are not declared.
+- Cloudflare hosting is processing under instruction, not
+  "sharing" — the form's definition excludes processors acting on
+  the developer's behalf.
+- If the conditional dataset publication (M5) ever happens,
+  revisit this declaration alongside it — PRIVACY.md's
+  publication section is the cross-reference.
+- The Android-OS backup of sessions, scores, and settings
+  (PRIVACY.md, "How the data is handled") is Google's own
+  processing at the operating-system level, not app collection —
+  not declared.
 
 ## Every release
 
