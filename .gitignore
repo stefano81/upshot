@@ -76,3 +76,10 @@ tool/app_icon/app_icon_store.png
 tool/app_icon/app_feature_graphic.png
 integration_test/screenshots_test.dart
 test_driver/integration_test.dart
+
+# Local-only, never-committed files (see docs/RELEASE.md and the
+# privacy rule: debug photos and review material stay local).
+.env
+*.jks
+missing-tasks.md
+external-review/
