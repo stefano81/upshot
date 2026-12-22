@@ -17,7 +17,6 @@ from data.synthetic import (
     paint_face,
     paint_sheet,
     paint_tear,
-    sheet_spot_centers,
     warped_rim_extremes,
 )
 
@@ -606,36 +605,6 @@ def test_rim_synthetic_labels_track_keystone_extremes() -> None:
         assert float(gold.float().mean()) > 0.3
 
 
-def _fit_homography(src: torch.Tensor, dst: torch.Tensor) -> torch.Tensor:
-    """Least-squares homography (h[2, 2] = 1) from N ≥ 4 pairs —
-    the exactness probe: if the labels are truly ONE homography of
-    the known template, the fit leaves no residual."""
-    rows, values = [], []
-    for (x, y), (u, v) in zip(src.tolist(), dst.tolist()):
-        rows.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
-        values.append(u)
-        rows.append([0, 0, 0, x, y, 1, -v * x, -v * y])
-        values.append(v)
-    solution = torch.linalg.lstsq(
-        torch.tensor(rows), torch.tensor(values)
-    ).solution
-    return torch.cat([solution, torch.tensor([1.0])]).reshape(3, 3)
-
-
-def _sheet_template(arrangement: str) -> torch.Tensor:
-    """The printed layout's twelve rim points at rim radius 1 —
-    spot-major, top/right/bottom/left within each spot."""
-    template = []
-    for cx, cy in sheet_spot_centers(arrangement):
-        template += [
-            [cx, cy - 1],
-            [cx + 1, cy],
-            [cx, cy + 1],
-            [cx - 1, cy],
-        ]
-    return torch.tensor(template)
-
-
 def test_paint_sheet_zone_colors() -> None:
     gold = torch.tensor([255, 214, 10]) / 255
     red = torch.tensor([227, 28, 35]) / 255
@@ -725,25 +694,94 @@ def test_sheet_synthetic_contract() -> None:
             assert float(gold.float().mean()) > 0.002
 
 
-def test_sheet_synthetic_labels_exact_under_keystone() -> None:
-    # The construction's claim: all twelve labels are ONE
-    # homography of the printed template, so a least-squares fit
-    # over them leaves no residual — keystone included, where no
-    # bbox-derived label could be.
+def test_sheet_synthetic_labels_photo_frame() -> None:
+    # The convention detector (#64's relabel): keystone off, so
+    # each warped rim is a CIRCLE — its photo-frame extremes form
+    # an exactly axis-aligned, equal-arm cross, whatever the drawn
+    # rotation. The OLD convention (canonical rim points through
+    # the homography) tilts the cross by the rotation angle, so
+    # this test fails on it — at zero warp the two conventions
+    # coincide, which is why the no-warp geometry test survives
+    # both.
     for arrangement in ("vertical", "triangular"):
-        template = _sheet_template(arrangement)
         dataset = SheetSynthetic(
-            length=3,
-            canvas=192,
-            spot_size_range=(90, 120),
+            length=4,
+            canvas=256,
+            spot_size_range=(80, 130),
+            rotation_deg=30.0,
+            keystone=0.0,
             arrangements=(arrangement,),
         )
         for index in range(len(dataset)):
-            _, keypoints = dataset[index]
-            fitted = _fit_homography(template, keypoints.reshape(12, 2))
-            mapped = _apply_h(fitted, template)
-            error = (mapped - keypoints.reshape(12, 2)).abs().max()
-            assert float(error) < 1e-4
+            scene, keypoints = dataset[index]
+            for spot in range(3):
+                top, right, bottom, left = keypoints[spot] * 255
+                assert float((top[0] - bottom[0]).abs()) < 1e-2
+                assert float((right[1] - left[1]).abs()) < 1e-2
+                center = (top + bottom) / 2
+                assert float(((right + left) / 2 - center).abs().max()) < 1e-2
+                arms = torch.stack(
+                    [
+                        (top - center).norm(),
+                        (right - center).norm(),
+                        (bottom - center).norm(),
+                        (left - center).norm(),
+                    ]
+                )
+                assert float(arms.max() - arms.min()) < 1e-2
+                # The label center lands on the spot's gold: labels
+                # and pixels agree.
+                x, y = int(center[0]), int(center[1])
+                k = max(2, int(0.2 * float(arms.mean())))
+                window = scene[:, y - k : y + k + 1, x - k : x + k + 1]
+                gold = (
+                    (window[0] > 0.75) & (window[1] > 0.7) & (window[2] < 0.25)
+                )
+                assert float(gold.float().mean()) > 0.3
+
+
+def test_sheet_synthetic_labels_exact_under_keystone() -> None:
+    # The construction's claim under the photo-frame convention:
+    # each spot's four labels are the warped rim's tangent-point
+    # extremes (`warped_rim_extremes` — unit-tested exhaustively,
+    # shared with RimSynthetic), computed from the same homography
+    # the pixels went through. At the dataset level the observable
+    # consequences: photo order holds under warp (top above
+    # bottom, right right of left), the label center stays on the
+    # spot's gold, and the cross is NOT axis-aligned — keystone
+    # genuinely tilts the warped rims, and the labels track it.
+    for arrangement in ("vertical", "triangular"):
+        dataset = SheetSynthetic(
+            length=3,
+            canvas=256,
+            spot_size_range=(90, 130),
+            rotation_deg=20.0,
+            keystone=0.15,
+            arrangements=(arrangement,),
+        )
+        aligned = 0
+        for index in range(len(dataset)):
+            scene, keypoints = dataset[index]
+            for spot in range(3):
+                top, right, bottom, left = keypoints[spot] * 255
+                assert top[1] < bottom[1]
+                assert right[0] > left[0]
+                center = (top + bottom) / 2
+                x, y = int(center[0]), int(center[1])
+                radius = float((top - bottom).norm()) / 2
+                k = max(2, int(0.2 * radius))
+                window = scene[:, y - k : y + k + 1, x - k : x + k + 1]
+                gold = (
+                    (window[0] > 0.75) & (window[1] > 0.7) & (window[2] < 0.25)
+                )
+                assert float(gold.float().mean()) > 0.3
+                if float((top[0] - bottom[0]).abs()) < 1e-2:
+                    aligned += 1
+        # Keystone tilts: the overwhelming majority of spot crosses
+        # are NOT axis-aligned (a canonical-through-h label would
+        # keep them tilted differently, a bbox-derived one would
+        # not exist at all).
+        assert aligned < 3 * 3 * len(dataset)
 
 
 def test_sheet_synthetic_no_warp_geometry() -> None:

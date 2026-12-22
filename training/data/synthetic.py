@@ -25,9 +25,11 @@ Task B sheets (`SheetSynthetic`): the same scene treatment for
 printed 3-spot sheets — three 5-zone spots on white paper at the
 printed 2.1-radii spacing, vertical column and apex-up triangle,
 one detection instance with three exact keypoint sets (#64). The
-sheet labels keep the CANONICAL per-spot convention for now — the
-photo-frame relabel is scoped to the single-face scenes the task-B
-chain trains on; the sheet's own relabel is #64 follow-up work.
+sheet labels are in the SAME photo-frame convention as the
+single-face scenes: each spot's warped rim's
+topmost/rightmost/bottommost/leftmost points (`warped_rim_extremes`
+per spot through the scene's homography) — the manual-tap and
+zone-seed convention, the structure a photo actually shows.
 
 Deterministic per index under the dataset's seed, so a training
 run is reproducible regardless of DataLoader order. The camera
@@ -786,11 +788,15 @@ class SheetSynthetic(Dataset):
 
     The sheet is ONE detection instance with THREE keypoint sets:
     labels are (3, 4, 2) floats in [0, 1] — each spot's four
-    canonical rim points (top, right, bottom, left; spots in the
-    printed reading order) mapped through the SAME homography as
-    the pixels, exact by construction. Fixed-size labels, so the
-    default collate stacks them and no renderer sentinels are
-    needed.
+    photo-frame rim extremes (top, right, bottom, left; spots in
+    the printed reading order), the topmost/rightmost/bottommost/
+    leftmost points of the warped rim, exact from the same
+    homography the pixels went through (`warped_rim_extremes` per
+    spot — the manual-tap and zone-seed convention, the structure
+    a photo actually shows; a painted spot is rotationally
+    symmetric, so canonical points would name unobservable
+    structure). Fixed-size labels, so the default collate stacks
+    them and no renderer sentinels are needed.
     """
 
     def __init__(
@@ -928,17 +934,19 @@ class SheetSynthetic(Dataset):
                 scene.unsqueeze(0), self.impulse_share, generator
             ).squeeze(0)
 
-        # Labels: each spot's canonical rim points through the same
-        # h — one instance, three keypoint sets.
-        offsets = (
-            torch.tensor(
-                [[0.0, -1.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0]]
-            )
-            * rim_px
-        )
-        rim = centers_px.unsqueeze(1) + offsets.unsqueeze(0)  # (3, 4, 2)
+        # Labels: each spot's warped rim's photo-frame extremes —
+        # the same convention as the manual taps, the zone-seed
+        # boxes and RimSynthetic, exact from the same homography
+        # the pixels went through (including under keystone, where
+        # no bbox-derived label could be). One instance, three
+        # keypoint sets.
         keypoints = (
-            _apply_h(h, rim.reshape(-1, 2)).reshape(3, 4, 2)
+            torch.stack(
+                [
+                    warped_rim_extremes(h, (cx, cy), rim_px)
+                    for cx, cy in centers_px.tolist()
+                ]
+            )
             / (self.canvas - 1)
         )
         return scene, keypoints
