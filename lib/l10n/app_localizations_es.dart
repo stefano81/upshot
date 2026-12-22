@@ -985,6 +985,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recalibrate => 'recalibrar';
 
   @override
+  String get selectionQuestion => '¿Qué objetivo? Toca el que corresponde';
+
+  @override
   String get recognizing => 'Reconociendo…';
 
   @override

@@ -985,6 +985,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get recalibrate => 'ricalibra';
 
   @override
+  String get selectionQuestion => 'Quale bersaglio? Tocca quello giusto';
+
+  @override
   String get recognizing => 'Riconoscimento…';
 
   @override

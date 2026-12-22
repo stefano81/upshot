@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Die punten definiëren geen blazoen — tik opnieuw op de vier uiterste punten van de ring",
   "recalibrate": "herkalibreren",
+  "selectionQuestion": "Welk doel? Tik op het juiste",
   "recognizing": "Bezig met herkennen…",
   "recognitionFailed": "Herkennen mislukt — tik om te scoren",
   "recognitionFailedDetail": "Herkennen mislukt — {error} (tik om te scoren)",

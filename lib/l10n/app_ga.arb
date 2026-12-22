@@ -630,6 +630,7 @@
   },
   "calibrationInvalidPoints": "Ní aghaidh a shainmhíníonn na pointí sin — tapáil na ceithre fhoirceann fáinne arís",
   "recalibrate": "athchalabraigh",
+  "selectionQuestion": "Cén sprioc? Tapáil an ceann ceart",
   "recognizing": "Ag aithint…",
   "recognitionFailed": "Theip ar an aithint — tapáil chun scóráil",
   "recognitionFailedDetail": "Theip ar an aithint — {error} (tapáil chun scóráil)",

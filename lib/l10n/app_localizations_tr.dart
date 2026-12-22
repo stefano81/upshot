@@ -981,6 +981,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recalibrate => 'yeniden kalibre et';
 
   @override
+  String get selectionQuestion => 'Hangi hedef? Doğru olana dokunun';
+
+  @override
   String get recognizing => 'Tanınıyor…';
 
   @override

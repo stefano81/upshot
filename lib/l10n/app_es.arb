@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Esos puntos no definen una cara — toca de nuevo los cuatro extremos del anillo",
   "recalibrate": "recalibrar",
+  "selectionQuestion": "¿Qué objetivo? Toca el que corresponde",
   "recognizing": "Reconociendo…",
   "recognitionFailed": "El reconocimiento falló — toca para puntuar",
   "recognitionFailedDetail": "El reconocimiento falló — {error} (toca para puntuar)",

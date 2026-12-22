@@ -994,6 +994,9 @@ class AppLocalizationsGa extends AppLocalizations {
   String get recalibrate => 'athchalabraigh';
 
   @override
+  String get selectionQuestion => 'Cén sprioc? Tapáil an ceann ceart';
+
+  @override
   String get recognizing => 'Ag aithint…';
 
   @override

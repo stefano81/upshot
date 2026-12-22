@@ -989,6 +989,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recalibrate => 'překalibrovat';
 
   @override
+  String get selectionQuestion => 'Který cíl? Klepněte na správný';
+
+  @override
   String get recognizing => 'Rozpoznávání…';
 
   @override

@@ -47,6 +47,7 @@ class SelectionCandidate {
     required this.x,
     required this.y,
     required this.radius,
+    required this.poolIndex,
     required this.source,
     required this.typeVerdict,
     required this.typeScore,
@@ -64,6 +65,11 @@ class SelectionCandidate {
   /// Candidate radius estimate (the ellipse's mean semi-axis),
   /// photo pixels.
   final double radius;
+
+  /// The candidate's index into the enumerator's raw pool — the
+  /// ambiguity question's answer aims the chain through it.
+  /// Recognition-internal; the record's translation omits it.
+  final int poolIndex;
 
   /// Which enumerator produced it — `'rimContour'` today; task B's
   /// learned detector drops in as its own source.
@@ -200,6 +206,7 @@ SelectionResult selectTarget(
         x: candidate.ellipse.center.x,
         y: candidate.ellipse.center.y,
         radius: candidate.meanRadius,
+        poolIndex: i,
         source: 'rimContour',
         typeVerdict: verdict,
         typeScore: switch (verdict) {

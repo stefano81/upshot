@@ -86,7 +86,22 @@ class AutoCalibration {
   /// the pool interface there is the follow-up. The later stages
   /// stay frame-wide for now — per-stage region parameters grow
   /// opportunistically after.
-  AutoCalibrationResult estimate(img.Image photo, TargetFace face) {
+  AutoCalibrationResult estimate(
+    img.Image photo,
+    TargetFace face, {
+    int? pickPoolIndex,
+  }) {
+    // The ambiguity question's answer (#63): calibrate exactly the
+    // picked candidate, plausibility gates and all — no re-scoring,
+    // the pool re-enumerates and the pick indexes it. The selection
+    // telemetry stays the caller's: the original ambiguous result
+    // with the user's pick recorded on it.
+    if (pickPoolIndex != null) {
+      return AutoCalibrationResult(
+        homography: contour.estimate(photo, selectionIndex: pickPoolIndex),
+        stage: AutoCalibrationStage.rimContour,
+      );
+    }
     SelectionResult? selection;
     List<RimCandidate>? pool;
     if (face.spotCount == 1) {

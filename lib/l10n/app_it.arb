@@ -630,6 +630,7 @@
   },
   "calibrationInvalidPoints": "Quei punti non definiscono una faccia — tocca di nuovo i quattro estremi degli anelli",
   "recalibrate": "ricalibra",
+  "selectionQuestion": "Quale bersaglio? Tocca quello giusto",
   "recognizing": "Riconoscimento…",
   "recognitionFailed": "Riconoscimento non riuscito — segna a mano",
   "recognitionFailedDetail": "Riconoscimento non riuscito — {error} (segna a mano)",

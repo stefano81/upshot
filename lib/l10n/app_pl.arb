@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Te punkty nie definiują tarczy — dotknij ponownie czterech skrajnych punktów pierścienia",
   "recalibrate": "skalibruj ponownie",
+  "selectionQuestion": "Który cel? Dotknij właściwego",
   "recognizing": "Rozpoznawanie…",
   "recognitionFailed": "Rozpoznanie nie powiodło się — dotknij, aby punktować",
   "recognitionFailedDetail": "Rozpoznanie nie powiodło się — {error} (dotknij, aby punktować)",

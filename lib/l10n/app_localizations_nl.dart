@@ -985,6 +985,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recalibrate => 'herkalibreren';
 
   @override
+  String get selectionQuestion => 'Welk doel? Tik op het juiste';
+
+  @override
   String get recognizing => 'Bezig met herkennen…';
 
   @override

@@ -616,6 +616,7 @@
   "calibrationFailedHint": "{reason} — tap the four ring extremes",
   "calibrationInvalidPoints": "Those points do not define a face — tap the four ring extremes again",
   "recalibrate": "recalibrate",
+  "selectionQuestion": "Which target? Tap the one you're scoring",
   "recognizing": "Recognizing…",
   "recognitionFailed": "Recognition failed — tap to score",
   "recognitionFailedDetail": "Recognition failed — {error} (tap to score)",

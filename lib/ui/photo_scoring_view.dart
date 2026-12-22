@@ -255,6 +255,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// the interesting telemetry). Null when it never ran.
   RunSelection? _runSelection;
 
+  /// The ambiguous selection awaiting the user's one-tap answer
+  /// (#63's exception path): the numbered circles are up, the
+  /// chain is paused — the answer aims it.
+  SelectionResult? _pendingQuestion;
+
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
@@ -328,7 +333,16 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       setState(() {
         _autoCalibrating = false;
         _runSelection = _recordSelection(result?.selection);
+        // The exception path: an ambiguous selection pauses the
+        // chain and asks — one tap on the numbered circles, the
+        // answer aims the calibration. The relaxed lock the seam
+        // produced is not accepted; the run is not calibrated yet.
+        _pendingQuestion =
+            result?.selection != null && result!.selection!.ambiguous
+            ? result.selection
+            : null;
       });
+      if (_pendingQuestion != null) return;
       final homography = result?.homography;
       if (result == null || homography == null) {
         final reason = result?.failureReason;
@@ -368,6 +382,54 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _autoFailed = true;
       _autoFailureReason = reason;
     });
+  }
+
+  /// The ambiguity question's answer (#63): the tapped candidate
+  /// aims the chain, and the pick rides the selection telemetry.
+  Future<void> _answerSelectionQuestion(int index) async {
+    final question = _pendingQuestion;
+    if (question == null || index < 0 || index >= question.candidates.length) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _pendingQuestion = null;
+      _autoCalibrating = true;
+    });
+    try {
+      final result = await widget.runWork(
+        faceCalibrationWork(
+          widget.photoBytes,
+          widget.face,
+          pickPoolIndex: question.candidates[index].poolIndex,
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _autoCalibrating = false);
+      final homography = result?.homography;
+      if (result == null || homography == null) {
+        _noteAutoFailure(l10n.autoCalibrationFailed);
+        return;
+      }
+      setState(() {
+        _spotHomographies = [homography];
+        _calibrationFromAuto = true;
+        _autoEstimator = result.stage.name;
+        _autoFailed = false;
+        _autoFailureReason = null;
+        // The answered question's telemetry: the original
+        // selection, the user's pick on it.
+        _runSelection = _recordSelection(question, userPick: index);
+      });
+      unawaited(_startRecognition());
+    } on Object catch (error, stack) {
+      if (widget.developerMode) {
+        debugPrint('automatic calibration failed: $error\n$stack');
+      }
+      if (!mounted) return;
+      setState(() => _autoCalibrating = false);
+      _noteAutoFailure(l10n.autoCalibrationFailed);
+    }
   }
 
   @override
@@ -497,6 +559,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _runCalibration = null;
     _runLayoutChecks = null;
     _runSelection = null;
+    _pendingQuestion = null;
     _runFinalized = true;
   }
 
@@ -599,9 +662,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// Maps the recognition layer's selection result into the
   /// record's shape (#63's `selection` telemetry — the record
   /// cannot import the recognition layer, the same translation
-  /// pattern as the layout checks). The user's pick is absent
-  /// until the ambiguity question answers it.
-  RunSelection? _recordSelection(SelectionResult? selection) =>
+  /// pattern as the layout checks). [userPick] records the
+  /// ambiguity question's answer when it fired.
+  RunSelection? _recordSelection(SelectionResult? selection, {int? userPick}) =>
       selection == null
       ? null
       : RunSelection(
@@ -619,6 +682,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           margin: selection.margin,
           ambiguous: selection.ambiguous,
           relaxed: selection.relaxed,
+          userPick: userPick,
         );
 
   /// Proposals already turned into arrows — derived from the current
@@ -930,6 +994,59 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
             fit: StackFit.expand,
             children: [
               photoContent(),
+              // #63's ambiguity question: one numbered circle per
+              // candidate target, and the prompt — one tap answers,
+              // the answer aims the chain. (The manual calibration
+              // taps stay available underneath: the user who
+              // ignores the circles and taps rim extremes is
+              // answering the same question their way.)
+              if (_pendingQuestion != null)
+                Positioned(
+                  key: const ValueKey('selection-question'),
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                  child: Material(
+                    color: theme.colorScheme.inverseSurface,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        l10n.selectionQuestion,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: theme.colorScheme.onInverseSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_pendingQuestion case final question?)
+                for (final (index, candidate) in question.candidates.indexed)
+                  () {
+                    final view = _display?.toWidget(
+                      Offset(candidate.x, candidate.y),
+                    );
+                    if (view == null) return const SizedBox.shrink();
+                    return Positioned(
+                      key: ValueKey('selection-pick-$index'),
+                      left: (view.dx - 20).clamp(
+                        0,
+                        math.max(0, contentSize.width - 40),
+                      ),
+                      top: (view.dy - 20).clamp(
+                        0,
+                        math.max(0, contentSize.height - 40),
+                      ),
+                      child: _SelectionPickChip(
+                        number: index + 1,
+                        onTap: () => _answerSelectionQuestion(index),
+                      ),
+                    );
+                  }(),
               // The ✕ chips (#61): one per pending proposal, at its
               // top-right — a full snap radius plus the chip's half
               // clear of the marker, so a confirming tap inside the
@@ -1143,6 +1260,46 @@ class _PhotoDisplayTransform {
 
   /// Widget coordinate → photo pixel.
   Offset toPixel(Offset position) => (position - offset) / scale;
+}
+
+/// #63's ambiguity question: one numbered circle per candidate
+/// target — one tap answers, the answer aims the calibration
+/// chain at that target.
+class _SelectionPickChip extends StatelessWidget {
+  const _SelectionPickChip({required this.number, required this.onTap});
+
+  final int number;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$number',
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: Material(
+          color: theme.colorScheme.primary,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: Text(
+                '$number',
+                style: TextStyle(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The ✕ chip on a pending proposal (#61): dismissal's new home —

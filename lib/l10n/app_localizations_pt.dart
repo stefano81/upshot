@@ -984,6 +984,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recalibrate => 'recalibrar';
 
   @override
+  String get selectionQuestion => 'Qual alvo? Toque no correto';
+
+  @override
   String get recognizing => 'Reconhecendo…';
 
   @override
@@ -2398,6 +2401,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get recalibrate => 'recalibrar';
+
+  @override
+  String get selectionQuestion => 'Qual alvo? Toque no correto';
 
   @override
   String get recognizing => 'Reconhecendo…';

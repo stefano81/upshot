@@ -48,6 +48,31 @@ Uint8List _paintedFacePhoto() {
 /// 10-zone table).
 Uint8List _paintedSpotPhoto() => paintedFacePhotoBytes(face40Triple);
 
+/// Two same-type faces, symmetric and equal — the same-type
+/// multiplicity that makes the selection ambiguous and fires the
+/// one-tap question.
+Uint8List _twoFacesPhoto() {
+  final canvas = img.Image(width: 1000, height: 500, numChannels: 3);
+  img.fillRect(
+    canvas,
+    x1: 0,
+    y1: 0,
+    x2: 999,
+    y2: 499,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  for (final center in const [(300.0, 250.0), (700.0, 250.0)]) {
+    final face = paintFace(metricFace122, resolution: 200);
+    img.compositeImage(
+      canvas,
+      face,
+      dstX: (center.$1 - face.width / 2).round(),
+      dstY: (center.$2 - face.height / 2).round(),
+    );
+  }
+  return Uint8List.fromList(img.encodeJpg(canvas, quality: 92));
+}
+
 /// A featureless mid-gray photo: no rings for the automatic chain,
 /// and nothing classifiable for the layout check — can't-verify,
 /// proceed. (Black would not do: it classifies as the black zone,
@@ -934,6 +959,66 @@ void main() {
     final winner = selection.candidates[selection.winner];
     expect(winner.typeScore, 1.0);
     expect(winner.source, 'rimContour');
+  });
+
+  testWidgets('an ambiguous selection asks, and the answer aims the chain', (
+    tester,
+  ) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: _twoFacesPhoto(),
+        remainingArrows: 1,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(calibrationMode: CalibrationMode.automatic);
+    await tester.pumpAndSettle();
+
+    // The question is up: the prompt, a numbered circle per
+    // candidate, and the chain paused — nothing is calibrated yet,
+    // so there is no recalibrate button.
+    expect(find.byKey(const ValueKey('selection-question')), findsOneWidget);
+    expect(find.byKey(const ValueKey('selection-pick-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('selection-pick-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('recalibrate')), findsNothing);
+
+    // The answer: tap the second circle. The chain calibrates that
+    // candidate and recognition runs.
+    await tester.tap(find.byKey(const ValueKey('selection-pick-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selection-question')), findsNothing);
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+
+    // Confirm the proposal and complete the end around the run.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 0,
+    );
+    await tester.pump();
+
+    // The record carries the answered question: the ambiguous
+    // selection with the user's pick on it.
+    expect(snapshots, hasLength(1));
+    final selection = snapshots.single.selection!;
+    expect(selection.ambiguous, isTrue);
+    expect(selection.userPick, 1);
+    expect(selection.candidates, hasLength(2));
   });
 
   testWidgets('a mismatched run carries its verdicts into the record', (

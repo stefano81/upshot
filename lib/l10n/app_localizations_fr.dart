@@ -984,6 +984,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recalibrate => 'recalibrer';
 
   @override
+  String get selectionQuestion => 'Quelle cible ? Touchez celle qui correspond';
+
+  @override
   String get recognizing => 'Reconnaissance…';
 
   @override

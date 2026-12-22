@@ -1589,6 +1589,12 @@ abstract class AppLocalizations {
   /// **'recalibrate'**
   String get recalibrate;
 
+  /// No description provided for @selectionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which target? Tap the one you\'re scoring'**
+  String get selectionQuestion;
+
   /// No description provided for @recognizing.
   ///
   /// In en, this message translates to:

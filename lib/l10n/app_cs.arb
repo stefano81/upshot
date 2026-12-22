@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Tyto body nedefinují terč — klepněte znovu na čtyři krajní body kruhu",
   "recalibrate": "překalibrovat",
+  "selectionQuestion": "Který cíl? Klepněte na správný",
   "recognizing": "Rozpoznávání…",
   "recognitionFailed": "Rozpoznávání selhalo — klepněte pro bodování",
   "recognitionFailedDetail": "Rozpoznávání selhalo — {error} (klepněte pro bodování)",

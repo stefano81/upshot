@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Bu noktalar bir hedef tanımlamıyor — halkanın dört ucuna tekrar dokunun",
   "recalibrate": "yeniden kalibre et",
+  "selectionQuestion": "Hangi hedef? Doğru olana dokunun",
   "recognizing": "Tanınıyor…",
   "recognitionFailed": "Tanıma başarısız — puanlamak için dokunun",
   "recognitionFailedDetail": "Tanıma başarısız — {error} (puanlamak için dokunun)",

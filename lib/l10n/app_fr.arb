@@ -630,6 +630,7 @@
   },
   "calibrationInvalidPoints": "Ces points ne définissent pas un blason — touchez à nouveau les quatre extrémités des anneaux",
   "recalibrate": "recalibrer",
+  "selectionQuestion": "Quelle cible ? Touchez celle qui correspond",
   "recognizing": "Reconnaissance…",
   "recognitionFailed": "Reconnaissance échouée — marquez à la main",
   "recognitionFailedDetail": "Reconnaissance échouée — {error} (marquez à la main)",

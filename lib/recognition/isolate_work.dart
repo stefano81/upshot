@@ -44,12 +44,21 @@ FutureOr<SheetEstimateResult?> Function() sheetCalibrationWork(
 };
 
 /// Single-spot calibration: the homography from the face's rings.
+/// [pickPoolIndex] is the ambiguity question's answer (#63): the
+/// chain calibrates exactly that candidate instead of selecting.
 FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
   Uint8List bytes,
-  TargetFace face,
-) => () {
+  TargetFace face, {
+  int? pickPoolIndex,
+}) => () {
   final photo = img.decodeImage(bytes);
-  return photo == null ? null : const AutoCalibration().estimate(photo, face);
+  return photo == null
+      ? null
+      : const AutoCalibration().estimate(
+          photo,
+          face,
+          pickPoolIndex: pickPoolIndex,
+        );
 };
 
 /// Recognition's work result: the candidates the engines found,

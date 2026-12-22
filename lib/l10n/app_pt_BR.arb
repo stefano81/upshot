@@ -614,6 +614,7 @@
   },
   "calibrationInvalidPoints": "Esses pontos não definem um alvo — toque novamente nos quatro extremos do anel",
   "recalibrate": "recalibrar",
+  "selectionQuestion": "Qual alvo? Toque no correto",
   "recognizing": "Reconhecendo…",
   "recognitionFailed": "Reconhecimento falhou — toque para pontuar",
   "recognitionFailedDetail": "Reconhecimento falhou — {error} (toque para pontuar)",

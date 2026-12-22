@@ -984,6 +984,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recalibrate => 'újrakalibrálás';
 
   @override
+  String get selectionQuestion => 'Melyik cél? Koppints a helyesre';
+
+  @override
   String get recognizing => 'Felismerés…';
 
   @override
