@@ -1,6 +1,6 @@
 # Upshot — privacy policy
 
-Effective date: 2026-12-19.
+Effective date: 2026-12-22.
 
 Upshot is a personal archery scoring and training app, developed by
 Stefano Braghin (the data controller for everything below). It is
@@ -115,8 +115,15 @@ sent along, so records can be interpreted correctly.
 
 ## Third parties
 
-- **Cloudflare** hosts the collection service (as a processor, only
-  under the developer's instructions).
+- **Cloudflare** hosts the collection service (as a processor,
+  only under the developer's instructions). Contributions are
+  processed in Cloudflare's network — which locations handle them
+  depends on the plan the account uses, so no specific country is
+  promised here. Cloudflare's own commitments cover the rest of
+  that chain: its [customer Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)
+  (security measures, breach notification, cross-border transfer
+  mechanisms) and the [subprocessor list](https://www.cloudflare.com/gdpr/subprocessors/)
+  it maintains for its own suppliers.
 - **Google Play** distributes the app; Google's own terms apply to
   the download itself. Google also stores your device's Android
   backup (see above) — which for this app means your sessions,
@@ -140,9 +147,13 @@ please don't use the public issue tracker for them.
 ## Children
 
 Upshot is a scoring tool for archers, not a service directed at
-children, and the contributed photos are of target faces. If you
-believe a minor's data was contributed without appropriate consent,
-write to the private email address above and it will be deleted.
+children, and the contributed photos are of target faces. Clubs
+running an enrollment for the recognition-data program should
+bring a parent or guardian into the loop *before* a junior's
+device contributes — not only rely on deletion afterwards. If you
+believe a minor's data was contributed without appropriate
+consent, write to the private email address above and it will be
+deleted.
 
 ## Changes to this policy
 

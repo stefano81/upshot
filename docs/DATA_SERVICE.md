@@ -240,6 +240,16 @@ labeling or eval-only, never raw into training.
   policy alone.
 - No raw IP addresses are stored; the service keeps only salted
   hashes for abuse limiting.
+- **Self-hosters are their own controller.** The Worker being
+  in-repo is what makes a club-hosted collection service possible
+  — and whoever runs one becomes the data controller for
+  everything landing on it, with their own obligations. The
+  machinery is all in the box: the per-endpoint contact URL
+  (`GET /v1/operator`), their own enrollment codes and approvals
+  (the admin surface), and the signed delete requests that arrive
+  at their endpoint and must be honored. Operating it is the
+  self-hoster's responsibility; the official operator's coverage
+  ends at the official instance.
 
 ## Auth model (two layers)
 
