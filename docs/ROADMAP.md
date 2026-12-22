@@ -81,19 +81,19 @@ availability and convergence items by season.
 - [ ] **#33 — end-over-end differencing.** Static damage cancels
       in a face-space diff of consecutive same-face photos; new
       holes don't. Gated by the photo pair from the rounds.
-- [ ] **#63 — crowded-photo target selection.** Multi-target
-      frames pick the wrong target with confidence (the debug
-      rounds locked spots over singles; a rim pinned on the
-      correct target calibrates to nominal — the machinery works
-      once aimed). Candidates scored by #62's layout measurement
-      plus a center prior; ambiguity or gate-fail asks one
-      question (numbered circles — which target?), and the capture
-      reticle phases in after. Ships as an advisory
-      selection-result seam over the existing chain (relax on
-      failure); the formal restructuring — the chain's stages
-      consuming the selection as region-refiners — stays the
-      tracked end-state, paced by the fallback rate the telemetry
-      reports.
+- [ ] **#100 — capture reticle.** Frame-the-face-in-the-box capture
+      UX — makes the selection's frame-center prior true by
+      construction; not a gate, the prior and type check keep
+      working off-reticle.
+- [ ] **#102 — multi-spot selection.** The candidate+score
+      interface aimed at sheet selections: rim regions scored
+      against the spot layout, sheet hypotheses scored as units,
+      the ambiguity question inherited unchanged.
+- [ ] **#101 — stages as region-refiners.** The chain consuming
+      the selection beyond the contour stage (voting and the zone
+      profile learn focus regions), paced by the measured relax
+      rate — restructure when the field data says the frame-wide
+      fallback is common enough to matter.
 - [ ] **#66 — true perspective for single faces.** The auto
       chain's dim-light stages fit circles, so on angled photos
       (a 45° view ≈ 0.71 axis ratio, field-confirmed) the
@@ -806,6 +806,16 @@ durable design decisions in DESIGN.md "Decided".
 
 ### 2026-12-22
 
+- #63 — closed complete: the target selection — the scorer
+  (region-suppressed pool, type scoring through #62's
+  measurement, lexicographic ranking), the advisory seam (the
+  winner's ellipse replaces the largest-contour lock; every relax
+  path lands on today's behavior), the `selection` telemetry in
+  the record contract, the one-tap ambiguity question (thirteen
+  locales), and the upload policy's verdict events. The
+  seventeen-photo field regression: every app-flow outcome
+  identical to baseline. Phased pieces filed: #100 (reticle),
+  #101 (region-refiners), #102 (multi-spot selection).
 - #62 — closed complete: the layout check, its review fixes
   (angular consensus, thin-evidence strictness, the FP epsilon),
   the flow wiring with the derived-spot gate, the classical
