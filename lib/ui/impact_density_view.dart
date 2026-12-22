@@ -6,7 +6,6 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -14,8 +13,35 @@ import '../domain/density.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
-import 'app_theme.dart';
 import 'target_face_view.dart';
+
+/// The dark ramp's one color: bright gold, OKLCH L 0.80 / C 0.16 /
+/// H 82° — the brand's exact hue at full sRGB chroma, 10.2:1 on the
+/// obsidian face.
+const Color _brightGold = Color(0xFFF0B21B);
+
+/// The light ramp's hot pole: deep gold, OKLCH L 0.55 / C 0.11 /
+/// H 79°, 4.7:1 on the cream face. The deepened brand gold measured
+/// C 0.07 there — under the floor where a hue reads as gray.
+const Color _deepGold = Color(0xFF956800);
+
+/// The light ramp's pale pole, where the RGB walk starts at low
+/// density (OKLCH L 0.86 / C 0.11 / H 85°).
+const Color _paleGold = Color(0xFFF2CC7A);
+
+/// A color channel's linear-light value — the space the ramp's walk
+/// lerps in (a straight sRGB lerp detours through mud).
+double _linear(double channel) => channel <= 0.04045
+    ? channel / 12.92
+    : math.pow((channel + 0.055) / 1.055, 2.4).toDouble();
+
+/// Linear light back to the sRGB byte the image decoder expects.
+int _srgbByte(double light) {
+  final scaled = light <= 0.0031308
+      ? 12.92 * light
+      : 1.055 * math.pow(light, 1 / 2.4).toDouble() - 0.055;
+  return (255 * scaled).round().clamp(0, 255);
+}
 
 /// Density mode selection for multi-target faces.
 enum DensityMode { overall, perSpot }
@@ -49,11 +75,26 @@ class ImpactDensityView extends StatefulWidget {
 
 class _ImpactDensityViewState extends State<ImpactDensityView> {
   late DensityMode _mode;
+  List<List<ScoredArrow>>? _cachedSpots;
+  double? _cachedClip;
+  DensityMode? _cachedMode;
+  TargetFace? _cachedFace;
+  List<DensityField?> _cachedFields = const [];
 
   @override
   void initState() {
     super.initState();
     _mode = widget.initialMode;
+  }
+
+  @override
+  void didUpdateWidget(ImpactDensityView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.spots != widget.spots ||
+        oldWidget.face != widget.face ||
+        oldWidget.densityClip != widget.densityClip) {
+      _cachedSpots = null;
+    }
   }
 
   /// Get the active target face and spots for the current mode.
@@ -65,6 +106,24 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
     return (widget.face, widget.spots);
   }
 
+  List<DensityField?> _getOrComputeFields(List<List<ScoredArrow>> displaySpots) {
+    if (_cachedSpots == widget.spots &&
+        _cachedClip == widget.densityClip &&
+        _cachedMode == _mode &&
+        _cachedFace == widget.face) {
+      return _cachedFields;
+    }
+    _cachedSpots = widget.spots;
+    _cachedClip = widget.densityClip;
+    _cachedMode = _mode;
+    _cachedFace = widget.face;
+    _cachedFields = [
+      for (final spotArrows in displaySpots)
+        spotDensity(spotArrows, clip: widget.densityClip),
+    ];
+    return _cachedFields;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -73,11 +132,8 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
     final (displayFace, displaySpots) = _displayData;
     final multiSpot = widget.face.spotCount > 1;
 
-    // Pre-calculate density fields per spot
-    final fields = [
-      for (final spotArrows in displaySpots)
-        spotDensity(spotArrows, clip: widget.densityClip),
-    ];
+    // Memoized density fields per spot
+    final fields = _getOrComputeFields(displaySpots);
 
     final painterWidget = CustomPaint(
       key: const ValueKey('impact-density-view'),
@@ -157,6 +213,12 @@ class _HexDensityPainter extends CustomPainter {
       final center = layout.centers[spot];
       _paintTargetFaceLines(canvas, center, layout.radius);
 
+      canvas.save();
+      canvas.clipPath(
+        Path()
+          ..addOval(Rect.fromCircle(center: center, radius: layout.radius)),
+      );
+
       final field = spot < fields.length ? fields[spot] : null;
       if (field != null) {
         _paintHexDensity(canvas, center, layout.radius, field);
@@ -170,6 +232,7 @@ class _HexDensityPainter extends CustomPainter {
           canvas.drawCircle(at, 3.5, Paint()..color = outline);
         }
       }
+      canvas.restore();
       _paintCount(canvas, center, layout.radius, spot);
     }
   }
@@ -202,7 +265,7 @@ class _HexDensityPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = outline.withOpacity(0.7),
+          ..color = outline.withValues(alpha: 0.7),
       );
     }
   }
@@ -222,12 +285,22 @@ class _HexDensityPainter extends CustomPainter {
     final numCols = (2.0 / dx * radius).ceil() + 3;
     final numRows = (2.0 / dy * radius).ceil() + 3;
 
+    const gamma = 0.75;
     final isDark = brightness == Brightness.dark;
+    final hot = isDark ? _brightGold : _deepGold;
+    final cold = isDark ? hot : _paleGold;
+    final coldR = _linear(cold.r);
+    final coldG = _linear(cold.g);
+    final coldB = _linear(cold.b);
+    final hotR = _linear(hot.r);
+    final hotG = _linear(hot.g);
+    final hotB = _linear(hot.b);
+
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
-      ..color = isDark ? brandGold.withOpacity(0.3) : Colors.black26;
+      ..color = isDark ? _brightGold.withValues(alpha: 0.3) : Colors.black26;
 
     for (var row = -numRows; row <= numRows; row++) {
       for (var col = -numCols; col <= numCols; col++) {
@@ -247,18 +320,17 @@ class _HexDensityPainter extends CustomPainter {
         if (nx < -1.1 || nx > 1.1 || ny < -1.1 || ny > 1.1) continue;
 
         final density = field.at(nx, ny).clamp(0.0, 1.0);
-        if (density < 0.02)
+        if (density < 0.02) {
           continue; // Cells far away are completely transparent
+        }
 
-        final t = math.pow(density, 0.75).toDouble();
-        // Light mode: gold to black (low to high density)
-        // Dark mode: white to gold (low to high density)
-        final cellColor = isDark
-            ? Color.lerp(Colors.white, brandGold, t)!
-            : Color.lerp(brandGold, brandBlack, t)!;
-        final alpha = (255 * (0.2 + 0.75 * t)).round().clamp(0, 255);
+        final t = math.pow(density, gamma).toDouble();
+        final r = _srgbByte(coldR + (hotR - coldR) * t);
+        final g = _srgbByte(coldG + (hotG - coldG) * t);
+        final b = _srgbByte(coldB + (hotB - coldB) * t);
+        final alpha = (255 * t).round().clamp(0, 255);
 
-        fillPaint.color = cellColor.withAlpha(alpha);
+        fillPaint.color = Color.fromARGB(255, r, g, b).withValues(alpha: alpha / 255);
 
         final path = _hexPath(hx, hy, hexR);
         canvas.drawPath(path, fillPaint);

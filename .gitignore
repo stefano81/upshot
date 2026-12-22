@@ -83,3 +83,5 @@ test_driver/integration_test.dart
 *.jks
 missing-tasks.md
 external-review/
+/android/build/
+

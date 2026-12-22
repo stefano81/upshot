@@ -17,8 +17,9 @@ import 'dart:typed_data';
 import 'session.dart';
 
 /// The kernel's sigma, in face-normalized units (1.0 = the rim):
-/// roughly 18% of the spot's radius — creates broader, larger density
-/// heatmaps that cover impact regions smoothly.
+/// roughly 18% of the spot's radius. The bandwidth is a *cluster*
+/// scale, not the arrow's physical width: one tight group reads as
+/// a single hot spot, two groups a rim's third apart stay resolved.
 const double densityBandwidth = 0.18;
 
 /// The minimum positioned arrows before a kernel estimate reads as
