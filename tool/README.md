@@ -131,6 +131,45 @@ trusting any of the tables. (Same for the Dart line after section 5.)
   `debug_photos/` — they are the regression set for the next engine
   (and eventually the training set, see `docs/DATA_SERVICE.md`).
 
+## Tool 3: the label gate — `tool/label_ingest_test.dart`
+
+Runs app-exported calibration run records through the ingestion
+gate (the trust boundary between the app's share output and the
+training pool): mode must be manual, the photo must hash to the
+record's `contentHash` (stored exports or picker-passed originals
+— camera-roll copies of photos the picker downscaled will not),
+the taps must rebuild the calibration exactly, no derived spots,
+and every spot's rectified face must survive the layout check
+(mismatch rejects, can't-verify proceeds).
+
+```
+flutter test tool/label_ingest_test.dart \
+  --dart-define=RECORDS=debug_out/batch/records.json \
+  --dart-define=PHOTOS=debug_out/batch/photos
+```
+
+`RECORDS` takes one record's JSON or the array the photo viewer's
+share produces (merge multiple shares into one array file). The
+output ends with the batch summary and the photos that matched no
+record — the negatives candidates.
+
+## Tool 4: COCO pool relabel — `tool/pool_relabel_test.dart`
+
+Classical relabel of an external COCO pool for task B: the lean
+single-face pipeline (processPhoto → AutoCalibration → rectify →
+layout check) over every photo, emitting verdict-gated rim-keypoint
+labels — the four ring extremes in processed-photo pixels. Photos
+whose target is not a 10-zone single face fail the check and drop
+(that is the intended filter); the bbox-derived circle pseudo-labels
+it replaces taught nothing.
+
+## Tool 5: the layout profile — `tool/rectified_profile_test.dart`
+
+The layout check on a rectified photo: per-spot boundary readings,
+with `LAYOUT=spot` for the 5-zone spot table. The check's own
+numbers, straight — the same measurement the gate and the selection
+scorer consume.
+
 ## Why the tools exist (one paragraph)
 
 The 2026-12-16 session: the blob engines passed every synthetic test
