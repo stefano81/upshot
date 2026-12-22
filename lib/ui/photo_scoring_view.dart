@@ -20,6 +20,7 @@ import '../recognition/isolate_work.dart';
 import '../recognition/layout_check.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/sheet_calibration.dart';
+import '../recognition/target_selection.dart';
 import 'settings_controller.dart';
 import 'magnifier_lens.dart';
 
@@ -248,6 +249,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// checks-so-far), null when the run produced none.
   List<RunLayoutCheck>? _runLayoutChecks;
 
+  /// The current run's target selection (#63), in the record's
+  /// shape — captured when the auto-calibration chain answers,
+  /// success or failure (a failed attempt's selection is exactly
+  /// the interesting telemetry). Null when it never ran.
+  RunSelection? _runSelection;
+
   /// The BoxFit.contain mapping for the current layout, assigned
   /// during build — the painter draws through it, taps convert back.
   _PhotoDisplayTransform? _display;
@@ -315,7 +322,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       }
       final result = await widget.runWork(faceCalibrationWork(bytes, face));
       if (!mounted) return;
-      setState(() => _autoCalibrating = false);
+      // The selection ran regardless of the chain's outcome — a
+      // failed attempt's selection is exactly the interesting
+      // telemetry (#63), so it is captured before the branch.
+      setState(() {
+        _autoCalibrating = false;
+        _runSelection = _recordSelection(result?.selection);
+      });
       final homography = result?.homography;
       if (result == null || homography == null) {
         final reason = result?.failureReason;
@@ -463,6 +476,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         endCompleted: endCompleted,
         degradedToManual: _recognitionFailed && !_recognitionSucceeded,
         layoutChecks: _runLayoutChecks,
+        selection: _runSelection,
       ),
     );
   }
@@ -482,6 +496,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     _autoCalibrating = false;
     _runCalibration = null;
     _runLayoutChecks = null;
+    _runSelection = null;
     _runFinalized = true;
   }
 
@@ -580,6 +595,31 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         measured: check.measured,
       ),
   ];
+
+  /// Maps the recognition layer's selection result into the
+  /// record's shape (#63's `selection` telemetry — the record
+  /// cannot import the recognition layer, the same translation
+  /// pattern as the layout checks). The user's pick is absent
+  /// until the ambiguity question answers it.
+  RunSelection? _recordSelection(SelectionResult? selection) =>
+      selection == null
+      ? null
+      : RunSelection(
+          candidates: [
+            for (final candidate in selection.candidates)
+              RunSelectionCandidate(
+                x: candidate.x,
+                y: candidate.y,
+                radius: candidate.radius,
+                source: candidate.source,
+                typeScore: candidate.typeScore,
+              ),
+          ],
+          winner: selection.winner,
+          margin: selection.margin,
+          ambiguous: selection.ambiguous,
+          relaxed: selection.relaxed,
+        );
 
   /// Proposals already turned into arrows — derived from the current
   /// end's arrows, so undo restores a proposal by itself.

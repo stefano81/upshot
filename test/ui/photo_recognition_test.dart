@@ -885,6 +885,57 @@ void main() {
     expect(checks.single.unclassifiableShare, lessThan(0.5));
   });
 
+  testWidgets('the run snapshot carries the target selection', (tester) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        remainingArrows: 1,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    // Automatic calibration: the selection runs with the chain —
+    // the painted 122 cm face is the only target in frame, so the
+    // pool's winner is its rim, type-verified.
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(calibrationMode: CalibrationMode.automatic);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+
+    // Confirm the proposal and complete the end around the run.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
+    await tester.pumpAndSettle();
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 0,
+    );
+    await tester.pump();
+
+    // #63's telemetry: the scored pool, the winner, and the aim it
+    // gave the contour stage — the single target passes the type
+    // check, nothing relaxed, nothing ambiguous.
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.calibration.mode, RunCalibrationMode.automatic);
+    final selection = snapshots.single.selection!;
+    expect(selection.relaxed, isFalse);
+    expect(selection.ambiguous, isFalse);
+    expect(selection.candidates, isNotEmpty);
+    final winner = selection.candidates[selection.winner];
+    expect(winner.typeScore, 1.0);
+    expect(winner.source, 'rimContour');
+  });
+
   testWidgets('a mismatched run carries its verdicts into the record', (
     tester,
   ) async {
