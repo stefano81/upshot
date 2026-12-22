@@ -1263,6 +1263,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           const SizedBox(height: 4),
           // Wrap, not Row: the actions flow to a second line on
           // narrow screens and long locales rather than overflow.
+          // One quiet style for both — the panel is the visual
+          // event; position carries the emphasis (recalibrate
+          // rightmost, the conventional primary slot).
           Wrap(
             alignment: WrapAlignment.end,
             spacing: 8,
@@ -1273,7 +1276,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 onPressed: widget.onScoreWithoutPhoto,
                 child: Text(l10n.scoreWithoutPhoto),
               ),
-              FilledButton(
+              TextButton(
                 key: const ValueKey('mismatch-recalibrate'),
                 onPressed: _startRecalibration,
                 child: Text(l10n.recalibrate),
