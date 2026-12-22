@@ -989,6 +989,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get recalibrate => 'skalibruj ponownie';
 
   @override
+  String get looksLikeSpotFace => 'To wygląda na tarczę 3-spot';
+
+  @override
+  String get scoreWithoutPhoto => 'Punktuj bez zdjęcia';
+
+  @override
+  String get ringsDontMatch => 'Pierścienie nie pasują do tej tarczy';
+
+  @override
   String get selectionQuestion => 'Który cel? Dotknij właściwego';
 
   @override

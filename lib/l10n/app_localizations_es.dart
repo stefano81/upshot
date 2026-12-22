@@ -985,6 +985,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recalibrate => 'recalibrar';
 
   @override
+  String get looksLikeSpotFace => 'Esto parece una diana tri-spot';
+
+  @override
+  String get scoreWithoutPhoto => 'Puntuar sin la foto';
+
+  @override
+  String get ringsDontMatch => 'Los anillos no coinciden con esta diana';
+
+  @override
   String get selectionQuestion => '¿Qué objetivo? Toca el que corresponde';
 
   @override

@@ -984,6 +984,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recalibrate => 'recalibrer';
 
   @override
+  String get looksLikeSpotFace => 'Cela ressemble à une cible trispot';
+
+  @override
+  String get scoreWithoutPhoto => 'Compter sans la photo';
+
+  @override
+  String get ringsDontMatch => 'Les anneaux ne correspondent pas à cette cible';
+
+  @override
   String get selectionQuestion => 'Quelle cible ? Touchez celle qui correspond';
 
   @override

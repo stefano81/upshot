@@ -1589,6 +1589,24 @@ abstract class AppLocalizations {
   /// **'recalibrate'**
   String get recalibrate;
 
+  /// No description provided for @looksLikeSpotFace.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like a 3-spot face'**
+  String get looksLikeSpotFace;
+
+  /// No description provided for @scoreWithoutPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Score without the photo'**
+  String get scoreWithoutPhoto;
+
+  /// No description provided for @ringsDontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The rings don\'t match this face'**
+  String get ringsDontMatch;
+
   /// No description provided for @selectionQuestion.
   ///
   /// In en, this message translates to:

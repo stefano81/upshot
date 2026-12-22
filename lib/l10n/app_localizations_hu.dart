@@ -984,6 +984,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recalibrate => 'újrakalibrálás';
 
   @override
+  String get looksLikeSpotFace => 'Ez egy 3-spot célnak tűnik';
+
+  @override
+  String get scoreWithoutPhoto => 'Pontozás fotó nélkül';
+
+  @override
+  String get ringsDontMatch => 'A gyűrűk nem illeszkednek ehhez a célhoz';
+
+  @override
   String get selectionQuestion => 'Melyik cél? Koppints a helyesre';
 
   @override

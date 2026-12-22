@@ -985,6 +985,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get recalibrate => 'ricalibra';
 
   @override
+  String get looksLikeSpotFace => 'Sembra un bersaglio tri-spot';
+
+  @override
+  String get scoreWithoutPhoto => 'Segna senza la foto';
+
+  @override
+  String get ringsDontMatch =>
+      'Gli anelli non corrispondono a questo bersaglio';
+
+  @override
   String get selectionQuestion => 'Quale bersaglio? Tocca quello giusto';
 
   @override

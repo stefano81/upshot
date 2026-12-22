@@ -994,6 +994,15 @@ class AppLocalizationsGa extends AppLocalizations {
   String get recalibrate => 'athchalabraigh';
 
   @override
+  String get looksLikeSpotFace => 'Is cosúil gur sprioc 3-spot í seo';
+
+  @override
+  String get scoreWithoutPhoto => 'Scór gan an ghrianghraf';
+
+  @override
+  String get ringsDontMatch => 'Ní hionann na fáinní agus an sprioc seo';
+
+  @override
   String get selectionQuestion => 'Cén sprioc? Tapáil an ceann ceart';
 
   @override

@@ -164,12 +164,16 @@ class _FlowHarness extends StatefulWidget {
     this.developerMode = false,
     this.recordRuns = false,
     this.onRunSnapshot,
+    this.onScoreWithoutPhoto,
   });
 
   final ArrowRecognitionEngine engine;
   final void Function(int, bool, int, double, double, ArrowSource) onArrow;
   final int remainingArrows;
   final List<ArrowHole> knownHolesForRecognition;
+
+  /// #103's fallback exit, recorded by the mismatch tests.
+  final VoidCallback? onScoreWithoutPhoto;
 
   /// Defaults to a blank 400×400 photo; the automatic-calibration
   /// tests pass a painted face.
@@ -198,6 +202,10 @@ class _FlowHarnessState extends State<_FlowHarness> {
   late ArrowRecognitionEngine engine = widget.engine;
   CalibrationMode calibrationMode = CalibrationMode.manual;
 
+  /// The scoring screen's photo-scoring switch, mirrored: #103's
+  /// fallback exit flips it and the painted face takes over.
+  bool photoScoring = true;
+
   /// Swaps what the parent feeds the view — as the scoring screen
   /// would when the settings load or change.
   void update({
@@ -222,21 +230,30 @@ class _FlowHarnessState extends State<_FlowHarness> {
           child: SizedBox(
             width: 400,
             height: 400,
-            child: PhotoScoringView(
-              photoBytes: photoBytes,
-              face: metricFace122,
-              currentArrows: arrows,
-              knownHoles: const [],
-              knownHolesForRecognition: widget.knownHolesForRecognition,
-              remainingArrows: remaining,
-              engine: engine,
-              calibrationMode: calibrationMode,
-              developerMode: widget.developerMode,
-              recordRuns: widget.recordRuns,
-              onRunSnapshot: widget.onRunSnapshot,
-              runWork: _runInline,
-              onArrow: widget.onArrow,
-            ),
+            // The scoring screen's wiring for #103's fallback exit:
+            // the callback disables photo scoring and the painted
+            // face takes over — the harness mirrors the unmount.
+            child: photoScoring
+                ? PhotoScoringView(
+                    photoBytes: photoBytes,
+                    face: metricFace122,
+                    currentArrows: arrows,
+                    knownHoles: const [],
+                    knownHolesForRecognition: widget.knownHolesForRecognition,
+                    remainingArrows: remaining,
+                    engine: engine,
+                    calibrationMode: calibrationMode,
+                    developerMode: widget.developerMode,
+                    recordRuns: widget.recordRuns,
+                    onRunSnapshot: widget.onRunSnapshot,
+                    onScoreWithoutPhoto: () {
+                      setState(() => photoScoring = false);
+                      widget.onScoreWithoutPhoto?.call();
+                    },
+                    runWork: _runInline,
+                    onArrow: widget.onArrow,
+                  )
+                : const SizedBox(key: ValueKey('painted-face-fallback')),
           ),
         ),
       ),
@@ -260,6 +277,7 @@ _FlowHarness _harness(
   bool developerMode = false,
   bool recordRuns = false,
   void Function(RunSnapshot snapshot)? onRunSnapshot,
+  VoidCallback? onScoreWithoutPhoto,
 }) => _FlowHarness(
   engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
   remainingArrows: remainingArrows,
@@ -268,6 +286,7 @@ _FlowHarness _harness(
   developerMode: developerMode,
   recordRuns: recordRuns,
   onRunSnapshot: onRunSnapshot,
+  onScoreWithoutPhoto: onScoreWithoutPhoto,
   onArrow: (value, isX, spot, x, y, source) {
     capture
       ..value = value
@@ -599,16 +618,12 @@ void main() {
 
     // #62: the rectified face contradicts the selected 10-zone
     // type, so recognition refuses rather than scores the wrong
-    // layout — the same fallback-to-manual path engine failures
-    // take.
-    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
-
-    // The recovery is the manual flow: taps still score.
+    // layout — and #103: the refusal is actionable, and photo taps
+    // no longer score through the rejected geometry.
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
     await tester.tapAt(_viewRect(tester).topLeft + const Offset(200, 260));
     await tester.pumpAndSettle();
-
-    expect(capture.value, 5);
-    expect(capture.source, ArrowSource.manual);
+    expect(capture.source, isNull);
   });
 
   testWidgets('developer mode names the displaced boundary', (tester) async {
@@ -618,10 +633,10 @@ void main() {
     );
     final console = await _captureConsole(() => _calibrate(tester));
 
-    // The chip carries the check's measurement: the gold→red
-    // boundary sits where the 10-zone table cannot have it — on the
-    // console as well.
-    expect(find.textContaining('Recognition failed'), findsOneWidget);
+    // The panel carries the check's measurement: the gold→red
+    // boundary sits where the 10-zone table cannot have it — on
+    // the console as well.
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
     expect(find.textContaining('gold→red'), findsOneWidget);
     expect(console.join('\n'), contains('layout mismatch on spot 0'));
   });
@@ -1037,8 +1052,15 @@ void main() {
     await _calibrate(tester);
 
     // #62: the spot's 5-zone layout cannot match the selected
-    // 10-zone table — recognition refuses.
-    expect(find.text('Recognition failed — tap to score'), findsOneWidget);
+    // 10-zone table — recognition refuses, and #103's panel says
+    // so with its ways out.
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
+    expect(find.text('The rings don\'t match this face'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mismatch-recalibrate')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mismatch-score-without-photo')),
+      findsOneWidget,
+    );
 
     // The degraded run still reports, and its mismatch verdict
     // rides along (#63: mismatches are the interesting runs).
@@ -1054,6 +1076,65 @@ void main() {
     // The displacement itself: the spot's gold runs to 0.4 where
     // the 10-zone table has red start at 0.2.
     expect(checks.single.measured['R'], closeTo(0.4, 0.05));
+  });
+
+  testWidgets('a mismatch blocks photo taps and offers the ways out', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    var scoreWithoutPhoto = 0;
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: _paintedSpotPhoto(),
+        recordRuns: true,
+        onScoreWithoutPhoto: () => scoreWithoutPhoto++,
+      ),
+    );
+    await _calibrate(tester);
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
+
+    // The measured table names the type: the spot signature reads
+    // gold→red at ~0.4, red→blue at ~0.8, no black or white — the
+    // retype suggestion says so.
+    expect(find.text('This looks like a 3-spot face'), findsOneWidget);
+
+    // The block: a tap on the photo does not score through the
+    // rejected calibration (production — the harness defaults to
+    // developer mode off). Aim clear of the panel: with the test
+    // font's square glyphs the panel reaches mid-view, and this
+    // tap must land on the photo, not the exit.
+    await tester.tapAt(_viewRect(tester).bottomLeft + const Offset(80, -60));
+    await tester.pumpAndSettle();
+    expect(capture.source, isNull);
+
+    // The exits: score without the photo fires the fallback;
+    // recalibrate restarts the manual flow and the panel goes.
+    await tester.tap(
+      find.byKey(const ValueKey('mismatch-score-without-photo')),
+    );
+    await tester.pumpAndSettle();
+    expect(scoreWithoutPhoto, 1);
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsNothing);
+  });
+
+  testWidgets('the mismatch block yields to the developer gate', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, photoBytes: _paintedSpotPhoto(), developerMode: true),
+    );
+    await _calibrate(tester);
+    expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
+
+    // Developer mode keeps taps live through the rejected
+    // calibration — debugging needs to see what the wrong geometry
+    // would score. Aim clear of the panel (the test font's square
+    // glyphs put it mid-view).
+    await tester.tapAt(_viewRect(tester).bottomLeft + const Offset(80, -60));
+    await tester.pumpAndSettle();
+    expect(capture.source, isNotNull);
   });
 
   testWidgets('an engine failure reports no layout checks', (tester) async {

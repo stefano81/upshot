@@ -986,6 +986,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recalibrate => 'neu kalibrieren';
 
   @override
+  String get looksLikeSpotFace => 'Das sieht nach einer 3-Spot-Scheibe aus';
+
+  @override
+  String get scoreWithoutPhoto => 'Ohne Foto werten';
+
+  @override
+  String get ringsDontMatch =>
+      'Die Ringe stimmen mit diesem Ziel nicht überein';
+
+  @override
   String get selectionQuestion => 'Welches Ziel? Tippe das richtige an';
 
   @override

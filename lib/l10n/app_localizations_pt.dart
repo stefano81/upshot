@@ -984,6 +984,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recalibrate => 'recalibrar';
 
   @override
+  String get looksLikeSpotFace => 'Isto parece um alvo trispot';
+
+  @override
+  String get scoreWithoutPhoto => 'Pontuar sem a foto';
+
+  @override
+  String get ringsDontMatch => 'Os anéis não correspondem a este alvo';
+
+  @override
   String get selectionQuestion => 'Qual alvo? Toque no correto';
 
   @override
@@ -2401,6 +2410,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get recalibrate => 'recalibrar';
+
+  @override
+  String get looksLikeSpotFace => 'Isto parece um alvo trispot';
+
+  @override
+  String get scoreWithoutPhoto => 'Pontuar sem a foto';
+
+  @override
+  String get ringsDontMatch => 'Os anéis não correspondem a este alvo';
 
   @override
   String get selectionQuestion => 'Qual alvo? Toque no correto';

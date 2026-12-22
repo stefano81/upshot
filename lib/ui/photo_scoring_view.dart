@@ -103,6 +103,7 @@ class PhotoScoringView extends StatefulWidget {
     this.lensSize = LensSize.large,
     required this.onArrow,
     this.onRunSnapshot,
+    this.onScoreWithoutPhoto,
   });
 
   final Uint8List photoBytes;
@@ -156,6 +157,12 @@ class PhotoScoringView extends StatefulWidget {
   /// or the view is going away. The scoring screen completes the
   /// snapshot into a [RunRecord] with the session context.
   final void Function(RunSnapshot snapshot)? onRunSnapshot;
+
+  /// #103's fallback exit: the mismatch panel's "score without the
+  /// photo" hands scoring back to the painted face — never through
+  /// the rejected calibration. The scoring screen wires this to
+  /// disabling photo scoring for the end.
+  final VoidCallback? onScoreWithoutPhoto;
 
   /// Same contract as [TargetFaceView.onArrow], plus the
   /// provenance: confirming a proposal is `recognized`, promoting a
@@ -793,6 +800,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   }
 
   void _handleScoringTap(Offset position) {
+    // #103's block: the mismatch state owns its exits — the panel's
+    // recalibrate or score-without-photo — and a tap through the
+    // rejected calibration is not one of them. Production only;
+    // the developer gate keeps taps live for debugging.
+    if (_mismatchBlocked) return;
     // Snap to the nearest proposal within one hole diameter (the
     // hole-matching tolerance) — deliberately generous so proposals
     // are easy to hit.
@@ -1108,31 +1120,32 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   ),
                 )
               else ...[
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: TextButton(
-                      key: const ValueKey('recalibrate'),
-                      // Recalibrate always means the manual flow:
-                      // pressing it after an automatic calibration
-                      // means the user disagrees with that result.
-                      onPressed: () => setState(() {
-                        // A redo of an accepted calibration — one of
-                        // the signals the run record cares about.
-                        _recalibrated = _spotHomographies != null;
-                        _calibrationPoints.clear();
-                        _spotHomographies = null;
-                        _sheetHomography = null;
-                        _spotProvenance = null;
-                        _calibrationError = null;
-                        _resetRecognition();
-                      }),
-                      child: Text(AppLocalizations.of(context)!.recalibrate),
+                // The corner recalibrate steps aside while the
+                // mismatch panel is up — it carries its own.
+                if (_mismatchPanel == null)
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: TextButton(
+                        key: const ValueKey('recalibrate'),
+                        // Recalibrate always means the manual flow:
+                        // pressing it after an automatic calibration
+                        // means the user disagrees with that result.
+                        onPressed: _startRecalibration,
+                        child: Text(AppLocalizations.of(context)!.recalibrate),
+                      ),
                     ),
                   ),
-                ),
-                if (_statusText != null)
+                if (_mismatchPanel case final panel?)
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: panel,
+                    ),
+                  )
+                else if (_statusText != null)
                   Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
@@ -1168,6 +1181,132 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
 
   /// The recognition status line: progress, failure (with its reason
   /// when verbose), or the arrow-count gap.
+  /// #103's block: a measured contradiction between the
+  /// calibration and the face type hard-blocks photo tap-scoring —
+  /// taps would score through known-wrong geometry (a ~20%
+  /// compressed calibration reads a 10 as a 9). The developer gate
+  /// keeps taps live for debugging; the mismatch panel's actions
+  /// are this state's exits.
+  bool get _mismatchBlocked =>
+      _recognitionFailed &&
+      _recognitionError is LayoutMismatchException &&
+      !widget.developerMode;
+
+  /// Recalibrate always means the manual flow: pressing it after an
+  /// automatic calibration means the user disagrees with that
+  /// result — and after a mismatch (#103) it is THE way back to
+  /// scoring on this photo.
+  void _startRecalibration() {
+    setState(() {
+      // A redo of an accepted calibration — one of the signals the
+      // run record cares about.
+      _recalibrated = _spotHomographies != null;
+      _calibrationPoints.clear();
+      _spotHomographies = null;
+      _sheetHomography = null;
+      _spotProvenance = null;
+      _calibrationError = null;
+      _resetRecognition();
+    });
+  }
+
+  /// #103's actionable failure panel: the mismatch state's plain
+  /// cause, the measured reading as the detail line, the retype
+  /// suggestion where the table names a type, and the two ways out
+  /// — recalibrate (primary, keeps the photo) or score without it
+  /// (the painted face, never through the rejected transform).
+  Widget? get _mismatchPanel {
+    final error = _recognitionError;
+    if (!_recognitionFailed || error is! LayoutMismatchException) {
+      return null;
+    }
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final reason = error.reason ?? error.result.reason;
+    final suggestion = _spotSheetSignature(error.checks)
+        ? l10n.looksLikeSpotFace
+        : null;
+    return Container(
+      key: const ValueKey('mismatch-panel'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.ringsDontMatch,
+            style: theme.textTheme.titleSmall?.apply(
+              color: theme.colorScheme.onErrorContainer,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            reason,
+            style: theme.textTheme.bodySmall?.apply(
+              color: theme.colorScheme.onErrorContainer,
+            ),
+          ),
+          if (suggestion != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              suggestion,
+              style: theme.textTheme.bodySmall?.apply(
+                color: theme.colorScheme.onErrorContainer,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          // Wrap, not Row: the actions flow to a second line on
+          // narrow screens and long locales rather than overflow.
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                key: const ValueKey('mismatch-score-without-photo'),
+                onPressed: widget.onScoreWithoutPhoto,
+                child: Text(l10n.scoreWithoutPhoto),
+              ),
+              FilledButton(
+                key: const ValueKey('mismatch-recalibrate'),
+                onPressed: _startRecalibration,
+                child: Text(l10n.recalibrate),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Whether the mismatch's measured tables carry the 5-zone spot
+  /// signature — gold→red at ~0.4, red→blue at ~0.8, no black or
+  /// white readable — while a 10-zone single is selected: the
+  /// field-verified confusion the retype suggestion names.
+  bool _spotSheetSignature(List<SpotLayoutCheck> checks) {
+    if (widget.face.spotCount != 1 || widget.face.zoneCount != 10) {
+      return false;
+    }
+    for (final check in checks) {
+      final r = check.measured['R'];
+      final b = check.measured['B'];
+      if (r == null || b == null) continue;
+      if ((r - 0.4).abs() <= 0.1 &&
+          (b - 0.8).abs() <= 0.1 &&
+          !check.measured.containsKey('K') &&
+          !check.measured.containsKey('W')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   String? get _statusText {
     final l10n = AppLocalizations.of(context)!;
     if (_recognizing) return l10n.recognizing;

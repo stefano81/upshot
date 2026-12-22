@@ -981,6 +981,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recalibrate => 'yeniden kalibre et';
 
   @override
+  String get looksLikeSpotFace => 'Bu bir 3-spot hedefe benziyor';
+
+  @override
+  String get scoreWithoutPhoto => 'Fotosuz puanla';
+
+  @override
+  String get ringsDontMatch => 'Halkalar bu hedefle uyuşmuyor';
+
+  @override
   String get selectionQuestion => 'Hangi hedef? Doğru olana dokunun';
 
   @override

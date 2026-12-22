@@ -979,6 +979,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recalibrate => 'recalibrate';
 
   @override
+  String get looksLikeSpotFace => 'This looks like a 3-spot face';
+
+  @override
+  String get scoreWithoutPhoto => 'Score without the photo';
+
+  @override
+  String get ringsDontMatch => 'The rings don\'t match this face';
+
+  @override
   String get selectionQuestion => 'Which target? Tap the one you\'re scoring';
 
   @override

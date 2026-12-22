@@ -989,6 +989,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recalibrate => 'překalibrovat';
 
   @override
+  String get looksLikeSpotFace => 'Vypadá to na terč 3-spot';
+
+  @override
+  String get scoreWithoutPhoto => 'Skórujte bez fotky';
+
+  @override
+  String get ringsDontMatch => 'Kruhy neodpovídají tomuto terči';
+
+  @override
   String get selectionQuestion => 'Který cíl? Klepněte na správný';
 
   @override

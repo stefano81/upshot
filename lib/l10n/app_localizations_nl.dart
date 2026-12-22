@@ -985,6 +985,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recalibrate => 'herkalibreren';
 
   @override
+  String get looksLikeSpotFace => 'Dit lijkt op een 3-spot doel';
+
+  @override
+  String get scoreWithoutPhoto => 'Scoren zonder de foto';
+
+  @override
+  String get ringsDontMatch => 'De ringen kloppen niet met dit doel';
+
+  @override
   String get selectionQuestion => 'Welk doel? Tik op het juiste';
 
   @override

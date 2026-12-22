@@ -369,6 +369,11 @@ Widget _targetSection(
               snapshot,
               sessionController,
             ),
+            // #103's fallback exit: the mismatch panel hands scoring
+            // back to the painted face — never through a calibration
+            // the check measured as contradicted.
+            onScoreWithoutPhoto: () =>
+                ref.read(photoScoringProvider.notifier).setEnabled(false),
             onArrow: onArrow,
           ),
     orElse: faceView,
