@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -372,17 +373,19 @@ class SettingsScreen extends ConsumerWidget {
                     value: settings.recognitionDataConsent,
                     onChanged: (value) {
                       if (value) {
-                        _showConsentDialog(context, ref);
+                        unawaited(_showConsentDialog(context, ref));
                       } else {
-                        ref
-                            .read(settingsProvider.notifier)
-                            .revokeRecognitionData();
+                        unawaited(
+                          ref
+                              .read(settingsProvider.notifier)
+                              .revokeRecognitionData(),
+                        );
                         // #44: revocation drops not-yet-uploaded queue
                         // entries — records collected under the revoked
                         // consent never ride a later consent act.
                         // Uploaded ones stay the service's until
                         // delete-my-data.
-                        ref.read(uploadQueueProvider).dropPending();
+                        unawaited(ref.read(uploadQueueProvider).dropPending());
                       }
                     },
                   ),
@@ -701,7 +704,9 @@ class SettingsScreen extends ConsumerWidget {
             key: const ValueKey('language-system'),
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              ref.read(settingsProvider.notifier).setLanguageCode(null);
+              unawaited(
+                ref.read(settingsProvider.notifier).setLanguageCode(null),
+              );
             },
             child: Text(l10n.languageSystemDefault),
           ),
@@ -710,9 +715,11 @@ class SettingsScreen extends ConsumerWidget {
               key: ValueKey('language-${language.code}'),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                ref
-                    .read(settingsProvider.notifier)
-                    .setLanguageCode(language.code);
+                unawaited(
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setLanguageCode(language.code),
+                );
               },
               child: Text(language.endonym),
             ),
@@ -748,7 +755,7 @@ class _StaleConsentPromptState extends ConsumerState<_StaleConsentPrompt> {
       // dialog is the side effect, nothing here rebuilds on it.
       _prompted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showConsentDialog(context, ref);
+        if (mounted) unawaited(_showConsentDialog(context, ref));
       });
     }
     return const SizedBox.shrink();

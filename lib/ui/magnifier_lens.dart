@@ -213,7 +213,7 @@ class _LensGestureDetectorState extends State<LensGestureDetector> {
         gestures: {
           TapGestureRecognizer:
               GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                () => TapGestureRecognizer(),
+                TapGestureRecognizer.new,
                 (recognizer) =>
                     recognizer.onTapUp = (details) =>
                         widget.onTap(details.localPosition),

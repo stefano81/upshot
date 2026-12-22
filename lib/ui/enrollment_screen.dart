@@ -80,7 +80,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   @override
@@ -616,7 +616,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                               const SizedBox(height: 8),
                               OutlinedButton(
                                 key: const ValueKey('enrollment-request'),
-                                onPressed: _working ? null : () => _enroll(),
+                                onPressed: _working ? null : _enroll,
                                 child: Text(l10n.enrollmentRequest),
                               ),
                             ],

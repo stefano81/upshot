@@ -79,8 +79,8 @@ class _FakeClient extends CollectionClient {
   final uploadRunBodies = <String>[];
   final uploadImageBytes = <(String runId, Uint8List bytes)>[];
   EnrollmentStatus status = EnrollmentStatus.approved;
-  Object? runFailure;
-  Object? imageFailure;
+  ApiException? runFailure;
+  ApiException? imageFailure;
 
   /// Test hook (#68's race test): awaited inside uploadRun before
   /// the body records, so a test can park a pass mid-upload.
@@ -288,11 +288,12 @@ void main() {
         'consentedAt': '2026-12-18T09:00:00.000Z',
       });
       // …the artifact fields describe exactly the image PUT's bytes…
-      final artifactHash = uploaded['photo']['artifactHash'] as String;
+      final photo = uploaded['photo'] as Map;
+      final artifactHash = photo['artifactHash'] as String;
       final (runId, bytes) = client.uploadImageBytes.single;
       expect(runId, record.runId);
       expect(sha256.convert(bytes).toString(), artifactHash);
-      expect(uploaded['photo']['artifactBytes'], bytes.length);
+      expect(photo['artifactBytes'], bytes.length);
       // …and the queue-local markers never leave the device.
       expect(uploaded.containsKey('uploadedAt'), isFalse);
       expect(uploaded.containsKey('uploadAttempts'), isFalse);

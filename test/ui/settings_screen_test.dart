@@ -139,7 +139,7 @@ class _GateApi extends AdminApi {
   _GateApi() : super(client: _NoHttpClient());
 
   final List<(Uri, String)> meCalls = [];
-  Object? meFailure;
+  ApiException? meFailure;
 
   /// The echo a successful me() returns — the count varies per
   /// test, the kind does not.
@@ -157,7 +157,7 @@ class _GateCollectionClient extends CollectionClient {
   _GateCollectionClient() : super(client: _NoHttpClient());
 
   final List<Uri> adminMeCalls = [];
-  Object? adminMeFailure;
+  ApiException? adminMeFailure;
 
   @override
   Future<AdminActorEcho> adminMe({

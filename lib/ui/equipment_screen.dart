@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -129,7 +131,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
       case 'edit':
         _openEditor(context, profile: profile);
       case 'duplicate':
-        repository.upsertEquipment(
+        await repository.upsertEquipment(
           EquipmentProfile(
             id: const Uuid().v4(),
             name: AppLocalizations.of(context)!.copyName(profile.name),
@@ -138,7 +140,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
           ),
         );
       case 'archive':
-        repository.setEquipmentArchived(profile.id, !profile.archived);
+        await repository.setEquipmentArchived(profile.id, !profile.archived);
       case 'delete':
         await _confirmDelete(profile);
     }
@@ -753,16 +755,18 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       notes: _text('notes'),
     );
 
-    ref
-        .read(repositoryProvider)
-        .upsertEquipment(
-          EquipmentProfile(
-            id: widget.profile?.id ?? const Uuid().v4(),
-            name: name,
-            type: _type,
-            specs: specs,
+    unawaited(
+      ref
+          .read(repositoryProvider)
+          .upsertEquipment(
+            EquipmentProfile(
+              id: widget.profile?.id ?? const Uuid().v4(),
+              name: name,
+              type: _type,
+              specs: specs,
+            ),
           ),
-        );
+    );
     Navigator.of(context).pop();
   }
 

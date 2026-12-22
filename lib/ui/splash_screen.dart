@@ -19,6 +19,8 @@
 /// back, no locale flash either.
 library;
 
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +54,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     final minimum = ref.read(splashMinimumDurationProvider);
     _progress = AnimationController(vsync: this, duration: minimum)..forward();
-    _hold(minimum);
+    unawaited(_hold(minimum));
   }
 
   Future<void> _hold(Duration minimum) async {

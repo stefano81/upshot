@@ -148,7 +148,7 @@ class _PoolLoad {
 /// `load_coco` semantics, so labels cover exactly the photo set the
 /// training side would consume.
 String _sourceNameOf(String fileName) {
-  var name = fileName.replaceAll(
+  final name = fileName.replaceAll(
     RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false),
     '',
   );
@@ -652,7 +652,7 @@ void _crossStats(
 /// parentheticals inside rejection reasons are per-photo
 /// measurements, not categories.
 String _bucketOf(String reason) {
-  final cut = RegExp(r'[0-9(]').firstMatch(reason)?.start ?? reason.length;
+  final cut = RegExp('[0-9(]').firstMatch(reason)?.start ?? reason.length;
   return reason.substring(0, cut).trim();
 }
 

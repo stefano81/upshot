@@ -23,6 +23,8 @@
 /// explains itself the way developer mode does for the app.
 library;
 
+import 'dart:async' show unawaited;
+
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,7 +66,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   @override
   void initState() {
     super.initState();
-    _loadCredentials();
+    unawaited(_loadCredentials());
   }
 
   @override
@@ -323,7 +325,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           TextButton(
             key: const ValueKey('admin-promoted-secret-copy'),
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: secret));
+              unawaited(Clipboard.setData(ClipboardData(text: secret)));
               ScaffoldMessenger.of(
                 dialogContext,
               ).showSnackBar(SnackBar(content: Text(l10n.adminSecretCopied)));
@@ -341,7 +343,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   }
 
   void _copyCode(String code) {
-    Clipboard.setData(ClipboardData(text: code));
+    unawaited(Clipboard.setData(ClipboardData(text: code)));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context)!.adminCodeCopied)),
     );

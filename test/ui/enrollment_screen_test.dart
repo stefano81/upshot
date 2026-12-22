@@ -57,12 +57,12 @@ class _FakeClient extends CollectionClient {
   /// never-enrolled 404, which the entry-time refresh treats as
   /// "still unknown" rather than an error.
   EnrollmentStatus? status;
-  Object? failure;
+  ApiException? failure;
 
   /// GET /v1/operator's answers: the URL to show (null hides the
   /// section), an optional failure, and the bases asked.
   String? contact;
-  Object? contactFailure;
+  ApiException? contactFailure;
   final List<Uri> contactBases = [];
 
   /// When set, register() waits for it — the mid-flight back-out
@@ -175,7 +175,7 @@ class _FakeIdentityStore implements DeviceIdentityStore {
   Uint8List? seed;
 
   /// When set, readSeed() throws — the failed-mint scenario.
-  Object? failure;
+  StateError? failure;
 
   @override
   Future<Uint8List?> readSeed() async {

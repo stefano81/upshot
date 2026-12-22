@@ -10,6 +10,8 @@
 /// handling the camera feeds.
 library;
 
+import 'dart:async' show unawaited;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -28,7 +30,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    // The controller's dispose is async but Flutter's must not be —
+    // the camera teardown runs to completion on its own.
+    unawaited(_controller.dispose());
     super.dispose();
   }
 
@@ -53,7 +57,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             final value = barcode.rawValue;
             if (value != null && value.isNotEmpty) {
               _popped = true;
-              _controller.stop();
+              unawaited(_controller.stop());
               Navigator.of(context).pop(value);
               return;
             }

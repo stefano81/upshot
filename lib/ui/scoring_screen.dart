@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:convert' show JsonEncoder, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
@@ -419,7 +420,7 @@ void _completeRunRecord(
     isPractice: session.inPractice,
     isNewFace: session.currentEndIsNewFace,
   );
-  controller.appendRunRecord(record);
+  unawaited(controller.appendRunRecord(record));
 }
 
 /// App bar actions for both shooting views: photo capture, the
@@ -511,7 +512,7 @@ void _showPhotoSheet(
               title: Text(AppLocalizations.of(sheetContext)!.viewPhoto),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                _showPhotoViewer(context, ref);
+                unawaited(_showPhotoViewer(context, ref));
               },
             ),
           if (canView)
@@ -536,7 +537,7 @@ void _showPhotoSheet(
             ),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              _captureAndReport(context, ref, ImageSource.camera);
+              unawaited(_captureAndReport(context, ref, ImageSource.camera));
             },
           ),
           ListTile(
@@ -545,7 +546,7 @@ void _showPhotoSheet(
             title: Text(AppLocalizations.of(sheetContext)!.chooseFromGallery),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              _captureAndReport(context, ref, ImageSource.gallery);
+              unawaited(_captureAndReport(context, ref, ImageSource.gallery));
             },
           ),
         ],
@@ -712,7 +713,7 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
           ),
         );
       } else if (value == 'new-paper') {
-        _confirmNewPaper(context, ref);
+        unawaited(_confirmNewPaper(context, ref));
       }
     },
     itemBuilder: (context) {

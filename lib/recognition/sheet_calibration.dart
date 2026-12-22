@@ -520,7 +520,7 @@ class SheetCalibrationEstimator {
     required List<int> dropped,
   }) {
     final radiusCm = face.radiusCm;
-    var kept = Map.of(assignment);
+    final kept = Map.of(assignment);
     while (true) {
       final pairsBySpot = <int, List<HomographyPointPair>>{};
       for (final entry in kept.entries) {

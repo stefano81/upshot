@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,22 +35,26 @@ void main() {
   testWidgets('the manager lists, archives and restores profiles', (
     tester,
   ) async {
-    final repo = FakeSessionRepository()
-      ..upsertEquipment(
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
         const EquipmentProfile(
           id: 'p1',
           name: 'Active bow',
           type: EquipmentType.recurve,
         ),
-      )
-      ..upsertEquipment(
+      ),
+    );
+    unawaited(
+      repo.upsertEquipment(
         const EquipmentProfile(
           id: 'p2',
           name: 'Old bow',
           type: EquipmentType.longbow,
           archived: true,
         ),
-      );
+      ),
+    );
     await pumpManager(tester, repo);
     await tester.pumpAndSettle();
 
@@ -270,14 +276,16 @@ void main() {
   });
 
   testWidgets('delete asks, then removes the profile (#94)', (tester) async {
-    final repo = FakeSessionRepository()
-      ..upsertEquipment(
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
         const EquipmentProfile(
           id: 'p1',
           name: 'Doomed bow',
           type: EquipmentType.recurve,
         ),
-      );
+      ),
+    );
     await pumpManager(tester, repo);
     await tester.pumpAndSettle();
 
@@ -310,7 +318,8 @@ void main() {
       name: 'Used bow',
       type: EquipmentType.recurve,
     );
-    final repo = FakeSessionRepository()..upsertEquipment(profile);
+    final repo = FakeSessionRepository();
+    unawaited(repo.upsertEquipment(profile));
     repo.sessions['s1'] = ScoringSession.forRound(
       wa18mRecurve,
       id: 's1',

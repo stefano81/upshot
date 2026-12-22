@@ -30,7 +30,7 @@ class _FakeApi extends AdminApi {
   final List<String> promotions = [];
   List<MintedCode> minted = const [];
   List<EnrollmentInfo> pending = const [];
-  Object? failure;
+  AdminApiException? failure;
   String healthVersion = '0.1.0-test';
 
   @override
@@ -102,7 +102,7 @@ class _FakeSignedClient extends CollectionClient {
   final List<String> promotions = [];
   List<MintedCode> minted = const [];
   List<EnrollmentInfo> pending = const [];
-  Object? failure;
+  AdminApiException? failure;
 
   @override
   Future<List<MintedCode>> adminMintCodes({

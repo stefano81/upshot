@@ -72,7 +72,7 @@ class _FakeApi extends AdminApi {
   _FakeApi() : super(client: _NoHttpClient());
 
   final List<(Uri, String)> meCalls = [];
-  Object? meFailure;
+  ApiException? meFailure;
 
   /// The echo a successful me() returns — the count varies per
   /// test, the kind does not.
@@ -90,7 +90,7 @@ class _FakeClient extends CollectionClient {
   _FakeClient() : super(client: _NoHttpClient());
 
   final List<(Uri, String?)> adminMeCalls = [];
-  Object? adminMeFailure;
+  ApiException? adminMeFailure;
 
   @override
   Future<AdminActorEcho> adminMe({

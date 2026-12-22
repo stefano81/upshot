@@ -321,7 +321,7 @@ void main() {
 
   test('rejects unknown outcome names', () {
     final minimal = _minimalJson();
-    (minimal['candidates'] as List).first['outcome'] = 'vibes';
+    ((minimal['candidates'] as List).first as Map)['outcome'] = 'vibes';
     expect(() => RunRecord.fromJson(minimal), throwsFormatException);
   });
 
@@ -423,7 +423,7 @@ void main() {
     // The user's pick rides when the ambiguity question answered.
     final picked = RunRecord.fromJson(
       Map<String, Object?>.from(
-        (_build(
+        _build(
           const [],
           selection: const RunSelection(
             candidates: [
@@ -448,7 +448,7 @@ void main() {
             relaxed: false,
             userPick: 1,
           ),
-        )).toJson(),
+        ).toJson(),
       ),
     );
     expect(picked.selection!.ambiguous, isTrue);

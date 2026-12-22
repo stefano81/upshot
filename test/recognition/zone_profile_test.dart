@@ -42,7 +42,7 @@ img.Image _withBossMargin(img.Image face, int margin) {
 /// digital white-to-white step still rings through JPEG into a
 /// detectable peak — the real blend is a gradual ramp.)
 img.Image _whiteBeyondRim(img.Image face, int margin) {
-  var padded = img.Image(
+  final padded = img.Image(
     width: face.width + 2 * margin,
     height: face.height + 2 * margin,
     numChannels: 3,

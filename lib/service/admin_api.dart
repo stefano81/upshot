@@ -120,7 +120,7 @@ DateTime _date(int seconds) =>
 List<MintedCode> parseMintedCodes(Map<String, dynamic> body) {
   final codes = expectList(body, 'codes');
   return [
-    for (final entry in codes)
+    for (final Map<String, dynamic> entry in codes)
       MintedCode(
         code: entry['code'] as String,
         expiresAt: _date(entry['expiresAt'] as int),
@@ -133,7 +133,7 @@ List<MintedCode> parseMintedCodes(Map<String, dynamic> body) {
 List<EnrollmentInfo> parseEnrollments(Map<String, dynamic> body) {
   final enrollments = expectList(body, 'enrollments');
   return [
-    for (final entry in enrollments)
+    for (final Map<String, dynamic> entry in enrollments)
       EnrollmentInfo(
         deviceId: entry['device_id'] as String,
         publicKey: entry['public_key'] as String,

@@ -202,7 +202,7 @@ class DriftSessionRepository implements SessionRepository {
     // `archived` is deliberately absent from the companion: not
     // written on conflict (an edit must not resurrect an archived
     // profile), defaults to false on insert.
-    await (_db
+    await _db
         .into(_db.equipmentProfiles)
         .insertOnConflictUpdate(
           EquipmentProfilesCompanion.insert(
@@ -213,7 +213,7 @@ class DriftSessionRepository implements SessionRepository {
             createdAt: existing?.createdAt ?? now,
             modifiedAt: now,
           ),
-        ));
+        );
   }
 
   @override
@@ -279,7 +279,7 @@ class DriftSessionRepository implements SessionRepository {
       )..where((t) => t.id.equals(session.id))).getSingleOrNull();
 
       final createdAt = existing?.createdAt ?? now;
-      await (_db
+      await _db
           .into(_db.sessions)
           .insertOnConflictUpdate(
             SessionsCompanion(
@@ -301,7 +301,7 @@ class DriftSessionRepository implements SessionRepository {
               createdAt: Value(createdAt),
               modifiedAt: Value(now),
             ),
-          ));
+          );
 
       final existingEndIds =
           (await (_db.select(_db.ends)
@@ -315,7 +315,7 @@ class DriftSessionRepository implements SessionRepository {
           isPractice: record.isPractice,
           index: record.end.index,
         );
-        await (_db
+        await _db
             .into(_db.ends)
             .insertOnConflictUpdate(
               EndsCompanion(
@@ -326,11 +326,11 @@ class DriftSessionRepository implements SessionRepository {
                 isNewFace: Value(record.isNewFace),
                 createdAt: Value(createdAt),
               ),
-            ));
+            );
         existingEndIds.remove(endId);
 
         for (final (position, arrow) in record.end.arrows.indexed) {
-          await (_db
+          await _db
               .into(_db.arrows)
               .insertOnConflictUpdate(
                 ArrowsCompanion(
@@ -346,7 +346,7 @@ class DriftSessionRepository implements SessionRepository {
                   engine: Value(arrow.engine),
                   createdAt: Value(createdAt),
                 ),
-              ));
+              );
         }
         // Arrows beyond the current count disappeared (undo).
         await (_db.delete(_db.arrows)..where(

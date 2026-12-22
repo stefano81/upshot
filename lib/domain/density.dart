@@ -105,10 +105,10 @@ DensityField? spotDensity(
   for (final arrow in positioned) {
     final cx = (arrow.x! + 1) / step;
     final cy = (arrow.y! + 1) / step;
-    final xStart = ((cx - cutoff / step).ceil().clamp(0, resolution - 1));
-    final xEnd = ((cx + cutoff / step).floor().clamp(0, resolution - 1));
-    final yStart = ((cy - cutoff / step).ceil().clamp(0, resolution - 1));
-    final yEnd = ((cy + cutoff / step).floor().clamp(0, resolution - 1));
+    final xStart = (cx - cutoff / step).ceil().clamp(0, resolution - 1);
+    final xEnd = (cx + cutoff / step).floor().clamp(0, resolution - 1);
+    final yStart = (cy - cutoff / step).ceil().clamp(0, resolution - 1);
+    final yEnd = (cy + cutoff / step).floor().clamp(0, resolution - 1);
     for (var gy = yStart; gy <= yEnd; gy++) {
       final dy = gy * step - arrow.y! - 1;
       for (var gx = xStart; gx <= xEnd; gx++) {

@@ -278,7 +278,7 @@ class SightMark {
     // Pre-elevation documents stored a free-text `setting`; keep
     // reading it when it parses as a number.
     final elevation = json['elevation'] is num
-        ? json['elevation']
+        ? json['elevation'] as num
         : double.tryParse(json['setting'] as String? ?? '');
     if (elevation == null) return null;
     final windage = json['windage'];
