@@ -783,7 +783,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Dati di riconoscimento",
   "recognitionDataToggleTitle": "Condividi i dati di riconoscimento",
   "recognitionDataToggleDescription": "Facoltativo — la schermata di consenso mostra esattamente cosa verrebbe inviato",
   "consentPolicyLink": "Informativa privacy completa",

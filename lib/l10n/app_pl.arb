@@ -767,7 +767,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Dane rozpoznawania",
   "recognitionDataToggleTitle": "Udostępnij dane rozpoznawania",
   "recognitionDataToggleDescription": "Opcjonalne — ekran zgody pokazuje dokładnie, co zostałoby wysłane",
   "consentPolicyLink": "Pełna polityka prywatności",

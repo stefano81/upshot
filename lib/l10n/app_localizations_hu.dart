@@ -1230,9 +1230,6 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Felismerési adatok';
-
-  @override
   String get recognitionDataToggleTitle => 'Felismerési adatok megosztása';
 
   @override

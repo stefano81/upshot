@@ -767,7 +767,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Erkennungsdaten",
   "recognitionDataToggleTitle": "Erkennungsdaten teilen",
   "recognitionDataToggleDescription": "Optional — der Zustimmungsbildschirm zeigt genau, was gesendet würde",
   "consentPolicyLink": "Vollständige Datenschutzerklärung",

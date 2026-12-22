@@ -352,17 +352,61 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            // The recognition-data section behind the developer-mode
-            // toggle (reversing #50's first-class placement): the
-            // consent toggle and the enrollment doors leave the
-            // regular archer's panel. Placement only: stored
-            // consent is untouched by the gate — a consented device
-            // keeps its receipt, and the section returns when the
-            // toggle comes back on.
-            if (settings.developerMode)
+            // The operator surface (#36), reachable only on devices
+            // the service itself verifies as admins (#49 — the gate
+            // above; this supersedes #46's developer-mode placement
+            // for this entry). A bare group like About: the tile is
+            // the entry, the screen it pushes names itself.
+            if (adminEntryVisible)
               SettingsSection(
-                label: l10n.recognitionDataTitle,
                 children: [
+                  ListTile(
+                    key: const ValueKey('admin-section'),
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(l10n.adminTitle),
+                    // The count replaces the description while
+                    // requests wait — the number is the workload;
+                    // the list and the decision live in the CLI.
+                    subtitle: Text(
+                      (gate?.pendingEnrollments ?? 0) > 0
+                          ? l10n.adminPendingCount(gate!.pendingEnrollments)
+                          : l10n.adminDescription,
+                    ),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AdminScreen(),
+                        ),
+                      );
+                      // Credentials may have changed inside (a new
+                      // token, a rotation) — re-check the gate.
+                      ref.invalidate(adminGateProvider);
+                    },
+                  ),
+                ],
+              ),
+            SettingsSection(
+              label: l10n.developerModeTitle,
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('developer-mode-toggle'),
+                  title: Text(l10n.developerModeTitle),
+                  subtitle: Text(l10n.developerModeDescription),
+                  value: settings.developerMode,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setDeveloperMode(value),
+                ),
+                if (settings.developerMode) ...[
+                  // The recognition-data rows (#115), formerly a
+                  // card of their own: they live and die with this
+                  // box's toggle, so they are its children. Placement
+                  // only — the re-gate's invariant stays: stored
+                  // consent is untouched by the gate (a consented
+                  // device keeps its receipt, recording and the
+                  // upload queue keep running), and the rows return
+                  // when the toggle comes back on.
+                  const SettingsDivider(),
                   // The consent gate (#43): off until agreed through
                   // the consent screen, revocable anytime. Nothing
                   // uploads without it.
@@ -411,54 +455,6 @@ class SettingsScreen extends ConsumerWidget {
                       },
                     ),
                   ],
-                ],
-              ),
-            // The operator surface (#36), reachable only on devices
-            // the service itself verifies as admins (#49 — the gate
-            // above; this supersedes #46's developer-mode placement
-            // for this entry). A bare group like About: the tile is
-            // the entry, the screen it pushes names itself.
-            if (adminEntryVisible)
-              SettingsSection(
-                children: [
-                  ListTile(
-                    key: const ValueKey('admin-section'),
-                    leading: const Icon(Icons.admin_panel_settings_outlined),
-                    title: Text(l10n.adminTitle),
-                    // The count replaces the description while
-                    // requests wait — the number is the workload;
-                    // the list and the decision live in the CLI.
-                    subtitle: Text(
-                      (gate?.pendingEnrollments ?? 0) > 0
-                          ? l10n.adminPendingCount(gate!.pendingEnrollments)
-                          : l10n.adminDescription,
-                    ),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AdminScreen(),
-                        ),
-                      );
-                      // Credentials may have changed inside (a new
-                      // token, a rotation) — re-check the gate.
-                      ref.invalidate(adminGateProvider);
-                    },
-                  ),
-                ],
-              ),
-            SettingsSection(
-              label: l10n.developerModeTitle,
-              children: [
-                SwitchListTile(
-                  key: const ValueKey('developer-mode-toggle'),
-                  title: Text(l10n.developerModeTitle),
-                  subtitle: Text(l10n.developerModeDescription),
-                  value: settings.developerMode,
-                  onChanged: (value) => ref
-                      .read(settingsProvider.notifier)
-                      .setDeveloperMode(value),
-                ),
-                if (settings.developerMode) ...[
                   // The M0 record switch retired with #44: recording
                   // follows consent alone (the consent screen is the
                   // opt-in; a separate developer toggle was friction

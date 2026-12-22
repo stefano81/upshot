@@ -22,6 +22,7 @@ import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/settings_controller.dart';
+import 'package:upshot/ui/settings_group.dart';
 import 'package:upshot/ui/settings_screen.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -292,7 +293,7 @@ void main() {
       isFalse,
     );
     // The diagnostics stay hidden until the toggle flips on — the
-    // recognition-data section included, developer-mode territory
+    // recognition-data rows included, developer-mode territory
     // again.
     expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
     expect(
@@ -307,8 +308,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
     // The keep-photos switch (photo persistence for debugging) sits
-    // at the top of the developer block — off by default like every
-    // diagnostic.
+    // below the recognition-data rows in the developer block — off
+    // by default like every diagnostic.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('keep-photos-toggle')),
       200,
@@ -425,22 +426,21 @@ void main() {
     );
   });
 
-  // The recognition-data section sits behind the developer-mode
-  // toggle (reversing #50's first-class placement): the regular
-  // archer's panel never shows it. Placement only — the consent
-  // act and its stored receipt are unchanged.
+  // The recognition-data rows sit inside the developer-mode box
+  // (#115 folded the card in; before that, behind its toggle): the
+  // regular archer's panel never shows them. Placement only — the
+  // consent act and its stored receipt are unchanged.
   testWidgets('the recognition-data section needs developer mode', (
     tester,
   ) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode defaults off — the section is absent.
+    // Developer mode defaults off — the rows are absent.
     expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
 
-    // Flipped on at the bottom of the panel, the section appears
-    // above the developer block — a negative delta scrolls back up
-    // to it.
+    // Flipped on, the rows appear inside the developer box, below
+    // its toggle — one box, one gate.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -453,14 +453,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
-      -200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
     );
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('recognition-data-toggle')),
+      findsOneWidget,
+    );
+    // The fold itself: the consent toggle lives in the same
+    // SettingsSection as the developer-mode switch, not a card of
+    // its own.
+    final developerSection = find.ancestor(
+      of: find.byKey(const ValueKey('developer-mode-toggle')),
+      matching: find.byType(SettingsSection),
+    );
+    expect(
+      find.descendant(
+        of: developerSection,
+        matching: find.byKey(const ValueKey('recognition-data-toggle')),
+      ),
       findsOneWidget,
     );
 

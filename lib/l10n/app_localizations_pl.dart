@@ -1237,9 +1237,6 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Dane rozpoznawania';
-
-  @override
   String get recognitionDataToggleTitle => 'Udostępnij dane rozpoznawania';
 
   @override

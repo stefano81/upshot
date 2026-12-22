@@ -1230,9 +1230,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Dados de reconhecimento';
-
-  @override
   String get recognitionDataToggleTitle => 'Partilhar dados de reconhecimento';
 
   @override
@@ -2660,9 +2657,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String adminActionFailed(String error) {
     return 'A ação falhou: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Dados de reconhecimento';
 
   @override
   String get recognitionDataToggleTitle =>

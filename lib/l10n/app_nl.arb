@@ -767,7 +767,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Herkenningsgegevens",
   "recognitionDataToggleTitle": "Herkenningsgegevens delen",
   "recognitionDataToggleDescription": "Optioneel — het toestemmingsscherm toont precies wat er verzonden zou worden",
   "consentPolicyLink": "Volledig privacybeleid",

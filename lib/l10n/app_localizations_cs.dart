@@ -1235,9 +1235,6 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Data rozpoznávání';
-
-  @override
   String get recognitionDataToggleTitle => 'Sdílet data rozpoznávání';
 
   @override

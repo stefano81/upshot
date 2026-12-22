@@ -1973,12 +1973,6 @@ abstract class AppLocalizations {
   /// **'Action failed: {error}'**
   String adminActionFailed(String error);
 
-  /// No description provided for @recognitionDataTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognition data'**
-  String get recognitionDataTitle;
-
   /// No description provided for @recognitionDataToggleTitle.
   ///
   /// In en, this message translates to:

@@ -783,7 +783,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Recognition data",
   "recognitionDataToggleTitle": "Share recognition data",
   "recognitionDataToggleDescription": "Optional — the consent screen shows exactly what would be sent",
   "consentPolicyLink": "Full privacy policy",

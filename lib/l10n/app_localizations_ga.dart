@@ -1242,9 +1242,6 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Sonraí aithnithe';
-
-  @override
   String get recognitionDataToggleTitle => 'Comhroinn sonraí na haithne';
 
   @override

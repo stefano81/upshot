@@ -1233,9 +1233,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Erkennungsdaten';
-
-  @override
   String get recognitionDataToggleTitle => 'Erkennungsdaten teilen';
 
   @override

@@ -1226,9 +1226,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Tanıma verileri';
-
-  @override
   String get recognitionDataToggleTitle => 'Tanıma verilerini paylaş';
 
   @override

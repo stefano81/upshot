@@ -1223,9 +1223,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recognitionDataTitle => 'Recognition data';
-
-  @override
   String get recognitionDataToggleTitle => 'Share recognition data';
 
   @override
