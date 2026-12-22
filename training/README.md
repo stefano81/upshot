@@ -1,37 +1,124 @@
-# Training
+# Training — the two on-device nets
 
-The learned engines for the two recognition tasks — **task B**
-(alignment: photo → face homography) and **task A** (hole
-detection on the rectified face) — their synthetic scene
-generators, losses, and the export stack that turns checkpoints
-into on-device LiteRT artifacts.
+Dev-time training for upshot's two learned recognition tasks
+(docs/TRAINING.md, tasks A and B). Nothing here ships in the app:
+the trained model exports to LiteRT and is served by the Flutter
+side (`flutter_litert`); this folder owns the architectures, the
+data preparation and the training runs.
 
-The plan, the ship gates, and the current status live in
-[docs/TRAINING.md](../docs/TRAINING.md): task A is shipped as a
-highly experimental fourth engine (synthetic-trained, off by
-default); task B is contingency, waiting on the consented corpus
-the app collects. This folder is the code.
+## Status
+
+Task A (hole detection on the rectified face) is **shipped as a
+highly experimental fourth engine** since 2026-12-21 —
+synthetic-trained, off by default, user-selectable, never
+auto-chosen (`assets/models/taska2.litert` via `LearnedArrowEngine`,
+decoding behind an injectable inference seam). Task B (alignment)
+is contingency, waiting on the consented corpus.
+
+The data layer: the synthetic generator (`data/synthetic.py` — the
+Dart `paintFace` promoted, exact labels by construction for both
+tasks; the rim labels are the warped rim's photo-frame extremes —
+the manual-tap convention, single faces since 2026-12-21 and sheet
+spots since 2026-12-22, after the step-1 transfer test showed
+face-frame labels teach rotation hallucination), the
+external-pool adapter (`data/external.py` — fletching shift,
+arrow-anchored radius, eccentricity gate, provenance), the v2
+zone-nest seed (`data/zone_seed.py` — the nested zone boxes'
+outermost box as the rim-keypoint source, usability gates plus a
+10-zone type check, provenance) and the target-bbox seed
+(`data/bbox_seed.py` — single-target-box pools, the box's edge
+midpoints as rim keypoints, deduplicated to scenes by source stem,
+provenance).
+
+```
+uv sync                                # creates .venv, pins uv.lock
+uv run python -m pytest tests/ -q      # the unit tests
+uv run python -m arrow_engine.model    # the model smokes
+uv run python -m rim_estimator.model
+```
+
+The external-pool and zone-seed tests run against synthetic COCO
+fixtures; the real-pool smokes are env-gated and skip silently
+elsewhere:
+
+```
+UPSHOT_EXTERNAL_COCO=/path/to/pool uv run python -m pytest tests/test_external.py -q
+UPSHOT_ZONE_COCO=/path/to/v2-coco uv run python -m pytest tests/test_zone_seed.py -q
+UPSHOT_BBOX_COCO=/path/to/bbox-coco uv run python -m pytest tests/test_bbox_seed.py -q
+```
+
+Training itself runs on the developer's machine, never on GitHub
+Actions — [training-ci.yml](../.github/workflows/training-ci.yml)
+runs the tests only. The repo's compute stays free, and the corpus
+and photos stay local.
 
 ## Layout
 
 ```
 training/
   arrow_engine/   task A: model, loss, export (PyTorch → litert-torch)
+  rim_estimator/  task B: the rim-keypoint net
   data/           the synthetic scene generators + pool ingestion
   common/         shared training code: the TinyFpn backbone,
                   augmentation, the trainer loop
   tests/          pytest — the same suite CI runs
 ```
 
-## Running
+## The two nets and their contracts
 
-```sh
-uv sync
-uv run python -m pytest tests/ -q
-```
+| | `arrow_engine` (task A) | `rim_estimator` (task B) |
+|---|---|---|
+| Seam | `ArrowRecognitionEngine` (a fourth engine, same tests as DartCv/OpenCv/Peak) | stage 0 of the auto-calibration chain; declines with a reason on low confidence |
+| Input | rectified face, RGB, recognition resolution (512 or ~1024 by face — the net is fully convolutional) | processed photo, letterboxed to a fixed square, aspect preserved |
+| Output | stride-2 center heatmap + 2-channel sub-pixel offset; decode in Dart (peaks → offset → NMS at hole diameter) | 4 rim keypoints (top/right/bottom/left) + confidence via windowed soft-argmax in-model; response heatmaps ride along as secondary debug outputs; the Dart wrapper backstops the accept with a quadrilateral sanity check |
+| Dart side | PeakEngine-shaped funnel | `Homography.fromPointPairs`, the manual-taps path |
 
-Training itself runs on the developer's machine, never on GitHub
-Actions — [training-ci.yml](../.github/workflows/training-ci.yml)
-runs the tests only. The repo's compute stays free, and the corpus
-and photos stay local (the recognition debugging protocol:
-`debug_photos/` in, numbers and user-verified overlays out).
+Design decisions settled 2026-12-20: **stride 2** via a thin
+stem-lateral (stride 4 puts 8 px touching holes 2 cells apart —
+near-one-hot targets; the ~30–40% FLOP cost is absorbed by the
+width dial); **fletching-offset label shift** — dataset labels
+shift ~0.07 face radii toward the GT bbox center (true
+displacement, not measurement inflation: the offset stays flat at
+~+0.07 from the 10-ring to the 3-ring, where noise inflation would
+collapse to ~+0.01), flywheel labels are hit points by construction
+and get no shift, the preparation code tracks label provenance, and
+the magnitude is tuned on held-out score agreement; **windowed
+soft-argmax in-model** for the rim net (hard peak, then expectation
+within an 8-cell window — a second face in frame cannot pull the
+average between modes; the response heatmaps ship as secondary
+debug outputs so the harness keeps its overlays; a classical
+quadrilateral sanity check in the Dart wrapper backstops the
+accept); **staged rim labels** — synthetic pretraining (labels
+exact by construction) fine-tuned on the external pool as a
+BOOTSTRAP (circle pseudo-labels: exact bbox center + arrow-anchored
+radius, eccentricity-gated on bbox aspect; the gated pool is
+deliberately a warm-up, too small to evaluate on) → flywheel exact
+labels as the load-bearing source for both training and the
+held-out eval set (a confirmed run's recorded homography maps the
+face-space unit circle to the photo-space rim exactly; a club
+afternoon of calibration taps accelerates it if wanted).
+
+## Stack and licensing
+
+PyTorch (BSD) → `litert-torch` (Apache-2.0) → `flutter_litert`
+(Apache-2.0); litert-torch 0.11 caps torch below 2.16, so the
+pin follows the converter's ceiling. Conv-only graphs: clean
+conversion, int8-ready,
+CPU/XNNPACK first (the device performance probe picks engine
+defaults; GPU/NPU paths have documented precision caveats and are
+not the v1 target). **No AGPL trainers** — this supersedes the
+YOLO11n/Ultralytics draft in TRAINING.md (2026-12-17).
+
+## Rules
+
+- **No datasets in this repo or its history.** Labeled data lives
+  outside; loaders take paths as arguments. Nothing in this folder
+  may encode dataset-specific label semantics.
+- **The referee is the app.** Python-side metrics iterate; shipping
+  decisions come from the Dart harness and the real-photo
+  regression set through the engine seams — the learned engine must
+  pass the same scenario suites as the classical engines
+  (test/recognition/hole_detector_scenarios.dart).
+- One task per commit; environment pinned via `uv.lock` (the
+  TRAINING.md cross-cutting requirement, pulled early because the
+  lock is cheap).
