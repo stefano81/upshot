@@ -6,7 +6,7 @@ the `track/*` labels name the workstreams:
 
 | label | workstream |
 | --- | --- |
-| `track/flywheel` | the data flywheel — corpus, uploads, labeling, publication (the active track) |
+| `track/flywheel` | the data flywheel — corpus, uploads, labeling, publication |
 | `track/photo-quality` | recognition and calibration quality on real photos |
 | `track/scoring-ux` | the scoring experience — failure recovery, overlays, calibration pointers, session flow |
 | `track/convergence` | seasonal and convergence work — field faces, round features, continuity, platforms |
