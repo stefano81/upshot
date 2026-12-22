@@ -45,13 +45,6 @@ availability and convergence items by season.
       (DATA_SERVICE.md); the nine widened locales' general UI
       polish rides as native speakers are found. The contribution
       call is out: #58.
-- [ ] **#64 — sheet-scene label convention.** The scenes landed
-      (both arrangements at the printed 2.1-radii spacing on
-      paper, the shared damage treatment); what remains is the
-      relabel: sheet labels still carry the canonical per-spot
-      rim keypoints while the chain trains on the photo-frame
-      extremes — the manual-tap convention
-      (`warped_rim_extremes`).
 - [ ] **#65 — task-B cold-start labeling.** The learned-alignment
       cold start wants 150–300 tapped real photos; the first batch
       waits in the debug set, inventoried and verdicted. Four taps
@@ -806,6 +799,13 @@ durable design decisions in DESIGN.md "Decided".
 
 ### 2026-12-22
 
+- #64 — closed complete: the sheet labels joined the photo-frame
+  convention — each spot's warped rim's extremes through the same
+  closed form the single-face scenes and the manual taps use, with
+  a convention-detector test that fails on the old canonical
+  labels (rotation tilts their cross; the photo-frame cross stays
+  axis-aligned). The corpus change takes effect on the next task-B
+  training run.
 - #63 — closed complete: the target selection — the scorer
   (region-suppressed pool, type scoring through #62's
   measurement, lexicographic ranking), the advisory seam (the
