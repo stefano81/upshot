@@ -106,7 +106,9 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
     return (widget.face, widget.spots);
   }
 
-  List<DensityField?> _getOrComputeFields(List<List<ScoredArrow>> displaySpots) {
+  List<DensityField?> _getOrComputeFields(
+    List<List<ScoredArrow>> displaySpots,
+  ) {
     if (_cachedSpots == widget.spots &&
         _cachedClip == widget.densityClip &&
         _cachedMode == _mode &&
@@ -215,8 +217,7 @@ class _HexDensityPainter extends CustomPainter {
 
       canvas.save();
       canvas.clipPath(
-        Path()
-          ..addOval(Rect.fromCircle(center: center, radius: layout.radius)),
+        Path()..addOval(Rect.fromCircle(center: center, radius: layout.radius)),
       );
 
       final field = spot < fields.length ? fields[spot] : null;
@@ -330,7 +331,12 @@ class _HexDensityPainter extends CustomPainter {
         final b = _srgbByte(coldB + (hotB - coldB) * t);
         final alpha = (255 * t).round().clamp(0, 255);
 
-        fillPaint.color = Color.fromARGB(255, r, g, b).withValues(alpha: alpha / 255);
+        fillPaint.color = Color.fromARGB(
+          255,
+          r,
+          g,
+          b,
+        ).withValues(alpha: alpha / 255);
 
         final path = _hexPath(hx, hy, hexR);
         canvas.drawPath(path, fillPaint);
