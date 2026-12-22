@@ -361,6 +361,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
 
   @override
+  String get densityModeOverall => 'Geral';
+
+  @override
+  String get densityModePerSpot => 'Por alvo';
+
+  @override
   String get impactPatterns => 'Padrões de impacto';
 
   @override
@@ -1787,6 +1793,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get densitySemantics =>
       'Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí';
+
+  @override
+  String get densityModeOverall => 'Geral';
+
+  @override
+  String get densityModePerSpot => 'Por alvo';
 
   @override
   String get impactPatterns => 'Padrões de impacto';

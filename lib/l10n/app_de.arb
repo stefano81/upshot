@@ -227,6 +227,8 @@
   "faceViewGrouping": "Gruppierung",
   "faceViewDensity": "Dichte",
   "densitySemantics": "Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort",
+  "densityModeOverall": "Gesamt",
+  "densityModePerSpot": "Je Ziel",
   "impactPatterns": "Trefferbilder",
   "impactGroupByFaceDistance": "Blatt & Distanz",
   "impactGroupByFace": "Blatt",

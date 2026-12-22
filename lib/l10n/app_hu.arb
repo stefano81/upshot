@@ -227,6 +227,8 @@
   "faceViewGrouping": "Csoportosulás",
   "faceViewDensity": "Sűrűség",
   "densitySemantics": "Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott",
+  "densityModeOverall": "Összesen",
+  "densityModePerSpot": "Lőlaponként",
   "impactPatterns": "Találati mintázatok",
   "impactGroupByFaceDistance": "Tábla és távolság",
   "impactGroupByFace": "Tábla",

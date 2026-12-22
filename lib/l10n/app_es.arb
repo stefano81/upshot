@@ -227,6 +227,8 @@
   "faceViewGrouping": "Agrupación",
   "faceViewDensity": "Densidad",
   "densitySemantics": "Densidad de impactos por diana: cuanto más intenso el dorado, más flechas caen ahí",
+  "densityModeOverall": "General",
+  "densityModePerSpot": "Por diana",
   "impactPatterns": "Patrones de impacto",
   "impactGroupByFaceDistance": "Diana y distancia",
   "impactGroupByFace": "Diana",

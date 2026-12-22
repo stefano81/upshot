@@ -367,6 +367,12 @@ class AppLocalizationsCs extends AppLocalizations {
       'Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo';
 
   @override
+  String get densityModeOverall => 'Celkově';
+
+  @override
+  String get densityModePerSpot => 'Po terčích';
+
+  @override
   String get impactPatterns => 'Vzory zásahů';
 
   @override

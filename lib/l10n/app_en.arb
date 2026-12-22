@@ -199,6 +199,8 @@
   "faceViewGrouping": "Grouping",
   "faceViewDensity": "Density",
   "densitySemantics": "Impact density by spot: the deeper the gold, the more arrows land there",
+  "densityModeOverall": "Overall",
+  "densityModePerSpot": "Per spot",
   "impactPatterns": "Impact patterns",
   "impactGroupByFaceDistance": "Face & distance",
   "impactGroupByFace": "Face",

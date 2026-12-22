@@ -367,6 +367,12 @@ class AppLocalizationsPl extends AppLocalizations {
       'Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia';
 
   @override
+  String get densityModeOverall => 'Ogólnie';
+
+  @override
+  String get densityModePerSpot => 'Na tarczę';
+
+  @override
   String get impactPatterns => 'Wzorce trafień';
 
   @override

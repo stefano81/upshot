@@ -370,6 +370,12 @@ class AppLocalizationsGa extends AppLocalizations {
       'Dlús buillí de réir sprioce: dá doimhne an t-ór, is ea is mó saighead a thitínn ann';
 
   @override
+  String get densityModeOverall => 'Fhoriomlán';
+
+  @override
+  String get densityModePerSpot => 'De réir sprioce';
+
+  @override
   String get impactPatterns => 'Patrúin bhuillí';
 
   @override

@@ -17,9 +17,9 @@ import 'dart:typed_data';
 import 'session.dart';
 
 /// The kernel's sigma, in face-normalized units (1.0 = the rim):
-/// roughly a tenth of the spot's radius — a shaft-diameter-scale
-/// cluster reads as one hot spot, groups ~0.4 apart stay two.
-const double densityBandwidth = 0.12;
+/// roughly 18% of the spot's radius — creates broader, larger density
+/// heatmaps that cover impact regions smoothly.
+const double densityBandwidth = 0.18;
 
 /// The minimum positioned arrows before a kernel estimate reads as
 /// anything but noise wearing a chart costume. Below it the density
@@ -99,9 +99,8 @@ DensityField? spotDensity(
   final values = Float32List(resolution * resolution);
   final step = 2.0 / (resolution - 1);
   final sigma2 = 2 * bandwidth * bandwidth;
-  // Beyond 3 sigma a kernel contributes under 1% — cut the write
-  // range there.
-  final cutoff = 3 * bandwidth;
+  // Beyond 4 sigma a kernel contributes under 0.03% — smooth fade.
+  final cutoff = 4 * bandwidth;
   for (final arrow in positioned) {
     final cx = (arrow.x! + 1) / step;
     final cy = (arrow.y! + 1) / step;

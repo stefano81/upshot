@@ -361,6 +361,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Densità degli impatti per bersaglio: più intenso l\'oro, più frecce cadono lì';
 
   @override
+  String get densityModeOverall => 'Complessivo';
+
+  @override
+  String get densityModePerSpot => 'Per bersaglio';
+
+  @override
   String get impactPatterns => 'Pattern di impatto';
 
   @override

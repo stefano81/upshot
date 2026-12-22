@@ -361,6 +361,12 @@ class AppLocalizationsHu extends AppLocalizations {
       'Találat-sűrűség céltáblánként: minél mélyebb az arany, annál több nyíl landol ott';
 
   @override
+  String get densityModeOverall => 'Összesen';
+
+  @override
+  String get densityModePerSpot => 'Lőlaponként';
+
+  @override
   String get impactPatterns => 'Találati mintázatok';
 
   @override

@@ -227,6 +227,8 @@
   "faceViewGrouping": "Gruplama",
   "faceViewDensity": "Yoğunluk",
   "densitySemantics": "Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer",
+  "densityModeOverall": "Genel",
+  "densityModePerSpot": "Hedef başına",
   "impactPatterns": "İsabet desenleri",
   "impactGroupByFaceDistance": "Hedef ve mesafe",
   "impactGroupByFace": "Hedef",

@@ -227,6 +227,8 @@
   "faceViewGrouping": "Grupowanie",
   "faceViewDensity": "Gęstość",
   "densitySemantics": "Gęstość trafień na tarczy: im głębsze złoto, tym więcej strzał tam trafia",
+  "densityModeOverall": "Ogólnie",
+  "densityModePerSpot": "Na tarczę",
   "impactPatterns": "Wzorce trafień",
   "impactGroupByFaceDistance": "Tarcza i dystans",
   "impactGroupByFace": "Tarcza",

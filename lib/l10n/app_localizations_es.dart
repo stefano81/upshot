@@ -361,6 +361,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Densidad de impactos por diana: cuanto más intenso el dorado, más flechas caen ahí';
 
   @override
+  String get densityModeOverall => 'General';
+
+  @override
+  String get densityModePerSpot => 'Por diana';
+
+  @override
   String get impactPatterns => 'Patrones de impacto';
 
   @override

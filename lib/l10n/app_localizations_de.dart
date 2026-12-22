@@ -361,6 +361,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Trefferdichte je Blatt: je tiefer das Gold, desto mehr Pfeile landen dort';
 
   @override
+  String get densityModeOverall => 'Gesamt';
+
+  @override
+  String get densityModePerSpot => 'Je Ziel';
+
+  @override
   String get impactPatterns => 'Trefferbilder';
 
   @override
