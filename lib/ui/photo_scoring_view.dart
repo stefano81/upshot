@@ -1282,13 +1282,20 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
               color: theme.colorScheme.onErrorContainer,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            reason,
-            style: theme.textTheme.bodySmall?.apply(
-              color: theme.colorScheme.onErrorContainer,
+          // The measured reason is developer-mode detail — its
+          // palette codes ("center reads B, not gold") are
+          // recognizer vocabulary, not user language. Production
+          // keeps the one-liner; the measurement itself rides the
+          // run record either way.
+          if (widget.developerMode) ...[
+            const SizedBox(height: 2),
+            Text(
+              reason,
+              style: theme.textTheme.bodySmall?.apply(
+                color: theme.colorScheme.onErrorContainer,
+              ),
             ),
-          ),
+          ],
           if (suggestion != null) ...[
             const SizedBox(height: 2),
             Text(
@@ -1373,7 +1380,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   String get _calibrationPrompt {
     final l10n = AppLocalizations.of(context)!;
     if (_autoCalibrating) return l10n.calibrating;
-    if (_calibrationError != null) return _calibrationError!;
+    // Once the user starts tapping, the tap-by-tap guidance takes
+    // priority over the failure that sent them here — the recovery
+    // must not stay stuck on the error message (the live-device
+    // find: the manual flow's edges went unnamed after tap one).
+    if (_calibrationError != null && _calibrationPoints.isEmpty) {
+      return _calibrationError!;
+    }
     final next = _calibrationPoints.length;
     if (widget.face.spotCount > 1) {
       // The taps span the sheet, so the prompt names the spot each

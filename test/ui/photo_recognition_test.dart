@@ -772,6 +772,61 @@ void main() {
     expect(find.text('1 arrow missing — tap where they went'), findsOneWidget);
   });
 
+  testWidgets('the manual recovery names each edge once tapping starts', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 400,
+              child: PhotoScoringView(
+                photoBytes: _grayPhoto(),
+                face: face40Single,
+                currentArrows: const [],
+                knownHoles: const [],
+                knownHolesForRecognition: const [],
+                remainingArrows: 2,
+                engine: _FakeEngine([
+                  const ArrowCandidate(spot: 0, x: 0, y: 0),
+                ]),
+                calibrationMode: CalibrationMode.automatic,
+                runWork: _runInline,
+                onArrow: (value, isX, spot, x, y, source) {
+                  capture
+                    ..value = value
+                    ..isX = isX
+                    ..spot = spot
+                    ..x = x
+                    ..y = y
+                    ..source = source;
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Automatic calibration failed'), findsOneWidget);
+
+    // The live-device find: after the first tap, the tap-by-tap
+    // guidance takes over — the failure that sent the user here
+    // must not keep masking which edge is next.
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+    await tester.tapAt(rect.center + const Offset(0, -100));
+    await tester.pump();
+    expect(find.textContaining('2 of 4'), findsOneWidget);
+    expect(find.textContaining('Automatic calibration failed'), findsNothing);
+  });
+
   testWidgets('the recognizing chip shows while the engine works', (
     tester,
   ) async {
@@ -1070,6 +1125,10 @@ void main() {
       find.byKey(const ValueKey('mismatch-score-without-photo')),
       findsOneWidget,
     );
+    // Production keeps the one-liner: the measured reason is
+    // developer-mode detail (its palette codes are recognizer
+    // vocabulary, not user language).
+    expect(find.textContaining('gold→red'), findsNothing);
 
     // The degraded run still reports, and its mismatch verdict
     // rides along (#63: mismatches are the interesting runs).
