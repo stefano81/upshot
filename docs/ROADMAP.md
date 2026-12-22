@@ -45,11 +45,13 @@ availability and convergence items by season.
       (DATA_SERVICE.md); the nine widened locales' general UI
       polish rides as native speakers are found. The contribution
       call is out: #58.
-- [ ] **#64 — synthetic 3-spot sheet scenes.** Task B's
-      pretraining shows only 10-zone singles while the field is
-      half sheets. The `zones=5` painting rule is already correct
-      — this is arrangement: spots at the printed spacing, both
-      layouts, per-spot rim keypoints exact under keystone.
+- [ ] **#64 — sheet-scene label convention.** The scenes landed
+      (both arrangements at the printed 2.1-radii spacing on
+      paper, the shared damage treatment); what remains is the
+      relabel: sheet labels still carry the canonical per-spot
+      rim keypoints while the chain trains on the photo-frame
+      extremes — the manual-tap convention
+      (`warped_rim_extremes`).
 - [ ] **#65 — task-B cold-start labeling.** The learned-alignment
       cold start wants 150–300 tapped real photos; the first batch
       waits in the debug set, inventoried and verdicted. Four taps
@@ -79,16 +81,6 @@ availability and convergence items by season.
 - [ ] **#33 — end-over-end differencing.** Static damage cancels
       in a face-space diff of consecutive same-face photos; new
       holes don't. Gated by the photo pair from the rounds.
-- [ ] **#62 — post-rectification layout check.** A wrong face-type
-      pick calibrates confidently to the wrong target instead of
-      failing — four confirmed classes from the real-photo debug
-      rounds, one of which passed both numeric and eyes-on
-      verification. The check compares the rectified face's
-      zone-color profile against the selected face's boundaries:
-      mismatch hard-rejects into a recovery sheet (change type /
-      another target / retake / manual), too-dim-to-verify
-      proceeds. The user-verified regression set is in hand, so
-      this is ready when picked up.
 - [ ] **#63 — crowded-photo target selection.** Multi-target
       frames pick the wrong target with confidence (the debug
       rounds locked spots over singles; a rim pinned on the
@@ -814,6 +806,25 @@ durable design decisions in DESIGN.md "Decided".
 
 ### 2026-12-22
 
+- #62 — closed complete: the layout check, its review fixes
+  (angular consensus, thin-evidence strictness, the FP epsilon),
+  the flow wiring with the derived-spot gate, the classical
+  fitter's re-verify loop, the label gate's ingestion-time run,
+  and the v2 telemetry riding it the same day. The one unlanded
+  slice — the recovery sheet as dedicated UX — closed as
+  deliberate: a mismatch falls back to manual scoring with the
+  verdicts recorded; "another target" is #63's UX and "change
+  type" cuts against session-face immutability.
+- #64 — verified, kept open for its remaining slice: the sheet
+  scenes landed (both arrangements, printed spacing, paper, the
+  shared damage treatment); the relabel to the photo-frame rim
+  convention is what's left (comment on the issue).
+- The fp16 export question — answered by measurement:
+  litert-torch cannot legalize `tfl.pad` in float16, so a
+  fully-halved graph does not convert; the size lever that keeps
+  the float32 interface (and the Dart seam's `Float32List`) is
+  post-training weight quantization of the converted artifact —
+  documented in export.py's docstring.
 - #38 — closed as superseded: the worker deploys on merge, not
   on tags (tests → migrations → deploy → lifecycle → health on
   every main push touching service/**), landed 2026-12-21 and
