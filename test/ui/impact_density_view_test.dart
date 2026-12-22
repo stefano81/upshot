@@ -12,7 +12,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('renders single spot density view without toggle', (tester) async {
+  testWidgets('renders single spot density view without toggle', (
+    tester,
+  ) async {
     final spots = [
       [
         for (var i = 0; i < 8; i++)
@@ -25,10 +27,7 @@ void main() {
         localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: ImpactDensityView(
-            face: face40Single,
-            spots: spots,
-          ),
+          body: ImpactDensityView(face: face40Single, spots: spots),
         ),
       ),
     );
@@ -38,53 +37,51 @@ void main() {
     expect(find.byKey(const ValueKey('density-mode-toggle')), findsNothing);
   });
 
-  testWidgets('renders multi spot density view with Overall and Per spot toggle', (
-    tester,
-  ) async {
-    final spots = [
-      [
-        for (var i = 0; i < 4; i++)
-          ScoredArrow(value: 10, spot: 0, x: 0.01 * i, y: 0.0),
-      ],
-      [
-        for (var i = 0; i < 4; i++)
-          ScoredArrow(value: 10, spot: 1, x: 0.0, y: 0.01 * i),
-      ],
-      [
-        for (var i = 0; i < 4; i++)
-          ScoredArrow(value: 9, spot: 2, x: 0.02 * i, y: 0.02 * i),
-      ],
-    ];
+  testWidgets(
+    'renders multi spot density view with Overall and Per spot toggle',
+    (tester) async {
+      final spots = [
+        [
+          for (var i = 0; i < 4; i++)
+            ScoredArrow(value: 10, spot: 0, x: 0.01 * i, y: 0.0),
+        ],
+        [
+          for (var i = 0; i < 4; i++)
+            ScoredArrow(value: 10, spot: 1, x: 0.0, y: 0.01 * i),
+        ],
+        [
+          for (var i = 0; i < 4; i++)
+            ScoredArrow(value: 9, spot: 2, x: 0.02 * i, y: 0.02 * i),
+        ],
+      ];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ImpactDensityView(
-            face: face40Triple,
-            spots: spots,
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ImpactDensityView(face: face40Triple, spots: spots),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
-    expect(find.byKey(const ValueKey('density-mode-toggle')), findsOneWidget);
-    expect(find.text('Overall'), findsOneWidget);
-    expect(find.text('Per spot'), findsOneWidget);
+      expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+      expect(find.byKey(const ValueKey('density-mode-toggle')), findsOneWidget);
+      expect(find.text('Overall'), findsOneWidget);
+      expect(find.text('Per spot'), findsOneWidget);
 
-    // Tap 'Per spot' toggle
-    await tester.tap(find.text('Per spot'));
-    await tester.pumpAndSettle();
+      // Tap 'Per spot' toggle
+      await tester.tap(find.text('Per spot'));
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+      expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
 
-    // Tap 'Overall' toggle
-    await tester.tap(find.text('Overall'));
-    await tester.pumpAndSettle();
+      // Tap 'Overall' toggle
+      await tester.tap(find.text('Overall'));
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
-  });
+      expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+    },
+  );
 }
