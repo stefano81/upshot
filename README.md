@@ -167,6 +167,8 @@ dart run tool/app_icon/generate.dart --install .
   brand mark, rendered with flutter_svg (provenance in its README)
 - [service/](service/) — the collection Worker for the opt-in data
   program (Cloudflare Workers + R2 + D1)
+- [training/](training/) — the learned engines' models, data
+  generators, and export stack (PyTorch → LiteRT)
 - [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
   icon generator, the recognition debug harness
 
