@@ -709,7 +709,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get freePractice => 'Entraînement libre';
 
   @override
-  String get freePracticeHint => 'Volées de 3 ou 6 flèches, toute distance';
+  String get freePracticeHint =>
+      'N\'importe quel blason et distance — volées de toute taille';
+
+  @override
+  String get nextEnd => 'Volée suivante';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -727,6 +731,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
     return '$countString flèches / volée d\'échauffement';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Flèches par volée';
 
   @override
   String get lineBreakerTitle => 'Comptage ligne touchée';
@@ -757,18 +764,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get faceLabel => 'Blason';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString flèches / volée';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Flèches par volée';
 
   @override
   String practiceEndLabel(int index) {

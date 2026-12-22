@@ -708,11 +708,7 @@ void main() {
       ScoringSession.restore(
         id: 'free',
         startedAt: DateTime(2026, 1, 1),
-        freeSpec: FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        freeSpec: FreePracticeSpec(distanceM: 18, face: face40Triple),
         scoringStarted: true,
         arrows: List.filled(3, const ScoredArrow(value: 9)),
       ),
@@ -1190,7 +1186,7 @@ void main() {
     expect(find.text('WA 122 cm (10-zone)'), findsOneWidget);
   });
 
-  testWidgets('free practice arrows per end slides from 1 to 12', (
+  testWidgets('free practice ends close on the Next button, at any size', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -1209,37 +1205,97 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The seeded default is 3; the slider reaches 12.
-    final sliderFinder = find.byKey(const ValueKey('arrows-per-end-slider'));
+    // The 0 position is the unlimited choice (#106).
+    final slider = find.byKey(const ValueKey('arrows-per-end-slider'));
     await openSheet();
-    expect(tester.widget<Slider>(sliderFinder).value, 3);
-    await tester.drag(sliderFinder, const Offset(1000, 0));
+    await tester.drag(slider, const Offset(-1000, 0));
     await tester.pumpAndSettle();
-    expect(tester.widget<Slider>(sliderFinder).value, 12);
+    expect(tester.widget<Slider>(slider).value, 0);
+    expect(find.text('∞'), findsOneWidget);
     await tester.ensureVisible(find.text('Start'));
     await tester.pump();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
-    // A twelve-arrow end fills, completes, and its slots wrap
-    // instead of squeezing into one row.
-    for (var i = 0; i < 12; i++) {
+    // Unlimited: arrows accumulate freely, and Next has nothing
+    // to close while the end is empty.
+    final next = find.byKey(const ValueKey('next-end'));
+    await tester.ensureVisible(next);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(next).onPressed, isNull);
+
+    // A five-arrow end — blank-bale size, no count ever said so.
+    for (var i = 0; i < 5; i++) {
       await tester.tap(find.byKey(const ValueKey('pad-10')));
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    final session = repo.sessions.values.single;
-    expect(session.arrowsPerEnd, 12);
-    expect(session.arrows.length, 12);
-    expect(session.completedEndCount, 1);
+    await tester.ensureVisible(next);
+    await tester.pump();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
 
-    // The choice rides the setup memory.
-    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+    final session = repo.sessions.values.single;
+    expect(session.arrowsPerEnd, isNull);
+    expect(session.arrows.length, 5);
+    expect(session.freeEndLengths, [5]);
+    expect(session.completedEndCount, 1);
+    expect(session.currentEndArrows, isEmpty);
+
+    // The next end starts clean and closes at a different size.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-9')));
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('End session'));
+    await tester.ensureVisible(next);
+    await tester.pump();
+    await tester.tap(next);
     await tester.pumpAndSettle();
-    await openSheet();
-    expect(tester.widget<Slider>(sliderFinder).value, 12);
+    expect(repo.sessions.values.single.freeEndLengths, [5, 2]);
+  });
+
+  // A chosen count keeps the count discipline (#106): the end
+  // fills and auto-advances, and no Next button competes with it.
+  testWidgets('free practice with a chosen count auto-advances as before', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('free-practice-tile')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+    await tester.pumpAndSettle();
+
+    // The seeded default is 3 — drag it to 5.
+    final slider = find.byKey(const ValueKey('arrows-per-end-slider'));
+    await tester.drag(slider, const Offset(400, 0));
+    await tester.pumpAndSettle();
+    final chosen = tester.widget<Slider>(slider).value.round();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('next-end')), findsNothing);
+    for (var i = 0; i < chosen; i++) {
+      await tester.tap(find.byKey(const ValueKey('pad-10')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    final session = repo.sessions.values.single;
+    expect(session.arrowsPerEnd, chosen);
+    expect(session.completedEndCount, 1);
+    expect(session.currentEndArrows, isEmpty);
+    expect(session.freeEndLengths, isEmpty);
   });
 
   testWidgets('a Kings of Archery recurve round scores the whole gold as 10', (

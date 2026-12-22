@@ -53,11 +53,7 @@ void main() {
       );
       final session = ScoringSession.forFreePractice(
         id: 'test',
-        const FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        const FreePracticeSpec(distanceM: 18, face: face40Triple),
         equipment: bow,
       );
       expect(session.equipment?.name, 'My bow');
@@ -69,46 +65,56 @@ void main() {
   });
 
   group('ScoringSession (free practice)', () {
-    test('chunks ends and auto-advances', () {
+    test('ends close on declare, not on a count', () {
       var session = ScoringSession.forFreePractice(
         id: 'test',
-        const FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        const FreePracticeSpec(distanceM: 18, face: face40Triple),
       );
       // No title from the domain for free practice (#114): the
       // label is the UI's to compose, from these pieces.
       expect(session.roundName, isNull);
       expect(session.freeSpec!.distanceM, 18);
       expect(session.freeSpec!.face.name, face40Triple.name);
+      // No count discipline either (#106): arrows accumulate
+      // freely, no auto-advance at any number.
+      expect(session.arrowsPerEnd, isNull);
       session = session.addArrow(const ScoredArrow(value: 10, isX: true));
       session = session.addArrow(const ScoredArrow(value: 10));
       expect(session.completedEndCount, 0);
       expect(session.currentEndArrows.length, 2);
       session = session.addArrow(const ScoredArrow(value: 9));
+      expect(session.completedEndCount, 0);
+      // The declare closes the end at whatever it holds.
+      session = session.declareEnd();
       expect(session.completedEndCount, 1);
       expect(session.currentEndArrows, isEmpty);
       expect(session.completedEnds.single.total, 29);
+      // An empty end declares nothing.
+      expect(session.declareEnd().completedEndCount, 1);
     });
 
     test('undo crosses end boundaries within the phase', () {
       var session = ScoringSession.forFreePractice(
         id: 'test',
-        const FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        const FreePracticeSpec(distanceM: 18, face: face40Triple),
       );
       session = session.addArrow(const ScoredArrow(value: 10));
       session = session.addArrow(const ScoredArrow(value: 9));
+      session = session.declareEnd();
       session = session.addArrow(const ScoredArrow(value: 8));
+      expect(session.completedEndCount, 1);
+      // Undo within the current end: pops the 8, the boundary
+      // holds.
+      session = session.undo();
+      expect(session.completedEndCount, 1);
+      expect(session.currentEndArrows, isEmpty);
+      // ...and across the boundary: the declared end reopens,
+      // its boundary going with the arrow it closed on (#106) —
+      // the 9 goes, the 10 stays as the reopened end's arrow.
       session = session.undo();
       expect(session.completedEndCount, 0);
-      expect(session.currentEndArrows.length, 2);
-      expect(session.stats.total, 19); // partial end included in stats
+      expect([for (final a in session.currentEndArrows) a.value], [10]);
+      expect(session.stats.total, 10); // partial end included in stats
     });
   });
 
@@ -116,11 +122,7 @@ void main() {
     test('scoring ends on a 3-spot face apply the rule', () {
       var session = ScoringSession.forFreePractice(
         id: 'test',
-        const FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        const FreePracticeSpec(distanceM: 18, face: face40Triple),
       );
       session = session.addArrow(
         const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
@@ -131,6 +133,7 @@ void main() {
       session = session.addArrow(
         const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
       );
+      session = session.declareEnd();
       expect(session.completedEndCount, 1);
       expect(session.completedEnds.single.total, 17);
       expect(session.stats.total, 17);
@@ -141,11 +144,7 @@ void main() {
     test('undo restores the surviving score with no extra state', () {
       var session = ScoringSession.forFreePractice(
         id: 'test',
-        const FreePracticeSpec(
-          distanceM: 18,
-          face: face40Triple,
-          arrowsPerEnd: 3,
-        ),
+        const FreePracticeSpec(distanceM: 18, face: face40Triple),
       );
       session = session.addArrow(
         const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
@@ -365,12 +364,13 @@ void main() {
   group('scorecard order (#39)', () {
     test('a completed end reads high-to-low; the end in progress keeps entry order', () {
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: metricFace80),
         id: 'sc-1',
       );
       session = session.addArrow(const ScoredArrow(value: 9));
       session = session.addArrow(const ScoredArrow(value: 10, isX: true));
       session = session.addArrow(const ScoredArrow(value: 10));
+      session = session.declareEnd();
       // The end completed: it reads like the scorecard.
       expect(
         [for (final a in session.completedEnds.single.arrows) a.notation],
@@ -387,19 +387,21 @@ void main() {
 
     test('undo after an end completes removes the last-entered arrow, not the lowest', () {
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: metricFace80),
         id: 'sc-2',
       );
       session = session.addArrow(const ScoredArrow(value: 9));
       session = session.addArrow(const ScoredArrow(value: 10));
       session = session.addArrow(const ScoredArrow(value: 7));
+      session = session.declareEnd();
       expect(
         [for (final a in session.completedEnds.single.arrows) a.value],
         [10, 9, 7],
       );
       // The completed end *displays* 10, 9, 7 — but undo (the
       // hold's mis-tap fix) pops the last-entered 7, which sorts
-      // last here anyway...
+      // last here anyway... the declare went with it: the end
+      // reopens (#106).
       session = session.undo();
       expect(session.completedEnds, isEmpty);
       expect([for (final a in session.currentEndArrows) a.value], [9, 10]);
@@ -410,9 +412,11 @@ void main() {
       // That end displays X, 8, 7 — undo removes the X, not the 7
       // it now sorts above.
       session = session.addArrow(const ScoredArrow(value: 8));
+      session = session.declareEnd();
       session = session.addArrow(const ScoredArrow(value: 7));
       session = session.addArrow(const ScoredArrow(value: 8));
       session = session.addArrow(const ScoredArrow(value: 10, isX: true));
+      session = session.declareEnd();
       expect(
         [for (final a in session.completedEnds.last.arrows) a.notation],
         ['X', '8', '7'],
@@ -487,7 +491,7 @@ void main() {
 
     test('free practice carries the override too', () {
       final session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: face40Single),
         id: 'x-free',
         xRing: true,
       );
@@ -525,7 +529,6 @@ void main() {
           FreePracticeSpec(
             distanceM: 18,
             face: wa18mRecurve.segments.single.face,
-            arrowsPerEnd: 3,
           ),
           id: 'a',
         ).autoBeginScoring,

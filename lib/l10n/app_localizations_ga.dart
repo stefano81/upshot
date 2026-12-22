@@ -717,7 +717,10 @@ class AppLocalizationsGa extends AppLocalizations {
   String get freePractice => 'Cleachtadh saor';
 
   @override
-  String get freePracticeHint => 'Deirí de 3 nó 6 shaighead, aon fhad';
+  String get freePracticeHint => 'Aon aghaidh, aon fad — deireadh ar bheothaí';
+
+  @override
+  String get nextEnd => 'An chéad deireadh eile';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -735,6 +738,9 @@ class AppLocalizationsGa extends AppLocalizations {
 
     return '$countString saighead / deireadh cleachtaidh';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Saighead in aghaidh an deiridh';
 
   @override
   String get lineBreakerTitle => 'Scóráil líne-bhristhe';
@@ -765,18 +771,6 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get faceLabel => 'Aghaidh';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString saighead / deireadh';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Saighead in aghaidh an deiridh';
 
   @override
   String practiceEndLabel(int index) {

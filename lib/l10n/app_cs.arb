@@ -427,7 +427,8 @@
     }
   },
   "freePractice": "Volný trénink",
-  "freePracticeHint": "Série po 3 nebo 6 šípech, libovolná vzdálenost",
+  "freePracticeHint": "Libovolný terč i vzdálenost — série libovolné délky",
+  "nextEnd": "Další série",
   "freePracticeTitle": "Volný trénink · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -441,6 +442,7 @@
   },
   "practiceEndsLabel": "Tréninkové série před bodováním",
   "arrowsPerPracticeEnd": "{count} šípů / tréninková série",
+  "arrowsPerEndLabel": "Šípů na sérii",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -458,16 +460,6 @@
   "start": "Start",
   "distanceLabel": "Vzdálenost",
   "faceLabel": "Terč",
-  "arrowsPerEnd": "{count} šípů / série",
-  "arrowsPerEndLabel": "Šípů na sérii",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Tréninková série {index}",
   "@practiceEndLabel": {
     "placeholders": {

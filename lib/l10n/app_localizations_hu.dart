@@ -708,7 +708,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get freePractice => 'Szabad edzés';
 
   @override
-  String get freePracticeHint => '3 vagy 6 nyilas menetek, bármilyen távolság';
+  String get freePracticeHint =>
+      'Bármilyen lap és távolság — tetszőleges hosszú menetek';
+
+  @override
+  String get nextEnd => 'Következő menet';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +730,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
     return '$countString nyíl / edzőmenet';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Nyilak soronként';
 
   @override
   String get lineBreakerTitle => 'Vonalérintéses pontozás';
@@ -756,18 +763,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get faceLabel => 'Cél';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString nyíl / menet';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Nyilak soronként';
 
   @override
   String practiceEndLabel(int index) {

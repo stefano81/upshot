@@ -715,7 +715,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get freePracticeHint =>
-      'Série po 3 nebo 6 šípech, libovolná vzdálenost';
+      'Libovolný terč i vzdálenost — série libovolné délky';
+
+  @override
+  String get nextEnd => 'Další série';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -733,6 +736,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
     return '$countString šípů / tréninková série';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Šípů na sérii';
 
   @override
   String get lineBreakerTitle => 'Bodování při dotyku linky';
@@ -763,18 +769,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get faceLabel => 'Terč';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString šípů / série';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Šípů na sérii';
 
   @override
   String practiceEndLabel(int index) {

@@ -16,7 +16,7 @@ ScoringSession _sessionWithArrows(
   TargetFace face = face40Triple,
 }) {
   var session = ScoringSession.forFreePractice(
-    FreePracticeSpec(distanceM: distanceM, face: face, arrowsPerEnd: 3),
+    FreePracticeSpec(distanceM: distanceM, face: face),
     id: 'test',
     equipment: equipment,
     startedAt: startedAt ?? DateTime(2026, 1, 1),
@@ -118,7 +118,7 @@ void main() {
   group('sessionGroupStats', () {
     test('single-spot faces keep the one whole-end group per slice', () {
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: face40Single),
         id: 'sg-0',
         startedAt: DateTime(2026, 1, 1),
       );
@@ -126,15 +126,21 @@ void main() {
         ScoredArrow(value: 10, x: 0.0, y: 0.0),
         ScoredArrow(value: 9, x: 0.3, y: 0.0),
         ScoredArrow(value: 9, x: 0.0, y: 0.3),
-        // End 2: one positioned and two manual — too few positions
-        // for end stats, but its positioned arrow still counts
-        // overall.
+      ]) {
+        session = session.addArrow(arrow);
+      }
+      session = session.declareEnd();
+      // End 2: one positioned and two manual — too few positions
+      // for end stats, but its positioned arrow still counts
+      // overall.
+      for (final arrow in const [
         ScoredArrow(value: 8),
         ScoredArrow(value: 8),
         ScoredArrow(value: 9, x: -0.3, y: -0.3),
       ]) {
         session = session.addArrow(arrow);
       }
+      session = session.declareEnd();
 
       final group = sessionGroupStats(session);
       expect(group.perEnd, hasLength(2));
@@ -146,7 +152,7 @@ void main() {
 
     test('multi-spot faces group per spot, per end and overall (#56)', () {
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: face40Triple),
         id: 'sg-1',
         startedAt: DateTime(2026, 1, 1),
       );
@@ -157,10 +163,13 @@ void main() {
         ScoredArrow(value: 10, spot: 0, x: 0.0, y: 0.0),
         ScoredArrow(value: 10, spot: 1, x: 0.2, y: 0.2),
         ScoredArrow(value: 8, spot: 2),
-        ScoredArrow(value: 9, spot: 0, x: -0.1, y: 0.0),
       ]) {
         session = session.addArrow(arrow);
       }
+      session = session.declareEnd();
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: -0.1, y: 0.0),
+      );
 
       final group = sessionGroupStats(session);
       // Per end: three spots, groups only where a spot has two
@@ -253,7 +262,7 @@ void main() {
 
     test('sessions without scoring arrows are skipped', () {
       final empty = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+        FreePracticeSpec(distanceM: 18, face: face40Triple),
         id: 'e',
         startedAt: DateTime(2026, 1, 1),
       );

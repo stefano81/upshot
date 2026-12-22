@@ -427,7 +427,8 @@
     }
   },
   "freePractice": "Szabad edzés",
-  "freePracticeHint": "3 vagy 6 nyilas menetek, bármilyen távolság",
+  "freePracticeHint": "Bármilyen lap és távolság — tetszőleges hosszú menetek",
+  "nextEnd": "Következő menet",
   "freePracticeTitle": "Szabad edzés · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -441,6 +442,7 @@
   },
   "practiceEndsLabel": "Edzőmenetek a pontozás előtt",
   "arrowsPerPracticeEnd": "{count} nyíl / edzőmenet",
+  "arrowsPerEndLabel": "Nyilak soronként",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -458,16 +460,6 @@
   "start": "Indítás",
   "distanceLabel": "Távolság",
   "faceLabel": "Cél",
-  "arrowsPerEnd": "{count} nyíl / menet",
-  "arrowsPerEndLabel": "Nyilak soronként",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Edzőmenet {index}",
   "@practiceEndLabel": {
     "placeholders": {

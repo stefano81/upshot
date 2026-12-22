@@ -443,7 +443,8 @@
     }
   },
   "freePractice": "Entraînement libre",
-  "freePracticeHint": "Volées de 3 ou 6 flèches, toute distance",
+  "freePracticeHint": "N'importe quel blason et distance — volées de toute taille",
+  "nextEnd": "Volée suivante",
   "freePracticeTitle": "Entraînement libre · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -457,6 +458,7 @@
   },
   "practiceEndsLabel": "Volées d'échauffement avant le score",
   "arrowsPerPracticeEnd": "{count} flèches / volée d'échauffement",
+  "arrowsPerEndLabel": "Flèches par volée",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -474,16 +476,6 @@
   "start": "Démarrer",
   "distanceLabel": "Distance",
   "faceLabel": "Blason",
-  "arrowsPerEnd": "{count} flèches / volée",
-  "arrowsPerEndLabel": "Flèches par volée",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Volée d'échauffement {index}",
   "@practiceEndLabel": {
     "placeholders": {

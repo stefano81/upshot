@@ -35,28 +35,40 @@ class EndRecord {
   final bool isNewFace;
 }
 
-/// Free-practice configuration (no round structure).
+/// What a free-practice session declares at setup: the face, the
+/// distance, and the end discipline (#106) — a count ([arrowsPerEnd]
+/// 1–12, the end filling and auto-advancing as in a round) or
+/// unlimited (null: however many arrows the end really had,
+/// closed by a Next press).
 class FreePracticeSpec {
   const FreePracticeSpec({
     required this.distanceM,
     required this.face,
-    required this.arrowsPerEnd,
+    this.arrowsPerEnd,
   });
 
   final double distanceM;
   final TargetFace face;
-  final int arrowsPerEnd;
+
+  /// Arrows per end when the shooter picked a count; null for
+  /// unlimited — ends as user-declared boundaries.
+  final int? arrowsPerEnd;
 }
 
 /// An in-progress scoring session.
 ///
 /// Arrows are kept in flat lists per phase; ends are derived by
-/// chunking them into fixed-size groups. Auto-advance falls out of the
-/// arithmetic — when the current chunk is full, the next arrow
-/// naturally starts a new end — and undo naturally crosses end
-/// boundaries *within a phase*. The practice→scoring boundary, though,
-/// is only ever crossed by an explicit [beginScoring] call: practice
-/// ends never flow into the round score, not even when the configured
+/// chunking them. Rounds, their practice phase, and free practice
+/// under a chosen count chunk by that count — auto-advance falls
+/// out of the arithmetic (when the current chunk is full, the next
+/// arrow naturally starts a new end) — while free practice in the
+/// **unlimited** setting (#106) chunks by user-declared ends:
+/// however many arrows the end really had, closed by an explicit
+/// [declareEnd] call, their lengths carried in [freeEndLengths].
+/// Undo naturally crosses end boundaries *within a phase* in both
+/// regimes. The practice→scoring boundary, though, is only ever
+/// crossed by an explicit [beginScoring] call: practice ends never
+/// flow into the round score, not even when the configured
 /// practice end count is exhausted.
 ///
 /// Practice arrows are recorded (they leave holes — they matter for
@@ -89,6 +101,7 @@ class ScoringSession {
     this.autoBeginScoring = false,
     this.newFaceFromEnd,
     this.arrows = const [],
+    this.freeEndLengths = const [],
   }) : assert(
          (round == null) != (freeSpec == null),
          'exactly one of round or freeSpec must be set',
@@ -153,6 +166,7 @@ class ScoringSession {
     bool autoBeginScoring = false,
     int? newFaceFromEnd,
     List<ScoredArrow> arrows = const [],
+    List<int> freeEndLengths = const [],
   }) => ScoringSession._(
     id: id,
     startedAt: startedAt,
@@ -169,6 +183,7 @@ class ScoringSession {
     autoBeginScoring: autoBeginScoring,
     newFaceFromEnd: newFaceFromEnd,
     arrows: arrows,
+    freeEndLengths: freeEndLengths,
   );
 
   /// Stable identity (UUID), sync-friendly per docs/DESIGN.md.
@@ -235,6 +250,19 @@ class ScoringSession {
   /// Scoring arrows of the round (or all arrows, for free practice).
   final List<ScoredArrow> arrows;
 
+  /// The unlimited setting's declared end boundaries (#106): one
+  /// length per completed end, in shooting order — the ends the
+  /// archer closed with a Next press, however many arrows each
+  /// really had. Populated only when [arrowsPerEnd] is null; an
+  /// empty list with arrows present is an unlimited session
+  /// mid-end.
+  final List<int> freeEndLengths;
+
+  /// How many arrows sit in free practice's completed ends — the
+  /// offset [currentEndArrows] starts from.
+  int get _declaredArrows =>
+      freeEndLengths.fold(0, (sum, length) => sum + length);
+
   // -- Phase ---------------------------------------------------------------
 
   bool get hasPractice => practiceEndsTotal > 0 && round != null;
@@ -260,7 +288,11 @@ class ScoringSession {
     return round!.segments.single;
   }
 
-  int get arrowsPerEnd =>
+  /// Arrows per end as the round defines it, or as the shooter
+  /// chose for free practice; null only for free practice in the
+  /// unlimited setting — its ends are user-declared
+  /// ([freeEndLengths]), not count-derived (#106).
+  int? get arrowsPerEnd =>
       round != null ? _segment.arrowsPerEnd : freeSpec!.arrowsPerEnd;
 
   /// The face being shot — rounds take it from their single segment,
@@ -327,15 +359,21 @@ class ScoringSession {
 
   // -- Scoring chunking -----------------------------------------------------
 
-  /// Number of ends whose arrows are all recorded.
-  int get completedEndCount => arrows.length ~/ arrowsPerEnd;
+  /// Number of ends whose arrows are all recorded. A count
+  /// discipline derives it from the arithmetic; the unlimited
+  /// setting counts its declared ends (#106).
+  int get completedEndCount => arrowsPerEnd != null
+      ? arrows.length ~/ arrowsPerEnd!
+      : freeEndLengths.length;
 
   /// Zero-based index of the end currently being shot.
   int get currentEndIndex => completedEndCount;
 
-  /// Arrows of the end in progress (empty right after an end fills).
-  List<ScoredArrow> get currentEndArrows =>
-      arrows.sublist(completedEndCount * arrowsPerEnd);
+  /// Arrows of the end in progress (empty right after an end fills,
+  /// or right after an unlimited-mode Next press).
+  List<ScoredArrow> get currentEndArrows => arrowsPerEnd != null
+      ? arrows.sublist(completedEndCount * arrowsPerEnd!)
+      : arrows.sublist(_declaredArrows);
 
   /// Completed scoring ends, in shooting order. Each end's arrows
   /// read high-to-low (#39, [scorecardOrder]) — the paper-scorecard
@@ -346,12 +384,25 @@ class ScoringSession {
     completedEndCount,
     (i) => ShootingEnd(
       index: i,
-      arrows: scorecardOrder(
-        arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
-      ),
+      arrows: scorecardOrder(_endSlice(i)),
       spotCount: face.spotCount,
     ),
   );
+
+  /// The arrows of scoring end [i], entry order — a count slices
+  /// by arithmetic, the unlimited setting by its declared
+  /// boundaries.
+  List<ScoredArrow> _endSlice(int i) {
+    final count = arrowsPerEnd;
+    if (count != null) {
+      return arrows.sublist(i * count, (i + 1) * count);
+    }
+    var start = 0;
+    for (var end = 0; end < i; end++) {
+      start += freeEndLengths[end];
+    }
+    return arrows.sublist(start, start + freeEndLengths[i]);
+  }
 
   /// Stats over the scoring arrows only — completed ends plus the
   /// partial current end. Practice arrows never appear here.
@@ -414,9 +465,7 @@ class ScoringSession {
           // shot, and undo pops its last-entered arrow.
           end: ShootingEnd(
             index: i,
-            arrows: scorecardOrder(
-              arrows.sublist(i * arrowsPerEnd, (i + 1) * arrowsPerEnd),
-            ),
+            arrows: scorecardOrder(_endSlice(i)),
             isNewFace: isNewFace,
             spotCount: face.spotCount,
           ),
@@ -461,7 +510,9 @@ class ScoringSession {
 
   /// Removes the last arrow *within the current phase* — undo never
   /// crosses the practice→scoring boundary. Unchanged when the phase
-  /// has no arrows yet.
+  /// has no arrows yet. In the unlimited setting, undoing with the
+  /// current end empty reopens the last declared end first (#106):
+  /// the boundary goes with the arrow it closed on.
   ScoringSession undo() {
     if (inPractice) {
       if (practiceArrows.isEmpty) return this;
@@ -470,7 +521,25 @@ class ScoringSession {
       );
     }
     if (arrows.isEmpty) return this;
+    if (arrowsPerEnd == null &&
+        currentEndArrows.isEmpty &&
+        freeEndLengths.isNotEmpty) {
+      return _copy(
+        arrows: arrows.sublist(0, arrows.length - 1),
+        freeEndLengths: freeEndLengths.sublist(0, freeEndLengths.length - 1),
+      );
+    }
     return _copy(arrows: arrows.sublist(0, arrows.length - 1));
+  }
+
+  /// Declares the unlimited-mode end over (#106): however many
+  /// arrows the current end holds become one completed end. The
+  /// Next button's domain half — a no-op under a count discipline
+  /// (the count advances the end itself) and for an empty end
+  /// (nothing to close).
+  ScoringSession declareEnd() {
+    if (arrowsPerEnd != null || currentEndArrows.isEmpty) return this;
+    return _copy(freeEndLengths: [...freeEndLengths, currentEndArrows.length]);
   }
 
   /// The explicit practice→scoring transition. No-op once scoring has
@@ -521,6 +590,7 @@ class ScoringSession {
     bool? scoringStarted,
     bool? faceChangedAfterPractice,
     int? newFaceFromEnd,
+    List<int>? freeEndLengths,
   }) => ScoringSession._(
     id: id,
     startedAt: startedAt,
@@ -538,5 +608,6 @@ class ScoringSession {
     autoBeginScoring: autoBeginScoring,
     newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
     arrows: arrows ?? this.arrows,
+    freeEndLengths: freeEndLengths ?? this.freeEndLengths,
   );
 }

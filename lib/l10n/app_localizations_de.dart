@@ -708,7 +708,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get freePractice => 'Freies Training';
 
   @override
-  String get freePracticeHint => 'Passen zu 3 oder 6 Pfeilen, jede Entfernung';
+  String get freePracticeHint =>
+      'Jede Scheibe, jede Distanz — Pässe jeder Länge';
+
+  @override
+  String get nextEnd => 'Nächste Pass';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +730,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
     return '$countString Pfeile / Trainingspass';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Pfeile pro Pass';
 
   @override
   String get lineBreakerTitle => 'Wertung bei Linienberührung';
@@ -756,18 +763,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get faceLabel => 'Auflage';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString Pfeile / Pass';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Pfeile pro Pass';
 
   @override
   String practiceEndLabel(int index) {

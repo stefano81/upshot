@@ -104,6 +104,8 @@ class PhotoScoringView extends StatefulWidget {
     required this.onArrow,
     this.onRunSnapshot,
     this.onScoreWithoutPhoto,
+    this.endDeclares = 0,
+    this.onEndDeclared,
   });
 
   final Uint8List photoBytes;
@@ -122,8 +124,21 @@ class PhotoScoringView extends StatefulWidget {
   final List<ArrowHole> knownHolesForRecognition;
 
   /// Arrows still to fill in the current end; drives the
-  /// arrow-count gap banner.
-  final int remainingArrows;
+  /// arrow-count gap banner. Null for free practice (#106): no
+  /// count exists — the end closes on a Next press, and neither
+  /// the banner nor the count-based run finalization applies.
+  final int? remainingArrows;
+
+  /// Free practice's Next presses, as a monotonic counter from
+  /// the parent (#106). Each increase finalizes the live run with
+  /// `endCompleted: true` — while this view is still mounted and
+  /// its [currentArrows] are the declared end's — then hands the
+  /// actual declare back through [onEndDeclared].
+  final int endDeclares;
+
+  /// The declare callback: fires after the run is finalized, so
+  /// the end advances with the record already closed.
+  final VoidCallback? onEndDeclared;
 
   /// The recognition engine (injected; the settings panel selects
   /// the provider).
@@ -469,9 +484,21 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       unawaited(_autoCalibrate());
     }
     // The end completed around the current run: its leftover
-    // proposals are implicit acceptances now.
-    if (oldWidget.remainingArrows > 0 && widget.remainingArrows == 0) {
+    // proposals are implicit acceptances now. Count-discipline
+    // sessions only — free practice closes its ends on Next.
+    if (oldWidget.remainingArrows != null &&
+        oldWidget.remainingArrows! > 0 &&
+        widget.remainingArrows == 0) {
       _finalizeRun(endCompleted: true);
+    }
+    // Free practice's Next (#106): the end is being declared with
+    // this view still mounted — finalize the run with the end's
+    // arrows ([currentArrows] is still the declared end's; the
+    // declare itself happens in the callback), then hand the
+    // declare back.
+    if (widget.endDeclares > oldWidget.endDeclares) {
+      _finalizeRun(endCompleted: true);
+      widget.onEndDeclared?.call();
     }
     // Switching automatic → manual keeps any existing calibration:
     // it is valid geometry however it was obtained.
@@ -881,7 +908,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     ArrowSource source,
   ) {
     widget.onArrow(value, isX, spot, x, y, source);
-    if (widget.remainingArrows <= 1) {
+    if (widget.remainingArrows != null && widget.remainingArrows! <= 1) {
       _finalizeRun(
         endCompleted: true,
         completingArrow: ScoredArrow(
@@ -1366,8 +1393,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       }
       return l10n.recognitionFailed;
     }
-    final missing = widget.remainingArrows - _pending.length;
-    if (missing > 0) return l10n.arrowsMissing(missing);
+    final remaining = widget.remainingArrows;
+    if (remaining != null) {
+      final missing = remaining - _pending.length;
+      if (missing > 0) return l10n.arrowsMissing(missing);
+    }
     final placed =
         _spotProvenance
             ?.where((provenance) => provenance == SpotProvenance.derived)

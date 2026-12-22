@@ -431,7 +431,8 @@
   "indoorGroup": "Indoor",
   "roundSubtitle": "{arrows} arrows · {distance} m",
   "freePractice": "Free practice",
-  "freePracticeHint": "Ends of 3 or 6 arrows, any distance",
+  "freePracticeHint": "Any face, any distance — ends of any size",
+  "nextEnd": "Next end",
   "freePracticeTitle": "Free practice · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -445,6 +446,7 @@
   },
   "practiceEndsLabel": "Practice ends before scoring",
   "arrowsPerPracticeEnd": "{count} arrows / practice end",
+  "arrowsPerEndLabel": "Arrows per end",
   "lineBreakerTitle": "Line-breaker scoring",
   "lineBreakerDescription": "WA rules: a shaft touching a line scores the higher value. Off scores strictly by arrow point.",
   "xRingTitle": "X ring (inner ten)",
@@ -454,8 +456,6 @@
   "start": "Start",
   "distanceLabel": "Distance",
   "faceLabel": "Face",
-  "arrowsPerEnd": "{count} arrows / end",
-  "arrowsPerEndLabel": "Arrows per end",
   "@roundSubtitle": {
     "placeholders": {
       "arrows": {
@@ -469,14 +469,6 @@
     }
   },
   "@arrowsPerPracticeEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "@arrowsPerEnd": {
     "placeholders": {
       "count": {
         "type": "int",

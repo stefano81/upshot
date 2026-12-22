@@ -427,7 +427,8 @@
     }
   },
   "freePractice": "Vrij schieten",
-  "freePracticeHint": "Beurten van 3 of 6 pijlen, elke afstand",
+  "freePracticeHint": "Elk blazoen en elke afstand — beurten van elke lengte",
+  "nextEnd": "Volgende beurt",
   "freePracticeTitle": "Vrij schieten · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -441,6 +442,7 @@
   },
   "practiceEndsLabel": "Trainingsbeurten vóór het scoren",
   "arrowsPerPracticeEnd": "{count} pijlen / trainingsbeurt",
+  "arrowsPerEndLabel": "Pijlen per beurt",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -458,16 +460,6 @@
   "start": "Start",
   "distanceLabel": "Afstand",
   "faceLabel": "Blazoen",
-  "arrowsPerEnd": "{count} pijlen / beurt",
-  "arrowsPerEndLabel": "Pijlen per beurt",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Trainingsbeurt {index}",
   "@practiceEndLabel": {
     "placeholders": {

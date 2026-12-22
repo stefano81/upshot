@@ -708,7 +708,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get freePractice => 'Treino livre';
 
   @override
-  String get freePracticeHint => 'Séries de 3 ou 6 flechas, qualquer distância';
+  String get freePracticeHint =>
+      'Qualquer alvo e distância — séries de qualquer tamanho';
+
+  @override
+  String get nextEnd => 'Próxima série';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +730,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
     return '$countString flechas / série de treino';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Flechas por série';
 
   @override
   String get lineBreakerTitle => 'Pontuação com linha tocada';
@@ -756,18 +763,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get faceLabel => 'Face';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString flechas / série';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Flechas por série';
 
   @override
   String practiceEndLabel(int index) {
@@ -2142,7 +2137,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get freePractice => 'Treino livre';
 
   @override
-  String get freePracticeHint => 'Séries de 3 ou 6 flechas, qualquer distância';
+  String get freePracticeHint =>
+      'Qualquer alvo e distância — séries de qualquer tamanho';
+
+  @override
+  String get nextEnd => 'Próxima série';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -2160,6 +2159,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
     return '$countString flechas / série de treino';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Flechas por série';
 
   @override
   String get lineBreakerTitle => 'Pontuação com linha tocada';
@@ -2190,18 +2192,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get faceLabel => 'Face';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString flechas / série';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Flechas por série';
 
   @override
   String practiceEndLabel(int index) {

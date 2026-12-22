@@ -443,7 +443,8 @@
     }
   },
   "freePractice": "Allenamento libero",
-  "freePracticeHint": "Volée da 3 o 6 frecce, qualsiasi distanza",
+  "freePracticeHint": "Qualsiasi faccia e distanza — volée di qualsiasi lunghezza",
+  "nextEnd": "Volée successiva",
   "freePracticeTitle": "Allenamento libero · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -457,6 +458,7 @@
   },
   "practiceEndsLabel": "Volée di pratica prima del punteggio",
   "arrowsPerPracticeEnd": "{count} frecce / volée di pratica",
+  "arrowsPerEndLabel": "Frecce per volée",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -474,16 +476,6 @@
   "start": "Avvia",
   "distanceLabel": "Distanza",
   "faceLabel": "Faccia",
-  "arrowsPerEnd": "{count} frecce / volée",
-  "arrowsPerEndLabel": "Frecce per volée",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Volée di pratica {index}",
   "@practiceEndLabel": {
     "placeholders": {

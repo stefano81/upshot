@@ -708,7 +708,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get freePractice => 'Serbest antrenman';
 
   @override
-  String get freePracticeHint => '3 veya 6 okluk seriler, her mesafe';
+  String get freePracticeHint =>
+      'İstediğin turna ve mesafe — istediğin uzunlukta seriler';
+
+  @override
+  String get nextEnd => 'Sonraki seri';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +730,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
     return '$countString ok / antrenman serisi';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Seri başına ok';
 
   @override
   String get lineBreakerTitle => 'Çizgi kırma puanlaması';
@@ -756,18 +763,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faceLabel => 'Hedef';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString ok / seri';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Seri başına ok';
 
   @override
   String practiceEndLabel(int index) {

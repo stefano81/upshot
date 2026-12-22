@@ -200,11 +200,14 @@ class AppSettings {
   final double scoreThreshold;
 
   /// The last free-practice setup actually shot, so the setup sheet
-  /// pre-fills with it: the face's id, the distance, the arrows per
-  /// end. Nulls = nothing shot yet — the sheet's seeded default
-  /// (18 m, triangular 3-spot, ends of 3).
+  /// pre-fills with it: the face's id, the distance, and the end
+  /// discipline's slider position. Nulls = nothing shot yet — the
+  /// sheet's seeded default (18 m, triangular 3-spot, ends of 3).
   final String? lastFreeFaceId;
   final double? lastFreeDistanceM;
+
+  /// The end discipline's slider position (0 = unlimited); null
+  /// when nothing was shot yet (#106).
   final int? lastFreeArrowsPerEnd;
 
   /// The first-run history hint's dismissal (#109): once the user
@@ -507,6 +510,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   /// the setup sheet pre-fills with it next time. Written on start,
   /// not on dropdown changes: what counts is the setup actually
   /// shot, not one fiddled with and abandoned.
+  /// [arrowsPerEnd] is the slider position: 0 stores as the
+  /// unlimited choice (#106), so it never collides with "nothing
+  /// shot yet" (null).
   Future<void> setLastFreePractice({
     required String faceId,
     required double distanceM,

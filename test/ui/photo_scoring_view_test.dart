@@ -7,6 +7,7 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
@@ -62,13 +63,22 @@ PhotoScoringView _view(
   TargetFace face = metricFace122,
   ArrowRecognitionEngine engine = const _NoopEngine(),
   Uint8List? photo,
+  int? remainingArrows = 6,
+  int endDeclares = 0,
+  VoidCallback? onEndDeclared,
+  bool recordRuns = false,
+  void Function(RunSnapshot)? onRunSnapshot,
 }) => PhotoScoringView(
   photoBytes: photo ?? photoBytes,
   face: face,
   currentArrows: currentArrows,
   knownHoles: const [],
   knownHolesForRecognition: const [],
-  remainingArrows: 6,
+  remainingArrows: remainingArrows,
+  endDeclares: endDeclares,
+  onEndDeclared: onEndDeclared,
+  recordRuns: recordRuns,
+  onRunSnapshot: onRunSnapshot,
   engine: engine,
   calibrationMode: CalibrationMode.manual,
   runWork: _runInline,
@@ -163,6 +173,62 @@ void main() {
     // its misses, recorded as corrections.
     expect(capture.source, ArrowSource.corrected);
   });
+
+  // #106: free practice has no count discipline — the end closes
+  // on the parent's declare signal, and the run record finalizes
+  // with the declared end's arrows exactly then, before the
+  // session advances (the callback declares).
+  testWidgets(
+    'free practice: the declare signal finalizes the run, then declares',
+    (tester) async {
+      final arrows = <ScoredArrow>[];
+      var declared = false;
+      RunSnapshot? snapshot;
+      PhotoScoringView build({required int endDeclares}) => _view(
+        (value, isX, spot, x, y, source) => arrows.add(
+          ScoredArrow(value: value, isX: isX, spot: spot, x: x, y: y),
+        ),
+        currentArrows: arrows,
+        remainingArrows: null,
+        endDeclares: endDeclares,
+        onEndDeclared: () => declared = true,
+        recordRuns: true,
+        onRunSnapshot: (run) => snapshot = run,
+      );
+
+      await tester.pumpWidget(_harness(build(endDeclares: 0)));
+      await _calibrate(tester);
+
+      // Two arrows land on the photo — a two-arrow end, a size no
+      // count ever declared.
+      final rect = tester.getRect(
+        find.byKey(const ValueKey('photo-scoring-view')),
+      );
+      await tester.tapAt(rect.center);
+      await tester.pump();
+      await tester.tapAt(rect.center + const Offset(30, 0));
+      await tester.pumpAndSettle();
+      expect(arrows, hasLength(2));
+      expect(snapshot, isNull); // nothing finalized yet
+
+      // The Next press: the parent bumps the signal — the session
+      // has NOT advanced yet, so currentArrows is still the declared
+      // end's.
+      await tester.pumpWidget(_harness(build(endDeclares: 1)));
+      await tester.pump();
+
+      expect(declared, isTrue);
+      expect(snapshot, isNotNull);
+      expect(snapshot!.endCompleted, isTrue);
+      expect(snapshot!.arrows, hasLength(2));
+
+      // The bump is edge-detected, not level: a rebuild without a
+      // new press does not re-declare.
+      await tester.pumpWidget(_harness(build(endDeclares: 1)));
+      await tester.pump();
+      expect(declared, isTrue);
+    },
+  );
 
   testWidgets('a perspective-tilted calibration still scores correctly', (
     tester,

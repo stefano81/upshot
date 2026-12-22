@@ -302,6 +302,8 @@ class DriftSessionRepository implements SessionRepository {
               roundId: Value(session.round?.id),
               distanceM: Value(session.freeSpec?.distanceM),
               faceId: Value(session.freeSpec?.face.id),
+              // Null in the unlimited setting (#106); a chosen
+              // count persists as before.
               freeArrowsPerEnd: Value(session.freeSpec?.arrowsPerEnd),
               practiceEndsTotal: Value(session.practiceEndsTotal),
               practiceArrowsPerEnd: Value(session.practiceArrowsPerEnd),
@@ -423,18 +425,29 @@ class DriftSessionRepository implements SessionRepository {
 
     final practiceArrows = <ScoredArrow>[];
     final scoringArrows = <ScoredArrow>[];
+    // The unlimited setting's declared end boundaries (#106): one
+    // length per persisted scoring-end row, in order — the rows
+    // ARE the boundaries. Read only for unlimited sessions
+    // (freeArrowsPerEnd null); a count session keeps its count
+    // discipline on reload. One honest wrinkle: an unlimited
+    // session killed mid-end restores with its partial row
+    // hardened into a declared end — one undo press reopens it.
+    final freeEndLengths = <int>[];
     for (final endRow in endRows) {
       final arrows = await arrowsOf(endRow.id);
       (endRow.isPractice ? practiceArrows : scoringArrows).addAll(arrows);
+      if (!endRow.isPractice) freeEndLengths.add(arrows.length);
     }
 
     final round = roundById(row.roundId);
+    final unlimited =
+        round == null && row.faceId != null && row.freeArrowsPerEnd == null;
     final freeSpec = row.faceId == null
         ? null
         : FreePracticeSpec(
             distanceM: row.distanceM!,
             face: faceById(row.faceId)!,
-            arrowsPerEnd: row.freeArrowsPerEnd!,
+            arrowsPerEnd: unlimited ? null : row.freeArrowsPerEnd,
           );
 
     return ScoringSession.restore(
@@ -453,6 +466,7 @@ class DriftSessionRepository implements SessionRepository {
       autoBeginScoring: row.autoBeginScoring,
       newFaceFromEnd: row.newFaceFromEnd,
       arrows: scoringArrows,
+      freeEndLengths: unlimited ? freeEndLengths : const [],
     );
   }
 

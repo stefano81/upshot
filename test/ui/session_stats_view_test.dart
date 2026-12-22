@@ -22,7 +22,7 @@ void main() {
     tester,
   ) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'stats-1',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -32,12 +32,18 @@ void main() {
       ScoredArrow(value: 10, x: 0.08, y: 0.0),
       ScoredArrow(value: 10, x: 0.12, y: 0.0),
       ScoredArrow(value: 9, x: 0.10, y: 0.02),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    session = session.declareEnd();
+    for (final arrow in const [
       ScoredArrow(value: 9, x: -0.2, y: -0.2),
       ScoredArrow(value: 8, x: 0.2, y: 0.2),
       ScoredArrow(value: 8, x: 0.0, y: 0.0),
     ]) {
       session = session.addArrow(arrow);
     }
+    session = session.declareEnd();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -76,7 +82,7 @@ void main() {
   // spot, each block labeled. Numbers hand-computed per spot.
   testWidgets('a 3-spot session shows per-spot grouping', (tester) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Triple),
       id: 'stats-3',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -87,12 +93,18 @@ void main() {
       ScoredArrow(value: 10, spot: 0, x: 0.0, y: 0.0),
       ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0.0),
       ScoredArrow(value: 9, spot: 1, x: 0.2, y: 0.2),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    session = session.declareEnd();
+    for (final arrow in const [
       ScoredArrow(value: 10, spot: 0, x: 0.2, y: 0.0),
       ScoredArrow(value: 8, spot: 1, x: 0.2, y: 0.6),
       ScoredArrow(value: 8, spot: 2),
     ]) {
       session = session.addArrow(arrow);
     }
+    session = session.declareEnd();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -147,7 +159,7 @@ void main() {
     tester,
   ) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'equipped',
       startedAt: DateTime(2026, 1, 1),
       equipment: const EquipmentProfile(
@@ -264,7 +276,7 @@ void main() {
     tester,
   ) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'views',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -311,7 +323,7 @@ void main() {
 
   testWidgets('a position-less session shows no face section', (tester) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'manual',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -343,7 +355,7 @@ void main() {
     tester,
   ) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'small-n',
       startedAt: DateTime(2026, 1, 1),
     );

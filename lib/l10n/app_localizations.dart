@@ -1184,8 +1184,14 @@ abstract class AppLocalizations {
   /// No description provided for @freePracticeHint.
   ///
   /// In en, this message translates to:
-  /// **'Ends of 3 or 6 arrows, any distance'**
+  /// **'Any face, any distance — ends of any size'**
   String get freePracticeHint;
+
+  /// No description provided for @nextEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Next end'**
+  String get nextEnd;
 
   /// No description provided for @freePracticeTitle.
   ///
@@ -1204,6 +1210,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} arrows / practice end'**
   String arrowsPerPracticeEnd(int count);
+
+  /// No description provided for @arrowsPerEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows per end'**
+  String get arrowsPerEndLabel;
 
   /// No description provided for @lineBreakerTitle.
   ///
@@ -1258,18 +1270,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Face'**
   String get faceLabel;
-
-  /// No description provided for @arrowsPerEnd.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} arrows / end'**
-  String arrowsPerEnd(int count);
-
-  /// No description provided for @arrowsPerEndLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Arrows per end'**
-  String get arrowsPerEndLabel;
 
   /// No description provided for @practiceEndLabel.
   ///

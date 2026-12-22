@@ -177,6 +177,11 @@ as pseudo-labels.
 }
 ```
 
+`context.arrowsPerEnd` is the session's configured end size;
+free-practice sessions in the unlimited setting (#106 — ends
+declared by press, not count) record `null` there, a chosen
+count records the count. Pre-#106 records always carry a number.
+
 **Candidate outcome semantics** (the label taxonomy — this table
 is the point of the whole corpus):
 

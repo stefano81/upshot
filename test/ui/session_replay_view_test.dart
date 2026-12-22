@@ -12,7 +12,7 @@ void main() {
   // right of center, then a wide one.
   ScoringSession replaySession() {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Single, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Single),
       id: 'replay',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -20,12 +20,18 @@ void main() {
       ScoredArrow(value: 10, x: 0.08, y: 0.0),
       ScoredArrow(value: 10, x: 0.12, y: 0.0),
       ScoredArrow(value: 9, x: 0.10, y: 0.02),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    session = session.declareEnd();
+    for (final arrow in const [
       ScoredArrow(value: 9, x: -0.2, y: -0.2),
       ScoredArrow(value: 8, x: 0.2, y: 0.2),
       ScoredArrow(value: 8, x: 0.0, y: 0.0),
     ]) {
       session = session.addArrow(arrow);
     }
+    session = session.declareEnd();
     return session;
   }
 
@@ -106,7 +112,7 @@ void main() {
   // shows one series per spot with a legend.
   testWidgets('a 3-spot session replays with per-spot groups', (tester) async {
     var session = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 18, face: face40Triple),
       id: 'replay-3',
       startedAt: DateTime(2026, 1, 1),
     );
@@ -117,12 +123,18 @@ void main() {
       ScoredArrow(value: 10, spot: 0, x: 0.08, y: 0.0),
       ScoredArrow(value: 9, spot: 1, x: -0.2, y: -0.2),
       ScoredArrow(value: 9, spot: 1, x: 0.2, y: 0.2),
+    ]) {
+      session = session.addArrow(arrow);
+    }
+    session = session.declareEnd();
+    for (final arrow in const [
       ScoredArrow(value: 10, spot: 0, x: 0.12, y: 0.0),
       ScoredArrow(value: 9, spot: 0, x: 0.10, y: 0.02),
       ScoredArrow(value: 8, spot: 2, x: 0.1, y: -0.1),
     ]) {
       session = session.addArrow(arrow);
     }
+    session = session.declareEnd();
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: appLocalizationDelegates,

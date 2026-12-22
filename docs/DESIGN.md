@@ -23,7 +23,8 @@ archer, with photo-based arrow recognition as the long-term input method.
   - Outdoor target — metric distances, 122 cm / 80 cm faces
   - Field / 3D — marked/unmarked distances (paper faces first; 3D animal faces
     are out of scope for now)
-  - Free practice — ends of N arrows at any distance, no round structure
+  - Free practice — ends of a chosen count or unlimited (a Next press closes
+    the unlimited end), any distance, no round structure (#106)
 - **Competition support**: official rounds (e.g. WA 720, WA indoor), ends of
   3 or 6 arrows, running totals, X count, countback rules.
 - **Practice ends**: competitions commonly shoot a few practice ends
@@ -297,6 +298,20 @@ measured against the same scenario.
 
 ## Decided
 
+- **Free-practice ends → a choice: count or unlimited**
+  (2026-12-22, #106). The setup's arrows-per-end slider gains a
+  0 position (∞): a chosen count (1–12) keeps the count
+  discipline exactly as before — the end fills and auto-advances
+  — while unlimited makes a practice end however many arrows the
+  archer actually shot, closed by a Next press (the length
+  persisted with the session, one end row per declaration; undo
+  reopens a declared end by dropping its boundary with the arrow
+  it closed on). Competition rounds and their practice phase are
+  untouched. The one honest wrinkle, accepted: an unlimited
+  session killed mid-end restores with its partial row hardened
+  into a declared end — one undo press reopens it. Run records
+  carry `arrowsPerEnd: null` for the unlimited setting; a chosen
+  count records the count.
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
   interface; presigned URLs minted by a Cloudflare Worker keep bucket
@@ -569,14 +584,15 @@ measured against the same scenario.
   `maxValue − zoneIndex` model stands until that lands as its own
   piece of work.
 - **Free-practice setup memory → last setup shot, on start**
-  (2026-12-20). The setup sheet pre-fills with the face, distance
-  and arrows-per-end of the last free practice actually *started*
-  — written when Start is pressed, not on dropdown changes: what
-  is worth remembering is the setup the shooter shot, not one
-  fiddled with and abandoned. First run falls back to the seeded
-  default (18 m, triangular 3-spot, ends of 3); a remembered face
-  id the sheet no longer offers resolves to that default rather
-  than breaking the dropdown's value contract.
+  (2026-12-20). The setup sheet pre-fills with the face,
+  distance and end-discipline choice (the slider position, 0 =
+  unlimited since #106) of the last free practice actually
+  *started* — written when Start is pressed, not on dropdown
+  changes: what is worth remembering is the setup the shooter
+  shot, not one fiddled with and abandoned. First run falls back
+  to the seeded default (18 m, triangular 3-spot, ends of 3); a
+  remembered face id the sheet no longer offers resolves to that
+  default rather than breaking the dropdown's value contract.
 - **Per-zone scoring tables → the exception lane for non-WA
   rulesets** (2026-12-21). Supersedes the out-of-scope note in
   the 2026-12-20 X-ring entry above: the club shoots Kings of

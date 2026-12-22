@@ -258,6 +258,24 @@ class _ScoringView extends ConsumerWidget {
                 canUndo: session.arrows.isNotEmpty,
               ),
             ),
+            // The unlimited setting's Next (#106): the end closes
+            // when the archer says so, not when a count fills — a
+            // chosen count keeps the auto-advance and no button.
+            // With a photo run live the press bumps the declare
+            // signal instead — the photo view finalizes its run
+            // first and declares from its callback (see
+            // freeEndDeclaresProvider).
+            if (session.arrowsPerEnd == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: FilledButton.tonal(
+                  key: const ValueKey('next-end'),
+                  onPressed: session.currentEndArrows.isEmpty
+                      ? null
+                      : () => _declareFreeEnd(ref),
+                  child: Text(l10n.nextEnd),
+                ),
+              ),
             const SizedBox(height: 8),
             _StatsRow(stats: stats, face: _effectiveFace(session)),
             const Divider(height: 1),
@@ -356,6 +374,12 @@ Widget _targetSection(
             knownHoles: _displayHoles(session),
             knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
             remainingArrows: _remainingArrows(session),
+            // Free practice's Next channel (#106): the bump
+            // finalizes this run, the callback declares the end.
+            endDeclares: ref.watch(freeEndDeclaresProvider),
+            onEndDeclared: session.arrowsPerEnd == null
+                ? () => ref.read(sessionProvider.notifier).declareEnd()
+                : null,
             engine: ref.watch(recognitionEngineProvider),
             calibrationMode:
                 settings?.calibration ?? AppSettings.defaultCalibration,
@@ -679,13 +703,37 @@ void _addArrowToSession(
 }
 
 /// Arrows still to fill in the end being shot (practice or scoring):
-/// the recognition gap banner's arithmetic.
-int _remainingArrows(ScoringSession session) {
+/// the recognition gap banner's arithmetic. Null for free
+/// practice (#106) — no count exists to be missing.
+int? _remainingArrows(ScoringSession session) {
   if (session.inPractice) {
     return session.practiceArrowsPerEnd -
         session.currentPracticeEndArrows.length;
   }
-  return session.arrowsPerEnd - session.currentEndArrows.length;
+  return session.arrowsPerEnd == null
+      ? null
+      : session.arrowsPerEnd! - session.currentEndArrows.length;
+}
+
+/// Free practice's Next press (#106). When a photo run is live —
+/// photo scoring on, a photo attached, its bytes loaded, so the
+/// view is actually mounted — the press bumps the declare signal:
+/// the view finalizes its run with `endCompleted: true` and
+/// declares from its callback. Otherwise the declare is direct.
+/// The liveness check must match the view's mount condition
+/// exactly: a bump nobody consumes would swallow the press.
+void _declareFreeEnd(WidgetRef ref) {
+  final photo = ref.read(currentEndPhotoProvider).value;
+  final bytes = photo == null
+      ? null
+      : ref.read(endPhotoBytesProvider(photo.contentHash)).value;
+  final photoLive =
+      ref.read(photoScoringProvider) && photo != null && bytes != null;
+  if (photoLive) {
+    ref.read(freeEndDeclaresProvider.notifier).bump();
+  } else {
+    ref.read(sessionProvider.notifier).declareEnd();
+  }
 }
 
 /// Known holes for the target view: every positioned arrow on the face
@@ -808,7 +856,10 @@ class _EndPanel extends StatefulWidget {
   /// is in progress).
   final List<ScoredArrow> completedArrows;
 
-  final int slots;
+  /// Slot count of a count-disciplined end; null for free
+  /// practice (#106) — the panel grows a slot per landed arrow
+  /// instead, plus one for the next.
+  final int? slots;
 
   /// Spot count of the face being shot. Above 1, the duplicate-spot
   /// rule shapes what the panel shows — the domain derives the
@@ -831,10 +882,16 @@ class _EndPanelState extends State<_EndPanel> {
     // The domain advances the instant the last arrow lands — the
     // current end empties while a full completed end appears. Only
     // that transition (not rebuilding on an empty end) starts a
-    // hold.
-    if (widget.arrows.isEmpty &&
+    // hold. Free practice (#106): no slot count to compare — any
+    // non-empty completed end appearing as the current end empties
+    // is a Next press.
+    final endJustCompleted =
+        widget.arrows.isEmpty &&
         oldWidget.arrows.isNotEmpty &&
-        widget.completedArrows.length == widget.slots) {
+        (widget.slots == null
+            ? widget.completedArrows.isNotEmpty
+            : widget.completedArrows.length == widget.slots);
+    if (endJustCompleted) {
       _holding = true;
     } else if (widget.arrows.isNotEmpty) {
       // Undo, or the next end's first arrow, ends the hold early.
@@ -880,6 +937,9 @@ class _EndPanelState extends State<_EndPanel> {
       ],
     );
 
+    // Free practice's slot count (#106): whatever has landed plus
+    // one for the next arrow — there is no cap to preallocate.
+    final slotCount = widget.slots ?? effective.length + 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -888,18 +948,19 @@ class _EndPanelState extends State<_EndPanel> {
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        // Wide ends (free practice allows up to 12 arrows) cannot
-        // fit one row of expanding slots: they wrap at a fixed slot
-        // width, with the total and undo on a row of their own.
-        // Rounds never exceed 6 and keep the single-row layout.
-        if (widget.slots <= 6)
+        // Wide ends cannot fit one row of expanding slots: they
+        // wrap at a fixed slot width, with the total and undo on a
+        // row of their own. Rounds never exceed 6 and keep the
+        // single-row layout; free practice always takes the
+        // wrapping layout.
+        if (widget.slots != null && widget.slots! <= 6)
           Row(
             children: [
-              for (var i = 0; i < widget.slots; i++)
+              for (var i = 0; i < widget.slots!; i++)
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
-                      right: i == widget.slots - 1 ? 0 : 6,
+                      right: i == widget.slots! - 1 ? 0 : 6,
                     ),
                     child: slot(i),
                   ),
@@ -912,7 +973,7 @@ class _EndPanelState extends State<_EndPanel> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (var i = 0; i < widget.slots; i++)
+              for (var i = 0; i < slotCount; i++)
                 SizedBox(width: 44, child: slot(i)),
             ],
           ),

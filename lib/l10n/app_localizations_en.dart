@@ -708,7 +708,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freePractice => 'Free practice';
 
   @override
-  String get freePracticeHint => 'Ends of 3 or 6 arrows, any distance';
+  String get freePracticeHint => 'Any face, any distance — ends of any size';
+
+  @override
+  String get nextEnd => 'Next end';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +729,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return '$countString arrows / practice end';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Arrows per end';
 
   @override
   String get lineBreakerTitle => 'Line-breaker scoring';
@@ -756,18 +762,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faceLabel => 'Face';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString arrows / end';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Arrows per end';
 
   @override
   String practiceEndLabel(int index) {

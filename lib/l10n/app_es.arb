@@ -427,7 +427,8 @@
     }
   },
   "freePractice": "Entrenamiento libre",
-  "freePracticeHint": "Tandas de 3 o 6 flechas, cualquier distancia",
+  "freePracticeHint": "Cualquier cara y distancia — tandas de cualquier tamaño",
+  "nextEnd": "Siguiente tanda",
   "freePracticeTitle": "Entrenamiento libre · {distance} m · {face}",
   "@freePracticeTitle": {
     "placeholders": {
@@ -441,6 +442,7 @@
   },
   "practiceEndsLabel": "Tandas de práctica antes de puntuar",
   "arrowsPerPracticeEnd": "{count} flechas / tanda de práctica",
+  "arrowsPerEndLabel": "Flechas por tanda",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -458,16 +460,6 @@
   "start": "Empezar",
   "distanceLabel": "Distancia",
   "faceLabel": "Cara",
-  "arrowsPerEnd": "{count} flechas / tanda",
-  "arrowsPerEndLabel": "Flechas por tanda",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Tanda de práctica {index}",
   "@practiceEndLabel": {
     "placeholders": {

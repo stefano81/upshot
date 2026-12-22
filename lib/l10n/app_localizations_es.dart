@@ -708,7 +708,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get freePractice => 'Entrenamiento libre';
 
   @override
-  String get freePracticeHint => 'Tandas de 3 o 6 flechas, cualquier distancia';
+  String get freePracticeHint =>
+      'Cualquier cara y distancia — tandas de cualquier tamaño';
+
+  @override
+  String get nextEnd => 'Siguiente tanda';
 
   @override
   String freePracticeTitle(String distance, String face) {
@@ -726,6 +730,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
     return '$countString flechas / tanda de práctica';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Flechas por tanda';
 
   @override
   String get lineBreakerTitle => 'Puntuación con línea tocada';
@@ -756,18 +763,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get faceLabel => 'Cara';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString flechas / tanda';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Flechas por tanda';
 
   @override
   String practiceEndLabel(int index) {
