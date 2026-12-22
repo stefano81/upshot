@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/holes.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/session.dart';
+import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/photos/run_record.dart';
@@ -161,6 +162,7 @@ class _FlowHarness extends StatefulWidget {
     this.remainingArrows = 3,
     this.knownHolesForRecognition = const [],
     this.photoBytes,
+    this.face,
     this.developerMode = false,
     this.recordRuns = false,
     this.onRunSnapshot,
@@ -178,6 +180,10 @@ class _FlowHarness extends StatefulWidget {
   /// Defaults to a blank 400×400 photo; the automatic-calibration
   /// tests pass a painted face.
   final Uint8List? photoBytes;
+
+  /// Defaults to the 122 cm single; the sheet-pointer tests pass
+  /// the 3-spot arrangements (#107).
+  final TargetFace? face;
 
   /// Whether failures explain themselves (developer mode).
   final bool developerMode;
@@ -197,6 +203,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
   // rectification is a legitimate mismatch.
   late final photoBytes =
       widget.photoBytes ?? paintedFacePhotoBytes(metricFace122);
+  late final TargetFace face = widget.face ?? metricFace122;
   List<ScoredArrow> arrows = const [];
   late int remaining = widget.remainingArrows;
   late ArrowRecognitionEngine engine = widget.engine;
@@ -236,7 +243,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
             child: photoScoring
                 ? PhotoScoringView(
                     photoBytes: photoBytes,
-                    face: metricFace122,
+                    face: face,
                     currentArrows: arrows,
                     knownHoles: const [],
                     knownHolesForRecognition: widget.knownHolesForRecognition,
@@ -274,6 +281,7 @@ _FlowHarness _harness(
   int remainingArrows = 3,
   List<ArrowHole> knownHolesForRecognition = const [],
   Uint8List? photoBytes,
+  TargetFace? face,
   bool developerMode = false,
   bool recordRuns = false,
   void Function(RunSnapshot snapshot)? onRunSnapshot,
@@ -283,6 +291,7 @@ _FlowHarness _harness(
   remainingArrows: remainingArrows,
   knownHolesForRecognition: knownHolesForRecognition,
   photoBytes: photoBytes,
+  face: face,
   developerMode: developerMode,
   recordRuns: recordRuns,
   onRunSnapshot: onRunSnapshot,
@@ -1135,6 +1144,66 @@ void main() {
     await tester.tapAt(_viewRect(tester).bottomLeft + const Offset(80, -60));
     await tester.pumpAndSettle();
     expect(capture.source, isNotNull);
+  });
+
+  testWidgets('sheet calibration shows the arrangement diagram (#107)', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: paintedSheetPhotoBytes(face40Triple),
+        face: face40Triple,
+      ),
+    );
+
+    // The vertical column's ask: the miniature beside the words,
+    // the next tap marked on it.
+    expect(find.byKey(const ValueKey('sheet-tap-diagram')), findsOneWidget);
+    expect(find.textContaining('top spot'), findsOneWidget);
+
+    // The four sheet taps (the fixture's painted geometry: spot
+    // centers x=140, rims 50) complete the calibration with the
+    // diagram riding along.
+    final topLeft = _viewRect(tester).topLeft;
+    for (final offset in const [
+      Offset(140, 45),
+      Offset(190, 200),
+      Offset(140, 355),
+      Offset(90, 200),
+    ]) {
+      expect(find.byKey(const ValueKey('sheet-tap-diagram')), findsOneWidget);
+      await tester.tapAt(topLeft + offset);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+  });
+
+  testWidgets('the triangular sheet asks with its own diagram (#107)', (
+    tester,
+  ) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: paintedSheetPhotoBytes(face40TripleTriangle),
+        face: face40TripleTriangle,
+      ),
+    );
+
+    // The triangle's own picture — same widget, different painted
+    // arrangement — and its words name the apex.
+    expect(find.byKey(const ValueKey('sheet-tap-diagram')), findsOneWidget);
+    expect(find.textContaining('top spot'), findsOneWidget);
+  });
+
+  testWidgets('a single face calibrates without the diagram', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(_harness(capture));
+    expect(find.byKey(const ValueKey('sheet-tap-diagram')), findsNothing);
+    expect(find.byKey(const ValueKey('recognition-status')), findsOneWidget);
   });
 
   testWidgets('an engine failure reports no layout checks', (tester) async {

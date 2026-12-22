@@ -1116,7 +1116,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   alignment: Alignment.topCenter,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: _statusChip(theme, _calibrationPrompt),
+                    child: _calibrationChip(theme),
                   ),
                 )
               else ...[
@@ -1178,6 +1178,45 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       ),
     ),
   );
+
+  /// The calibration prompt chip — #107: on sheets the words gain
+  /// the arrangement's miniature beside them, the next tap marked
+  /// on the rim it belongs to. The ask becomes a picture per
+  /// scenario (a column for vertical sheets, a triangle for
+  /// triangular ones), not words the user must map onto an angled
+  /// or rotated photo.
+  Widget _calibrationChip(ThemeData theme) {
+    final prompt = _calibrationPrompt;
+    if (widget.face.spotCount == 1) {
+      return _statusChip(theme, prompt);
+    }
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SheetTapDiagram(
+              face: widget.face,
+              next: _calibrationPoints.length,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                prompt,
+                key: const ValueKey('recognition-status'),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// The recognition status line: progress, failure (with its reason
   /// when verbose), or the arrow-count gap.
@@ -1402,6 +1441,103 @@ class _PhotoDisplayTransform {
 
   /// Widget coordinate → photo pixel.
   Offset toPixel(Offset position) => (position - offset) / scale;
+}
+
+/// #107's visual pointer: a miniature of the sheet's printed
+/// arrangement beside the calibration prompt — the next tap a
+/// bright dot on the rim it belongs to, the taps already made dim
+/// dots. A picture per scenario (a column for vertical sheets, a
+/// triangle for triangular ones) instead of words the user must
+/// map onto an angled or rotated photo; the prompt's text stays
+/// beside it for screen readers and the word-preferring.
+class _SheetTapDiagram extends StatelessWidget {
+  const _SheetTapDiagram({required this.face, required this.next});
+
+  final TargetFace face;
+
+  /// The tap the prompt is asking for, 0-based.
+  final int next;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      key: const ValueKey('sheet-tap-diagram'),
+      width: 56,
+      height: 72,
+      child: CustomPaint(
+        painter: _SheetTapDiagramPainter(
+          face: face,
+          next: next,
+          outline: theme.colorScheme.onSurfaceVariant,
+          nextColor: theme.colorScheme.primary,
+          doneColor: theme.colorScheme.outline,
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetTapDiagramPainter extends CustomPainter {
+  const _SheetTapDiagramPainter({
+    required this.face,
+    required this.next,
+    required this.outline,
+    required this.nextColor,
+    required this.doneColor,
+  });
+
+  final TargetFace face;
+  final int next;
+  final Color outline;
+  final Color nextColor;
+  final Color doneColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Sheet centimeters → the diagram's box: the spots' extent
+    // plus a rim's margin, fitted and centered.
+    final centers = face.sheetSpotCentersCm;
+    final r = face.radiusCm;
+    final points = face.sheetCalibrationPointsCm;
+    var minX = -r, maxX = r, minY = -r, maxY = r;
+    for (final (x, y) in centers) {
+      minX = math.min(minX, x - r);
+      maxX = math.max(maxX, x + r);
+      minY = math.min(minY, y - r);
+      maxY = math.max(maxY, y + r);
+    }
+    final scale = math.min(
+      size.width / (maxX - minX),
+      size.height / (maxY - minY),
+    );
+    final midX = (minX + maxX) / 2;
+    final midY = (minY + maxY) / 2;
+    Offset map(double x, double y) => Offset(
+      size.width / 2 + (x - midX) * scale,
+      size.height / 2 + (y - midY) * scale,
+    );
+
+    final spotPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = outline;
+    for (final (x, y) in centers) {
+      canvas.drawCircle(map(x, y), r * scale, spotPaint);
+    }
+    // The taps: the one being asked for bright and bold, the ones
+    // already made small and dim — the mapping between diagram and
+    // photo builds as the user taps.
+    for (var i = 0; i < points.length; i++) {
+      final point = points[i];
+      final paint = Paint()..color = i == next ? nextColor : doneColor;
+      canvas.drawCircle(map(point.x, point.y), i == next ? 4.0 : 2.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SheetTapDiagramPainter oldDelegate) =>
+      oldDelegate.next != next || oldDelegate.face != face;
 }
 
 /// #63's ambiguity question: one numbered circle per candidate
