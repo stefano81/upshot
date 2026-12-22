@@ -76,9 +76,15 @@ enum UnitSystem { imperial, metric }
 
 /// The app settings, as a whole.
 class AppSettings {
+  /// The calibration default, single-sourced: the persisted
+  /// setting's constructor default and the view-layer's
+  /// loading-time fallback both read this, so they cannot drift
+  /// (#110 — they did once: automatic here, manual there).
+  static const CalibrationMode defaultCalibration = CalibrationMode.automatic;
+
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
-    this.calibration = CalibrationMode.automatic,
+    this.calibration = defaultCalibration,
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
     this.languageCode,

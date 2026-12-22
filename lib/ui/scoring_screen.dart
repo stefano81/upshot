@@ -353,7 +353,8 @@ Widget _targetSection(
             knownHolesForRecognition: knownHoles(session.endsForHoleTracking),
             remainingArrows: _remainingArrows(session),
             engine: ref.watch(recognitionEngineProvider),
-            calibrationMode: settings?.calibration ?? CalibrationMode.manual,
+            calibrationMode:
+                settings?.calibration ?? AppSettings.defaultCalibration,
             developerMode: settings?.developerMode ?? false,
             lensSize: lensSize,
             // Recording follows consent alone (#44): the M0 record
