@@ -19,6 +19,13 @@ operands, reordered ops); 1e-5 default leaves headroom for op
 fusion across converter builds while still catching any real
 conversion bug — a layout or channel swap deviates by O(1).
 
+Quantization note (2026-12-22): torch-side ``model.half()`` was
+tried and rejected — the converter cannot legalize ``tfl.pad``
+in float16 (litert-torch 0.11), so a fully-halved graph does not
+convert. The size lever that keeps the float32 interface (and the
+Dart seam's ``Float32List``) is post-training weight quantization
+of the converted artifact — a separate toolpath, not a flag here.
+
 Writes the artifact plus a JSON sidecar (shapes, decode parameters,
 checkpoint provenance, deviations) next to it (``.json`` suffix).
 
