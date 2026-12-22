@@ -40,7 +40,9 @@ class SessionSummary {
   const SessionSummary({
     required this.id,
     required this.date,
-    required this.title,
+    required this.roundName,
+    required this.freeDistanceM,
+    required this.freeFaceName,
     required this.total,
     required this.xCount,
     required this.hasXRing,
@@ -51,7 +53,20 @@ class SessionSummary {
 
   final String id;
   final DateTime date;
-  final String title;
+
+  /// The round's name; null for free practice. Free sessions carry
+  /// [freeDistanceM]/[freeFaceName] instead — the label's pieces,
+  /// not prose, because the words between them belong to the
+  /// locale (#114).
+  final String? roundName;
+
+  /// The free-practice session's shooting distance; null for
+  /// rounds.
+  final double? freeDistanceM;
+
+  /// The free-practice session's face name; null for rounds.
+  final String? freeFaceName;
+
   final int total;
   final int xCount;
 
@@ -616,18 +631,17 @@ class DriftSessionRepository implements SessionRepository {
           final face =
               round?.segments.single.face ??
               faceById(row.read(sessions.faceId));
-          final freeArrowsPerEnd = row.read(sessions.freeArrowsPerEnd);
+          // Free practice: the label's pieces — distance and face —
+          // not a pre-baked string; the UI composes the localized
+          // label from them (#114). A row too broken to name either
+          // (round id unknown, face id unknown) falls through with
+          // no pieces and the UI shows its bare fallback.
+          final isFree = round == null && distanceM != null && face != null;
           return _SessionHeader(
             date: row.read(sessions.date)!,
-            title:
-                round?.name ??
-                (distanceM != null && face != null && freeArrowsPerEnd != null
-                    ? FreePracticeSpec(
-                        distanceM: distanceM,
-                        face: face,
-                        arrowsPerEnd: freeArrowsPerEnd,
-                      ).title
-                    : 'Session'),
+            roundName: round?.name,
+            freeDistanceM: isFree ? distanceM : null,
+            freeFaceName: isFree ? face.name : null,
             roundArrowCount: round?.arrowCount,
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
             spotCount: face?.spotCount ?? 1,
@@ -679,7 +693,9 @@ class DriftSessionRepository implements SessionRepository {
           SessionSummary(
             id: entry.key,
             date: entry.value.date,
-            title: entry.value.title,
+            roundName: entry.value.roundName,
+            freeDistanceM: entry.value.freeDistanceM,
+            freeFaceName: entry.value.freeFaceName,
             total: aggregates[entry.key]!.total,
             xCount: aggregates[entry.key]!.xCount,
             hasXRing: entry.value.hasXRing,
@@ -702,7 +718,9 @@ class _SummaryAggregates {
 class _SessionHeader {
   _SessionHeader({
     required this.date,
-    required this.title,
+    required this.roundName,
+    required this.freeDistanceM,
+    required this.freeFaceName,
     required this.roundArrowCount,
     required this.scoringStarted,
     required this.spotCount,
@@ -710,7 +728,9 @@ class _SessionHeader {
   });
 
   final DateTime date;
-  final String title;
+  final String? roundName;
+  final double? freeDistanceM;
+  final String? freeFaceName;
   final int? roundArrowCount;
   final bool scoringStarted;
 

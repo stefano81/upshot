@@ -8,6 +8,7 @@ import '../domain/scoring_session.dart';
 import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
+import 'session_title.dart';
 import 'target_face_view.dart';
 
 /// Over-time replay of a session's scoring arrows (phase (b) of
@@ -199,7 +200,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_session.title)),
+      appBar: AppBar(title: Text(sessionTitleFor(l10n, _session))),
       body: SafeArea(
         child: Column(
           children: [

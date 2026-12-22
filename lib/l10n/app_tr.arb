@@ -427,6 +427,17 @@
   },
   "freePractice": "Serbest antrenman",
   "freePracticeHint": "3 veya 6 okluk seriler, her mesafe",
+  "freePracticeTitle": "Serbest antrenman · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Puanlamadan önce antrenman serileri",
   "arrowsPerPracticeEnd": "{count} ok / antrenman serisi",
   "@arrowsPerPracticeEnd": {

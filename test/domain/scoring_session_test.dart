@@ -78,7 +78,11 @@ void main() {
           arrowsPerEnd: 3,
         ),
       );
-      expect(session.title, contains('18'));
+      // No title from the domain for free practice (#114): the
+      // label is the UI's to compose, from these pieces.
+      expect(session.roundName, isNull);
+      expect(session.freeSpec!.distanceM, 18);
+      expect(session.freeSpec!.face.name, face40Triple.name);
       session = session.addArrow(const ScoredArrow(value: 10, isX: true));
       session = session.addArrow(const ScoredArrow(value: 10));
       expect(session.completedEndCount, 0);

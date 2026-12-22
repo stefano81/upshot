@@ -443,6 +443,17 @@
   },
   "freePractice": "Cleachtadh saor",
   "freePracticeHint": "Deirí de 3 nó 6 shaighead, aon fhad",
+  "freePracticeTitle": "Cleachtadh saor · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Deirí cleachtaidh roimh an scóráil",
   "arrowsPerPracticeEnd": "{count} saighead / deireadh cleachtaidh",
   "@arrowsPerPracticeEnd": {

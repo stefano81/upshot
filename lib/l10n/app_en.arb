@@ -431,6 +431,17 @@
   "roundSubtitle": "{arrows} arrows · {distance} m",
   "freePractice": "Free practice",
   "freePracticeHint": "Ends of 3 or 6 arrows, any distance",
+  "freePracticeTitle": "Free practice · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Practice ends before scoring",
   "arrowsPerPracticeEnd": "{count} arrows / practice end",
   "lineBreakerTitle": "Line-breaker scoring",

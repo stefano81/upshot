@@ -716,6 +716,11 @@ class AppLocalizationsGa extends AppLocalizations {
   String get freePracticeHint => 'Deirí de 3 nó 6 shaighead, aon fhad';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Cleachtadh saor · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Deirí cleachtaidh roimh an scóráil';
 
   @override

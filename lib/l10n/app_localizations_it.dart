@@ -707,6 +707,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get freePracticeHint => 'Volée da 3 o 6 frecce, qualsiasi distanza';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Allenamento libero · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Volée di pratica prima del punteggio';
 
   @override

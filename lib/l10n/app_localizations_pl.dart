@@ -713,6 +713,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get freePracticeHint => 'Serie po 3 lub 6 strzał, dowolny dystans';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Swobodny trening · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Serie treningowe przed punktacją';
 
   @override

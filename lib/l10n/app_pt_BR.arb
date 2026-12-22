@@ -427,6 +427,17 @@
   },
   "freePractice": "Treino livre",
   "freePracticeHint": "Séries de 3 ou 6 flechas, qualquer distância",
+  "freePracticeTitle": "Treino livre · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Séries de treino antes da pontuação",
   "arrowsPerPracticeEnd": "{count} flechas / série de treino",
   "@arrowsPerPracticeEnd": {

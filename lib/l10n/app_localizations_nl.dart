@@ -707,6 +707,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get freePracticeHint => 'Beurten van 3 of 6 pijlen, elke afstand';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Vrij schieten · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Trainingsbeurten vóór het scoren';
 
   @override

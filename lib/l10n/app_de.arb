@@ -427,6 +427,17 @@
   },
   "freePractice": "Freies Training",
   "freePracticeHint": "Passen zu 3 oder 6 Pfeilen, jede Entfernung",
+  "freePracticeTitle": "Freies Training · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Trainingspassen vor der Wertung",
   "arrowsPerPracticeEnd": "{count} Pfeile / Trainingspass",
   "@arrowsPerPracticeEnd": {

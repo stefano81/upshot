@@ -22,6 +22,7 @@ import 'magnifier_lens.dart';
 import 'photo_scoring_view.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
+import 'session_title.dart';
 import 'settings_controller.dart';
 import 'target_face_view.dart';
 import 'units.dart';
@@ -63,7 +64,7 @@ class _PracticeView extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
-        title: Text(l10n.practiceTitle(session.title)),
+        title: Text(l10n.practiceTitle(session.roundName!)),
         actions: _inputActions(context, ref),
       ),
       body: SafeArea(
@@ -231,7 +232,9 @@ class _ScoringView extends ConsumerWidget {
         : l10n.endLabelTotal(endIndex + 1, session.totalEnds!);
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.title),
+        // Free practice never rounds out, so this is the one app
+        // bar a free session ever sees: its composed label (#114).
+        title: Text(sessionTitleFor(l10n, session)),
         actions: _inputActions(context, ref),
       ),
       body: SafeArea(
@@ -1352,7 +1355,7 @@ class _SummaryView extends ConsumerWidget {
               session.face.radiusCm;
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.title),
+        title: Text(session.roundName!),
         actions: [
           IconButton(
             key: const ValueKey('open-session-stats'),

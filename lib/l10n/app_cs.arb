@@ -427,6 +427,17 @@
   },
   "freePractice": "Volný trénink",
   "freePracticeHint": "Série po 3 nebo 6 šípech, libovolná vzdálenost",
+  "freePracticeTitle": "Volný trénink · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Tréninkové série před bodováním",
   "arrowsPerPracticeEnd": "{count} šípů / tréninková série",
   "@arrowsPerPracticeEnd": {

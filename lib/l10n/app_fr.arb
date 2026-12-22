@@ -443,6 +443,17 @@
   },
   "freePractice": "Entraînement libre",
   "freePracticeHint": "Volées de 3 ou 6 flèches, toute distance",
+  "freePracticeTitle": "Entraînement libre · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Volées d'échauffement avant le score",
   "arrowsPerPracticeEnd": "{count} flèches / volée d'échauffement",
   "@arrowsPerPracticeEnd": {

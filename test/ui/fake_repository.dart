@@ -214,7 +214,9 @@ class FakeSessionRepository implements SessionRepository {
       SessionSummary(
         id: session.id,
         date: session.startedAt,
-        title: session.title,
+        roundName: session.roundName,
+        freeDistanceM: session.freeSpec?.distanceM,
+        freeFaceName: session.freeSpec?.face.name,
         total: session.stats.total,
         xCount: session.stats.xCount,
         hasXRing: session.hasXRing,

@@ -443,6 +443,17 @@
   },
   "freePractice": "Allenamento libero",
   "freePracticeHint": "Volée da 3 o 6 frecce, qualsiasi distanza",
+  "freePracticeTitle": "Allenamento libero · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Volée di pratica prima del punteggio",
   "arrowsPerPracticeEnd": "{count} frecce / volée di pratica",
   "@arrowsPerPracticeEnd": {

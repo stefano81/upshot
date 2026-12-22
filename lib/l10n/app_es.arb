@@ -427,6 +427,17 @@
   },
   "freePractice": "Entrenamiento libre",
   "freePracticeHint": "Tandas de 3 o 6 flechas, cualquier distancia",
+  "freePracticeTitle": "Entrenamiento libre · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Tandas de práctica antes de puntuar",
   "arrowsPerPracticeEnd": "{count} flechas / tanda de práctica",
   "@arrowsPerPracticeEnd": {

@@ -287,7 +287,7 @@ void main() {
     expect(summaries.length, 1);
     final summary = summaries.single;
     expect(summary.id, 'sum-1');
-    expect(summary.title, 'WA Indoor 18 m — Recurve');
+    expect(summary.roundName, 'WA Indoor 18 m — Recurve');
     expect(summary.total, 17);
     expect(summary.xCount, 1);
     expect(summary.arrowCount, 2);
@@ -321,7 +321,11 @@ void main() {
 
     final summaries = await repo.watchSessionSummaries().first;
     final free = summaries.single;
-    expect(free.title, contains('18'));
+    // The label's pieces, not prose (#114): the UI composes the
+    // localized "Free practice · 18 m · <face>" from these.
+    expect(free.roundName, isNull);
+    expect(free.freeDistanceM, 18);
+    expect(free.freeFaceName, face40Triple.name);
     expect(free.roundArrowCount, isNull);
     expect(free.isComplete, isFalse);
     expect(free.canResume, isTrue);

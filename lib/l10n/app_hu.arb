@@ -427,6 +427,17 @@
   },
   "freePractice": "Szabad edzés",
   "freePracticeHint": "3 vagy 6 nyilas menetek, bármilyen távolság",
+  "freePracticeTitle": "Szabad edzés · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Edzőmenetek a pontozás előtt",
   "arrowsPerPracticeEnd": "{count} nyíl / edzőmenet",
   "@arrowsPerPracticeEnd": {

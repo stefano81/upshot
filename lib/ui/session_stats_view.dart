@@ -6,6 +6,7 @@ import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
 import 'impact_density_view.dart';
 import 'session_replay_view.dart';
+import 'session_title.dart';
 import 'settings_controller.dart';
 import 'target_face_view.dart';
 import 'units.dart';
@@ -64,7 +65,7 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(session.title)),
+      appBar: AppBar(title: Text(sessionTitleFor(l10n, session))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

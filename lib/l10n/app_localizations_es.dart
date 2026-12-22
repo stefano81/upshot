@@ -707,6 +707,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get freePracticeHint => 'Tandas de 3 o 6 flechas, cualquier distancia';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Entrenamiento libre · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Tandas de práctica antes de puntuar';
 
   @override

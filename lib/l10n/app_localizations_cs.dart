@@ -714,6 +714,11 @@ class AppLocalizationsCs extends AppLocalizations {
       'Série po 3 nebo 6 šípech, libovolná vzdálenost';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Volný trénink · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Tréninkové série před bodováním';
 
   @override

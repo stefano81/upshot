@@ -707,6 +707,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get freePracticeHint => 'Séries de 3 ou 6 flechas, qualquer distância';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Treino livre · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Séries de treino antes da pontuação';
 
   @override
@@ -2133,6 +2138,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get freePracticeHint => 'Séries de 3 ou 6 flechas, qualquer distância';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Treino livre · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Séries de treino antes da pontuação';

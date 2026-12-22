@@ -707,6 +707,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freePracticeHint => 'Ends of 3 or 6 arrows, any distance';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Free practice · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Practice ends before scoring';
 
   @override

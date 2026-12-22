@@ -46,9 +46,6 @@ class FreePracticeSpec {
   final double distanceM;
   final TargetFace face;
   final int arrowsPerEnd;
-
-  String get title =>
-      'Free practice · ${distanceM % 1 == 0 ? distanceM.toInt() : distanceM} m';
 }
 
 /// An in-progress scoring session.
@@ -286,7 +283,12 @@ class ScoringSession {
     index: inPractice ? currentPracticeEndIndex : currentEndIndex,
   );
 
-  String get title => round?.name ?? freeSpec!.title;
+  /// The round's name — "WA Indoor 18 m — Recurve" — for app bars
+  /// and history labels; null for free practice, whose label the
+  /// UI composes from [freeSpec] with l10n (#114): the distance
+  /// and the face name are data, the connecting words belong to
+  /// the locale.
+  String? get roundName => round?.name;
 
   /// Total ends in the round; null for free practice.
   int? get totalEnds => round != null ? _segment.ends : null;

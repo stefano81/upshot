@@ -707,6 +707,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get freePracticeHint => 'Passen zu 3 oder 6 Pfeilen, jede Entfernung';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Freies Training · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Trainingspassen vor der Wertung';
 
   @override

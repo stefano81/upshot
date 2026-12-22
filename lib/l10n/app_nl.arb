@@ -427,6 +427,17 @@
   },
   "freePractice": "Vrij schieten",
   "freePracticeHint": "Beurten van 3 of 6 pijlen, elke afstand",
+  "freePracticeTitle": "Vrij schieten · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Trainingsbeurten vóór het scoren",
   "arrowsPerPracticeEnd": "{count} pijlen / trainingsbeurt",
   "@arrowsPerPracticeEnd": {

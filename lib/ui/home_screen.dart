@@ -10,6 +10,7 @@ import 'equipment_screen.dart';
 import 'new_session_screen.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
+import 'session_title.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 
@@ -150,7 +151,14 @@ class HomeScreen extends ConsumerWidget {
           child: ListTile(
             key: ValueKey('history-${summary.id}'),
             contentPadding: EdgeInsets.zero,
-            title: Text(summary.title),
+            title: Text(
+              sessionTitle(
+                l10n,
+                roundName: summary.roundName,
+                freeDistanceM: summary.freeDistanceM,
+                freeFaceName: summary.freeFaceName,
+              ),
+            ),
             subtitle: Text(
               '${_formatDate(context, summary.date)} · '
               '${l10n.pointsShort(summary.total)}'
@@ -260,7 +268,16 @@ class HomeScreen extends ConsumerWidget {
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: Text(l10n.deleteDialogTitle),
-            content: Text(l10n.deleteDialogBody(summary.title)),
+            content: Text(
+              l10n.deleteDialogBody(
+                sessionTitle(
+                  l10n,
+                  roundName: summary.roundName,
+                  freeDistanceM: summary.freeDistanceM,
+                  freeFaceName: summary.freeFaceName,
+                ),
+              ),
+            ),
             actions: [
               TextButton(
                 key: const ValueKey('delete-cancel'),

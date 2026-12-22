@@ -707,6 +707,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get freePracticeHint => '3 vagy 6 nyilas menetek, bármilyen távolság';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Szabad edzés · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Edzőmenetek a pontozás előtt';
 
   @override

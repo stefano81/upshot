@@ -707,6 +707,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get freePracticeHint => '3 veya 6 okluk seriler, her mesafe';
 
   @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Serbest antrenman · $distance m · $face';
+  }
+
+  @override
   String get practiceEndsLabel => 'Puanlamadan önce antrenman serileri';
 
   @override

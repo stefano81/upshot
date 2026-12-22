@@ -759,6 +759,15 @@ void main() {
       ),
       findsNothing,
     );
+    // The tile names the face, not just the distance (#114): two
+    // sessions at 18 m on different faces stay distinct.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('history-free')),
+        matching: find.textContaining('WA 40 cm vertical 3-spot'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the score keypad mirrors the target ring colors', (

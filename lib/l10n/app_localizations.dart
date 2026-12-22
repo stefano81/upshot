@@ -1181,6 +1181,12 @@ abstract class AppLocalizations {
   /// **'Ends of 3 or 6 arrows, any distance'**
   String get freePracticeHint;
 
+  /// No description provided for @freePracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free practice · {distance} m · {face}'**
+  String freePracticeTitle(String distance, String face);
+
   /// No description provided for @practiceEndsLabel.
   ///
   /// In en, this message translates to:
