@@ -1379,30 +1379,33 @@ class _PhotoOverlayPainter extends CustomPainter {
 
     // Every spot's rings, warped through that spot's calibration,
     // as feedback that it is correct — on a multi-spot face the
-    // whole printed layout lights up.
-    final ringPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0x99FFFFFF);
+    // whole printed layout lights up. #104: each ring is a dual
+    // stroke — a dark halo beneath a bright core — so it reads on
+    // any zone color (the old 60%-alpha white hairline vanished
+    // over the white outer zone and sheet paper, exactly where
+    // the rim runs). The hierarchy is weight: the rim is the
+    // calibration's ground truth and carries the heaviest stroke;
+    // inner zone boundaries stay light.
+    void paintRing(Homography toPhoto, double radius, {required bool rim}) {
+      final halo = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rim ? 3.5 : 2.5
+        ..color = const Color(0x99000000);
+      final core = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rim ? 2.0 : 1.0
+        ..color = rim ? const Color(0xFFFFFFFF) : const Color(0xE6FFFFFF);
+      _paintWarpedCircle(canvas, toPhoto, display, radius, halo);
+      _paintWarpedCircle(canvas, toPhoto, display, radius, core);
+    }
+
     for (var spot = 0; spot < spotHomographies.length; spot++) {
       final toPhoto = spotHomographies[spot].inverse;
       for (var zone = 1; zone <= face.zoneCount; zone++) {
-        _paintWarpedCircle(
-          canvas,
-          toPhoto,
-          display,
-          zone / face.zoneCount,
-          ringPaint,
-        );
+        paintRing(toPhoto, zone / face.zoneCount, rim: zone == face.zoneCount);
       }
       if (face.hasXRing) {
-        _paintWarpedCircle(
-          canvas,
-          toPhoto,
-          display,
-          face.xRingZoneFraction / face.zoneCount,
-          ringPaint,
-        );
+        paintRing(toPhoto, face.xRingZoneFraction / face.zoneCount, rim: false);
       }
     }
 
