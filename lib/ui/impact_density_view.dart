@@ -18,10 +18,7 @@ import 'app_theme.dart';
 import 'target_face_view.dart';
 
 /// Density mode selection for multi-target faces.
-enum DensityMode {
-  overall,
-  perSpot,
-}
+enum DensityMode { overall, perSpot }
 
 class ImpactDensityView extends StatefulWidget {
   const ImpactDensityView({
@@ -62,9 +59,7 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
   /// Get the active target face and spots for the current mode.
   (TargetFace, List<List<ScoredArrow>>) get _displayData {
     if (widget.face.spotCount > 1 && _mode == DensityMode.overall) {
-      final pooled = [
-        for (final spotArrows in widget.spots) ...spotArrows,
-      ];
+      final pooled = [for (final spotArrows in widget.spots) ...spotArrows];
       return (widget.face.copyWith(spotCount: 1), [pooled]);
     }
     return (widget.face, widget.spots);
@@ -93,17 +88,16 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
         spots: displaySpots,
         brightness: brightness,
         outline: theme.colorScheme.outlineVariant,
-        label: theme.textTheme.labelSmall?.apply(
-          color: theme.colorScheme.onSurfaceVariant,
-        ) ?? const TextStyle(fontSize: 11),
+        label:
+            theme.textTheme.labelSmall?.apply(
+              color: theme.colorScheme.onSurfaceVariant,
+            ) ??
+            const TextStyle(fontSize: 11),
       ),
     );
 
     if (!multiSpot) {
-      return Semantics(
-        label: l10n.densitySemantics,
-        child: painterWidget,
-      );
+      return Semantics(label: l10n.densitySemantics, child: painterWidget);
     }
 
     return Semantics(
@@ -253,7 +247,8 @@ class _HexDensityPainter extends CustomPainter {
         if (nx < -1.1 || nx > 1.1 || ny < -1.1 || ny > 1.1) continue;
 
         final density = field.at(nx, ny).clamp(0.0, 1.0);
-        if (density < 0.02) continue; // Cells far away are completely transparent
+        if (density < 0.02)
+          continue; // Cells far away are completely transparent
 
         final t = math.pow(density, 0.75).toDouble();
         // Light mode: gold to black (low to high density)
