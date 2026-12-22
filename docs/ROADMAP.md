@@ -138,6 +138,22 @@ availability and convergence items by season.
 - [ ] **#30 — iOS for real**; **store listing** — both want
       public-release intent more than code.
 
+**Track F — scoring UX:**
+
+- [ ] **#103 — the failure way-out.** When recognition fails or
+      the rings land wrong, the fixes that exist (recalibrate,
+      tap-to-score) give no sign they are the fixes; the failure
+      chip becomes actionable — plain cause, ways out inline, the
+      retype suggestion riding #62's measured layout.
+- [ ] **#104 — the ring overlay's visibility.** 1-px 60%-alpha
+      white rings vanish over the white zone and paper exactly
+      where the rim runs; dual-stroke contrast + rim hierarchy
+      (painter-local).
+- [ ] **#105 — back parks the session.** Scoring is the app's
+      root (session-state swap), so the back gesture has nothing
+      to pop; back should park the live session and land on home
+      (one-tap resume already exists in the history).
+
 **Phase 4 — remote fallback (rides the Worker):**
 
 - [ ] **#31 — RemotePhotoStore** on R2 behind the existing
