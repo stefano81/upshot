@@ -112,6 +112,36 @@ test('calibration estimator and spot provenance round-trip; unknown provenance r
   ).toBe(false);
 });
 
+test('the target selection round-trips; out-of-range scores and picks reject', () => {
+  const parsed = runRecordSchema.safeParse(contractRecord);
+  expect(parsed.success).toBe(true);
+  if (parsed.success) {
+    const selection = parsed.data.selection!;
+    expect(selection.candidates).toHaveLength(2);
+    expect(selection.winner).toBe(1);
+    expect(selection.candidates[1]!.typeScore).toBe(1);
+    expect(selection.relaxed).toBe(false);
+    expect(selection.userPick).toBeUndefined();
+  }
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        selection: {
+          ...contractRecord.selection!,
+          candidates: [{ ...contractRecord.selection!.candidates[0]!, typeScore: 1.5 }],
+        },
+      }),
+    ).success,
+  ).toBe(false);
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        selection: { ...contractRecord.selection!, userPick: -1 },
+      }),
+    ).success,
+  ).toBe(false);
+});
+
 test('the checked-in JSON Schema matches src/record.ts (run `npm run schema` after edits)', () => {
   const generated = z.toJSONSchema(runRecordSchema, { target: 'draft-2020-12' });
   expect(generated).toEqual(inject('CHECKED_IN_SCHEMA'));

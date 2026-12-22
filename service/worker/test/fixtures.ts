@@ -29,6 +29,16 @@ export const contractRecord = {
     estimator: 'rimContour',
     spotProvenance: ['seenRefined', 'seen', 'derived'],
   },
+  selection: {
+    candidates: [
+      { x: 250.5, y: 329.25, radius: 163.4, source: 'rimContour', typeScore: 0 },
+      { x: 924.0, y: 399.5, radius: 75.0, source: 'rimContour', typeScore: 1 },
+    ],
+    winner: 1,
+    margin: 1,
+    ambiguous: false,
+    relaxed: false,
+  },
   candidates: [
     { x: 0.12, y: -0.31, spot: 0, confidence: 0.91, outcome: 'known' },
     { x: 0.44, y: 0.02, spot: 0, confidence: 0.88, outcome: 'untouched' },

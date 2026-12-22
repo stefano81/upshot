@@ -154,6 +154,17 @@ as pseudo-labels.
       "measured": { "R": 0.2, "B": 0.4, "K": 0.6, "W": 0.8 } }
   ],
 
+  "selection": {
+    "candidates": [
+      { "x": 250.5, "y": 329.25, "radius": 163.4,
+        "source": "rimContour", "typeScore": 0.0 },
+      { "x": 924.0, "y": 399.5, "radius": 75.0,
+        "source": "rimContour", "typeScore": 1.0 }
+    ],
+    "winner": 1, "margin": 1.0,
+    "ambiguous": false, "relaxed": false
+  },
+
   "context": {
     "faceId": "wa-40cm-10zone", "discipline": "indoor",
     "distanceM": 18, "arrowsPerEnd": 6, "lineBreaker": true,
@@ -198,6 +209,21 @@ positions in face radii, the quantitative payload the selection
 scorer and the perspective refinement consume
 (docs/TRAINING.md, "The measurement layer"). Absent on records
 written before the field and on runs that produced no checks.
+
+**Target-selection telemetry** (#63, additive within v1):
+`selection` carries the crowded-photo selection — the scored
+candidate pool (`x`, `y`, `radius`, `source`, `typeScore` per
+candidate; one candidate per target region, capped at the scored
+head), the `winner` (-1 when `relaxed`: no survivor, the chain ran
+frame-wide exactly as without the seam), the `margin` to the
+runner-up (same-tier pairs read 0 — that is the `ambiguous` case,
+the one-tap question's trigger), the user's `userPick` when the
+question fired and was answered, and whether the seam relaxed.
+Two strategic uses: the relax rate paces the formal restructuring
+(the chain's stages consuming the selection as region-refiners),
+and the pool is the interface task B's learned detector drops
+into later. Absent on manual calibrations, multi-spot faces, and
+records written before the field.
 
 **Versioning**: `schemaVersion` gates the contract; the Worker
 accepts the versions it knows and 422s the rest. Additive changes

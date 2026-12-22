@@ -330,6 +330,111 @@ class RunLayoutCheck {
   );
 }
 
+/// One candidate of #63's target-selection pool, in the record's
+/// shape: where the enumerator saw a target, and what the layout
+/// measurement said about the face it would calibrate to.
+class RunSelectionCandidate {
+  const RunSelectionCandidate({
+    required this.x,
+    required this.y,
+    required this.radius,
+    required this.source,
+    required this.typeScore,
+  });
+
+  /// Candidate center, photo pixels.
+  final double x;
+  final double y;
+
+  /// Radius estimate, photo pixels.
+  final double radius;
+
+  /// Which enumerator produced it — `'rimContour'` today; task B's
+  /// learned detector will drop in as its own source.
+  final String source;
+
+  /// The type-consistency verdict as a number: 1.0 pass, 0.5
+  /// can't-verify, 0.0 mismatch.
+  final double typeScore;
+
+  Map<String, Object?> toJson() => {
+    'x': x,
+    'y': y,
+    'radius': radius,
+    'source': source,
+    'typeScore': typeScore,
+  };
+
+  factory RunSelectionCandidate.fromJson(Map<String, Object?> json) =>
+      RunSelectionCandidate(
+        x: _required<num>(json, 'x').toDouble(),
+        y: _required<num>(json, 'y').toDouble(),
+        radius: _required<num>(json, 'radius').toDouble(),
+        source: _required<String>(json, 'source'),
+        typeScore: _required<num>(json, 'typeScore').toDouble(),
+      );
+}
+
+/// #63's target selection, in the record's shape: the scored
+/// candidate pool, the winner, and the two honest failure modes.
+/// Mapped from the recognition layer's result by the view (photos
+/// cannot import recognition — the same translation pattern as the
+/// layout checks).
+class RunSelection {
+  const RunSelection({
+    required this.candidates,
+    required this.winner,
+    required this.margin,
+    required this.ambiguous,
+    required this.relaxed,
+    this.userPick,
+  });
+
+  /// The scored pool, enumerator order, capped at the scored head.
+  final List<RunSelectionCandidate> candidates;
+
+  /// Index into [candidates] of the selected target, or -1 when
+  /// [relaxed].
+  final int winner;
+
+  /// The winner's typeScore minus the runner-up's. Same-tier pairs
+  /// read 0: the type did not separate them (see [ambiguous]).
+  final double margin;
+
+  /// The top two tied on type and close in the frame — the
+  /// one-tap question's case.
+  final bool ambiguous;
+
+  /// No candidate survived scoring: the chain ran frame-wide,
+  /// exactly as it would without the seam.
+  final bool relaxed;
+
+  /// The user's pick, pool-indexed, when the ambiguity question
+  /// fired and was answered.
+  final int? userPick;
+
+  Map<String, Object?> toJson() => {
+    'candidates': [for (final candidate in candidates) candidate.toJson()],
+    'winner': winner,
+    'margin': margin,
+    'ambiguous': ambiguous,
+    'relaxed': relaxed,
+    if (userPick != null) 'userPick': userPick,
+  };
+
+  factory RunSelection.fromJson(Map<String, Object?> json) => RunSelection(
+    candidates: [
+      for (final candidate in _required<List>(json, 'candidates'))
+        RunSelectionCandidate.fromJson(candidate),
+    ],
+    winner: _required<num>(json, 'winner').toInt(),
+    margin: _required<num>(json, 'margin').toDouble(),
+    ambiguous: _required<bool>(json, 'ambiguous'),
+    relaxed: _required<bool>(json, 'relaxed'),
+    userPick: (json['userPick'] as num?)?.toInt(),
+  );
+}
+
 /// One arrow of the end the run belongs to, linked back to the
 /// candidate it consumed (null when the engine never proposed it —
 /// the miss signal).
@@ -502,6 +607,7 @@ class RunRecord {
     required this.arrows,
     required this.context,
     this.layoutChecks,
+    this.selection,
     this.deviceId,
     this.appVersion,
     this.consent,
@@ -551,6 +657,12 @@ class RunRecord {
   /// scoring without recognition).
   final List<RunLayoutCheck>? layoutChecks;
 
+  /// #63's target selection, when it ran (single-spot faces,
+  /// automatic calibration): the scored pool and the aim it gave
+  /// the contour stage. Null on manual calibrations, multi-spot
+  /// faces, and records written before the field.
+  final RunSelection? selection;
+
   Map<String, Object?> toJson() => {
     'schemaVersion': schemaVersion,
     'runId': runId,
@@ -569,6 +681,7 @@ class RunRecord {
     'arrows': [for (final arrow in arrows) arrow.toJson()],
     if (layoutChecks != null)
       'layoutChecks': [for (final check in layoutChecks!) check.toJson()],
+    if (selection != null) 'selection': selection!.toJson(),
     'context': context.toJson(),
   };
 
@@ -613,6 +726,11 @@ class RunRecord {
                   Map<String, Object?>.from(check! as Map),
                 ),
             ],
+      selection: json['selection'] == null
+          ? null
+          : RunSelection.fromJson(
+              Map<String, Object?>.from(json['selection']! as Map),
+            ),
       context: RunContext.fromJson(_requiredMap(json, 'context')),
     );
   }
@@ -657,6 +775,7 @@ class RunSnapshot {
     required this.endCompleted,
     required this.degradedToManual,
     this.layoutChecks,
+    this.selection,
   });
 
   /// `RecognitionEngineId.name`.
@@ -689,6 +808,10 @@ class RunSnapshot {
   /// mapped from the recognition work result's summaries by the
   /// view — null when the run produced none.
   final List<RunLayoutCheck>? layoutChecks;
+
+  /// #63's target selection, mapped from the calibration result's
+  /// by the view — null when it never ran.
+  final RunSelection? selection;
 }
 
 /// Assembles the run record for one recognition run at the moment
@@ -731,6 +854,7 @@ RunRecord buildRunRecord({
   required bool endCompleted,
   required bool degradedToManual,
   List<RunLayoutCheck>? layoutChecks,
+  RunSelection? selection,
   required TargetFace face,
   required String discipline,
   required int distanceM,
@@ -854,6 +978,7 @@ RunRecord buildRunRecord({
           ),
     ],
     layoutChecks: layoutChecks,
+    selection: selection,
     context: RunContext(
       faceId: face.id,
       discipline: discipline,

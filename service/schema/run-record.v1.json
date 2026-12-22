@@ -315,6 +315,73 @@
         "additionalProperties": false
       }
     },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "typeScore": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "radius",
+              "source",
+              "typeScore"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "winner": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "margin": {
+          "type": "number"
+        },
+        "ambiguous": {
+          "type": "boolean"
+        },
+        "relaxed": {
+          "type": "boolean"
+        },
+        "userPick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "candidates",
+        "winner",
+        "margin",
+        "ambiguous",
+        "relaxed"
+      ],
+      "additionalProperties": false
+    },
     "context": {
       "type": "object",
       "properties": {

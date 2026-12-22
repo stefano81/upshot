@@ -149,6 +149,37 @@ export const runRecordSchema = z.object({
     )
     .optional(),
 
+  /** #63's target selection, when it ran (single-spot faces,
+   * automatic calibration): the scored candidate pool and the aim
+   * it gave the calibration chain. The pool is capped at the
+   * scored head (one candidate per target region); `winner`
+   * indexes it, -1 when `relaxed` (no survivor — the chain ran
+   * frame-wide, exactly as without the seam). `margin` is the
+   * winner's typeScore minus the runner-up's — same-tier pairs
+   * read 0, which is the ambiguity case; `userPick` is the user's
+   * answer when the one-tap question fired. Absent on manual
+   * calibrations, multi-spot faces, and records written before
+   * the field. */
+  selection: z
+    .object({
+      candidates: z.array(
+        z.object({
+          x: z.number(),
+          y: z.number(),
+          radius: z.number().positive(),
+          source: z.string().min(1),
+          /** 1.0 pass, 0.5 can't-verify, 0.0 mismatch. */
+          typeScore: z.number().min(0).max(1),
+        }),
+      ),
+      winner: z.number().int(),
+      margin: z.number(),
+      ambiguous: z.boolean(),
+      relaxed: z.boolean(),
+      userPick: z.number().int().nonnegative().optional(),
+    })
+    .optional(),
+
   context: z.object({
     faceId: z.string().min(1),
     discipline: z.string().min(1),

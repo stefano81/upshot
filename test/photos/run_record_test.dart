@@ -381,6 +381,86 @@ void main() {
     expect(() => RunRecord.fromJson(json), throwsFormatException);
   });
 
+  test('the target selection round-trips, and stays absent on old records', () {
+    final record = _build(
+      const [],
+      selection: const RunSelection(
+        candidates: [
+          RunSelectionCandidate(
+            x: 250,
+            y: 329,
+            radius: 163.4,
+            source: 'rimContour',
+            typeScore: 0.0,
+          ),
+          RunSelectionCandidate(
+            x: 924,
+            y: 399,
+            radius: 75,
+            source: 'rimContour',
+            typeScore: 1.0,
+          ),
+        ],
+        winner: 1,
+        margin: 1.0,
+        ambiguous: false,
+        relaxed: false,
+      ),
+    );
+    final json = record.toJson();
+    expect(json.containsKey('selection'), isTrue);
+    expect(RunRecord.fromJson(json).toJson(), json);
+
+    final reparsed = RunRecord.fromJson(json).selection!;
+    expect(reparsed.candidates, hasLength(2));
+    expect(reparsed.candidates.first.typeScore, closeTo(0.0, 1e-9));
+    expect(reparsed.candidates.last.source, 'rimContour');
+    expect(reparsed.winner, 1);
+    expect(reparsed.margin, closeTo(1.0, 1e-9));
+    expect(reparsed.relaxed, isFalse);
+    expect(reparsed.userPick, isNull);
+
+    // The user's pick rides when the ambiguity question answered.
+    final picked = RunRecord.fromJson(
+      Map<String, Object?>.from(
+        (_build(
+          const [],
+          selection: const RunSelection(
+            candidates: [
+              RunSelectionCandidate(
+                x: 430,
+                y: 400,
+                radius: 75,
+                source: 'rimContour',
+                typeScore: 1.0,
+              ),
+              RunSelectionCandidate(
+                x: 870,
+                y: 400,
+                radius: 75,
+                source: 'rimContour',
+                typeScore: 1.0,
+              ),
+            ],
+            winner: 0,
+            margin: 0,
+            ambiguous: true,
+            relaxed: false,
+            userPick: 1,
+          ),
+        )).toJson(),
+      ),
+    );
+    expect(picked.selection!.ambiguous, isTrue);
+    expect(picked.selection!.userPick, 1);
+
+    // The v1 compatibility half: a record written before the field
+    // parses unchanged, the selection reading null — and a run
+    // without one serializes no field.
+    expect(RunRecord.fromJson(_minimalJson()).selection, isNull);
+    expect(_build(const []).toJson().containsKey('selection'), isFalse);
+  });
+
   group('buildRunRecord outcome derivation', () {
     test('an arrow on a new candidate accepts it and links back', () {
       final record = _build([_match(0.3, -0.2)], arrows: [_arrow(0.3, -0.2)]);
@@ -572,6 +652,7 @@ RunRecord _build(
   List<ScoredArrow> arrows = const [],
   bool endCompleted = true,
   List<RunLayoutCheck>? layoutChecks,
+  RunSelection? selection,
 }) => buildRunRecord(
   runId: 'r',
   recordedAt: DateTime.utc(2026, 12, 17),
@@ -587,6 +668,7 @@ RunRecord _build(
   endCompleted: endCompleted,
   degradedToManual: false,
   layoutChecks: layoutChecks,
+  selection: selection,
   face: face40Single,
   discipline: 'indoor',
   distanceM: 18,
