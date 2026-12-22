@@ -219,6 +219,10 @@ class SpotLayout {
   /// Triangular: an equilateral triangle with one spot at the apex
   /// above two at the base, edge gaps matching the stack's.
   static SpotLayout of(Size size, TargetFace face) {
+    if (face.spotCount <= 1) {
+      final radius = math.min(size.width / 2, size.height / 2) * 0.95;
+      return SpotLayout([Offset(size.width / 2, size.height / 2)], radius);
+    }
     if (face.spotArrangement == SpotArrangement.triangular) {
       return _triangular(size);
     }

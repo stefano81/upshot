@@ -84,4 +84,40 @@ void main() {
       expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
     },
   );
+
+  testWidgets('renders overall mode on triangular 3-spot face without error', (
+    tester,
+  ) async {
+    final spots = [
+      [
+        for (var i = 0; i < 8; i++)
+          ScoredArrow(value: 10, spot: 0, x: 0.01 * i, y: 0.0),
+      ],
+      [
+        for (var i = 0; i < 8; i++)
+          ScoredArrow(value: 10, spot: 1, x: 0.0, y: 0.01 * i),
+      ],
+      [
+        for (var i = 0; i < 8; i++)
+          ScoredArrow(value: 10, spot: 2, x: 0.02 * i, y: 0.02 * i),
+      ],
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ImpactDensityView(
+            face: face40TripleTriangle,
+            spots: spots,
+            initialMode: DensityMode.overall,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
+  });
 }
