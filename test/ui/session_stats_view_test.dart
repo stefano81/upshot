@@ -1,15 +1,14 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
-import 'package:upshot/ui/session_stats_view.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/ui/session_stats_view.dart';
 
 import 'fake_repository.dart';
 import 'scoring_flow_test.dart' show pumpApp, startRound;

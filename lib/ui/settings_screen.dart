@@ -18,9 +18,9 @@ import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'enrollment_screen.dart';
 import 'magnifier_lens.dart';
+import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
-import 'session_controller.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
 /// the photo calibration is obtained, the theme, the UI language,

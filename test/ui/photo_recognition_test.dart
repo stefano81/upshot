@@ -1,22 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
-
 import 'package:upshot/domain/holes.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/target_face.dart';
-import 'package:upshot/ui/magnifier_lens.dart';
-import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 import 'package:upshot/ui/settings_controller.dart';
-import 'package:upshot/l10n/delegates.dart';
 
 import '../recognition/synthetic_face.dart';
-
-import 'dart:async';
 
 /// Widget tests run under fake-async, which cannot host the real
 /// isolates the app runs recognition in.

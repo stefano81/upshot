@@ -48,8 +48,8 @@ import 'package:opencv_dart/opencv_dart.dart' as cv;
 
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
-import 'ring_homography.dart';
 import 'ring_fit.dart';
+import 'ring_homography.dart';
 import 'wa_ink.dart';
 
 /// How a spot's calibration was obtained.

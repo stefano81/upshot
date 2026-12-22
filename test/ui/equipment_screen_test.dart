@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
+import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/ui/equipment_screen.dart';
 import 'package:upshot/ui/session_controller.dart';
-import 'package:upshot/l10n/delegates.dart';
 
 import 'fake_repository.dart';
 

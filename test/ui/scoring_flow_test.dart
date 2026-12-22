@@ -1,27 +1,25 @@
-import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/main.dart';
-
-import 'fake_repository.dart';
-
-import 'package:upshot/ui/magnifier_lens.dart';
+import 'package:upshot/photos/photo_store.dart';
+import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/ui/equipment_icon.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/session_controller.dart';
 import 'package:upshot/ui/target_face_view.dart';
 import 'package:upshot/ui/wa_colors.dart';
-import 'package:upshot/photos/photo_store.dart';
-import 'package:upshot/photos/run_record.dart';
+
+import 'fake_repository.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the

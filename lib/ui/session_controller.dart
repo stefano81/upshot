@@ -1,25 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../app_info.dart';
 import '../db/database.dart';
 import '../db/repository.dart';
-import '../photos/photo_processing.dart';
-import '../photos/photo_store.dart';
-import '../photos/run_record.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../photos/photo_processing.dart';
+import '../photos/photo_store.dart';
+import '../photos/run_record.dart';
 import '../service/admin_credentials.dart';
 import '../service/collection_client.dart';
 import '../service/device_identity.dart';
 import '../service/upload_queue.dart';
-import '../app_info.dart';
 import 'settings_controller.dart';
 
 /// The app database; drift-backed.

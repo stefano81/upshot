@@ -21,8 +21,8 @@ import '../recognition/layout_check.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
-import 'settings_controller.dart';
 import 'magnifier_lens.dart';
+import 'settings_controller.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
 /// recognition proposals (docs/DESIGN.md, "Input strategy").

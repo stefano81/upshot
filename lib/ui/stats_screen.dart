@@ -1,12 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/density.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
-import '../domain/target_face.dart';
 import '../domain/stats.dart';
+import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import 'impact_density_view.dart';
 import 'session_controller.dart';
