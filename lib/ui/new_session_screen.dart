@@ -1,6 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/equipment.dart';
@@ -399,9 +399,10 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
     if (rememberedDistance != null && _distances.contains(rememberedDistance)) {
       _distanceM = rememberedDistance;
     }
+    // 0 is the unlimited position (#106).
     final rememberedArrows = settings?.lastFreeArrowsPerEnd;
     if (rememberedArrows != null &&
-        rememberedArrows >= 1 &&
+        rememberedArrows >= 0 &&
         rememberedArrows <= 12) {
       _arrowsPerEnd = rememberedArrows;
     }
@@ -463,9 +464,11 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
               ],
             ),
             const SizedBox(height: 8),
-            // Ends of 1–12 arrows — training is not round-shaped:
-            // blank-bale drills, walk-up ladders, stamina ends all
-            // want sizes the 3-or-6 segments could not express.
+            // Ends of 1–12 arrows, or unlimited at the 0 position
+            // (#106): training is not round-shaped — blank-bale
+            // drills, walk-up ladders, stamina ends all want sizes
+            // the 3-or-6 segments could not express, and sometimes
+            // the end just ends when the archer says so.
             Row(
               children: [
                 Text(l10n.arrowsPerEndLabel),
@@ -473,10 +476,10 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                 Expanded(
                   child: Slider(
                     key: const ValueKey('arrows-per-end-slider'),
-                    min: 1,
+                    min: 0,
                     max: 12,
-                    divisions: 11,
-                    label: '$_arrowsPerEnd',
+                    divisions: 12,
+                    label: _arrowsPerEnd == 0 ? '∞' : '$_arrowsPerEnd',
                     value: _arrowsPerEnd.toDouble(),
                     onChanged: (value) =>
                         setState(() => _arrowsPerEnd = value.round()),
@@ -485,7 +488,8 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                 SizedBox(
                   width: 32,
                   child: Text(
-                    '$_arrowsPerEnd',
+                    _arrowsPerEnd == 0 ? '∞' : '$_arrowsPerEnd',
+                    key: const ValueKey('arrows-per-end-value'),
                     style: theme.textTheme.titleMedium,
                     textAlign: TextAlign.end,
                   ),
@@ -518,7 +522,8 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                       FreePracticeSpec(
                         distanceM: _distanceM,
                         face: _face,
-                        arrowsPerEnd: _arrowsPerEnd,
+                        // The 0 position is the unlimited choice.
+                        arrowsPerEnd: _arrowsPerEnd == 0 ? null : _arrowsPerEnd,
                       ),
                       equipment: widget.equipment,
                       lineBreaker: _lineBreaker,

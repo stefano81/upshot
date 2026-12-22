@@ -206,6 +206,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get noSessions => 'Zatím žádné relace';
 
   @override
+  String get firstRunHint =>
+      'Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.';
+
+  @override
   String get deleteSession => 'Smazat relaci';
 
   @override
@@ -717,7 +721,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get freePracticeHint =>
-      'Série po 3 nebo 6 šípech, libovolná vzdálenost';
+      'Libovolný terč i vzdálenost — série libovolné délky';
+
+  @override
+  String get nextEnd => 'Další série';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Volný trénink · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Tréninkové série před bodováním';
@@ -730,6 +742,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
     return '$countString šípů / tréninková série';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Šípů na sérii';
 
   @override
   String get lineBreakerTitle => 'Bodování při dotyku linky';
@@ -760,18 +775,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get faceLabel => 'Terč';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString šípů / série';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Šípů na sérii';
 
   @override
   String practiceEndLabel(int index) {
@@ -1234,9 +1237,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Akce se nezdařila: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Data rozpoznávání';
 
   @override
   String get recognitionDataToggleTitle => 'Sdílet data rozpoznávání';

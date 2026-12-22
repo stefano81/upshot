@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
@@ -41,7 +40,7 @@ ScoringSession _completeRound() {
 
 ScoringSession _freePracticeSession(double distanceM, int arrows) {
   var session = ScoringSession.forFreePractice(
-    FreePracticeSpec(distanceM: distanceM, face: face40Triple, arrowsPerEnd: 3),
+    FreePracticeSpec(distanceM: distanceM, face: face40Triple),
     id: 'free-$distanceM',
     startedAt: DateTime(2026, 1, 2),
   );
@@ -62,7 +61,7 @@ ScoringSession _engineSession(
   int corrected = 0,
 }) {
   var session = ScoringSession.forFreePractice(
-    FreePracticeSpec(distanceM: 18, face: face, arrowsPerEnd: 3),
+    FreePracticeSpec(distanceM: 18, face: face),
     id: id,
     startedAt: DateTime(2026, 1, 3),
   );
@@ -95,7 +94,7 @@ ScoringSession _engineSession(
 /// biased [biasX] with a fixed spread, dated [when].
 ScoringSession _driftSession(String id, DateTime when, double biasX) {
   var session = ScoringSession.forFreePractice(
-    FreePracticeSpec(distanceM: 18, face: face40Triple, arrowsPerEnd: 3),
+    FreePracticeSpec(distanceM: 18, face: face40Triple),
     id: id,
     startedAt: when,
   );
@@ -154,7 +153,7 @@ void main() {
     final repository = FakeSessionRepository();
     repository.sessions['done'] = _completeRound();
     var s25 = ScoringSession.forFreePractice(
-      FreePracticeSpec(distanceM: 25, face: face40Triple, arrowsPerEnd: 3),
+      FreePracticeSpec(distanceM: 25, face: face40Triple),
       id: 'free-25',
       startedAt: DateTime(2026, 1, 4),
     );

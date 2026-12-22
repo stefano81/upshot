@@ -2,13 +2,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'magnifier_lens.dart';
-
 import '../domain/holes.dart';
 import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
+import 'magnifier_lens.dart';
 import 'wa_colors.dart';
 
 /// One spot's evolving group in the replay overlay: the cumulative

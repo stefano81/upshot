@@ -1,25 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../app_info.dart';
 import '../db/database.dart';
 import '../db/repository.dart';
-import '../photos/photo_processing.dart';
-import '../photos/photo_store.dart';
-import '../photos/run_record.dart';
 import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../photos/photo_processing.dart';
+import '../photos/photo_store.dart';
+import '../photos/run_record.dart';
 import '../service/admin_credentials.dart';
 import '../service/collection_client.dart';
 import '../service/device_identity.dart';
 import '../service/upload_queue.dart';
-import '../app_info.dart';
 import 'settings_controller.dart';
 
 /// The app database; drift-backed.
@@ -143,6 +143,25 @@ final photoScoringProvider = NotifierProvider<PhotoScoringModeController, bool>(
   PhotoScoringModeController.new,
 );
 
+/// Free practice's Next presses (#106), as a monotonic counter.
+/// The end panel bumps it instead of declaring directly when a
+/// photo run is live: the photo view sees the bump while it is
+/// still mounted (the declare would unmount it — the new end has
+/// no photo yet), finalizes its run with `endCompleted: true`,
+/// and calls back `onEndDeclared`, which declares for real. The
+/// counter never resets; consumers edge-detect.
+class FreeEndDeclaresController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state += 1;
+}
+
+final freeEndDeclaresProvider =
+    NotifierProvider<FreeEndDeclaresController, int>(
+      FreeEndDeclaresController.new,
+    );
+
 /// Decoded photo bytes by content hash (the viewer and the
 /// photo-scoring view read through this).
 final endPhotoBytesProvider = FutureProvider.autoDispose
@@ -252,7 +271,8 @@ class SessionController extends Notifier<ScoringSession?> {
           .setLastFreePractice(
             faceId: spec.face.id,
             distanceM: spec.distanceM,
-            arrowsPerEnd: spec.arrowsPerEnd,
+            // The slider position: 0 is the unlimited choice.
+            arrowsPerEnd: spec.arrowsPerEnd ?? 0,
           )
           .catchError((error, stack) {
             if (ref.read(settingsProvider).value?.developerMode ?? false) {
@@ -294,6 +314,19 @@ class SessionController extends Notifier<ScoringSession?> {
     final session = state;
     if (session == null) return;
     state = session.undo();
+    _persist();
+  }
+
+  /// Declares the free-practice end over (#106): the Next
+  /// button's domain half. When a photo run is live, the scoring
+  /// screen bumps [freeEndDeclaresProvider] instead — the photo
+  /// view finalizes its run first, then routes back here through
+  /// its `onEndDeclared` callback, so the record's endCompleted
+  /// is honest and the declare happens with the run closed.
+  void declareEnd() {
+    final session = state;
+    if (session == null) return;
+    state = session.declareEnd();
     _persist();
   }
 

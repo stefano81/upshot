@@ -43,7 +43,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
-import 'settings_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_credentials.dart';
 import '../service/collection_client.dart';
@@ -51,6 +50,7 @@ import '../service/device_identity.dart';
 import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'qr_scan_screen.dart';
+import 'settings_controller.dart';
 import 'settings_group.dart';
 
 class EnrollmentScreen extends ConsumerStatefulWidget {

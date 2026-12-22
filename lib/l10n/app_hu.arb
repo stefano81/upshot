@@ -87,6 +87,7 @@
   },
   "historyTitle": "Előzmények",
   "noSessions": "Még nincs munkamenet",
+  "firstRunHint": "Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.",
   "deleteSession": "Munkamenet törlése",
   "groupingStats": "Csoportosulási statisztikák",
   "delete": "Törlés",
@@ -428,9 +429,22 @@
     }
   },
   "freePractice": "Szabad edzés",
-  "freePracticeHint": "3 vagy 6 nyilas menetek, bármilyen távolság",
+  "freePracticeHint": "Bármilyen lap és távolság — tetszőleges hosszú menetek",
+  "nextEnd": "Következő menet",
+  "freePracticeTitle": "Szabad edzés · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Edzőmenetek a pontozás előtt",
   "arrowsPerPracticeEnd": "{count} nyíl / edzőmenet",
+  "arrowsPerEndLabel": "Nyilak soronként",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -448,16 +462,6 @@
   "start": "Indítás",
   "distanceLabel": "Távolság",
   "faceLabel": "Cél",
-  "arrowsPerEnd": "{count} nyíl / menet",
-  "arrowsPerEndLabel": "Nyilak soronként",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Edzőmenet {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -758,7 +762,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Felismerési adatok",
   "recognitionDataToggleTitle": "Felismerési adatok megosztása",
   "recognitionDataToggleDescription": "Opcionális — a hozzájárulási képernyő pontosan mutatja, mit küldene el",
   "consentPolicyLink": "Teljes adatvédelmi tájékoztató",

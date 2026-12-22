@@ -202,6 +202,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSessions => 'Henüz seans yok';
 
   @override
+  String get firstRunHint =>
+      'Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.';
+
+  @override
   String get deleteSession => 'Seansı sil';
 
   @override
@@ -710,7 +714,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get freePractice => 'Serbest antrenman';
 
   @override
-  String get freePracticeHint => '3 veya 6 okluk seriler, her mesafe';
+  String get freePracticeHint =>
+      'İstediğin turna ve mesafe — istediğin uzunlukta seriler';
+
+  @override
+  String get nextEnd => 'Sonraki seri';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Serbest antrenman · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Puanlamadan önce antrenman serileri';
@@ -723,6 +736,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
     return '$countString ok / antrenman serisi';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Seri başına ok';
 
   @override
   String get lineBreakerTitle => 'Çizgi kırma puanlaması';
@@ -753,18 +769,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faceLabel => 'Hedef';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString ok / seri';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Seri başına ok';
 
   @override
   String practiceEndLabel(int index) {
@@ -1225,9 +1229,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'İşlem başarısız: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Tanıma verileri';
 
   @override
   String get recognitionDataToggleTitle => 'Tanıma verilerini paylaş';

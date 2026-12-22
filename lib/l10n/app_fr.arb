@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historique",
   "noSessions": "Aucune session pour l'instant",
+  "firstRunHint": "Commencez ici : choisissez un tour, ou l'entraînement libre pour simplement tirer.",
   "deleteSession": "Supprimer la session",
   "groupingStats": "Statistiques de groupement",
   "delete": "Supprimer",
@@ -444,9 +445,22 @@
     }
   },
   "freePractice": "Entraînement libre",
-  "freePracticeHint": "Volées de 3 ou 6 flèches, toute distance",
+  "freePracticeHint": "N'importe quel blason et distance — volées de toute taille",
+  "nextEnd": "Volée suivante",
+  "freePracticeTitle": "Entraînement libre · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Volées d'échauffement avant le score",
   "arrowsPerPracticeEnd": "{count} flèches / volée d'échauffement",
+  "arrowsPerEndLabel": "Flèches par volée",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -464,16 +478,6 @@
   "start": "Démarrer",
   "distanceLabel": "Distance",
   "faceLabel": "Blason",
-  "arrowsPerEnd": "{count} flèches / volée",
-  "arrowsPerEndLabel": "Flèches par volée",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Volée d'échauffement {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -774,7 +778,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Données de reconnaissance",
   "recognitionDataToggleTitle": "Partager les données de reconnaissance",
   "recognitionDataToggleDescription": "Facultatif — l'écran de consentement montre exactement ce qui serait envoyé",
   "consentPolicyLink": "Politique de confidentialité complète",

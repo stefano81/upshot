@@ -87,6 +87,7 @@
   },
   "historyTitle": "Verlauf",
   "noSessions": "Noch keine Sessions",
+  "firstRunHint": "Start hier: eine Runde wählen — oder freies Training und einfach schießen.",
   "deleteSession": "Session löschen",
   "groupingStats": "Gruppierungsstatistik",
   "delete": "Löschen",
@@ -428,9 +429,22 @@
     }
   },
   "freePractice": "Freies Training",
-  "freePracticeHint": "Passen zu 3 oder 6 Pfeilen, jede Entfernung",
+  "freePracticeHint": "Jede Scheibe, jede Distanz — Pässe jeder Länge",
+  "nextEnd": "Nächste Pass",
+  "freePracticeTitle": "Freies Training · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Trainingspassen vor der Wertung",
   "arrowsPerPracticeEnd": "{count} Pfeile / Trainingspass",
+  "arrowsPerEndLabel": "Pfeile pro Pass",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -448,16 +462,6 @@
   "start": "Starten",
   "distanceLabel": "Entfernung",
   "faceLabel": "Auflage",
-  "arrowsPerEnd": "{count} Pfeile / Pass",
-  "arrowsPerEndLabel": "Pfeile pro Pass",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Trainingspass {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -758,7 +762,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Erkennungsdaten",
   "recognitionDataToggleTitle": "Erkennungsdaten teilen",
   "recognitionDataToggleDescription": "Optional — der Zustimmungsbildschirm zeigt genau, was gesendet würde",
   "consentPolicyLink": "Vollständige Datenschutzerklärung",

@@ -1,10 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/target_face_view.dart';
-import 'package:upshot/l10n/delegates.dart';
 
 /// Captures the last arrow reported by the view.
 class _ArrowCapture {

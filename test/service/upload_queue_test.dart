@@ -203,7 +203,6 @@ RunRecord _record(
     faceId: 'wa-40',
     discipline: 'indoor',
     distanceM: 18,
-    arrowsPerEnd: 3,
     lineBreaker: true,
     knownHoleCoverage: 0,
     degradedToManual: false,

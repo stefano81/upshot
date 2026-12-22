@@ -95,9 +95,23 @@ class MagnifierLens extends StatelessWidget {
                   center - scale * focalPoint.dy,
                   0,
                 ).multiplied(Matrix4.diagonal3Values(scale, scale, 1)),
-                child: SizedBox(
-                  width: contentSize.width,
-                  height: contentSize.height,
+                // An OverflowBox, not a SizedBox: the Stack's
+                // expand fit passes the lens diameter down as a
+                // TIGHT constraint, which a SizedBox cannot
+                // override — a constraint-following child (the
+                // photo's contain-fitted Image) would then lay
+                // out at the diameter while the overlays paint in
+                // contentSize coordinates, and the two would part
+                // ways (#113). The OverflowBox re-issues
+                // contentSize itself, so every child — adapting
+                // or not — lays out exactly as on the surface,
+                // and the transform aligns lens with surface.
+                child: OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: contentSize.width,
+                  maxWidth: contentSize.width,
+                  minHeight: contentSize.height,
+                  maxHeight: contentSize.height,
                   child: child,
                 ),
               ),

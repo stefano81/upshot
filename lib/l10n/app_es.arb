@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historial",
   "noSessions": "Aún no hay sesiones",
+  "firstRunHint": "Empieza aquí: elige una vuelta, o entrenamiento libre para simplemente tirar.",
   "deleteSession": "Eliminar sesión",
   "groupingStats": "Estadísticas de agrupación",
   "delete": "Eliminar",
@@ -428,9 +429,22 @@
     }
   },
   "freePractice": "Entrenamiento libre",
-  "freePracticeHint": "Tandas de 3 o 6 flechas, cualquier distancia",
+  "freePracticeHint": "Cualquier cara y distancia — tandas de cualquier tamaño",
+  "nextEnd": "Siguiente tanda",
+  "freePracticeTitle": "Entrenamiento libre · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Tandas de práctica antes de puntuar",
   "arrowsPerPracticeEnd": "{count} flechas / tanda de práctica",
+  "arrowsPerEndLabel": "Flechas por tanda",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -448,16 +462,6 @@
   "start": "Empezar",
   "distanceLabel": "Distancia",
   "faceLabel": "Cara",
-  "arrowsPerEnd": "{count} flechas / tanda",
-  "arrowsPerEndLabel": "Flechas por tanda",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Tanda de práctica {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -758,7 +762,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Datos de reconocimiento",
   "recognitionDataToggleTitle": "Compartir datos de reconocimiento",
   "recognitionDataToggleDescription": "Opcional: la pantalla de consentimiento muestra exactamente qué se enviaría",
   "consentPolicyLink": "Política de privacidad completa",

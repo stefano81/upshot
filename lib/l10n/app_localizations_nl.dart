@@ -202,6 +202,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get noSessions => 'Nog geen sessies';
 
   @override
+  String get firstRunHint =>
+      'Begin hier: kies een ronde, of vrij schieten om gewoon te schieten.';
+
+  @override
   String get deleteSession => 'Sessie verwijderen';
 
   @override
@@ -710,7 +714,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get freePractice => 'Vrij schieten';
 
   @override
-  String get freePracticeHint => 'Beurten van 3 of 6 pijlen, elke afstand';
+  String get freePracticeHint =>
+      'Elk blazoen en elke afstand — beurten van elke lengte';
+
+  @override
+  String get nextEnd => 'Volgende beurt';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Vrij schieten · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Trainingsbeurten vóór het scoren';
@@ -723,6 +736,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
     return '$countString pijlen / trainingsbeurt';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Pijlen per beurt';
 
   @override
   String get lineBreakerTitle => 'Lijnbreker-scoring';
@@ -753,18 +769,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get faceLabel => 'Blazoen';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString pijlen / beurt';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Pijlen per beurt';
 
   @override
   String practiceEndLabel(int index) {
@@ -1229,9 +1233,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Actie mislukt: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Herkenningsgegevens';
 
   @override
   String get recognitionDataToggleTitle => 'Herkenningsgegevens delen';

@@ -202,6 +202,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSessions => 'No sessions yet';
 
   @override
+  String get firstRunHint =>
+      'Start here: pick a round, or free practice to just shoot.';
+
+  @override
   String get deleteSession => 'Delete session';
 
   @override
@@ -710,7 +714,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freePractice => 'Free practice';
 
   @override
-  String get freePracticeHint => 'Ends of 3 or 6 arrows, any distance';
+  String get freePracticeHint => 'Any face, any distance — ends of any size';
+
+  @override
+  String get nextEnd => 'Next end';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Free practice · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Practice ends before scoring';
@@ -723,6 +735,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return '$countString arrows / practice end';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Arrows per end';
 
   @override
   String get lineBreakerTitle => 'Line-breaker scoring';
@@ -753,18 +768,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faceLabel => 'Face';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString arrows / end';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Arrows per end';
 
   @override
   String practiceEndLabel(int index) {
@@ -1222,9 +1225,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Action failed: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Recognition data';
 
   @override
   String get recognitionDataToggleTitle => 'Share recognition data';

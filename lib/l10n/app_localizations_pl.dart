@@ -206,6 +206,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get noSessions => 'Jeszcze nie ma sesji';
 
   @override
+  String get firstRunHint =>
+      'Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.';
+
+  @override
   String get deleteSession => 'Usuń sesję';
 
   @override
@@ -716,7 +720,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get freePractice => 'Swobodny trening';
 
   @override
-  String get freePracticeHint => 'Serie po 3 lub 6 strzał, dowolny dystans';
+  String get freePracticeHint =>
+      'Dowolna tarcza i dystans — serie dowolnej długości';
+
+  @override
+  String get nextEnd => 'Następna seria';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Swobodny trening · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Serie treningowe przed punktacją';
@@ -729,6 +742,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
     return '$countString strzał / seria treningowa';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Strzały na serię';
 
   @override
   String get lineBreakerTitle => 'Punktowanie przy dotknięciu linii';
@@ -759,18 +775,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get faceLabel => 'Tarcza';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString strzał / seria';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Strzały na serię';
 
   @override
   String practiceEndLabel(int index) {
@@ -1236,9 +1240,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Działanie nie powiodło się: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Dane rozpoznawania';
 
   @override
   String get recognitionDataToggleTitle => 'Udostępnij dane rozpoznawania';

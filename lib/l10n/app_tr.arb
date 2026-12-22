@@ -87,6 +87,7 @@
   },
   "historyTitle": "Geçmiş",
   "noSessions": "Henüz seans yok",
+  "firstRunHint": "Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.",
   "deleteSession": "Seansı sil",
   "groupingStats": "Gruplama istatistikleri",
   "delete": "Sil",
@@ -428,9 +429,22 @@
     }
   },
   "freePractice": "Serbest antrenman",
-  "freePracticeHint": "3 veya 6 okluk seriler, her mesafe",
+  "freePracticeHint": "İstediğin turna ve mesafe — istediğin uzunlukta seriler",
+  "nextEnd": "Sonraki seri",
+  "freePracticeTitle": "Serbest antrenman · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Puanlamadan önce antrenman serileri",
   "arrowsPerPracticeEnd": "{count} ok / antrenman serisi",
+  "arrowsPerEndLabel": "Seri başına ok",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -448,16 +462,6 @@
   "start": "Başlat",
   "distanceLabel": "Mesafe",
   "faceLabel": "Hedef",
-  "arrowsPerEnd": "{count} ok / seri",
-  "arrowsPerEndLabel": "Seri başına ok",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Antrenman serisi {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -758,7 +762,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Tanıma verileri",
   "recognitionDataToggleTitle": "Tanıma verilerini paylaş",
   "recognitionDataToggleDescription": "İsteğe bağlı — onay ekranında gönderilecekler tam olarak gösterilir",
   "consentPolicyLink": "Tam gizlilik politikası",

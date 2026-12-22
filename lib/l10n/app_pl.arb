@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historia",
   "noSessions": "Jeszcze nie ma sesji",
+  "firstRunHint": "Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.",
   "deleteSession": "Usuń sesję",
   "groupingStats": "Statystyki skupień",
   "delete": "Usuń",
@@ -428,9 +429,22 @@
     }
   },
   "freePractice": "Swobodny trening",
-  "freePracticeHint": "Serie po 3 lub 6 strzał, dowolny dystans",
+  "freePracticeHint": "Dowolna tarcza i dystans — serie dowolnej długości",
+  "nextEnd": "Następna seria",
+  "freePracticeTitle": "Swobodny trening · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Serie treningowe przed punktacją",
   "arrowsPerPracticeEnd": "{count} strzał / seria treningowa",
+  "arrowsPerEndLabel": "Strzały na serię",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -448,16 +462,6 @@
   "start": "Start",
   "distanceLabel": "Dystans",
   "faceLabel": "Tarcza",
-  "arrowsPerEnd": "{count} strzał / seria",
-  "arrowsPerEndLabel": "Strzały na serię",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Seria treningowa {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -758,7 +762,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Dane rozpoznawania",
   "recognitionDataToggleTitle": "Udostępnij dane rozpoznawania",
   "recognitionDataToggleDescription": "Opcjonalne — ekran zgody pokazuje dokładnie, co zostałoby wysłane",
   "consentPolicyLink": "Pełna polityka prywatności",

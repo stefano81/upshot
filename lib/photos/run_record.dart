@@ -492,7 +492,7 @@ class RunContext {
     required this.faceId,
     required this.discipline,
     required this.distanceM,
-    required this.arrowsPerEnd,
+    this.arrowsPerEnd,
     required this.lineBreaker,
     this.sessionId,
     this.endId,
@@ -509,7 +509,11 @@ class RunContext {
   final String discipline;
 
   final int distanceM;
-  final int arrowsPerEnd;
+
+  /// The session's configured end size; null for free practice
+  /// (#106) — its ends are user-declared, so no count exists to
+  /// record. Pre-#106 records always carry a number.
+  final int? arrowsPerEnd;
 
   /// The line-breaker rule in force for the session — without it,
   /// value cannot be re-derived from position.
@@ -552,7 +556,7 @@ class RunContext {
     faceId: _required<String>(json, 'faceId'),
     discipline: _required<String>(json, 'discipline'),
     distanceM: _required<num>(json, 'distanceM').toInt(),
-    arrowsPerEnd: _required<num>(json, 'arrowsPerEnd').toInt(),
+    arrowsPerEnd: (json['arrowsPerEnd'] as num?)?.toInt(),
     lineBreaker: _required<bool>(json, 'lineBreaker'),
     sessionId: json['sessionId'] as String?,
     endId: json['endId'] as String?,
@@ -858,7 +862,7 @@ RunRecord buildRunRecord({
   required TargetFace face,
   required String discipline,
   required int distanceM,
-  required int arrowsPerEnd,
+  int? arrowsPerEnd,
   required bool lineBreaker,
   String? sessionId,
   String? endId,

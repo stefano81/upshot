@@ -8,6 +8,7 @@ import '../domain/scoring_session.dart';
 import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
+import 'session_title.dart';
 import 'target_face_view.dart';
 
 /// Over-time replay of a session's scoring arrows (phase (b) of
@@ -36,14 +37,36 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
 
   int get _arrowCount => _session.arrows.length;
 
-  int get _arrowsPerEnd => _session.arrowsPerEnd;
+  /// The replay's end boundaries: rounds derive them from the
+  /// count arithmetic, free practice from its declared ends
+  /// (#106) — either way one (start, length) per end in shooting
+  /// order, the end in progress included when it has arrows.
+  List<({int start, int length})> get _ends {
+    final ends = <({int start, int length})>[];
+    var start = 0;
+    for (final end in _session.completedEnds) {
+      ends.add((start: start, length: end.arrows.length));
+      start += end.arrows.length;
+    }
+    final partial = _session.currentEndArrows;
+    if (partial.isNotEmpty) {
+      ends.add((start: start, length: partial.length));
+    }
+    return ends;
+  }
 
   /// How many arrows the timeline currently shows.
   int get _shownArrows => (_controller.value * _arrowCount).round();
 
   /// The end the last shown arrow belongs to.
-  int get _endIndex =>
-      _shownArrows == 0 ? 0 : (_shownArrows - 1) ~/ _arrowsPerEnd;
+  int get _endIndex {
+    if (_shownArrows == 0) return 0;
+    final ends = _ends;
+    for (var i = ends.length - 1; i >= 0; i--) {
+      if (ends[i].start < _shownArrows) return i;
+    }
+    return 0;
+  }
 
   @override
   void initState() {
@@ -75,9 +98,12 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
 
   /// Jumps the timeline to show a whole end (chart taps).
   void _seekToEnd(int endIndex) {
-    final arrows = ((endIndex + 1) * _arrowsPerEnd)
-        .clamp(0, _arrowCount)
-        .toInt();
+    final ends = _ends;
+    final arrows = endIndex < ends.length
+        ? (ends[endIndex].start + ends[endIndex].length)
+              .clamp(0, _arrowCount)
+              .toInt()
+        : _arrowCount;
     setState(() {
       _controller.stop();
       _controller.value = _arrowCount == 0 ? 0 : arrows / _arrowCount;
@@ -90,7 +116,8 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     final l10n = AppLocalizations.of(context)!;
     final arrows = _session.arrows;
     final shown = _shownArrows;
-    final endStart = _endIndex * _arrowsPerEnd;
+    final ends = _ends;
+    final endStart = ends.isEmpty ? 0 : ends[_endIndex].start;
     final face = _session.face;
     final spotCount = face.spotCount;
     final multiSpot = spotCount > 1;
@@ -145,14 +172,11 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     }
 
     // Ceiling: a partial final end still gets a trend slot.
-    final endCount = math.max(
-      1,
-      (_arrowCount + _arrowsPerEnd - 1) ~/ _arrowsPerEnd,
-    );
+    final endCount = math.max(1, ends.length);
     List<double?> medianOfEnd(int end) => groupsBySpot(
       arrows.sublist(
-        end * _arrowsPerEnd,
-        math.min((end + 1) * _arrowsPerEnd, _arrowCount),
+        ends[end].start,
+        math.min(ends[end].start + ends[end].length, _arrowCount),
       ),
     ).map((group) => group?.medianRadius).toList();
 
@@ -199,7 +223,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_session.title)),
+      appBar: AppBar(title: Text(sessionTitleFor(l10n, _session))),
       body: SafeArea(
         child: Column(
           children: [

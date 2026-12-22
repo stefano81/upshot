@@ -190,13 +190,14 @@ void main() {
       // Entered 9, 10, X, 7 (the issue's example): the stored rows and
       // the reloaded session must both read X, 10, 9, 7.
       var session = ScoringSession.forFreePractice(
-        FreePracticeSpec(distanceM: 18, face: metricFace80, arrowsPerEnd: 4),
+        FreePracticeSpec(distanceM: 18, face: metricFace80),
         id: 'sc1',
       );
       session = session.addArrow(const ScoredArrow(value: 9));
       session = session.addArrow(const ScoredArrow(value: 10));
       session = session.addArrow(const ScoredArrow(value: 10, isX: true));
       session = session.addArrow(const ScoredArrow(value: 7));
+      session = session.declareEnd();
       await repo.syncSession(session);
 
       // The rows themselves are the scorecard.
@@ -217,23 +218,61 @@ void main() {
 
   test('free practice session round-trips', () async {
     var session = ScoringSession.forFreePractice(
-      const FreePracticeSpec(
-        distanceM: 30,
-        face: metricFace80,
-        arrowsPerEnd: 6,
-      ),
+      const FreePracticeSpec(distanceM: 30, face: metricFace80),
       id: 's2',
     );
     session = session.addArrow(const ScoredArrow(value: 7, spot: 2));
+    session = session.addArrow(const ScoredArrow(value: 9, spot: 1));
     await repo.syncSession(session);
 
     final loaded = await repo.loadSession('s2');
     expect(loaded!.round, isNull);
     expect(loaded.freeSpec?.distanceM, 30);
     expect(loaded.freeSpec?.face.id, 'wa-80');
-    expect(loaded.freeSpec?.arrowsPerEnd, 6);
-    expect(loaded.arrows.single.value, 7);
-    expect(loaded.arrows.single.spot, 2);
+    expect([for (final a in loaded.arrows) a.value], [7, 9]);
+    // Mid-end, the partial row restores hardened into a declared
+    // end (#106 resume semantics) — one undo press reopens it,
+    // dropping the boundary and the last arrow together.
+    expect(loaded.freeEndLengths, [2]);
+    final reopened = loaded.undo();
+    expect(reopened.freeEndLengths, isEmpty);
+    expect([for (final a in reopened.currentEndArrows) a.value], [7]);
+
+    // Declared ends persist as end rows and restore in shape.
+    session = session
+        .declareEnd()
+        .addArrow(const ScoredArrow(value: 9))
+        .addArrow(const ScoredArrow(value: 8));
+    await repo.syncSession(session);
+    final reloaded = await repo.loadSession('s2');
+    // The declared end, then the two-arrow partial hardened on
+    // load — same one-undo reopen.
+    expect(reloaded!.freeEndLengths, [2, 2]);
+    expect(
+      [for (final end in reloaded.completedEnds) end.arrows.length],
+      [2, 2],
+    );
+    expect(reloaded.currentEndArrows, isEmpty);
+
+    // A chosen count round-trips too (#106): the count persists,
+    // the count discipline applies, no declared ends.
+    final counted = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 30, face: metricFace80, arrowsPerEnd: 4),
+      id: 's3',
+    );
+    await repo.syncSession(
+      counted
+          .addArrow(const ScoredArrow(value: 10))
+          .addArrow(const ScoredArrow(value: 9))
+          .addArrow(const ScoredArrow(value: 8))
+          .addArrow(const ScoredArrow(value: 7))
+          .addArrow(const ScoredArrow(value: 9)),
+    );
+    final reloadedCounted = await repo.loadSession('s3');
+    expect(reloadedCounted!.arrowsPerEnd, 4);
+    expect(reloadedCounted.freeEndLengths, isEmpty);
+    expect(reloadedCounted.completedEndCount, 1);
+    expect(reloadedCounted.currentEndArrows, hasLength(1));
   });
 
   test('unknown session id loads nothing', () async {
@@ -287,7 +326,7 @@ void main() {
     expect(summaries.length, 1);
     final summary = summaries.single;
     expect(summary.id, 'sum-1');
-    expect(summary.title, 'WA Indoor 18 m — Recurve');
+    expect(summary.roundName, 'WA Indoor 18 m — Recurve');
     expect(summary.total, 17);
     expect(summary.xCount, 1);
     expect(summary.arrowCount, 2);
@@ -309,11 +348,7 @@ void main() {
 
   test('completed sessions report as complete', () async {
     var session = ScoringSession.forFreePractice(
-      const FreePracticeSpec(
-        distanceM: 18,
-        face: face40Triple,
-        arrowsPerEnd: 3,
-      ),
+      const FreePracticeSpec(distanceM: 18, face: face40Triple),
       id: 'free-1',
     );
     session = session.addArrow(const ScoredArrow(value: 10));
@@ -321,7 +356,11 @@ void main() {
 
     final summaries = await repo.watchSessionSummaries().first;
     final free = summaries.single;
-    expect(free.title, contains('18'));
+    // The label's pieces, not prose (#114): the UI composes the
+    // localized "Free practice · 18 m · <face>" from these.
+    expect(free.roundName, isNull);
+    expect(free.freeDistanceM, 18);
+    expect(free.freeFaceName, face40Triple.name);
     expect(free.roundArrowCount, isNull);
     expect(free.isComplete, isFalse);
     expect(free.canResume, isTrue);

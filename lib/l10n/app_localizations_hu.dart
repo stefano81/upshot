@@ -202,6 +202,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noSessions => 'Még nincs munkamenet';
 
   @override
+  String get firstRunHint =>
+      'Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.';
+
+  @override
   String get deleteSession => 'Munkamenet törlése';
 
   @override
@@ -710,7 +714,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get freePractice => 'Szabad edzés';
 
   @override
-  String get freePracticeHint => '3 vagy 6 nyilas menetek, bármilyen távolság';
+  String get freePracticeHint =>
+      'Bármilyen lap és távolság — tetszőleges hosszú menetek';
+
+  @override
+  String get nextEnd => 'Következő menet';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Szabad edzés · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Edzőmenetek a pontozás előtt';
@@ -723,6 +736,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
     return '$countString nyíl / edzőmenet';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Nyilak soronként';
 
   @override
   String get lineBreakerTitle => 'Vonalérintéses pontozás';
@@ -753,18 +769,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get faceLabel => 'Cél';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString nyíl / menet';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Nyilak soronként';
 
   @override
   String practiceEndLabel(int index) {
@@ -1229,9 +1233,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'A művelet nem sikerült: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Felismerési adatok';
 
   @override
   String get recognitionDataToggleTitle => 'Felismerési adatok megosztása';

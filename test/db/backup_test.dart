@@ -36,7 +36,6 @@ RunRecord runRecord(String runId) => RunRecord(
     faceId: 'f',
     discipline: 'indoor',
     distanceM: 18,
-    arrowsPerEnd: 3,
     lineBreaker: true,
     knownHoleCoverage: 0,
     degradedToManual: false,

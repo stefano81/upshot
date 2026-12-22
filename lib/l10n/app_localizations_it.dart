@@ -202,6 +202,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noSessions => 'Ancora nessuna sessione';
 
   @override
+  String get firstRunHint =>
+      'Inizia qui: scegli un turno, o l\'allenamento libero per tirare e basta.';
+
+  @override
   String get deleteSession => 'Elimina sessione';
 
   @override
@@ -710,7 +714,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get freePractice => 'Allenamento libero';
 
   @override
-  String get freePracticeHint => 'Volée da 3 o 6 frecce, qualsiasi distanza';
+  String get freePracticeHint =>
+      'Qualsiasi faccia e distanza — volée di qualsiasi lunghezza';
+
+  @override
+  String get nextEnd => 'Volée successiva';
+
+  @override
+  String freePracticeTitle(String distance, String face) {
+    return 'Allenamento libero · $distance m · $face';
+  }
 
   @override
   String get practiceEndsLabel => 'Volée di pratica prima del punteggio';
@@ -723,6 +736,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
     return '$countString frecce / volée di pratica';
   }
+
+  @override
+  String get arrowsPerEndLabel => 'Frecce per volée';
 
   @override
   String get lineBreakerTitle => 'Punteggio a tocco di linea';
@@ -753,18 +769,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get faceLabel => 'Faccia';
-
-  @override
-  String arrowsPerEnd(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return '$countString frecce / volée';
-  }
-
-  @override
-  String get arrowsPerEndLabel => 'Frecce per volée';
 
   @override
   String practiceEndLabel(int index) {
@@ -1230,9 +1234,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String adminActionFailed(String error) {
     return 'Azione non riuscita: $error';
   }
-
-  @override
-  String get recognitionDataTitle => 'Dati di riconoscimento';
 
   @override
   String get recognitionDataToggleTitle => 'Condividi i dati di riconoscimento';

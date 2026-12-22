@@ -87,6 +87,7 @@
   },
   "historyTitle": "Stair",
   "noSessions": "Níl aon seisiún fós",
+  "firstRunHint": "Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.",
   "deleteSession": "Scrios an seisiún",
   "groupingStats": "Staitisticí grúpála",
   "delete": "Scrios",
@@ -444,9 +445,22 @@
     }
   },
   "freePractice": "Cleachtadh saor",
-  "freePracticeHint": "Deirí de 3 nó 6 shaighead, aon fhad",
+  "freePracticeHint": "Aon aghaidh, aon fad — deireadh ar bheothaí",
+  "nextEnd": "An chéad deireadh eile",
+  "freePracticeTitle": "Cleachtadh saor · {distance} m · {face}",
+  "@freePracticeTitle": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
   "practiceEndsLabel": "Deirí cleachtaidh roimh an scóráil",
   "arrowsPerPracticeEnd": "{count} saighead / deireadh cleachtaidh",
+  "arrowsPerEndLabel": "Saighead in aghaidh an deiridh",
   "@arrowsPerPracticeEnd": {
     "placeholders": {
       "count": {
@@ -464,16 +478,6 @@
   "start": "Tosaigh",
   "distanceLabel": "Fad",
   "faceLabel": "Aghaidh",
-  "arrowsPerEnd": "{count} saighead / deireadh",
-  "arrowsPerEndLabel": "Saighead in aghaidh an deiridh",
-  "@arrowsPerEnd": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "practiceEndLabel": "Deireadh cleachtaidh {index}",
   "@practiceEndLabel": {
     "placeholders": {
@@ -774,7 +778,6 @@
       }
     }
   },
-  "recognitionDataTitle": "Sonraí aithnithe",
   "recognitionDataToggleTitle": "Comhroinn sonraí na haithne",
   "recognitionDataToggleDescription": "Roghnach — taispeánann scáileán an chuidithe go díreach a seolfadh",
   "consentPolicyLink": "An polasaí príobháideachta iomlán",
