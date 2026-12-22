@@ -366,6 +366,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Densité d\'impacts par blason : plus l\'or est soutenu, plus de flèches s\'y groupent';
 
   @override
+  String get densityModeOverall => 'Global';
+
+  @override
+  String get densityModePerSpot => 'Par blason';
+
+  @override
   String get impactPatterns => 'Répartition des impacts';
 
   @override

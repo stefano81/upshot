@@ -228,6 +228,8 @@
   "faceViewGrouping": "Agrupamento",
   "faceViewDensity": "Densidade",
   "densitySemantics": "Densidade de impactos por alvo: quanto mais intenso o dourado, mais flechas caem aí",
+  "densityModeOverall": "Geral",
+  "densityModePerSpot": "Por alvo",
   "impactPatterns": "Padrões de impacto",
   "impactGroupByFaceDistance": "Alvo e distância",
   "impactGroupByFace": "Alvo",

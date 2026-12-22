@@ -365,6 +365,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hedef başına isabet yoğunluğu: altın koyulaştıkça oraya daha çok ok düşer';
 
   @override
+  String get densityModeOverall => 'Genel';
+
+  @override
+  String get densityModePerSpot => 'Hedef başına';
+
+  @override
   String get impactPatterns => 'İsabet desenleri';
 
   @override

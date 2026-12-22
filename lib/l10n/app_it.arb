@@ -228,6 +228,8 @@
   "faceViewGrouping": "Gruppo",
   "faceViewDensity": "Densità",
   "densitySemantics": "Densità degli impatti per bersaglio: più intenso l'oro, più frecce cadono lì",
+  "densityModeOverall": "Complessivo",
+  "densityModePerSpot": "Per bersaglio",
   "impactPatterns": "Pattern di impatto",
   "impactGroupByFaceDistance": "Bersaglio e distanza",
   "impactGroupByFace": "Bersaglio",

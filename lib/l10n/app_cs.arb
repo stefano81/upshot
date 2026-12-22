@@ -228,6 +228,8 @@
   "faceViewGrouping": "Skupiny",
   "faceViewDensity": "Hustota",
   "densitySemantics": "Hustota zásahů podle terče: čím tmavší zlatá, tím víc šipů dopadá na dané místo",
+  "densityModeOverall": "Celkově",
+  "densityModePerSpot": "Po terčích",
   "impactPatterns": "Vzory zásahů",
   "impactGroupByFaceDistance": "Terč a vzdálenost",
   "impactGroupByFace": "Terč",

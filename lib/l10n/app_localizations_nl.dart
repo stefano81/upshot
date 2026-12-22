@@ -365,6 +365,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen';
 
   @override
+  String get densityModeOverall => 'Totaal';
+
+  @override
+  String get densityModePerSpot => 'Per spot';
+
+  @override
   String get impactPatterns => 'Trefpatronen';
 
   @override

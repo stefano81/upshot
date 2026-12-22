@@ -228,6 +228,8 @@
   "faceViewGrouping": "Groepering",
   "faceViewDensity": "Dichtheid",
   "densitySemantics": "Treffersdichtheid per blad: hoe dieper het goud, hoe meer pijlen daar landen",
+  "densityModeOverall": "Totaal",
+  "densityModePerSpot": "Per spot",
   "impactPatterns": "Trefpatronen",
   "impactGroupByFaceDistance": "Blad en afstand",
   "impactGroupByFace": "Blad",

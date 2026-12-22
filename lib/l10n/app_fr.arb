@@ -228,6 +228,8 @@
   "faceViewGrouping": "Regroupement",
   "faceViewDensity": "Densité",
   "densitySemantics": "Densité d'impacts par blason : plus l'or est soutenu, plus de flèches s'y groupent",
+  "densityModeOverall": "Global",
+  "densityModePerSpot": "Par blason",
   "impactPatterns": "Répartition des impacts",
   "impactGroupByFaceDistance": "Blason et distance",
   "impactGroupByFace": "Blason",
