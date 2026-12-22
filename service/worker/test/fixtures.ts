@@ -26,6 +26,8 @@ export const contractRecord = {
     autoFailed: false,
     failureReason: null,
     redone: false,
+    estimator: 'rimContour',
+    spotProvenance: ['seenRefined', 'seen', 'derived'],
   },
   candidates: [
     { x: 0.12, y: -0.31, spot: 0, confidence: 0.91, outcome: 'known' },

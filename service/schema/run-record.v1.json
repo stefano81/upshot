@@ -135,6 +135,21 @@
         },
         "redone": {
           "type": "boolean"
+        },
+        "estimator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spotProvenance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "seenRefined",
+              "seen",
+              "derived"
+            ]
+          }
         }
       },
       "required": [

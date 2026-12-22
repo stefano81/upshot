@@ -86,6 +86,18 @@ export const runRecordSchema = z.object({
     autoFailed: z.boolean(),
     failureReason: z.string().nullable().optional(),
     redone: z.boolean(),
+    /** Which auto-calibration chain stage produced the transform
+     * ('rimContour' | 'gradientVote' | 'zoneProfile' | 'sheetFit'
+     * today) when automatic succeeded — a documented string, not an
+     * enum, so a newer app version's new stage does not reject.
+     * Absent for manual calibrations and pre-chain records. */
+    estimator: z.string().min(1).optional(),
+    /** Per spot (reading order) how the sheet fit obtained it:
+     * 'seenRefined' | 'seen' | 'derived'. 'derived' is the
+     * load-bearing value — the label gate rejects derived spots as
+     * pseudo-labels. Absent on single-spot faces and pre-#24
+     * records. */
+    spotProvenance: z.array(z.enum(['seenRefined', 'seen', 'derived'])).optional(),
   }),
 
   candidates: z.array(

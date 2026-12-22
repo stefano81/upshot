@@ -94,6 +94,24 @@ test('rejects unknown layout-check verdicts, out-of-range shares', () => {
   ).toBe(false);
 });
 
+test('calibration estimator and spot provenance round-trip; unknown provenance rejects', () => {
+  const parsed = runRecordSchema.safeParse(contractRecord);
+  expect(parsed.success).toBe(true);
+  if (parsed.success) {
+    expect(parsed.data.calibration.estimator).toBe('rimContour');
+    expect(parsed.data.calibration.spotProvenance).toEqual(['seenRefined', 'seen', 'derived']);
+  }
+  // 'derived' is load-bearing (the label gate rejects it) — the
+  // vocabulary is closed, and an unknown value must not slip in.
+  expect(
+    runRecordSchema.safeParse(
+      recordWith({
+        calibration: { ...contractRecord.calibration, spotProvenance: ['seen', 'guessed'] },
+      }),
+    ).success,
+  ).toBe(false);
+});
+
 test('the checked-in JSON Schema matches src/record.ts (run `npm run schema` after edits)', () => {
   const generated = z.toJSONSchema(runRecordSchema, { target: 'draft-2020-12' });
   expect(generated).toEqual(inject('CHECKED_IN_SCHEMA'));

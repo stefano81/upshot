@@ -90,6 +90,15 @@ record must be self-consistent with what it can regenerate. The
 homography (artifact px → face) is what lets the training pipeline
 re-rectify into the exact `RecognitionImage` frame.
 
+The calibration block carries two optional provenance fields:
+`estimator` names which auto-calibration chain stage produced the
+transform (the field stats that decide the chain order — a
+documented open set, so a newer stage never rejects), and
+`spotProvenance` marks per spot how a sheet fit obtained it —
+`'derived'` being the load-bearing value: derived placements are
+geometry-extrapolated, never seen, so the label gate rejects them
+as pseudo-labels.
+
 ```json
 {
   "schemaVersion": 1,
@@ -113,7 +122,9 @@ re-rectify into the exact `RecognitionImage` frame.
     "taps": [],
     "homography": [1.02, 0.01, -12.4, -0.02, 0.98, 8.1, 0.0, 0.0, 1.0],
     "autoAttempted": true, "autoFailed": false,
-    "failureReason": null, "redone": false
+    "failureReason": null, "redone": false,
+    "estimator": "rimContour",
+    "spotProvenance": ["seenRefined", "seen", "derived"]
   },
 
   "candidates": [
