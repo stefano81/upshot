@@ -114,14 +114,18 @@ number into the build number. Nothing else to do.
 The service half ([service/worker](../service/worker), specified
 in [DATA_SERVICE.md](DATA_SERVICE.md)) releases to Cloudflare
 rather than a store — same discipline, different channel. It
-does not ride the tag pipeline yet: worker CI only tests, and
-#38 (ROADMAP Track C) will wire `wrangler deploy` onto version
-tags — wrangler-action plus a scoped `CLOUDFLARE_API_TOKEN` repo
-secret, under the same secrecy rules as the app's GitHub
-secrets. Until then a deploy is a short wrangler session, run
-from `service/worker`. Local dev and tests never touch the
-account (local D1/R2), so everything below happens only when the
-cloud instance changes.
+deploys on merge, not on tags: every push to main touching
+`service/**` runs the test job and, green, continues into the
+deploy job ([worker-ci.yml](../.github/workflows/worker-ci.yml))
+— D1 migrations first, then `wrangler deploy`, then the R2
+lifecycle re-assert and a health check, under the scoped
+`CLOUDFLARE_API_TOKEN` secret on the `CloudFlare` environment
+(superseding #38's tag-trigger plan). Landed 2026-12-21; the
+first green deploys ran the same afternoon, and the run-record
+schema's `layoutChecks` addition rode it on 2026-12-22. Local dev
+and tests never touch the account (local D1/R2), so everything
+below happens only when the cloud instance changes — the "Every
+deploy" sequence is the manual equivalent of what CI now runs.
 
 ### One-time setup
 
