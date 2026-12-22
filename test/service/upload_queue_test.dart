@@ -176,7 +176,12 @@ Uint8List _tinyPhoto() {
 /// A minimal valid record; [runId] and interestingness vary per
 /// test. The shape mirrors the queue-local sidecar form (no
 /// deviceId/consent — the queue fills those).
-RunRecord _record(String runId, {bool interesting = true}) => RunRecord(
+RunRecord _record(
+  String runId, {
+  bool interesting = true,
+  List<RunLayoutCheck>? layoutChecks,
+  RunSelection? selection,
+}) => RunRecord(
   runId: runId,
   recordedAt: DateTime.utc(2026, 12, 18, 10),
   engine: const RunEngine(id: 'peak', paramsVersion: 1),
@@ -192,6 +197,8 @@ RunRecord _record(String runId, {bool interesting = true}) => RunRecord(
   ),
   candidates: const [],
   arrows: const [],
+  layoutChecks: layoutChecks,
+  selection: selection,
   context: RunContext(
     faceId: 'wa-40',
     discipline: 'indoor',
@@ -419,6 +426,8 @@ void main() {
         calibration: record.calibration,
         candidates: record.candidates,
         arrows: record.arrows,
+        layoutChecks: record.layoutChecks,
+        selection: record.selection,
         context: record.context,
       );
     }
@@ -446,6 +455,105 @@ void main() {
     expect(outRecord.uploadedAt, isNull);
     expect(outRecord.uploadAttempts, 0);
   });
+
+  test(
+    'the upload policy: verdict events upload outside the subsample',
+    () async {
+      // #62/#63's field-failure runs are interesting regardless of
+      // their runId's hash side: a layout mismatch the check caught,
+      // a selection the user answered, a seam relax — the runs the
+      // flywheel most wants always upload.
+      String findRunIdOutside() {
+        for (var i = 0; ; i++) {
+          final id = 'bbbbbbbb-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+          final digest = sha256.convert(utf8.encode(id)).bytes;
+          if (digest[0] >= 26) return id;
+        }
+      }
+
+      RunRecord sidecarOf(
+        String runId, {
+        List<RunLayoutCheck>? layoutChecks,
+        RunSelection? selection,
+      }) {
+        final record = _record(
+          runId,
+          interesting: false,
+          layoutChecks: layoutChecks,
+          selection: selection,
+        );
+        return RunRecord(
+          runId: record.runId,
+          recordedAt: record.recordedAt,
+          engine: record.engine,
+          photo: RunPhoto(
+            contentHash: photoHash,
+            width: record.photo.width,
+            height: record.photo.height,
+          ),
+          calibration: record.calibration,
+          candidates: record.candidates,
+          arrows: record.arrows,
+          layoutChecks: record.layoutChecks,
+          selection: record.selection,
+          context: record.context,
+        );
+      }
+
+      photos.runRecordsByHash[photoHash] = [
+        // A layout mismatch, outside the subsample by runId.
+        sidecarOf(
+          findRunIdOutside(),
+          layoutChecks: const [
+            RunLayoutCheck(
+              spot: 0,
+              verdict: RunLayoutCheckVerdict.mismatch,
+              reason: 'gold→red at 0.40, want 0.20',
+              unclassifiableShare: 0.16,
+              measured: {'R': 0.4},
+            ),
+          ],
+        ),
+        // An answered ambiguity, outside the subsample by runId.
+        sidecarOf(
+          findRunIdOutside(),
+          selection: const RunSelection(
+            candidates: [
+              RunSelectionCandidate(
+                x: 430,
+                y: 400,
+                radius: 75,
+                source: 'rimContour',
+                typeScore: 1.0,
+              ),
+            ],
+            winner: 0,
+            margin: 0,
+            ambiguous: true,
+            relaxed: false,
+            userPick: 0,
+          ),
+        ),
+        // A seam relax, outside the subsample by runId.
+        sidecarOf(
+          findRunIdOutside(),
+          selection: const RunSelection(
+            candidates: [],
+            winner: -1,
+            margin: 0,
+            ambiguous: false,
+            relaxed: true,
+          ),
+        ),
+      ];
+      await queue.process();
+
+      final uploadedIds = client.uploadRunBodies
+          .map((body) => (jsonDecode(body) as Map)['runId'] as String)
+          .toList();
+      expect(uploadedIds, hasLength(3));
+    },
+  );
 
   test('revocation drops pending entries, keeps uploaded markers', () async {
     final uploaded = sidecarRecord();

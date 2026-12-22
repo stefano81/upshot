@@ -374,9 +374,26 @@ class UploadQueue {
   /// that guard against regression.
   bool _policySelects(RunRecord record) {
     if (record.uploadedAt != null) return false; // already gone.
+    // #62/#63's verdict events (#63's field telemetry): a layout
+    // mismatch (the abort the check caught), a selection the user
+    // answered, or a seam relax — the field-failure runs the
+    // flywheel most wants to see.
+    final layoutMismatch =
+        record.layoutChecks?.any(
+          (check) => check.verdict == RunLayoutCheckVerdict.mismatch,
+        ) ??
+        false;
+    final selection = record.selection;
+    final selectionEvent =
+        selection != null &&
+        (selection.ambiguous ||
+            selection.relaxed ||
+            selection.userPick != null);
     final interesting =
         record.calibration.autoFailed ||
         record.calibration.redone ||
+        layoutMismatch ||
+        selectionEvent ||
         record.candidates.any(
           (candidate) =>
               candidate.outcome == RunCandidateOutcome.moved ||
