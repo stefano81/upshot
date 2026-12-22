@@ -90,6 +90,23 @@ jobs:
 
       - run: flutter pub get
 
+      # The opencv_dart native build fetches the ~90 MB OpenCV
+      # source tarball from codeload once per build config — the
+      # host lib for `flutter test`, then one per ABI for the APK
+      # and AAB — and that fetch is flaky (see ci.yml's cache step
+      # for the evidence). Shares the repo-wide Actions cache with
+      # ci.yml; on a hit every config skips the download and the
+      # compile alike. The key rides on pubspec.lock, which pins
+      # dartcv4 and with it the OpenCV version. If a toolchain
+      # drift ever invalidates a restored build tree, delete the
+      # cache — the next run rebuilds from source.
+      - name: Cache the opencv_dart native build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
+          key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
+          restore-keys: dartcv4-deps-
+
       - name: Tests
         run: flutter test
 
