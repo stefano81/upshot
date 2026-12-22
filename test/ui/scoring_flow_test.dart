@@ -770,6 +770,53 @@ void main() {
     );
   });
 
+  // The first-run hint (#109): one sentence on the empty history
+  // tying the action cards to it — sticky-dismissed, and retired
+  // by the first session without needing the flag at all.
+  testWidgets('the empty history shows the first-run hint once', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpApp(tester);
+
+    expect(find.byKey(const ValueKey('first-run-hint')), findsOneWidget);
+    expect(find.text('No sessions yet'), findsOneWidget);
+
+    // Dismissed, the hint leaves; the quiet empty line stays.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('first-run-hint-dismiss')),
+    );
+    await tester.tap(find.byKey(const ValueKey('first-run-hint-dismiss')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('first-run-hint')), findsNothing);
+    expect(find.text('No sessions yet'), findsOneWidget);
+
+    // The dismissal is sticky — a fresh start over the same
+    // persisted prefs does not bring the hint back.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('hints.firstRun'), isTrue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
+        child: const ArcheryScorerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('first-run-hint')), findsNothing);
+    expect(find.text('No sessions yet'), findsOneWidget);
+  });
+
+  testWidgets('a session in history retires the first-run hint', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'only'));
+    await pumpApp(tester, repository: repo);
+    expect(find.byKey(const ValueKey('first-run-hint')), findsNothing);
+  });
+
   testWidgets('the score keypad mirrors the target ring colors', (
     tester,
   ) async {

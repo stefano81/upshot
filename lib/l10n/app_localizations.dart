@@ -419,6 +419,12 @@ abstract class AppLocalizations {
   /// **'No sessions yet'**
   String get noSessions;
 
+  /// No description provided for @firstRunHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here: pick a round, or free practice to just shoot.'**
+  String get firstRunHint;
+
   /// No description provided for @deleteSession.
   ///
   /// In en, this message translates to:

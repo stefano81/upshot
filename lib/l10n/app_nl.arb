@@ -87,6 +87,7 @@
   },
   "historyTitle": "Geschiedenis",
   "noSessions": "Nog geen sessies",
+  "firstRunHint": "Begin hier: kies een ronde, of vrij schieten om gewoon te schieten.",
   "deleteSession": "Sessie verwijderen",
   "groupingStats": "Groeperingsstatistieken",
   "delete": "Verwijderen",

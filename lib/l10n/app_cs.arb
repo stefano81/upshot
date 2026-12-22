@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historie",
   "noSessions": "Zatím žádné relace",
+  "firstRunHint": "Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.",
   "deleteSession": "Smazat relaci",
   "groupingStats": "Statistiky soustředění",
   "delete": "Smazat",

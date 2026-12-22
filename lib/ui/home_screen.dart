@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
@@ -11,6 +13,7 @@ import 'new_session_screen.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
 import 'session_title.dart';
+import 'settings_controller.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 
@@ -113,10 +116,56 @@ class HomeScreen extends ConsumerWidget {
   List<Widget> _historyTiles(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final summaries =
-        ref.watch(sessionSummariesProvider).value ?? <SessionSummary>[];
+    final summariesAsync = ref.watch(sessionSummariesProvider);
+    final summaries = summariesAsync.value ?? <SessionSummary>[];
     if (summaries.isEmpty) {
       return [
+        // The first-run hint (#109): one sentence tying the action
+        // cards above to the empty history below — no tour, no
+        // wizard. Only while the list has actually loaded (never a
+        // flash for a shooter whose history is on its way in), only
+        // until dismissed (sticky, a persisted flag) or until the
+        // first session retires it — the empty state is the hint's
+        // natural trigger.
+        if (summariesAsync.hasValue &&
+            !(ref.watch(settingsProvider).value?.firstRunHintDismissed ??
+                false))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Container(
+              key: const ValueKey('first-run-hint'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.firstRunHint,
+                      style: theme.textTheme.bodyMedium?.apply(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const ValueKey('first-run-hint-dismiss'),
+                    tooltip: l10n.close,
+                    icon: Icon(
+                      Symbols.close_rounded,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    onPressed: () => unawaited(
+                      ref.read(settingsProvider.notifier).dismissFirstRunHint(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(

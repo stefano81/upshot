@@ -99,6 +99,7 @@ class AppSettings {
     this.lastFreeFaceId,
     this.lastFreeDistanceM,
     this.lastFreeArrowsPerEnd,
+    this.firstRunHintDismissed = false,
   });
 
   /// The consent text's material version (#43). Bump when the
@@ -206,6 +207,13 @@ class AppSettings {
   final double? lastFreeDistanceM;
   final int? lastFreeArrowsPerEnd;
 
+  /// The first-run history hint's dismissal (#109): once the user
+  /// closes the "start here" hint it never returns — sticky across
+  /// launches, while the hint's natural end (the first session
+  /// existing) needs no flag at all: the empty history is the
+  /// hint's only other trigger.
+  final bool firstRunHintDismissed;
+
   /// The developer-mode default: off — diagnostics are opt-in,
   /// including in debug builds (flipped 2026-12-18 from "every
   /// non-release build": the debug surfaces are for working on the
@@ -228,6 +236,7 @@ class AppSettings {
     String? lastFreeFaceId,
     double? lastFreeDistanceM,
     int? lastFreeArrowsPerEnd,
+    bool? firstRunHintDismissed,
   }) => AppSettings(
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
@@ -246,6 +255,7 @@ class AppSettings {
     lastFreeFaceId: lastFreeFaceId ?? this.lastFreeFaceId,
     lastFreeDistanceM: lastFreeDistanceM ?? this.lastFreeDistanceM,
     lastFreeArrowsPerEnd: lastFreeArrowsPerEnd ?? this.lastFreeArrowsPerEnd,
+    firstRunHintDismissed: firstRunHintDismissed ?? this.firstRunHintDismissed,
   );
 
   /// [languageCode] has its own setter: null ("follow the system")
@@ -268,6 +278,7 @@ class AppSettings {
     lastFreeFaceId: lastFreeFaceId,
     lastFreeDistanceM: lastFreeDistanceM,
     lastFreeArrowsPerEnd: lastFreeArrowsPerEnd,
+    firstRunHintDismissed: firstRunHintDismissed,
   );
 
   /// The override as a [Locale] (null = follow the system). Codes
@@ -330,6 +341,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _freeFaceKey = 'free.face';
   static const _freeDistanceKey = 'free.distanceM';
   static const _freeArrowsKey = 'free.arrowsPerEnd';
+  static const _firstRunHintKey = 'hints.firstRun';
 
   @override
   Future<AppSettings> build() async {
@@ -372,6 +384,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       lastFreeFaceId: prefs.getString(_freeFaceKey),
       lastFreeDistanceM: prefs.getDouble(_freeDistanceKey),
       lastFreeArrowsPerEnd: prefs.getInt(_freeArrowsKey),
+      firstRunHintDismissed: prefs.getBool(_firstRunHintKey) ?? false,
     );
   }
 
@@ -426,6 +439,14 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setKeepPhotosOnDevice(bool value) => _mutate(
     (settings) => settings.copyWith(keepPhotosOnDevice: value),
     (prefs) => prefs.setBool(_keepPhotosKey, value),
+  );
+
+  /// Dismisses the first-run history hint for good (#109): the
+  /// flag is write-once — nothing ever clears it, and the hint's
+  /// other end (the first session existing) needs no flag at all.
+  Future<void> dismissFirstRunHint() => _mutate(
+    (settings) => settings.copyWith(firstRunHintDismissed: true),
+    (prefs) => prefs.setBool(_firstRunHintKey, true),
   );
 
   /// Grants consent — only the consent screen calls this, recording

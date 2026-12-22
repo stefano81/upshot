@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historia",
   "noSessions": "Jeszcze nie ma sesji",
+  "firstRunHint": "Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.",
   "deleteSession": "Usuń sesję",
   "groupingStats": "Statystyki skupień",
   "delete": "Usuń",

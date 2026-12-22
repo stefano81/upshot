@@ -202,6 +202,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSessions => 'Henüz seans yok';
 
   @override
+  String get firstRunHint =>
+      'Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.';
+
+  @override
   String get deleteSession => 'Seansı sil';
 
   @override

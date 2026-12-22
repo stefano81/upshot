@@ -202,6 +202,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSessions => 'No sessions yet';
 
   @override
+  String get firstRunHint =>
+      'Start here: pick a round, or free practice to just shoot.';
+
+  @override
   String get deleteSession => 'Delete session';
 
   @override

@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historial",
   "noSessions": "Aún no hay sesiones",
+  "firstRunHint": "Empieza aquí: elige una vuelta, o entrenamiento libre para simplemente tirar.",
   "deleteSession": "Eliminar sesión",
   "groupingStats": "Estadísticas de agrupación",
   "delete": "Eliminar",

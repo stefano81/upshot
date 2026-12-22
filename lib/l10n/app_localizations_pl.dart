@@ -206,6 +206,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get noSessions => 'Jeszcze nie ma sesji';
 
   @override
+  String get firstRunHint =>
+      'Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.';
+
+  @override
   String get deleteSession => 'Usuń sesję';
 
   @override

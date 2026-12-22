@@ -87,6 +87,7 @@
   },
   "historyTitle": "Stair",
   "noSessions": "Níl aon seisiún fós",
+  "firstRunHint": "Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.",
   "deleteSession": "Scrios an seisiún",
   "groupingStats": "Staitisticí grúpála",
   "delete": "Scrios",

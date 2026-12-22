@@ -208,6 +208,10 @@ class AppLocalizationsGa extends AppLocalizations {
   String get noSessions => 'Níl aon seisiún fós';
 
   @override
+  String get firstRunHint =>
+      'Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.';
+
+  @override
   String get deleteSession => 'Scrios an seisiún';
 
   @override

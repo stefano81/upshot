@@ -87,6 +87,7 @@
   },
   "historyTitle": "Historique",
   "noSessions": "Aucune session pour l'instant",
+  "firstRunHint": "Commencez ici : choisissez un tour, ou l'entraînement libre pour simplement tirer.",
   "deleteSession": "Supprimer la session",
   "groupingStats": "Statistiques de groupement",
   "delete": "Supprimer",

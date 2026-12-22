@@ -202,6 +202,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noSessions => 'Még nincs munkamenet';
 
   @override
+  String get firstRunHint =>
+      'Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.';
+
+  @override
   String get deleteSession => 'Munkamenet törlése';
 
   @override

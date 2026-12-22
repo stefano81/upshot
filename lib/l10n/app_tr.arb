@@ -87,6 +87,7 @@
   },
   "historyTitle": "Geçmiş",
   "noSessions": "Henüz seans yok",
+  "firstRunHint": "Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.",
   "deleteSession": "Seansı sil",
   "groupingStats": "Gruplama istatistikleri",
   "delete": "Sil",

@@ -202,6 +202,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noSessions => 'Ainda sem sessões';
 
   @override
+  String get firstRunHint =>
+      'Comece aqui: escolha uma rodada, ou treino livre para simplesmente atirar.';
+
+  @override
   String get deleteSession => 'Eliminar sessão';
 
   @override
@@ -1630,6 +1634,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get noSessions => 'Ainda sem sessões';
+
+  @override
+  String get firstRunHint =>
+      'Comece por aqui: escolha uma rodada, ou treino livre para simplesmente atirar.';
 
   @override
   String get deleteSession => 'Excluir sessão';

@@ -87,6 +87,7 @@
   },
   "historyTitle": "History",
   "noSessions": "No sessions yet",
+  "firstRunHint": "Start here: pick a round, or free practice to just shoot.",
   "deleteSession": "Delete session",
   "groupingStats": "Grouping stats",
   "delete": "Delete",

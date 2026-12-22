@@ -206,6 +206,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get noSessions => 'Zatím žádné relace';
 
   @override
+  String get firstRunHint =>
+      'Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.';
+
+  @override
   String get deleteSession => 'Smazat relaci';
 
   @override

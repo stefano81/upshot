@@ -87,6 +87,7 @@
   },
   "historyTitle": "Cronologia",
   "noSessions": "Ancora nessuna sessione",
+  "firstRunHint": "Inizia qui: scegli un turno, o l'allenamento libero per tirare e basta.",
   "deleteSession": "Elimina sessione",
   "groupingStats": "Statistiche di raggruppamento",
   "delete": "Elimina",

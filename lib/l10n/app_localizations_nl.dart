@@ -202,6 +202,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get noSessions => 'Nog geen sessies';
 
   @override
+  String get firstRunHint =>
+      'Begin hier: kies een ronde, of vrij schieten om gewoon te schieten.';
+
+  @override
   String get deleteSession => 'Sessie verwijderen';
 
   @override

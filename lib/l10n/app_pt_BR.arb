@@ -87,6 +87,7 @@
   },
   "historyTitle": "Histórico",
   "noSessions": "Ainda sem sessões",
+  "firstRunHint": "Comece por aqui: escolha uma rodada, ou treino livre para simplesmente atirar.",
   "deleteSession": "Excluir sessão",
   "groupingStats": "Estatísticas de agrupamento",
   "delete": "Excluir",

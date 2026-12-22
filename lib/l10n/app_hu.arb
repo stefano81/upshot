@@ -87,6 +87,7 @@
   },
   "historyTitle": "Előzmények",
   "noSessions": "Még nincs munkamenet",
+  "firstRunHint": "Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.",
   "deleteSession": "Munkamenet törlése",
   "groupingStats": "Csoportosulási statisztikák",
   "delete": "Törlés",
