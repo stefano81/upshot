@@ -532,6 +532,8 @@
   "addPhotoTooltip": "Cuir grianghraf an deiridh leis",
   "photoAttachedTooltip": "Grianghraf an deiridh (tapáil chun féachaint nó athghlacadh)",
   "photoReplacedNote": "Athsholáthraíodh an grianghraf — fanann scór an deiridh",
+  "cameraPermissionMessage": "Teastaíonn rochtain ar an gceamara chun deireanna a ghrianghrafú — ceadaigh é sna Socruití agus tar ar ais, nó cealaigh agus roghnaigh grianghraf ón ghailearaí",
+  "captureInAppUnavailable": "Níl an ceamara in-ap ar fáil — úsáidfear ceamara an chórais",
   "switchToPad": "Athraigh go dtí an painéal luachanna",
   "switchToTarget": "Athraigh go dtí an sprioc",
   "captureFailedPlain": "Níorbh fhéidir an grianghraf sin a úsáid — níor sábháladh rud ar bith.",

@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Beurtfoto toevoegen",
   "photoAttachedTooltip": "Beurtfoto (tik om te bekijken of opnieuw te nemen)",
   "photoReplacedNote": "Foto vervangen — de punten van de beurt blijven staan",
+  "cameraPermissionMessage": "Om endes te fotograferen is cameratoegang nodig — sta het toe in Instellingen en kom terug, of annuleer en kies een foto uit de galerij",
+  "captureInAppUnavailable": "In-app camera niet beschikbaar — de systeemcamera wordt gebruikt",
   "switchToPad": "Naar waardepaneel wisselen",
   "switchToTarget": "Naar het doel wisselen",
   "captureFailedPlain": "Die foto kon niet gebruikt worden — er is niets opgeslagen.",

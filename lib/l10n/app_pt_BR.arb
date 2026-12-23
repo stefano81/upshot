@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Adicionar foto da série",
   "photoAttachedTooltip": "Foto da série (toque para ver ou refazer)",
   "photoReplacedNote": "Foto substituída — os pontos da série ficam",
+  "cameraPermissionMessage": "Para fotografar as séries é preciso acesso à câmera — permita-o nas Configurações e volte, ou cancele e escolha uma foto da galeria",
+  "captureInAppUnavailable": "Câmera integrada indisponível — será usada a do sistema",
   "switchToPad": "Trocar para o teclado de valores",
   "switchToTarget": "Trocar para o alvo",
   "captureFailedPlain": "Não foi possível usar essa foto — nada foi salvo.",

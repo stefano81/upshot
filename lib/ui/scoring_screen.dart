@@ -18,6 +18,7 @@ import '../domain/stats.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import '../photos/run_record.dart';
+import 'capture_screen.dart';
 import 'magnifier_lens.dart';
 import 'photo_scoring_view.dart';
 import 'session_controller.dart';
@@ -506,6 +507,48 @@ Future<void> _captureAndReport(
       .read(sessionProvider.notifier)
       .capturePhoto(source, replacing: replacing);
   if (!context.mounted) return;
+  _reportCaptureResult(context, ref, result);
+}
+
+/// The in-app capture door (#117): push the capture screen, then run
+/// whatever it decided — the bytes through the pipeline, or the
+/// system-camera fallback when the in-app controller could not start
+/// (robustness: the capture loop must survive either path failing).
+Future<void> _captureInApp(BuildContext context, WidgetRef ref) async {
+  final outcome = await Navigator.of(context).push<CaptureScreenResult>(
+    MaterialPageRoute<CaptureScreenResult>(
+      fullscreenDialog: true,
+      builder: (context) => const CaptureScreen(),
+    ),
+  );
+  if (!context.mounted || outcome == null) return;
+  switch (outcome) {
+    case CapturedPhoto(:final bytes):
+      final replacing = ref.read(currentEndPhotoProvider).value;
+      final result = await ref
+          .read(sessionProvider.notifier)
+          .capturePhotoBytes(bytes, replacing: replacing);
+      if (!context.mounted) return;
+      _reportCaptureResult(context, ref, result);
+    case FallbackToSystemCamera():
+      // The hand-back says itself, then takes it — never silently.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.captureInAppUnavailable),
+        ),
+      );
+      await _captureAndReport(context, ref, ImageSource.camera);
+  }
+}
+
+/// What a capture attempt tells the user: failures explain
+/// themselves, a retake's replacement says it happened (#111).
+void _reportCaptureResult(
+  BuildContext context,
+  WidgetRef ref,
+  PhotoCaptureResult result,
+) {
+  if (!context.mounted) return;
   if (result is PhotoCaptureFailed) {
     final developerMode =
         ref.read(settingsProvider).value?.developerMode ?? false;
@@ -592,7 +635,7 @@ void _showPhotoSheet(
             ),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              unawaited(_captureAndReport(context, ref, ImageSource.camera));
+              unawaited(_captureInApp(context, ref));
             },
           ),
           ListTile(

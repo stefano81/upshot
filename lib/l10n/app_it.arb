@@ -532,6 +532,8 @@
   "addPhotoTooltip": "Aggiungi foto della volée",
   "photoAttachedTooltip": "Foto della volée (tocca per vedere o rifare)",
   "photoReplacedNote": "Foto sostituita — i punti della volata restano",
+  "cameraPermissionMessage": "Per fotografare le volate serve l'accesso alla fotocamera — consentilo nelle Impostazioni e torna, oppure annulla e scegli una foto dalla galleria",
+  "captureInAppUnavailable": "Fotocamera integrata non disponibile — si usa quella di sistema",
   "switchToPad": "Passa alla tastiera",
   "switchToTarget": "Passa al bersaglio",
   "captureFailedPlain": "Impossibile usare quella foto — non è stato salvato nulla.",

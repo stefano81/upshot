@@ -845,6 +845,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get photoReplacedNote => 'Foto substituída — os pontos da série ficam';
 
   @override
+  String get cameraPermissionMessage =>
+      'Para fotografar as séries é preciso acesso à câmara — permita-o nas Definições e volte, ou cancele e escolha uma foto da galeria';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Câmara integrada indisponível — será usada a do sistema';
+
+  @override
   String get switchToPad => 'Trocar para o teclado de valores';
 
   @override
@@ -2303,6 +2311,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get photoReplacedNote => 'Foto substituída — os pontos da série ficam';
+
+  @override
+  String get cameraPermissionMessage =>
+      'Para fotografar as séries é preciso acesso à câmera — permita-o nas Configurações e volte, ou cancele e escolha uma foto da galeria';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Câmera integrada indisponível — será usada a do sistema';
 
   @override
   String get switchToPad => 'Trocar para o teclado de valores';

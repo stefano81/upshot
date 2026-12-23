@@ -59,6 +59,12 @@ Decoder _guardedDecoder(Uint8List bytes) {
 /// frame still gets ~130 px per scoring zone), small enough to keep
 /// sessions light.
 ///
+/// Orientation is baked here: the decoders ignore EXIF, and the
+/// stored bytes must be upright without the tag — the platform
+/// picker bakes rotation into its scaled output, but the in-app
+/// camera (#117) hands back orientation-tagged JPEGs, and the
+/// re-encode below drops the tag either way.
+///
 /// Throws [ArgumentError] for bytes that are not a decodable image —
 /// capture time is the moment to fail loudly.
 Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
@@ -67,11 +73,12 @@ Uint8List processPhoto(Uint8List bytes, {int maxDimension = 1600}) {
   if (decoded == null) {
     throw ArgumentError('undecodable image');
   }
+  final oriented = bakeOrientation(decoded);
 
-  var result = decoded;
-  final longestSide = decoded.width > decoded.height
-      ? decoded.width
-      : decoded.height;
+  var result = oriented;
+  final longestSide = oriented.width > oriented.height
+      ? oriented.width
+      : oriented.height;
   if (longestSide > maxDimension) {
     final scale = maxDimension / longestSide;
     result = copyResize(

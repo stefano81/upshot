@@ -386,9 +386,43 @@ class SessionController extends Notifier<ScoringSession?> {
       return _captureFailed(error, stack);
     }
     if (picked == null) return const PhotoPickCancelled();
+    final Uint8List bytes;
+    try {
+      bytes = await picked.readAsBytes();
+    } on Object catch (error, stack) {
+      // The pick itself can fail on read — same reporting contract
+      // as the pipeline below, never a thrown surprise.
+      return _captureFailed(error, stack);
+    }
+    return _attachProcessedPhoto(session, bytes, replacing: replacing);
+  }
+
+  /// The in-app capture door (#117): JPEG bytes straight from the
+  /// capture screen — no picker, no file round-trip. The same
+  /// pipeline from processPhoto on, the same result types (the
+  /// #111 replacement note rides along).
+  Future<PhotoCaptureResult> capturePhotoBytes(
+    Uint8List bytes, {
+    EndPhoto? replacing,
+  }) async {
+    final session = state;
+    if (session == null) return const PhotoPickCancelled();
+    return _attachProcessedPhoto(session, bytes, replacing: replacing);
+  }
+
+  /// The shared tail of both capture doors (#117): bytes →
+  /// processPhoto → content-addressed store → row for the current
+  /// end → photo scoring open. The swap report (#111) rides the
+  /// result; what the end carried arrives from the caller — reading
+  /// the end-photo provider from in here would be circular (it
+  /// watches this controller's own state).
+  Future<PhotoCaptureResult> _attachProcessedPhoto(
+    ScoringSession session,
+    Uint8List bytes, {
+    EndPhoto? replacing,
+  }) async {
     var replaced = false;
     try {
-      final bytes = await picked.readAsBytes();
       final processed = processPhoto(bytes);
       final contentHash = await ref.read(photoStoreProvider).put(processed);
       await ref
@@ -399,10 +433,7 @@ class SessionController extends Notifier<ScoringSession?> {
             capturedAt: DateTime.now(),
           );
       // The swap is real only when the photo differs — identical
-      // bytes hash identically and nothing moved. What the end
-      // carried arrives from the caller (#111): reading the
-      // end-photo provider from in here would be circular (it
-      // watches this controller's own state).
+      // bytes hash identically and nothing moved.
       replaced = replacing != null && replacing.contentHash != contentHash;
     } on Object catch (error, stack) {
       return _captureFailed(error, stack);

@@ -846,6 +846,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Fotoğraf değiştirildi — serinin puanları kalır';
 
   @override
+  String get cameraPermissionMessage =>
+      'Serileri fotoğraflamak için kamera erişimi gerekiyor — Ayarlar\'dan izin verip geri dönün, ya da iptal edip galeriden bir fotoğraf seçin';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Uygulama içi kamera kullanılamıyor — sistem kamerası kullanılacak';
+
+  @override
   String get switchToPad => 'Değer tuş takımına geç';
 
   @override

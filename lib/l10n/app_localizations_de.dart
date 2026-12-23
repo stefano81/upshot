@@ -845,6 +845,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get photoReplacedNote => 'Foto ersetzt — die Punkte der Pass bleiben';
 
   @override
+  String get cameraPermissionMessage =>
+      'Um Enden zu fotografieren, wird der Kamerazugriff benötigt — in den Einstellungen erlauben und zurückkehren, oder abbrechen und ein Foto aus der Galerie wählen';
+
+  @override
+  String get captureInAppUnavailable =>
+      'In-App-Kamera nicht verfügbar — die Systemkamera wird verwendet';
+
+  @override
   String get switchToPad => 'Zum Wertungsfeld wechseln';
 
   @override

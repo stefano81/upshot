@@ -107,7 +107,7 @@ Icon captureIcon(WidgetTester tester) => tester.widget<Icon>(
 /// can't-verify — proceed (#62) — so the record-pipeline tests
 /// exercise the flow, not the face. (Black would classify as the
 /// black zone and the check would reject the "face".)
-Uint8List _grayPhoto() {
+Uint8List grayPhoto() {
   final photo = img.Image(width: 640, height: 480, numChannels: 3);
   img.fillRect(
     photo,
@@ -131,7 +131,7 @@ void main() {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
     // A real (tiny) JPEG so processPhoto accepts it.
-    final jpeg = _grayPhoto();
+    final jpeg = grayPhoto();
     final picker = _MockImagePicker(XFile.fromData(jpeg));
     ImagePickerPlatform.instance = picker;
 
@@ -207,7 +207,7 @@ void main() {
   ) async {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
-    final picker = _MockImagePicker(XFile.fromData(_grayPhoto()));
+    final picker = _MockImagePicker(XFile.fromData(grayPhoto()));
     ImagePickerPlatform.instance = picker;
 
     await pumpApp(
@@ -306,7 +306,7 @@ void main() {
     // Recording follows consent alone (#44: the record switch
     // retired; the consent screen is the opt-in).
     SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
-    final jpeg = _grayPhoto();
+    final jpeg = grayPhoto();
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
     await pumpApp(
@@ -375,7 +375,7 @@ void main() {
     final repository = FakeSessionRepository();
     final photoStore = _FakePhotoStore();
     SharedPreferences.setMockInitialValues({'recognition.dataConsent': true});
-    final jpeg = _grayPhoto();
+    final jpeg = grayPhoto();
     ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(jpeg));
 
     await pumpApp(
@@ -466,7 +466,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('capture-photo')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('take-photo')));
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
     await tester.pumpAndSettle();
 
     expect(photoStore.stored, isEmpty);

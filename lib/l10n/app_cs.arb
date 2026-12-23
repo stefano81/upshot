@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Přidat fotku série",
   "photoAttachedTooltip": "Fotka série (klepněte pro zobrazení nebo nový snímek)",
   "photoReplacedNote": "Foto nahrazeno — skóre série zůstává",
+  "cameraPermissionMessage": "Fotografování konců vyžaduje přístup k fotoaparátu — povolte ho v Nastavení a vraťte se, nebo zrušte a vyberte fotku z galerie",
+  "captureInAppUnavailable": "Vestavěný fotoaparát není dostupný — používá se systémový",
   "switchToPad": "Přepnout na číselnou klávesnici",
   "switchToTarget": "Přepnout na terč",
   "captureFailedPlain": "Tu fotku nešlo použít — nebylo nic uloženo.",

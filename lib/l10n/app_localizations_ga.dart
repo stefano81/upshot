@@ -855,6 +855,14 @@ class AppLocalizationsGa extends AppLocalizations {
       'Athsholáthraíodh an grianghraf — fanann scór an deiridh';
 
   @override
+  String get cameraPermissionMessage =>
+      'Teastaíonn rochtain ar an gceamara chun deireanna a ghrianghrafú — ceadaigh é sna Socruití agus tar ar ais, nó cealaigh agus roghnaigh grianghraf ón ghailearaí';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Níl an ceamara in-ap ar fáil — úsáidfear ceamara an chórais';
+
+  @override
   String get switchToPad => 'Athraigh go dtí an painéal luachanna';
 
   @override

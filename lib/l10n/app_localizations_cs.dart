@@ -851,6 +851,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get photoReplacedNote => 'Foto nahrazeno — skóre série zůstává';
 
   @override
+  String get cameraPermissionMessage =>
+      'Fotografování konců vyžaduje přístup k fotoaparátu — povolte ho v Nastavení a vraťte se, nebo zrušte a vyberte fotku z galerie';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Vestavěný fotoaparát není dostupný — používá se systémový';
+
+  @override
   String get switchToPad => 'Přepnout na číselnou klávesnici';
 
   @override

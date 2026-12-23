@@ -847,6 +847,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Photo remplacée — les points de la volée sont conservés';
 
   @override
+  String get cameraPermissionMessage =>
+      'Photographier les volées nécessite l\'accès à l’appareil photo — autorisez-le dans Réglages et revenez, ou annulez et choisissez une photo dans la galerie';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Appareil photo intégré indisponible — utilisation de l’appareil du système';
+
+  @override
   String get switchToPad => 'Passer au pavé de saisie';
 
   @override

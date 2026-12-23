@@ -1373,6 +1373,18 @@ abstract class AppLocalizations {
   /// **'Photo replaced — the end\'s scores stay'**
   String get photoReplacedNote;
 
+  /// No description provided for @cameraPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is needed to photograph ends — allow it in Settings and come back, or cancel and pick from the gallery'**
+  String get cameraPermissionMessage;
+
+  /// No description provided for @captureInAppUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app camera unavailable — using the system camera'**
+  String get captureInAppUnavailable;
+
   /// No description provided for @switchToPad.
   ///
   /// In en, this message translates to:

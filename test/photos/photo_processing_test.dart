@@ -183,4 +183,23 @@ void main() {
       ),
     );
   });
+
+  test(
+    'bakes EXIF orientation — stored bytes stand upright without the tag',
+    () {
+      // The in-app camera's shape (#117): a landscape photo tagged
+      // orientation 6 (rotate 90° to display). Decoders here ignore
+      // EXIF and the re-encode drops it, so the bake is what keeps the
+      // stored photo upright — the platform picker bakes rotation into
+      // its scaled output, the camera hands back the tag instead.
+      final image = Image(width: 200, height: 100);
+      image.exif.imageIfd.orientation = 6;
+      final tagged = encodeJpg(image, quality: 90);
+
+      final stored = processPhoto(tagged);
+      final decoded = decodeJpg(stored)!;
+      expect(decoded.width, 100);
+      expect(decoded.height, 200);
+    },
+  );
 }

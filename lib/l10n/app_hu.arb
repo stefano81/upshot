@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Menet fotójának hozzáadása",
   "photoAttachedTooltip": "Menet fotója (koppints a megtekintéshez vagy újrafelvételhez)",
   "photoReplacedNote": "A fotó kicserélve — a menet pontjai megmaradnak",
+  "cameraPermissionMessage": "A végek lefényképezéséhez kamera-hozzáférés kell — engedélyezd a Beállításokban és térj vissza, vagy mondj le és válassz képet a galériából",
+  "captureInAppUnavailable": "A beépített kamera nem érhető el — a rendszer kamerája lesz használva",
   "switchToPad": "Váltás értékpanelre",
   "switchToTarget": "Váltás célra",
   "captureFailedPlain": "Az a fotó nem használható — semmi sem lett mentve.",

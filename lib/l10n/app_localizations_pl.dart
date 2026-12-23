@@ -851,6 +851,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get photoReplacedNote => 'Zdjęcie zastąpione — punkty serii zostają';
 
   @override
+  String get cameraPermissionMessage =>
+      'Fotografowanie serii wymaga dostępu do aparatu — zezwól na to w Ustawieniach i wróć, albo anuluj i wybierz zdjęcie z galerii';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Aparat w aplikacji niedostępny — użyty zostanie systemowy';
+
+  @override
   String get switchToPad => 'Przełącz na klawiaturę wartości';
 
   @override

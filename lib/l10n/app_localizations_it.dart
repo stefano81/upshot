@@ -846,6 +846,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Foto sostituita — i punti della volata restano';
 
   @override
+  String get cameraPermissionMessage =>
+      'Per fotografare le volate serve l\'accesso alla fotocamera — consentilo nelle Impostazioni e torna, oppure annulla e scegli una foto dalla galleria';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Fotocamera integrata non disponibile — si usa quella di sistema';
+
+  @override
   String get switchToPad => 'Passa alla tastiera';
 
   @override

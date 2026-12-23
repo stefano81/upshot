@@ -846,6 +846,14 @@ class AppLocalizationsHu extends AppLocalizations {
       'A fotó kicserélve — a menet pontjai megmaradnak';
 
   @override
+  String get cameraPermissionMessage =>
+      'A végek lefényképezéséhez kamera-hozzáférés kell — engedélyezd a Beállításokban és térj vissza, vagy mondj le és válassz képet a galériából';
+
+  @override
+  String get captureInAppUnavailable =>
+      'A beépített kamera nem érhető el — a rendszer kamerája lesz használva';
+
+  @override
   String get switchToPad => 'Váltás értékpanelre';
 
   @override

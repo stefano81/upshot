@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Seri fotoğrafı ekle",
   "photoAttachedTooltip": "Seri fotoğrafı (görüntülemek veya yeniden çekmek için dokunun)",
   "photoReplacedNote": "Fotoğraf değiştirildi — serinin puanları kalır",
+  "cameraPermissionMessage": "Serileri fotoğraflamak için kamera erişimi gerekiyor — Ayarlar'dan izin verip geri dönün, ya da iptal edip galeriden bir fotoğraf seçin",
+  "captureInAppUnavailable": "Uygulama içi kamera kullanılamıyor — sistem kamerası kullanılacak",
   "switchToPad": "Değer tuş takımına geç",
   "switchToTarget": "Hedefe geç",
   "captureFailedPlain": "O fotoğraf kullanılamadı — hiçbir şey kaydedilmedi.",

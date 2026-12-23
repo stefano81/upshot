@@ -29,6 +29,7 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   archive: ^4.0.0
+  camera: ^0.12.2
   crypto: ^3.0.8
   cryptography: ^2.9.0
   # The following adds the Cupertino Icons font to your application.
@@ -83,6 +84,7 @@ hooks:
 
 dev_dependencies:
   build_runner: ^2.17.1
+  camera_platform_interface: ^2.15.1
   drift_dev: ^2.36.0
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

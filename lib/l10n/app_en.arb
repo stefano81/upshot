@@ -493,6 +493,8 @@
   "addPhotoTooltip": "Add end photo",
   "photoAttachedTooltip": "End photo (tap to view or retake)",
   "photoReplacedNote": "Photo replaced — the end's scores stay",
+  "cameraPermissionMessage": "Camera access is needed to photograph ends — allow it in Settings and come back, or cancel and pick from the gallery",
+  "captureInAppUnavailable": "In-app camera unavailable — using the system camera",
   "switchToPad": "Switch to value pad",
   "switchToTarget": "Switch to target",
   "captureFailedPlain": "Could not use that photo — nothing was saved.",

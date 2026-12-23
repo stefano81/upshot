@@ -846,6 +846,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Foto reemplazada — los puntos de la tanda se conservan';
 
   @override
+  String get cameraPermissionMessage =>
+      'Para fotografiar las tandas se necesita acceso a la cámara — permítelo en Ajustes y vuelve, o cancela y elige una foto de la galería';
+
+  @override
+  String get captureInAppUnavailable =>
+      'Cámara integrada no disponible — se usará la del sistema';
+
+  @override
   String get switchToPad => 'Cambiar al teclado de valores';
 
   @override

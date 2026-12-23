@@ -843,6 +843,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoReplacedNote => 'Photo replaced — the end\'s scores stay';
 
   @override
+  String get cameraPermissionMessage =>
+      'Camera access is needed to photograph ends — allow it in Settings and come back, or cancel and pick from the gallery';
+
+  @override
+  String get captureInAppUnavailable =>
+      'In-app camera unavailable — using the system camera';
+
+  @override
   String get switchToPad => 'Switch to value pad';
 
   @override

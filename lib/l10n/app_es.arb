@@ -516,6 +516,8 @@
   "addPhotoTooltip": "Añadir foto de la tanda",
   "photoAttachedTooltip": "Foto de la tanda (toca para ver o repetir)",
   "photoReplacedNote": "Foto reemplazada — los puntos de la tanda se conservan",
+  "cameraPermissionMessage": "Para fotografiar las tandas se necesita acceso a la cámara — permítelo en Ajustes y vuelve, o cancela y elige una foto de la galería",
+  "captureInAppUnavailable": "Cámara integrada no disponible — se usará la del sistema",
   "switchToPad": "Cambiar al teclado de valores",
   "switchToTarget": "Cambiar a la diana",
   "captureFailedPlain": "No se pudo usar esa foto — no se guardó nada.",

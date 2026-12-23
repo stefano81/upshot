@@ -846,6 +846,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Foto vervangen — de punten van de beurt blijven staan';
 
   @override
+  String get cameraPermissionMessage =>
+      'Om endes te fotograferen is cameratoegang nodig — sta het toe in Instellingen en kom terug, of annuleer en kies een foto uit de galerij';
+
+  @override
+  String get captureInAppUnavailable =>
+      'In-app camera niet beschikbaar — de systeemcamera wordt gebruikt';
+
+  @override
   String get switchToPad => 'Naar waardepaneel wisselen';
 
   @override

@@ -532,6 +532,8 @@
   "addPhotoTooltip": "Ajouter la photo de la volée",
   "photoAttachedTooltip": "Photo de la volée (touchez pour voir ou reprendre)",
   "photoReplacedNote": "Photo remplacée — les points de la volée sont conservés",
+  "cameraPermissionMessage": "Photographier les volées nécessite l'accès à l’appareil photo — autorisez-le dans Réglages et revenez, ou annulez et choisissez une photo dans la galerie",
+  "captureInAppUnavailable": "Appareil photo intégré indisponible — utilisation de l’appareil du système",
   "switchToPad": "Passer au pavé de saisie",
   "switchToTarget": "Passer à la cible",
   "captureFailedPlain": "Impossible d'utiliser cette photo — rien n'a été enregistré.",
