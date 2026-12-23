@@ -53,9 +53,7 @@ class HomeScreen extends ConsumerWidget {
                 key: const ValueKey('home-last-session-subtitle'),
                 lastSessionLabel(l10n, summaries.first.date),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant.withValues(
-                    alpha: 0.7,
-                  ),
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -193,7 +191,6 @@ class HomeScreen extends ConsumerWidget {
           child: Card(
             elevation: 0,
             margin: EdgeInsets.zero,
-            color: Colors.white10,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(
