@@ -93,7 +93,7 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: colorScheme.surfaceContainerLow,
         elevation: 2,
-        shadowColor: colorScheme.shadow.withOpacity(0.12),
+        shadowColor: colorScheme.shadow.withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dialogTheme: DialogThemeData(
