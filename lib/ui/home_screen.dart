@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
             Text(
               key: const ValueKey('home-last-session-subtitle'),
               summaries.isEmpty
-                  ? l10n.noSessions
+                  ? l10n.noSessionsYetSubtitle
                   : l10n.lastSessionAgo(_formatTimeAgo(summaries.first.date)),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant.withValues(
