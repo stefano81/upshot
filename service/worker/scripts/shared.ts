@@ -85,6 +85,23 @@ export async function api(
   return parsed;
 }
 
+/// One admin-surface DELETE with the operator bearer — the
+/// incident purge's transport (#123). Same error shape as [api].
+export async function apiDelete(endpoint: string, token: string, path: string): Promise<unknown> {
+  const response = await fetch(`${endpoint.replace(/\/+$/, '')}${path}`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const parsed: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      (parsed as { error?: { message?: string } } | null)?.error?.message ??
+      `no error body (HTTP ${response.status})`;
+    throw new HttpError(response.status, `HTTP ${response.status}: ${message}`);
+  }
+  return parsed;
+}
+
 /// The common failure exit: the error's own words, the 401 token
 /// hint, exit 1. Callers with endpoint-specific hints print them
 /// first.

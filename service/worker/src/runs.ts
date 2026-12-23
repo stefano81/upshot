@@ -35,6 +35,7 @@ import {
   badRequest,
   budgetExceeded,
   forbidden,
+  imageUploadsDisabled,
   quotaExceeded,
   runNotFound,
   tooLarge,
@@ -139,6 +140,12 @@ export const imageKey = corpusKey;
  * orphaned images cannot (design: "R2 layout & lifecycle").
  */
 export async function handleImagePut(request: Request, env: Env, runId: string): Promise<Response> {
+  // #123: the image-only incident brake. Records, review, export,
+  // and deletion stay available; only new image bytes are refused.
+  if (env.IMAGE_UPLOADS_DISABLED === 'true' || env.IMAGE_UPLOADS_DISABLED === '1') {
+    return imageUploadsDisabled();
+  }
+
   const body = new Uint8Array(await request.arrayBuffer());
   if (body.byteLength > MAX_IMAGE_BYTES) return tooLarge(MAX_IMAGE_BYTES);
 

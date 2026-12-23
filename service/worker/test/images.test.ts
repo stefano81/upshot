@@ -19,6 +19,7 @@ import {
   deviceHeaders,
   exifJpeg,
   newTestDevice,
+  OPERATOR_AUTH,
   postRun,
   registerDevice,
   type TestDevice,
@@ -349,4 +350,71 @@ test('wrong method on the image path: 405; malformed runId: 404', async () => {
     headers: APP_AUTH,
   });
   expect(malformed.status).toBe(404);
+});
+
+test('the image-only kill switch pauses image writes, not records or operator reads', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { bytes, record } = await artifactFixture(device);
+  expect((await postRun(record, device)).status).toBe(201);
+  const path = `/v1/runs/${record.runId}/image`;
+  const headers = await deviceHeaders(device, 'PUT', path, bytes);
+
+  for (const flag of ['true', '1']) {
+    const pausedEnv: Env = {
+      DB: env.DB,
+      BUCKET: env.BUCKET,
+      APP_TOKEN: 'test-app-token',
+      OPERATOR_TOKEN: 'test-operator-token',
+      IMAGE_UPLOADS_DISABLED: flag,
+    };
+    const response = await worker.fetch(
+      new Request(`https://example.com${path}`, {
+        method: 'PUT',
+        headers: { ...APP_AUTH, ...headers },
+        body: bytes,
+      }),
+      pausedEnv,
+      {} as ExecutionContext,
+    );
+    expect(response.status).toBe(503);
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+      'image_uploads_disabled',
+    );
+
+    // The rest of the service stays up: health, a record POST, and
+    // the operator review queue.
+    const health = await worker.fetch(
+      new Request('https://example.com/v1/health'),
+      pausedEnv,
+      {} as ExecutionContext,
+    );
+    expect(health.status).toBe(200);
+
+    const second = recordWith({
+      deviceId: device.deviceId,
+      runId: '11111111-2222-4333-8444-555555555555',
+    });
+    const secondBody = badJson(JSON.stringify(second));
+    const secondHeaders = await deviceHeaders(device, 'POST', '/v1/runs', secondBody);
+    const recordResponse = await worker.fetch(
+      new Request('https://example.com/v1/runs', {
+        method: 'POST',
+        headers: { ...APP_AUTH, ...secondHeaders, 'content-type': 'application/json' },
+        body: secondBody,
+      }),
+      pausedEnv,
+      {} as ExecutionContext,
+    );
+    expect(recordResponse.status).toBe(201);
+
+    const review = await worker.fetch(
+      new Request('https://example.com/v1/admin/review/list', { headers: OPERATOR_AUTH }),
+      pausedEnv,
+      {} as ExecutionContext,
+    );
+    expect(review.status).toBe(200);
+  }
+
+  expect(await env.BUCKET.head(quarantineKey(device.deviceId, record.runId))).toBeNull();
 });

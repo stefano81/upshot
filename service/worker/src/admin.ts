@@ -28,6 +28,7 @@ import {
   verifyDeviceSignature,
 } from './auth';
 import { getDevice, upsertDevice } from './devices';
+import { handleOperatorPurge } from './delete';
 import {
   codeHash,
   consumeApproval,
@@ -166,6 +167,7 @@ const createAdminSchema = z.discriminatedUnion('kind', [
 const CODES_PATH = /^\/v1\/admin\/codes\/([0-9a-f]{64})$/;
 const ENROLLMENT_ACTION_PATH = /^\/v1\/admin\/enrollments\/([0-9a-f]{32})\/(approve|reject)$/;
 const DEVICE_REVOKE_PATH = /^\/v1\/admin\/devices\/([0-9a-f]{32})\/revoke$/;
+const DEVICE_DATA_PATH = /^\/v1\/admin\/devices\/([0-9a-f]{32})\/data$/;
 const ADMIN_PATH = /^\/v1\/admin\/admins\/([0-9a-f-]{36})$/;
 
 /** Dispatch under /v1/admin/* — the router has already authed. */
@@ -261,6 +263,18 @@ export async function handleAdmin(
     if (method === 'POST') return createAdmin(env, body);
     if (method === 'GET') return listAdmins(env);
     return methodNotAllowed();
+  }
+
+  const deviceDataMatch = DEVICE_DATA_PATH.exec(path);
+  if (deviceDataMatch) {
+    if (method !== 'DELETE') return methodNotAllowed();
+    // Incident purge is operator-only: it erases every device's
+    // contributed bytes, a broader mutation than the
+    // enrollment-bounded admin remit.
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'device data purge is operator-only');
+    }
+    return handleOperatorPurge(env, deviceDataMatch[1]);
   }
 
   const deviceMatch = DEVICE_REVOKE_PATH.exec(path);

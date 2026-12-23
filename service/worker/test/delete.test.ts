@@ -9,7 +9,7 @@ import { expect, test } from 'vitest';
 import worker from '../src/index';
 import { sha256Hex } from '../src/auth';
 import type { Env } from '../src/env';
-import { legacyImageKey, quarantineKey, runKey } from '../src/runs';
+import { corpusKey, legacyImageKey, quarantineKey, runKey } from '../src/runs';
 import {
   APP_AUTH,
   badJson,
@@ -337,4 +337,75 @@ test('the kill switch refuses DELETE like every other route', async () => {
   };
   const response = await worker.fetch(request, switchedEnv, {} as ExecutionContext);
   expect(response.status).toBe(503);
+});
+
+test('operator purge wipes every prefix and the review audit', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = '88888888-9999-aaaa-bbbb-cccccccccccc';
+  const { bytes, record } = await artifactFixture(device, runId);
+  expect((await postRun(record, device)).status).toBe(201);
+  expect((await putImage(device, runId, bytes)).status).toBe(201);
+
+  // Approve the first artifact: corpus bytes plus a review event.
+  const approve = await SELF.fetch('https://example.com/v1/admin/review/approve', {
+    method: 'POST',
+    headers: { ...OPERATOR_AUTH, 'content-type': 'application/json' },
+    body: JSON.stringify({ key: quarantineKey(device.deviceId, runId) }),
+  });
+  expect(approve.status).toBe(204);
+  expect(await env.BUCKET.head(corpusKey(device.deviceId, runId))).not.toBeNull();
+
+  // A legacy object and a second, still-quarantined upload.
+  await env.BUCKET.put(legacyImageKey(device.deviceId, runId), bytes, {
+    customMetadata: { sha256: await sha256Hex(bytes) },
+  });
+  const secondRun = '99999999-aaaa-bbbb-cccc-dddddddddddd';
+  const second = await artifactFixture(device, secondRun);
+  expect((await postRun(second.record, device)).status).toBe(201);
+  expect((await putImage(device, secondRun, second.bytes)).status).toBe(201);
+
+  const response = await SELF.fetch(
+    `https://example.com/v1/admin/devices/${device.deviceId}/data`,
+    { method: 'DELETE', headers: OPERATOR_AUTH },
+  );
+  expect(response.status).toBe(200);
+  // Two run records, one corpus object, one legacy object, one
+  // quarantined object.
+  expect(((await response.json()) as { objectsDeleted: number }).objectsDeleted).toBe(5);
+
+  for (const prefix of ['runs/', 'quarantine/', 'corpus/', 'imgs/']) {
+    expect(await env.BUCKET.list({ prefix: `${prefix}${device.deviceId}/` })).toEqual(
+      expect.objectContaining({ objects: [] }),
+    );
+  }
+  expect(
+    await env.DB.prepare('SELECT COUNT(*) AS count FROM image_reviews WHERE device_id = ?')
+      .bind(device.deviceId)
+      .first<{ count: number }>(),
+  ).toMatchObject({ count: 0 });
+});
+
+test('operator purge is operator-only', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const path = `https://example.com/v1/admin/devices/${device.deviceId}/data`;
+
+  expect((await SELF.fetch(path, { method: 'DELETE' })).status).toBe(401);
+
+  const minted = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(minted.status).toBe(201);
+  const adminToken = ((await minted.json()) as { token: string }).token;
+  expect(
+    (
+      await SELF.fetch(path, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${adminToken}` },
+      })
+    ).status,
+  ).toBe(403);
 });

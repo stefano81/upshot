@@ -23,6 +23,11 @@ export interface Env {
   OPERATOR_CONTACT_URL?: string;
   /** Kill switch: 'true' or '1' disables everything but /v1/health. */
   DISABLED?: string;
+  /** Image-only kill switch (#123): 'true' or '1' rejects image
+   *  PUTs with 503 while records, review, export, deletion, and
+   *  health stay available. The incident-response brake for a
+   *  malicious upload flood — narrower than DISABLED. */
+  IMAGE_UPLOADS_DISABLED?: string;
   /**
    * Budget fuse (M2 enforcement point): cumulative stored image
    * bytes at which image PUTs return 503. Default 8 GiB, under the

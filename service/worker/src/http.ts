@@ -37,6 +37,8 @@ export const unprocessable = (message: string, issues?: unknown) =>
   errorResponse(422, 'unprocessable', message, issues === undefined ? {} : { issues });
 export const serviceDisabled = () =>
   errorResponse(503, 'service_disabled', 'the collection service is disabled');
+export const imageUploadsDisabled = () =>
+  errorResponse(503, 'image_uploads_disabled', 'image uploads are paused by the operator');
 export const secretsMissing = (names: string[]) =>
   errorResponse(
     503,

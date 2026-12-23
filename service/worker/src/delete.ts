@@ -51,19 +51,28 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
     .bind(Math.floor(Date.now() / 1000), headers.deviceId)
     .run();
 
-  // Wipe every prefix, label records and images alike — the right
-  // covers everything the device contributed: run records, pending
-  // quarantine, the approved corpus, and the legacy pre-quarantine
-  // images. R2 list pages at 1000 objects; delete accepts exactly
-  // that many keys per call.
+  const objectsDeleted = await wipeDeviceData(env, headers.deviceId);
+  return jsonResponse({ objectsDeleted });
+}
+
+/// Erases every object a device contributed — run records, pending
+/// quarantine, the approved corpus, legacy pre-quarantine images —
+/// plus its review-audit rows. Shared by the device-signed
+/// delete-my-data path and the operator-only incident purge (#123).
+///
+/// R2 list pages at 1000 objects; delete accepts exactly that many
+/// keys per call. The sweep repeats until every prefix lists empty,
+/// so an in-flight put landing between pages cannot survive a
+/// reported-complete erasure.
+export async function wipeDeviceData(env: Env, deviceId: string): Promise<number> {
   let deleted = 0;
   for (;;) {
     let found = 0;
     for (const prefix of [
-      `runs/${headers.deviceId}/`,
-      `quarantine/${headers.deviceId}/`,
-      `corpus/${headers.deviceId}/`,
-      `imgs/${headers.deviceId}/`,
+      `runs/${deviceId}/`,
+      `quarantine/${deviceId}/`,
+      `corpus/${deviceId}/`,
+      `imgs/${deviceId}/`,
     ]) {
       let cursor: string | undefined;
       do {
@@ -78,12 +87,19 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
     if (found === 0) {
       // The review audit is personal data too (device/run/artifact
       // identifiers); the erasure right covers it. R2 is already
-      // empty, so this is the final step before the 200.
-      await env.DB.prepare('DELETE FROM image_reviews WHERE device_id = ?')
-        .bind(headers.deviceId)
-        .run();
-      return jsonResponse({ objectsDeleted: deleted });
+      // empty, so this is the final step before the caller answers.
+      await env.DB.prepare('DELETE FROM image_reviews WHERE device_id = ?').bind(deviceId).run();
+      return deleted;
     }
     deleted += found;
   }
+}
+
+/// Operator-only incident purge (#123): the same complete wipe as
+/// delete-my-data, without the device signature — the operator is
+/// responding to abuse, not exercising the contributor's GDPR right.
+/// Revocation is a separate, deliberately explicit step.
+export async function handleOperatorPurge(env: Env, deviceId: string): Promise<Response> {
+  const objectsDeleted = await wipeDeviceData(env, deviceId);
+  return jsonResponse({ objectsDeleted });
 }

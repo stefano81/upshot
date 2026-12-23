@@ -5,6 +5,7 @@
 ///   npm run review -- approve --key <key>
 ///   npm run review -- reject --key <key> [--reason <text>]
 ///   npm run review -- history [--device <id>] [--run <uuid>]
+///   npm run review -- purge --device <id> --yes
 ///
 /// All commands accept [--endpoint <url>]. `list` shows both the
 /// quarantine queue and the legacy `imgs/` prefix; `pull` downloads
@@ -14,7 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { argv, exit } from 'node:process';
-import { api, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
+import { api, apiDelete, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
 
 interface ReviewObject {
   key: string;
@@ -34,6 +35,7 @@ function usage(): never {
       '  npm run review -- approve --key <key> [--endpoint <url>]',
       '  npm run review -- reject --key <key> [--reason <text>] [--endpoint <url>]',
       '  npm run review -- history [--device <id>] [--run <uuid>] [--endpoint <url>]',
+      '  npm run review -- purge --device <id> --yes [--endpoint <url>]',
     ].join('\n'),
   );
   exit(2);
@@ -153,6 +155,23 @@ async function main(): Promise<void> {
       ...(reason === undefined ? {} : { reason }),
     });
     console.log(`${command}d ${key}`);
+    return;
+  }
+
+  if (command === 'purge') {
+    let deviceId: string | null = null;
+    let confirmed = false;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--device' && i + 1 < rest.length) deviceId = rest[++i];
+      else if (rest[i] === '--yes') confirmed = true;
+      else usage();
+    }
+    if (deviceId === null || !confirmed) {
+      console.error('purge erases every object the device contributed; pass --yes to confirm');
+      usage();
+    }
+    const result = await apiDelete(endpoint, token, `/v1/admin/devices/${deviceId}/data`);
+    console.log(JSON.stringify(result));
     return;
   }
 

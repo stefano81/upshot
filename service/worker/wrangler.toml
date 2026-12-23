@@ -65,3 +65,6 @@ enabled = true
 # time, the keys just vanish).
 [vars]
 # OPERATOR_CONTACT_URL = "https://your-channel.example"
+# Image-only incident brake (#123), set as a secret (no redeploy):
+#   npx wrangler secret put IMAGE_UPLOADS_DISABLED     # value: true
+#   npx wrangler secret delete IMAGE_UPLOADS_DISABLED  # resume
