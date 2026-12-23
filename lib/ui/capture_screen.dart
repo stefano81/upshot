@@ -190,6 +190,20 @@ class _CaptureScreenState extends State<CaptureScreen>
         fit: StackFit.expand,
         children: [
           Center(child: CameraPreview(controller)),
+          // #100: the framing guide — corner brackets marking the
+          // centered box the selection's frame-center prior
+          // rewards, so the target the user frames IS the centered
+          // one. A guide, never a gate: off-reticle photos score
+          // identically — the prior and the type check aim the
+          // chain regardless.
+          const IgnorePointer(
+            child: ExcludeSemantics(
+              child: Align(
+                alignment: Alignment.center,
+                child: CaptureReticle(),
+              ),
+            ),
+          ),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
@@ -284,4 +298,78 @@ class _CaptureScreenState extends State<CaptureScreen>
       ),
     );
   }
+}
+
+/// #100's framing guide: four corner brackets marking the centered
+/// box — "frame the face in the box" — so the selection's
+/// frame-center prior is true by construction. Decorative by
+/// design: no gate, no wiring, no recognition-layer knowledge; the
+/// photo scores identically however it was framed.
+class CaptureReticle extends StatelessWidget {
+  const CaptureReticle({super.key});
+
+  /// The box's side, as a fraction of the shorter available
+  /// dimension: a face filling this much of the frame calibrates
+  /// well (the rim stays resolvable), and the box's center marks
+  /// exactly what the prior rewards.
+  static const double sideFraction = 2 / 3;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.biggest.shortestSide * sideFraction;
+        return SizedBox.fromSize(
+          size: Size.square(side),
+          child: CustomPaint(
+            key: const ValueKey('capture-reticle'),
+            painter: _ReticlePainter(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The brackets: a dual stroke — a dark halo beneath a bright core
+/// — so the guide reads on any background, face color or club-hall
+/// wall (#104's lesson from the ring overlays).
+class _ReticlePainter extends CustomPainter {
+  static const _cornerFraction = 0.2;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final halo = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0x99000000);
+    final core = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFFFFFFF);
+
+    final corner = size.shortestSide * _cornerFraction;
+    // One bracket: two strokes from the corner point along the
+    /// box's edges.
+    void bracket(Offset at, Offset alongWidth, Offset alongHeight) {
+      for (final paint in [halo, core]) {
+        canvas.drawLine(at, at + alongWidth * corner, paint);
+        canvas.drawLine(at, at + alongHeight * corner, paint);
+      }
+    }
+
+    bracket(Offset.zero, const Offset(1, 0), const Offset(0, 1));
+    bracket(Offset(size.width, 0), const Offset(-1, 0), const Offset(0, 1));
+    bracket(Offset(0, size.height), const Offset(1, 0), const Offset(0, -1));
+    bracket(
+      Offset(size.width, size.height),
+      const Offset(-1, 0),
+      const Offset(0, -1),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ReticlePainter oldDelegate) => false;
 }

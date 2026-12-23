@@ -188,6 +188,35 @@ void main() {
     expect(captureIcon(tester).fill, 0.0);
   });
 
+  testWidgets('the reticle marks the centered frame (#100)', (tester) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _RecordingPhotoStore();
+    CameraPlatform.instance = _FakeCameraPlatform(photo: grayPhoto());
+
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+      ],
+    );
+    await startRound(tester);
+
+    await openCaptureScreen(tester);
+    final rect = tester.getRect(find.byKey(const ValueKey('capture-reticle')));
+
+    // Two thirds of the shorter dimension of the 800x600 test
+    // surface, dead center — the region the selection's
+    // frame-center prior rewards, marked so the framed target IS
+    // the centered one. A guide: the shutter stays reachable
+    // through it, and off-reticle photos score identically.
+    expect(rect.width, closeTo(400, 0.1));
+    expect(rect.height, closeTo(400, 0.1));
+    expect(rect.center.dx, closeTo(400, 0.1));
+    expect(rect.center.dy, closeTo(300, 0.1));
+  });
+
   testWidgets('permission denial shows guidance, not a dead end', (
     tester,
   ) async {
