@@ -249,11 +249,16 @@ deploy" sequence is the manual equivalent of what CI now runs.
   TLS by default, the assumption #57's plain-http refusal
   makes); `curl` it at `/v1/health`, unauthenticated — it
   returns `{"version":"…"}`.
-- **Logging and the kill switch**: observability is on —
+- **Logging and the kill switches**: observability is on —
   `npx wrangler tail` streams live logs. `npx wrangler secret
   put DISABLED` set to `true` (or `1`) disables everything but
   `/v1/health` without a redeploy; `npx wrangler secret delete
-  DISABLED` re-arms.
+  DISABLED` re-arms. For an image-abuse incident, `npx wrangler
+  secret put IMAGE_UPLOADS_DISABLED` set to `true` pauses only
+  image PUTs (records, review, export, deletion, and health stay
+  up); `npx wrangler secret delete IMAGE_UPLOADS_DISABLED`
+  resumes them. The operator runbook is DATA_SERVICE.md "Corpus
+  admission & incident response".
 
 ## Notes
 

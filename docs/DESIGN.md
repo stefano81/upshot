@@ -481,7 +481,12 @@ measured against the same scenario.
   expires after 30 days, the approved corpus after 90. On-device
   screening (#121) remains an accident filter, not a security
   boundary. Rejected: trusting a client-asserted screening verdict
-  — a modified client controls it.
+  — a modified client controls it. The incident controls (#123)
+  follow the same boundary: `IMAGE_UPLOADS_DISABLED` pauses only
+  image writes, revocation blocks future writes, and the
+  operator-only purge erases existing bytes and audit rows.
+  Revocation and purge are separate deliberate acts — neither
+  implies the other.
 - **End records → descending order at derivation, raw lists keep
   entry order** (2026-12-18, #39). The WA paper-scorecard
   convention: an end's arrows read high-to-low (X above a plain

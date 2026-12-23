@@ -572,7 +572,11 @@ throwaway work.
   (reject otherwise — end-to-end integrity), sanitize, and store
   into `quarantine/` via the R2 binding. 201. The artifact is not
   corpus: only the operator review path can promote it into
-  `corpus/`, and export reads only that prefix (#122). Sanitization
+  `corpus/`, and export reads only that prefix (#122). When
+  `IMAGE_UPLOADS_DISABLED` is `true`/`1`, this endpoint answers
+  `503 image_uploads_disabled` before reading the body; records,
+  review, export, deletion, and health stay available (#123).
+  Sanitization
   (2026-12-18) is a byte-level marker walk dropping APP1
   (EXIF/XMP — the GPS carriers) and COM, keeping APP0/APP2 and all
   structure verbatim; unparseable bytes are 422 — out of contract,
@@ -659,6 +663,13 @@ throwaway work.
   personal data. The operator CLI is `npm run review -- list`,
   `pull --out <dir>`, `approve --key …`, `reject --key …`, and
   `history`.
+- `DELETE /v1/admin/devices/{deviceId}/data` (#123,
+  **operator-only**): the incident purge. The same complete wipe as
+  the device-signed `DELETE /v1/data` — every R2 prefix plus the
+  `image_reviews` rows — without the device signature, for abuse
+  response. Revocation is a separate explicit step; purge does not
+  stamp `deleted_at`. The CLI is `npm run review -- purge --device
+  <id> --yes` (`--yes` is required).
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -787,6 +798,54 @@ images cannot exist (the record is written first).
   confidentiality.
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
   server-derived.
+- Incident response (#123): the image-only `IMAGE_UPLOADS_DISABLED`
+  switch stops new image bytes without taking down records,
+  review, export, or deletion; revocation blocks a device's future
+  writes; the operator purge removes its existing bytes and audit
+  rows. Revocation alone does not delete data, and purge alone does
+  not block re-upload — the runbook does both.
+
+## Corpus admission & incident response (#123)
+
+**Admission policy.** The hard requirement is preventing non-target
+images from reaching training or publication, not preventing
+receipt into quarantine. Every direct upload is untrusted and
+lands in `quarantine/`; no unreviewed artifact may enter export,
+training, or publication. Only an operator promotes an artifact
+into `corpus/`, and export reads only that prefix. A client-side
+screening verdict is an accident filter, never an admission
+credential.
+
+**Image-only brake.** `IMAGE_UPLOADS_DISABLED=true` (or `1`) makes
+`PUT /v1/runs/{runId}/image` answer `503 image_uploads_disabled`
+while records, review, export, deletion, and health stay available.
+It is independent of the whole-service `DISABLED` switch. Set it
+without a redeploy:
+
+```
+npx wrangler secret put IMAGE_UPLOADS_DISABLED   # value: true
+npx wrangler secret delete IMAGE_UPLOADS_DISABLED  # resume
+```
+
+**Incident runbook.**
+
+1. **Pause image writes.** Set `IMAGE_UPLOADS_DISABLED`; verify
+   `/v1/health` is 200 and an image PUT is 503. Use `DISABLED` as
+   well only if the whole service must stop.
+2. **Revoke the device.** `POST /v1/admin/devices/{deviceId}/revoke`
+   (or the admin surface). This blocks future record and image
+   writes; it does not delete existing bytes.
+3. **Preserve evidence if needed.** `npm run review -- pull --out
+   <dir>` for pending artifacts and `npm run export -- --out <dir>`
+   for the approved corpus. Purge is irreversible.
+4. **Purge the device's data.** `npm run review -- purge --device
+   <id> --yes`, or `DELETE /v1/admin/devices/{deviceId}/data` with
+   the operator credential. This wipes `runs/`, `quarantine/`,
+   `corpus/`, legacy `imgs/`, and the `image_reviews` rows.
+5. **Verify.** All four R2 prefixes list empty for the device,
+   `review/history?deviceId=…` is empty, and export contains no
+   object for it.
+6. **Resume image uploads.** Delete `IMAGE_UPLOADS_DISABLED`.
 
 ## Upload policy & volume
 
@@ -856,7 +915,7 @@ service/
       runs.ts                # POST /v1/runs, PUT image (quarantine)
       review.ts              # operator review: quarantine -> corpus
       export.ts              # operator-only corpus export endpoints
-      delete.ts              # DELETE /v1/data
+      delete.ts              # DELETE /v1/data + operator incident purge
       quotas.ts              # D1 counters + budget fuse
       record.ts              # zod schema for the run record
     migrations/*.sql         # wrangler d1 migrations
@@ -965,8 +1024,11 @@ health on every merge touching `service/`).
       `quarantine/`, export reads only `corpus/`, and the
       operator-only review surface (`npm run review`) promotes,
       rejects, and audits decisions; legacy `imgs/` objects are
-      reviewable but never exported directly. The train → eval half
-      stays trigger-gated, paced by what the corpus actually holds.
+      reviewable but never exported directly. Incident controls landed
+      2026-12-23 (#123): the image-only kill switch, the
+      operator-only device purge, and the admission/runbook policy.
+      The train → eval half stays trigger-gated, paced by what the
+      corpus actually holds.
 - [ ] **M5 — publication, conditional.** Not a promised step:
       publication earns itself only if the consented corpus grows
       large enough to be worth sharing — a dataset others could
