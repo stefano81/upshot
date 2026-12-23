@@ -11,6 +11,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'package:opencv_dart/opencv_dart.dart' as cv;
+
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/photos/homography.dart';
 import 'package:upshot/recognition/auto_calibration.dart';
@@ -203,6 +205,71 @@ void main() {
     );
     expect(result.checks.single.verdict.name, anyOf('pass', 'cantVerify'));
   });
+
+  test('selectSheetTarget: two equidistant sheets ask (#102)', () {
+    final (photo, candidates) = _twoPaintedSheets();
+    final result = selectSheetTarget(
+      photo,
+      face40Triple,
+      hypotheses: [_sheetOf(0, 1, 2), _sheetOf(3, 4, 5)],
+      candidates: candidates,
+    );
+    expect(result.relaxed, isFalse);
+    expect(result.ambiguous, isTrue);
+    expect(result.candidates, hasLength(2));
+    // Both readings are real sheets — same tier, mirrored centroids.
+    expect(result.candidates.every((c) => c.typeScore == 1.0), isTrue);
+    expect(result.candidates[0].x, closeTo(400, 1));
+    expect(result.candidates[1].x, closeTo(1200, 1));
+  });
+
+  test('selectSheetTarget: strict-min — a non-spot rim drags its sheet '
+      'below the true one (#102)', () {
+    final (photo, candidates) = _twoPaintedSheets();
+    // The decoy hypothesis reads B's top and middle rims plus the
+    // background decoy as its third spot: whatever the decoy's
+    // verdict, the composition takes the WORST rim's tier.
+    final result = selectSheetTarget(
+      photo,
+      face40Triple,
+      hypotheses: [_sheetOf(0, 1, 2), _sheetOf(3, 4, 6)],
+      candidates: candidates,
+    );
+    expect(result.relaxed, isFalse);
+    expect(result.ambiguous, isFalse);
+    expect(result.winnerPoolIndex, 0);
+    expect(result.candidates[0].typeScore, 1.0);
+    expect(result.candidates[1].typeScore, lessThan(1.0));
+  });
+
+  test('selectSheetTarget: a sheet speaks once — equivalents and '
+      'fragments dedup, original indices survive (#102)', () {
+    final (photo, candidates) = _twoPaintedSheets();
+    // A rotational equivalent of sheet A (same rims, permuted spots)
+    // and a fragment of A (two of its rims) both collapse into A's
+    // single candidate; the scored pool keeps one entry per distinct
+    // sheet, and every poolIndex still points into the original
+    // enumeration the question's pick indexes.
+    final equivalent = SheetHypothesis(
+      assignment: const {0: 2, 1: 1, 2: 0},
+      similarity: const SheetSimilarity(-1, 0, 1, 0, 0),
+      residual: 0,
+    );
+    final fragment = _sheetOf(0, 1);
+    final result = selectSheetTarget(
+      photo,
+      face40Triple,
+      hypotheses: [equivalent, _sheetOf(0, 1, 2), fragment, _sheetOf(3, 4, 6)],
+      candidates: candidates,
+    );
+    expect(result.candidates, hasLength(2));
+    // The equivalent arrived first, so it speaks for sheet A.
+    expect(result.candidates[0].poolIndex, 0);
+    expect(result.candidates[0].x, closeTo(400, 1));
+    expect(result.candidates[1].poolIndex, 3);
+    expect(result.winnerPoolIndex, 0);
+    expect(result.ambiguous, isFalse);
+  });
 }
 
 /// An engine that finds nothing — the recognition run's arrow
@@ -217,3 +284,64 @@ class _NoopEngine implements ArrowRecognitionEngine {
   Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async =>
       const [];
 }
+
+/// #102's sheet scorer, unit level: hand-placed rim candidates over
+/// two painted sheets — real spots, real type verdicts, hypotheses
+/// fully controlled. The estimate-level mixed-frame tests (sheet
+/// calibration) cover the enumeration and the composed system; these
+/// pin the scorer's rules: strict-min composition, the sheet dedup,
+/// the equidistant ask, and the original-index contract the
+/// question's pick relies on.
+(img.Image, Map<int, RimCandidate>) _twoPaintedSheets() {
+  // Two vertical 3-spot sheets mirrored about the canvas center:
+  // spot columns at x=400 and x=1200, spots at y=330/750/1170. The
+  // painter's cmToPx = 20 puts adjacent spot centers 2.1 rim radii
+  // apart (420 px), each rim 200 px in radius — the real flow's
+  // proportions, so the zone measurement has resolution to speak.
+  const cmToPx = 20.0;
+  final canvas = img.Image(width: 1600, height: 1500, numChannels: 3);
+  img.fillRect(canvas, x1: 0, y1: 0, x2: 1599, y2: 1499, color: _boss);
+  final sheet = paintSheet(face40Triple, cmToPx: cmToPx);
+  // The painted sheet centers its spot column at its own midline;
+  // the middle spot sits at the sheet's vertical center.
+  final halfWidth = sheet.width / 2;
+  final halfHeight = sheet.height / 2;
+  for (final columnX in [400.0, 1200.0]) {
+    img.compositeImage(
+      canvas,
+      sheet,
+      dstX: (columnX - halfWidth).round(),
+      dstY: (750 - halfHeight).round(),
+    );
+  }
+  RimCandidate spot(double x, double y) => RimCandidate(
+    ellipse: cv.RotatedRect(cv.Point2f(x, y), (400, 400), 0),
+    area: 125660,
+  );
+  // A background decoy: an ellipse over plain boss — not a spot,
+  // whatever the zone measurement says about it (mismatch or
+  // can't-verify), its verdict is not a pass.
+  final decoy = RimCandidate(
+    ellipse: cv.RotatedRect(cv.Point2f(800, 200), (400, 400), 0),
+    area: 125660,
+  );
+  return (
+    canvas,
+    {
+      0: spot(400, 330),
+      1: spot(400, 750),
+      2: spot(400, 1170),
+      3: spot(1200, 330),
+      4: spot(1200, 750),
+      5: spot(1200, 1170),
+      6: decoy,
+    },
+  );
+}
+
+/// A full-sheet hypothesis over candidate indices [a], [b], [c].
+SheetHypothesis _sheetOf(int a, int b, [int? c]) => SheetHypothesis(
+  assignment: {0: a, 1: b, 2: ?c},
+  similarity: const SheetSimilarity(1, 0, 1, 0, 0),
+  residual: 0,
+);

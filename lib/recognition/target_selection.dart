@@ -280,3 +280,221 @@ double Function(SelectionCandidate) _centerDistanceFn(img.Image photo) {
       ) /
       halfDiagonal;
 }
+
+// ---- #102: the same scorer, pointed at sheet hypotheses ----------
+
+/// The similarity (template centimeters → photo pixels) two rim
+/// correspondences determine: rotation, scale, translation. Pure
+/// math, shared with the sheet fit (sheet_calibration.dart), which
+/// enumerates hypotheses under it and pairs cardinal support
+/// points along its rotation.
+class SheetSimilarity {
+  const SheetSimilarity(this.cos, this.sin, this.scale, this.tx, this.ty);
+
+  final double cos;
+  final double sin;
+  final double scale;
+  final double tx;
+  final double ty;
+
+  (double, double) apply(double x, double y) =>
+      (scale * (cos * x - sin * y) + tx, scale * (sin * x + cos * y) + ty);
+
+  /// The rotation's magnitude in radians, for the upright
+  /// preference among symmetric-equivalent assignments.
+  double get rotationAngle => math.atan2(sin, cos).abs();
+}
+
+/// One layout hypothesis over the rim pool: which rim candidate
+/// (by index into the gated pool) matched which template spot,
+/// under which [SheetSimilarity]. Enumerated by the sheet fit;
+/// scored here as a unit.
+class SheetHypothesis {
+  const SheetHypothesis({
+    required this.assignment,
+    required this.similarity,
+    required this.residual,
+  });
+
+  /// Template spot index → gated rim-candidate index.
+  final Map<int, int> assignment;
+
+  final SheetSimilarity similarity;
+
+  /// The assignment's claiming residual, radii — the enumeration's
+  /// own geometric goodness, kept for tiebreaks and telemetry.
+  final double residual;
+
+  int get assignedCount => assignment.length;
+}
+
+/// Scores the sheet fit's layout hypotheses (#102) and picks the
+/// sheet the user is scoring — the multi-spot half of #63.
+///
+/// The composition is strict-min, decided up front: a hypothesis
+/// scores as its WORST assigned rim's type verdict, and any
+/// mismatched rim eliminates it. That is exactly the mixed-frame
+/// discriminator — the true sheet's rims all pass the zone-layout
+/// measurement, a pool-mixing hypothesis (two sheets, or a sheet
+/// beside a single) fails at least one — and the strictness is
+/// visible downstream: eliminated hypotheses carry typeScore 0.0
+/// into the run record's selection telemetry, so the consented
+/// corpus sees the rule at work. A softer composition (mean, or
+/// tolerate-one) can replace it if field data shows good sheets
+/// eliminated — the corpus will say.
+///
+/// Ranking mirrors [selectTarget]: type tier, then the frame-center
+/// prior (the hypothesis's assigned-rim centroid), then prominence
+/// (assigned count — a fuller sheet is more prominent — then
+/// radius). The ambiguity question inherits #63's one-tap UI: two
+/// same-tier hypotheses with close-enough centroids ask. Relax
+/// (no survivor, or nothing to enumerate) is the caller's signal
+/// to fall back to the unconstrained sheet fit — today's behavior.
+SelectionResult selectSheetTarget(
+  img.Image photo,
+  TargetFace face, {
+  required List<SheetHypothesis> hypotheses,
+  required Map<int, RimCandidate> candidates,
+  double ambiguityRadius = 0.10,
+}) {
+  final metric = !layoutCheckStepsAside(face);
+  final resolution = recognitionResolution(face);
+
+  // Pool hygiene, the sheet analog of [selectTarget]'s per-region
+  // suppression: the enumeration admits several readings of the
+  // SAME sheet — symmetric layouts assign the same rims to
+  // permuted spots (the 180° column reading, the 120° triangle
+  // one), and fragments read a subset of a full assignment's rims.
+  // Same rims, same sheet: the best reading speaks for it. The
+  // enumeration is count-descending, so the fullest reading of a
+  // sheet always precedes its fragments — one pass, dropping any
+  // hypothesis whose rim set a kept hypothesis already contains,
+  // leaves one candidate per distinct sheet. Without this, every
+  // single-sheet photo would ask the question (its own rotational
+  // equivalents share a tier and a centroid).
+  final distinct = <SheetHypothesis>[];
+  final distinctIndex = <int>[];
+  final keptRimSets = <Set<int>>[];
+  for (var h = 0; h < hypotheses.length; h++) {
+    final rims = hypotheses[h].assignment.values.toSet();
+    var sameSheet = false;
+    for (final kept in keptRimSets) {
+      if (rims.every(kept.contains)) {
+        sameSheet = true;
+        break;
+      }
+    }
+    if (sameSheet) continue;
+    keptRimSets.add(rims);
+    distinct.add(hypotheses[h]);
+    distinctIndex.add(h);
+  }
+
+  // Per-rim verdicts, memoized: a rim's type measurement is
+  // hypothesis-independent (rectify through its own ellipse, run
+  // the zone-layout check) — the cost stays one rectification and
+  // one check per distinct rim, exactly the single-spot profile.
+  final verdicts = <int, LayoutVerdict>{};
+  LayoutVerdict verdictFor(int candidateIndex) {
+    return verdicts.putIfAbsent(candidateIndex, () {
+      if (!metric) return LayoutVerdict.cantVerify;
+      final candidate = candidates[candidateIndex];
+      if (candidate == null) return LayoutVerdict.mismatch;
+      final layout = checkLayout(
+        rectifyToFace(
+          photo,
+          homographyFromEllipse(candidate.ellipse),
+          resolution: resolution,
+        ),
+        face,
+      );
+      return layout.verdict;
+    });
+  }
+
+  final scored = <SelectionCandidate>[];
+  for (var d = 0; d < distinct.length; d++) {
+    final hypothesis = distinct[d];
+    var worst = LayoutVerdict.pass;
+    var centroidX = 0.0;
+    var centroidY = 0.0;
+    var radiusSum = 0.0;
+    for (final candidateIndex in hypothesis.assignment.values) {
+      final verdict = verdictFor(candidateIndex);
+      if (verdict == LayoutVerdict.mismatch ||
+          worst == LayoutVerdict.mismatch) {
+        worst = LayoutVerdict.mismatch;
+      } else if (verdict == LayoutVerdict.cantVerify) {
+        worst = LayoutVerdict.cantVerify;
+      }
+      final candidate = candidates[candidateIndex];
+      centroidX += candidate?.ellipse.center.x ?? 0;
+      centroidY += candidate?.ellipse.center.y ?? 0;
+      radiusSum += candidate?.meanRadius ?? 0;
+    }
+    final count = hypothesis.assignedCount;
+    scored.add(
+      SelectionCandidate(
+        x: centroidX / count,
+        y: centroidY / count,
+        radius: radiusSum / count,
+        poolIndex: distinctIndex[d],
+        source: 'sheetHypothesis',
+        typeVerdict: worst,
+        typeScore: switch (worst) {
+          LayoutVerdict.pass => 1.0,
+          LayoutVerdict.cantVerify => 0.5,
+          LayoutVerdict.mismatch => 0.0,
+        },
+        unclassifiableShare: 0,
+        measured: const {},
+      ),
+    );
+  }
+
+  final centerDistance = _centerDistanceFn(photo);
+  final survivors =
+      [
+        for (final candidate in scored)
+          if (candidate.typeVerdict != LayoutVerdict.mismatch) candidate,
+      ]..sort((a, b) {
+        final tier = b.typeScore.compareTo(a.typeScore);
+        if (tier != 0) return tier;
+        final prior = centerDistance(a).compareTo(centerDistance(b));
+        if (prior != 0) return prior;
+        final fullness = distinct[b.poolIndex].assignedCount.compareTo(
+          distinct[a.poolIndex].assignedCount,
+        );
+        if (fullness != 0) return fullness;
+        return b.radius.compareTo(a.radius);
+      });
+
+  if (survivors.isEmpty) {
+    return SelectionResult(
+      candidates: scored,
+      winner: -1,
+      winnerPoolIndex: -1,
+      margin: 0,
+      ambiguous: false,
+      relaxed: true,
+    );
+  }
+  final winner = scored.indexOf(survivors.first);
+  final runnerUp = survivors.length > 1 ? survivors[1] : null;
+  final margin = runnerUp == null
+      ? survivors.first.typeScore
+      : survivors.first.typeScore - runnerUp.typeScore;
+  final ambiguous =
+      runnerUp != null &&
+      runnerUp.typeScore == survivors.first.typeScore &&
+      (centerDistance(runnerUp) - centerDistance(survivors.first)).abs() <
+          ambiguityRadius;
+  return SelectionResult(
+    candidates: scored,
+    winner: winner,
+    winnerPoolIndex: survivors.first.poolIndex,
+    margin: margin,
+    ambiguous: ambiguous,
+    relaxed: false,
+  );
+}

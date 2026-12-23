@@ -32,15 +32,24 @@ import 'layout_check.dart';
 import 'sheet_calibration.dart';
 
 /// Multi-spot calibration: the sheet-level joint fit — every rim
-/// matched to the printed layout, unseen spots placed from it.
+/// matched to the printed layout, unseen spots placed from it, the
+/// selection (#102) picking the sheet first. [pickHypothesis] is
+/// the ambiguity question's answer, mirroring the single-spot
+/// seam's pickPoolIndex: the enumeration re-runs deterministically
+/// and the pick indexes it.
 FutureOr<SheetEstimateResult?> Function() sheetCalibrationWork(
   Uint8List bytes,
-  TargetFace face,
-) => () {
+  TargetFace face, {
+  int? pickHypothesis,
+}) => () {
   final photo = img.decodeImage(bytes);
   return photo == null
       ? null
-      : const SheetCalibrationEstimator().estimate(photo, face);
+      : const SheetCalibrationEstimator().estimate(
+          photo,
+          face,
+          pickHypothesis: pickHypothesis,
+        );
 };
 
 /// Single-spot calibration: the homography from the face's rings.

@@ -102,6 +102,27 @@ Uint8List _grayPhoto() {
 /// radius 100 around the widget center — so face (u, v) sits at view
 /// (200 + 100u, 200 + 100v).
 
+/// The mixed two-sheet frame (#102) as the view sees it: the
+/// user's sheet near the frame center, the neighbor's smaller and
+/// off to the side — the field failure the selection exists for.
+Uint8List _twoSheetPhotoBytes() {
+  const face = face40Triple;
+  final canvas = img.Image(width: 1950, height: 1450, numChannels: 3);
+  img.fillRect(
+    canvas,
+    x1: 0,
+    y1: 0,
+    x2: 1949,
+    y2: 1449,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  final user = paintSheet(face, cmToPx: 14);
+  final neighbor = paintSheet(face, cmToPx: 12);
+  img.compositeImage(canvas, user, dstX: 500, dstY: 120);
+  img.compositeImage(canvas, neighbor, dstX: 1350, dstY: 250);
+  return Uint8List.fromList(img.encodeJpg(canvas, quality: 92));
+}
+
 class _CapturedArrow {
   int value = -1;
   bool isX = false;
@@ -1104,6 +1125,65 @@ void main() {
     final winner = selection.candidates[selection.winner];
     expect(winner.typeScore, 1.0);
     expect(winner.source, 'rimContour');
+  });
+
+  // #102: the mixed two-sheet frame through the whole view — the
+  // selection picks the user's sheet, the calibration lands, and
+  // the selection telemetry rides the run record (the consented
+  // corpus sees the strict-min rule at work).
+  testWidgets('a mixed two-sheet photo calibrates and records its selection', (
+    tester,
+  ) async {
+    final snapshots = <RunSnapshot>[];
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(
+        capture,
+        photoBytes: _twoSheetPhotoBytes(),
+        face: face40Triple,
+        remainingArrows: 1,
+        recordRuns: true,
+        onRunSnapshot: snapshots.add,
+      ),
+    );
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
+    state.update(calibrationMode: CalibrationMode.automatic);
+    await tester.pumpAndSettle();
+
+    // The user's sheet won: calibrated, no question, no failure.
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+    expect(find.byKey(const ValueKey('selection-question')), findsNothing);
+
+    // Complete the end around the run — the record finalizes then.
+    // The tap lands in the frame's clear top-left (photo (146, 195)
+    // under the 0.205 letterbox scale): a hand-placed arrow away
+    // from the sheets — the mid-frame furniture (chips, semantics
+    // nodes) sits over the sheets themselves.
+    await tester.tapAt(_viewRect(tester).topLeft + const Offset(30, 30));
+    await tester.pumpAndSettle();
+    state.update(
+      arrows: [
+        ScoredArrow(
+          value: capture.value,
+          isX: capture.isX,
+          spot: capture.spot,
+          x: capture.x,
+          y: capture.y,
+          source: capture.source!,
+        ),
+      ],
+      remaining: 0,
+    );
+    await tester.pump();
+
+    // The telemetry percolated: the record's selection is the sheet
+    // hypothesis scorer's, not the single-face one.
+    expect(snapshots, isNotEmpty);
+    final selection = snapshots.last.selection;
+    expect(selection, isNotNull);
+    expect(selection!.candidates, isNotEmpty);
+    expect(selection.candidates[selection.winner].source, 'sheetHypothesis');
+    expect(selection.relaxed, isFalse);
   });
 
   testWidgets('an ambiguous selection asks, and the answer aims the chain', (

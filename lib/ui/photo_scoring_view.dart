@@ -322,10 +322,28 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final face = widget.face;
       if (face.spotCount > 1) {
         // The sheet-level joint fit: every rim matched to the
-        // printed layout, unseen spots placed from it.
+        // printed layout, unseen spots placed from it — the
+        // selection (#102) scoring the layout hypotheses first, so
+        // a mixed frame picks its sheet instead of rejecting both.
         final sheet = await widget.runWork(sheetCalibrationWork(bytes, face));
         if (!mounted) return;
-        setState(() => _autoCalibrating = false);
+        setState(() {
+          _autoCalibrating = false;
+          // The selection ran regardless of the fit's outcome — a
+          // failed attempt's selection is exactly the interesting
+          // telemetry (#102), and it rides the run record when
+          // recording (consent-gated upload) is on.
+          _runSelection = _recordSelection(sheet?.selection);
+          // The exception path (#63's, inherited): an ambiguous
+          // sheet selection pauses the flow and asks — one tap on
+          // the numbered circles, the answer calibrates that sheet.
+          // Nothing is accepted before the answer.
+          _pendingQuestion =
+              sheet?.selection != null && sheet!.selection!.ambiguous
+              ? sheet.selection
+              : null;
+        });
+        if (_pendingQuestion != null) return;
         if (sheet == null || !sheet.accepted) {
           final reason = sheet?.rejection;
           _noteAutoFailure(
@@ -419,6 +437,38 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _autoCalibrating = true;
     });
     try {
+      if (widget.face.spotCount > 1) {
+        // The sheet half (#102): the answer indexes the layout
+        // hypotheses, which the work re-enumerates deterministically
+        // — no re-scoring, mirroring the single-spot contract.
+        final sheet = await widget.runWork(
+          sheetCalibrationWork(
+            widget.photoBytes,
+            widget.face,
+            pickHypothesis: question.candidates[index].poolIndex,
+          ),
+        );
+        if (!mounted) return;
+        setState(() => _autoCalibrating = false);
+        if (sheet == null || !sheet.accepted) {
+          _noteAutoFailure(l10n.autoCalibrationFailed);
+          return;
+        }
+        setState(() {
+          _spotHomographies = [for (final spot in sheet.spots) spot.homography];
+          _sheetHomography = sheet.sheetHomography;
+          _spotProvenance = [for (final spot in sheet.spots) spot.provenance];
+          _calibrationFromAuto = true;
+          _autoEstimator = 'sheetFit';
+          _autoFailed = false;
+          _autoFailureReason = null;
+          // The answered question's telemetry: the original
+          // selection, the user's pick on it.
+          _runSelection = _recordSelection(question, userPick: index);
+        });
+        unawaited(_startRecognition());
+        return;
+      }
       final result = await widget.runWork(
         faceCalibrationWork(
           widget.photoBytes,

@@ -134,6 +134,105 @@ void _expectSpotsCalibrated(
   }
 }
 
+// ---- #102: the selection over layout hypotheses -------------------------
+
+/// The mixed frame (#102): the face's sheet painted twice at
+/// slightly different scales — the neighbor's sheet beside the
+/// user's, both fully visible. The scales sit within the seed
+/// radius gate, so cross-sheet rim pairs form layout hypotheses
+/// too: the pool mixes two sheets, exactly the field failure.
+(img.Image, Homography, Homography) _twoSheetPhoto(
+  TargetFace face, {
+  required (double, double) originA,
+  required double cmA,
+  required (double, double) originB,
+  required double cmB,
+  int width = 1500,
+  int height = 1250,
+}) {
+  final sheetA = paintSheet(face, cmToPx: cmA);
+  final sheetB = paintSheet(face, cmToPx: cmB);
+  final photo = img.Image(width: width, height: height, numChannels: 3);
+  img.fillRect(
+    photo,
+    x1: 0,
+    y1: 0,
+    x2: width - 1,
+    y2: height - 1,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  img.compositeImage(
+    photo,
+    sheetA,
+    dstX: originA.$1.toInt(),
+    dstY: originA.$2.toInt(),
+  );
+  img.compositeImage(
+    photo,
+    sheetB,
+    dstX: originB.$1.toInt(),
+    dstY: originB.$2.toInt(),
+  );
+  return (
+    photo,
+    _placement(face, originA, cmA),
+    _placement(face, originB, cmB),
+  );
+}
+
+/// Sheet cm → photo px for a composited placement: the painter's
+/// own mapping (bounds' top-left is the canvas's top-left) shifted
+/// by the composite origin. Flat — scale and translation only.
+Homography _placement(TargetFace face, (double, double) origin, double cmToPx) {
+  final bounds = _sheetBounds(face, 2);
+  return Homography.fromPointPairs([
+    for (var i = 0; i < 4; i++)
+      HomographyPointPair(
+        photoX: bounds[i].$1,
+        photoY: bounds[i].$2,
+        faceX: origin.$1 + (bounds[i].$1 - bounds[0].$1) * cmToPx,
+        faceY: origin.$2 + (bounds[i].$2 - bounds[0].$2) * cmToPx,
+      ),
+  ]);
+}
+
+/// The sheet-beside-single frame (#102's other mixed case): the
+/// session's sheet plus a full single face of the same spot size.
+(img.Image, Homography) _sheetBesideSinglePhoto(
+  TargetFace face, {
+  required (double, double) sheetOrigin,
+  required double cmToPx,
+  required (double, double) singleCenter,
+  required double singleRimPx,
+  int width = 1500,
+  int height = 1250,
+}) {
+  final sheet = paintSheet(face, cmToPx: cmToPx);
+  final single = paintFace(face, resolution: (singleRimPx * 2).toInt());
+  final photo = img.Image(width: width, height: height, numChannels: 3);
+  img.fillRect(
+    photo,
+    x1: 0,
+    y1: 0,
+    x2: width - 1,
+    y2: height - 1,
+    color: img.ColorRgb8(112, 102, 92),
+  );
+  img.compositeImage(
+    photo,
+    sheet,
+    dstX: sheetOrigin.$1.toInt(),
+    dstY: sheetOrigin.$2.toInt(),
+  );
+  img.compositeImage(
+    photo,
+    single,
+    dstX: (singleCenter.$1 - singleRimPx).toInt(),
+    dstY: (singleCenter.$2 - singleRimPx).toInt(),
+  );
+  return (photo, _placement(face, sheetOrigin, cmToPx));
+}
+
 void main() {
   // The estimator needs the OpenCV native library.
   final skip = cv.openCvVersion().startsWith('4.')
@@ -429,6 +528,104 @@ void main() {
     expect(result.accepted, isFalse);
     expect(result.rejection, isNotNull);
     expect(result.spots, isEmpty);
+  }, skip: skip);
+
+  // ---- #102: the selection over layout hypotheses -------------------------
+  test('a mixed two-sheet frame picks its sheet, not a rejection (#102)', () {
+    const face = face40Triple;
+    // The user's sheet larger and near the frame's center (the
+    // center prior's pick); the neighbor's smaller and off to the
+    // side. Scales 14 vs 12 px/cm: 17% apart, inside the seed radius
+    // gate, so the pool genuinely mixes.
+    final (photo, truthA, truthB) = _twoSheetPhoto(
+      face,
+      originA: (500, 120),
+      cmA: 14,
+      originB: (1350, 250),
+      cmB: 12,
+      width: 1950,
+      height: 1450,
+    );
+    final result = const SheetCalibrationEstimator().estimate(photo, face);
+
+    // The selection ran and decided — not relaxed, not asking.
+    expect(result.selection, isNotNull);
+    expect(result.selection!.relaxed, isFalse);
+    expect(result.selection!.ambiguous, isFalse);
+    final winner = result.selection!.candidates[result.selection!.winner];
+    expect(winner.source, 'sheetHypothesis');
+
+    // The user's sheet (the centered, larger one) calibrates: the
+    // winner's centroid sits near truth A's sheet center, and the
+    // spots map through A's transform.
+    _expectSpotsCalibrated(result, face, truthA, tolerance: 0.15);
+    expect(truthB, isNotNull); // B is in frame; the selection left it alone.
+  }, skip: skip);
+
+  // The ask case (two same-type sheets competing) is pinned at unit
+  // level in target_selection_test.dart — hand-built hypotheses give
+  // it deterministically. Reproducing it through the estimate needs
+  // the field mixed photo's exact blob behavior (fragments and paper
+  // blobs bias centroids); the field regression covers it.
+
+  test('the question\'s answer calibrates exactly that sheet (#102)', () {
+    const face = face40Triple;
+    final (photo, truthA, truthB) = _twoSheetPhoto(
+      face,
+      originA: (300, 200),
+      cmA: 13,
+      originB: (1050, 200),
+      cmB: 13,
+      width: 1950,
+      height: 1450,
+    );
+    // The enumeration is deterministic: each pick re-derives the same
+    // hypotheses, and each index calibrates one of the two sheets.
+    for (final pick in [0, 1]) {
+      final result = const SheetCalibrationEstimator().estimate(
+        photo,
+        face,
+        pickHypothesis: pick,
+      );
+      expect(result.accepted, isTrue, reason: 'pick $pick must calibrate');
+      var matchesA = false;
+      var matchesB = false;
+      try {
+        _expectSpotsCalibrated(result, face, truthA, tolerance: 0.15);
+        matchesA = true;
+      } on TestFailure {
+        // Not sheet A — try B.
+      }
+      try {
+        _expectSpotsCalibrated(result, face, truthB, tolerance: 0.15);
+        matchesB = true;
+      } on TestFailure {
+        // Not sheet B.
+      }
+      expect(
+        matchesA || matchesB,
+        isTrue,
+        reason: 'pick $pick calibrates a sheet',
+      );
+      expect(matchesA && matchesB, isFalse, reason: 'one sheet per pick');
+    }
+  }, skip: skip);
+
+  test('a sheet beside a single face picks the sheet (#102)', () {
+    const face = face40Triple;
+    // The single's rim joins the pool at the same spot scale — cross
+    // hypotheses exist — but the sheet's own rims win the unit score.
+    final (photo, truth) = _sheetBesideSinglePhoto(
+      face,
+      sheetOrigin: (420, 150),
+      cmToPx: 12,
+      singleCenter: (240, 620),
+      singleRimPx: 120,
+    );
+    final result = const SheetCalibrationEstimator().estimate(photo, face);
+    expect(result.selection, isNotNull);
+    expect(result.selection!.ambiguous, isFalse);
+    _expectSpotsCalibrated(result, face, truth, tolerance: 0.15);
   }, skip: skip);
 }
 

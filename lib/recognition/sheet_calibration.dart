@@ -50,6 +50,7 @@ import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'ring_fit.dart';
 import 'ring_homography.dart';
+import 'target_selection.dart';
 import 'wa_ink.dart';
 
 /// How a spot's calibration was obtained.
@@ -87,6 +88,7 @@ class SheetEstimateResult {
     required this.candidateCount,
     required this.droppedCandidates,
     required this.rejection,
+    this.selection,
   });
 
   /// Photo pixels → sheet centimeters, or null on failure.
@@ -108,6 +110,14 @@ class SheetEstimateResult {
 
   /// Why the estimate failed, when it did.
   final String? rejection;
+
+  /// #102's sheet selection, when it ran: the scored hypotheses,
+  /// the winner (or the ambiguity that paused the flow), riding the
+  /// same telemetry shape the single-spot chain records — pure
+  /// data, it crosses the isolate port into the run record's
+  /// `selection` field, so the consented corpus sees the strict-min
+  /// rule at work (eliminated hypotheses carry typeScore 0.0).
+  final SelectionResult? selection;
 
   bool get accepted => sheetHomography != null && spots.isNotEmpty;
 }
@@ -181,7 +191,11 @@ class SheetCalibrationEstimator {
   /// (rejection set, no homographies) when fewer than two rims agree
   /// with the layout — the caller falls back to manual calibration,
   /// never to a garbage transform.
-  SheetEstimateResult estimate(img.Image photo, TargetFace face) {
+  SheetEstimateResult estimate(
+    img.Image photo,
+    TargetFace face, {
+    int? pickHypothesis,
+  }) {
     if (face.spotCount < 2) {
       throw ArgumentError('sheet calibration is for multi-spot faces');
     }
@@ -232,9 +246,9 @@ class SheetCalibrationEstimator {
       );
     }
 
-    // -- 2. The best layout assignment. ----------------------------
-    final best = _bestAssignment(gated, template, radiusCm);
-    if (best == null) {
+    // -- 2. Layout hypotheses, enumerated best-first. ---------------
+    final hypotheses = _enumerateHypotheses(gated, template, radiusCm);
+    if (hypotheses.isEmpty) {
       return _rejected(
         candidateCount: all.length,
         dropped: dropped,
@@ -244,11 +258,59 @@ class SheetCalibrationEstimator {
       );
     }
 
+    // -- 2b. #102: the selection scores the hypotheses as units
+    // (strict-min over their assigned rims' type verdicts) and picks
+    // the sheet — the same scorer #63 aimed singles with. The
+    // question's answer arrives as [pickHypothesis]: calibrate
+    // exactly that one, no re-scoring — the enumeration is
+    // deterministic, the pick indexes it, mirroring the single-spot
+    // seam's pickPoolIndex contract.
+    SelectionResult? selection;
+    SheetHypothesis chosen;
+    if (pickHypothesis != null) {
+      if (pickHypothesis < 0 || pickHypothesis >= hypotheses.length) {
+        return _rejected(
+          candidateCount: all.length,
+          dropped: dropped,
+          reason:
+              'the picked hypothesis ($pickHypothesis) is out of range '
+              '(${hypotheses.length} enumerated) — the photo changed?',
+        );
+      }
+      chosen = hypotheses[pickHypothesis];
+    } else {
+      selection = selectSheetTarget(
+        photo,
+        face,
+        hypotheses: hypotheses,
+        candidates: gated,
+      );
+      if (selection.ambiguous) {
+        // The one-tap question pauses the flow: nothing accepted,
+        // the selection is what the caller (and the record) keep —
+        // exactly the single-spot seam's exception path.
+        return SheetEstimateResult(
+          sheetHomography: null,
+          spots: const [],
+          matchedCandidateIndices: const [],
+          candidateCount: all.length,
+          droppedCandidates: dropped,
+          rejection: 'two sheets compete for the frame — which one?',
+          selection: selection,
+        );
+      }
+      // Relax (no survivor) falls back to the enumeration's head —
+      // today's behavior exactly, so the seam is never worse.
+      chosen = selection.relaxed || selection.winnerPoolIndex < 0
+          ? hypotheses.first
+          : hypotheses[selection.winnerPoolIndex];
+    }
+
     // -- 3. Per-rim photo → sheet transforms, consensus merge. -----
     final merged = _consensusMerge(
       face: face,
-      assignment: best.assignment,
-      hypothesis: best.hypothesis,
+      assignment: chosen.assignment,
+      hypothesis: chosen.similarity,
       gated: gated,
       dropped: dropped,
     );
@@ -260,7 +322,7 @@ class SheetCalibrationEstimator {
         // harness's tables want which rims were tried.
         matchedCandidateIndices: [
           for (var spot = 0; spot < template.length; spot++)
-            best.assignment[spot] ?? -1,
+            chosen.assignment[spot] ?? -1,
         ],
         candidateCount: all.length,
         droppedCandidates: dropped,
@@ -268,6 +330,7 @@ class SheetCalibrationEstimator {
             'the matched rims disagree with the layout beyond '
             '${consensusDropRadii.toStringAsFixed(2)} radii — '
             'not a ${face.name} sheet?',
+        selection: selection,
       );
     }
     final (unrefinedSheet, kept) = merged;
@@ -284,7 +347,7 @@ class SheetCalibrationEstimator {
       kept,
       gated,
       unrefinedSheet,
-      best.hypothesis,
+      chosen.similarity,
     );
     final sheetFromPhoto = refined.reMergedSheet ?? unrefinedSheet;
 
@@ -327,6 +390,7 @@ class SheetCalibrationEstimator {
       candidateCount: all.length,
       droppedCandidates: dropped,
       rejection: null,
+      selection: selection,
     );
   }
 
@@ -345,17 +409,31 @@ class SheetCalibrationEstimator {
 
   // -- The layout assignment ------------------------------------------------
 
-  /// The best layout hypothesis: the assignment of candidate
-  /// indices (into [gated]'s values) to template spots, with the
-  /// similarity that won — or null when no hypothesis assigns at
-  /// least two spots within tolerance.
-  ({Map<int, int> assignment, _Similarity hypothesis})? _bestAssignment(
+  /// How many layout hypotheses the enumeration keeps for the
+  /// selection to score (#102) — mirrors the single-spot selection's
+  /// `defaultMaxScored`: a sheet beaten by eight better hypotheses
+  /// is not the sheet being scored, and the bound keeps busy photos
+  /// cheap.
+  static const int maxHypotheses = 8;
+
+  /// Every layout hypothesis the rim pool admits, best first: each
+  /// is an assignment of candidate indices (into [gated]'s values)
+  /// to template spots under a pair-derived similarity. The
+  /// selection (#102) scores these as units; the merge consumes the
+  /// chosen one. Empty when no hypothesis assigns at least two
+  /// spots within tolerance.
+  List<SheetHypothesis> _enumerateHypotheses(
     Map<int, RimCandidate> gated,
     List<(double, double)> template,
     double radiusCm,
   ) {
     final indices = gated.keys.toList();
-    ({Map<int, int> assignment, _Similarity hypothesis})? best;
+    // (count, rotation, residual, seed ii, seed jj, seed a, seed b,
+    //  hypothesis) — the seeds ride along because Dart's sort is not
+    // stable and the question's pick must index a re-enumeration
+    // identically: the seed order is the final, total tiebreak.
+    final outcomes =
+        <(int, double, double, int, int, int, int, SheetHypothesis)>[];
     // Scored lexicographically: most spots assigned, then the
     // smallest rotation, then residual. Rotation outranks residual
     // because symmetric layouts (a column of identical circles, a
@@ -368,9 +446,6 @@ class SheetCalibrationEstimator {
     // one; beyond ±90° of upright the spot indices permute, and
     // the per-session anchoring that would pin them across photos
     // is the documented follow-up.
-    var bestCount = -1;
-    var bestResidual = double.infinity;
-    var bestRotation = double.infinity;
     for (var ii = 0; ii < indices.length; ii++) {
       for (var jj = 0; jj < indices.length; jj++) {
         if (jj == ii) continue;
@@ -394,29 +469,45 @@ class SheetCalibrationEstimator {
               radiusCm,
             );
             if (outcome == null) continue;
-            final rotation = hypothesis.rotationAngle.abs();
-            final better =
-                outcome.$1 > bestCount ||
-                (outcome.$1 == bestCount && rotation < bestRotation) ||
-                (outcome.$1 == bestCount &&
-                    rotation == bestRotation &&
-                    outcome.$2 < bestResidual);
-            if (better) {
-              bestCount = outcome.$1;
-              bestRotation = rotation;
-              bestResidual = outcome.$2;
-              best = (assignment: outcome.$3, hypothesis: hypothesis);
-            }
+            outcomes.add((
+              outcome.$1,
+              hypothesis.rotationAngle,
+              outcome.$2,
+              ii,
+              jj,
+              a,
+              b,
+              SheetHypothesis(
+                assignment: outcome.$3,
+                similarity: hypothesis,
+                residual: outcome.$2,
+              ),
+            ));
           }
         }
       }
     }
-    return best;
+    outcomes.sort((x, y) {
+      final count = y.$1.compareTo(x.$1);
+      if (count != 0) return count;
+      final rotation = x.$2.compareTo(y.$2);
+      if (rotation != 0) return rotation;
+      final residual = x.$3.compareTo(y.$3);
+      if (residual != 0) return residual;
+      final ii = x.$4.compareTo(y.$4);
+      if (ii != 0) return ii;
+      final jj = x.$5.compareTo(y.$5);
+      if (jj != 0) return jj;
+      final a = x.$6.compareTo(y.$6);
+      if (a != 0) return a;
+      return x.$7.compareTo(y.$7);
+    });
+    return [for (final outcome in outcomes.take(maxHypotheses)) outcome.$8];
   }
 
   /// The similarity (template cm → photo px) two correspondences
   /// determine, or null when the template pair is degenerate.
-  _Similarity? _similarityFromPair(
+  SheetSimilarity? _similarityFromPair(
     RimCandidate first,
     (double, double) firstSpot,
     RimCandidate second,
@@ -441,7 +532,7 @@ class SheetCalibrationEstimator {
     final sin =
         (templateDx * photoDy - templateDy * photoDx) /
         (templateDistance * templateDistance * scale);
-    return _Similarity(
+    return SheetSimilarity(
       cos,
       sin,
       scale,
@@ -454,7 +545,7 @@ class SheetCalibrationEstimator {
   /// candidate within tolerance. Returns (assigned count, residual,
   /// assignment) or null when the seed pair itself is inconsistent.
   (int, double, Map<int, int>)? _assignRemaining(
-    _Similarity hypothesis,
+    SheetSimilarity hypothesis,
     Map<int, RimCandidate> gated,
     Map<int, int> seed,
     List<(double, double)> template,
@@ -515,7 +606,7 @@ class SheetCalibrationEstimator {
   (Homography, Map<int, int>)? _consensusMerge({
     required TargetFace face,
     required Map<int, int> assignment,
-    required _Similarity hypothesis,
+    required SheetSimilarity hypothesis,
     required Map<int, RimCandidate> gated,
     required List<int> dropped,
   }) {
@@ -581,7 +672,7 @@ class SheetCalibrationEstimator {
     RimCandidate candidate,
     (double, double) spotCenter,
     double radiusCm,
-    _Similarity hypothesis,
+    SheetSimilarity hypothesis,
   ) {
     final ellipse = candidate.ellipse;
     final center = ellipse.center;
@@ -654,7 +745,7 @@ class SheetCalibrationEstimator {
     Map<int, int> kept,
     Map<int, RimCandidate> gated,
     Homography sheetFromPhoto,
-    _Similarity hypothesis,
+    SheetSimilarity hypothesis,
   ) {
     final radiusCm = face.radiusCm;
     final localFits = <int, Homography>{};
@@ -748,7 +839,7 @@ class SheetCalibrationEstimator {
     double spotX,
     double spotY,
     double radiusCm,
-    _Similarity hypothesis,
+    SheetSimilarity hypothesis,
   ) {
     if (seedRadius < 4) return null; // too small to measure into
     final pairs = <HomographyPointPair>[];
@@ -1034,25 +1125,4 @@ Homography spotFromUnitCircle(TargetFace face, int spot) {
     HomographyPointPair(photoX: 0, photoY: 1, faceX: cx, faceY: cy + r),
     HomographyPointPair(photoX: -1, photoY: 0, faceX: cx - r, faceY: cy),
   ]);
-}
-
-/// A similarity transform (template cm → photo px) derived from two
-/// point correspondences — rotation + uniform scale + translation,
-/// no perspective. Layout hypotheses only; the merge and the final
-/// homographies are perspective.
-class _Similarity {
-  const _Similarity(this.cos, this.sin, this.scale, this.tx, this.ty);
-
-  final double cos;
-  final double sin;
-  final double scale;
-  final double tx;
-  final double ty;
-
-  (double, double) apply(double x, double y) =>
-      (scale * (cos * x - sin * y) + tx, scale * (sin * x + cos * y) + ty);
-
-  /// The rotation's magnitude in radians, for the upright
-  /// preference among symmetric-equivalent assignments.
-  double get rotationAngle => math.atan2(sin, cos).abs();
 }
