@@ -206,6 +206,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get noSessions => 'Zatím žádné relace';
 
   @override
+  String get noSessionsYetSubtitle => 'no sessions yet';
+
+  @override
+  String lastSessionAgo(String timeAgo) {
+    return 'last session $timeAgo ago';
+  }
+
+  @override
   String get firstRunHint =>
       'Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.';
 

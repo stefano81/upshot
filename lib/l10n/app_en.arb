@@ -87,6 +87,15 @@
   },
   "historyTitle": "History",
   "noSessions": "No sessions yet",
+  "noSessionsYetSubtitle": "no sessions yet",
+  "lastSessionAgo": "last session {timeAgo} ago",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
   "firstRunHint": "Start here: pick a round, or free practice to just shoot.",
   "deleteSession": "Delete session",
   "groupingStats": "Grouping stats",

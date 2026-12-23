@@ -208,6 +208,14 @@ class AppLocalizationsGa extends AppLocalizations {
   String get noSessions => 'Níl aon seisiún fós';
 
   @override
+  String get noSessionsYetSubtitle => 'no sessions yet';
+
+  @override
+  String lastSessionAgo(String timeAgo) {
+    return 'last session $timeAgo ago';
+  }
+
+  @override
   String get firstRunHint =>
       'Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.';
 

@@ -37,7 +37,22 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upshot'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Upshot', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              key: const ValueKey('home-last-session-subtitle'),
+              summaries.isEmpty
+                  ? l10n.noSessions
+                  : l10n.lastSessionAgo(_formatTimeAgo(summaries.first.date)),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.7),
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             key: const ValueKey('open-settings'),
@@ -56,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
         children: [
           _ActionCard(
             tapKey: const ValueKey('home-new-session'),
-            icon: Symbols.add_rounded,
+            icon: Symbols.target_rounded,
             title: l10n.newSessionTitle,
             subtitle: l10n.newSessionSubtitle,
             primary: true,
@@ -167,11 +182,39 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            l10n.noSessions,
-            style: theme.textTheme.bodySmall?.apply(
-              color: theme.colorScheme.outline,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Card(
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            color: Colors.white10,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.noSessions,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your scored rounds and practice logs will appear here',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -350,10 +393,37 @@ class HomeScreen extends ConsumerWidget {
     'd MMM HH:mm',
     Localizations.localeOf(context).toString(),
   ).format(date);
+
+  static String _formatTimeAgo(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    if (difference.isNegative || difference.inMinutes < 1) {
+      return '0 min';
+    }
+    if (difference.inMinutes < 60) {
+      return '${difference.inMinutes} min';
+    }
+    if (difference.inHours < 24) {
+      return '${difference.inHours} h';
+    }
+    if (difference.inDays < 7) {
+      return '${difference.inDays} d';
+    }
+    if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return '$weeks w';
+    }
+    if (difference.inDays < 365) {
+      final months = (difference.inDays / 30).floor();
+      return '$months mo';
+    }
+    final years = (difference.inDays / 365).floor();
+    return '$years y';
+  }
 }
 
 /// One home-screen action: icon, title, subtitle, tap. The primary
-/// card renders larger.
+/// card takes center stage with floating material elevation and distinct styling.
 class _ActionCard extends StatelessWidget {
   const _ActionCard({
     required this.tapKey,
@@ -376,18 +446,33 @@ class _ActionCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
+      elevation: primary ? 4 : 2,
+      color: primary
+          ? theme.colorScheme.primaryContainer
+          : theme.colorScheme.surfaceContainerLow,
       child: InkWell(
         key: tapKey,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(primary ? 20 : 16),
+          padding: EdgeInsets.all(primary ? 22 : 18),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: primary ? 32 : 24,
-                color: theme.colorScheme.primary,
+              Container(
+                padding: EdgeInsets.all(primary ? 12 : 10),
+                decoration: BoxDecoration(
+                  color: primary
+                      ? theme.colorScheme.primary.withOpacity(0.15)
+                      : theme.colorScheme.surfaceContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: primary ? 30 : 24,
+                  color: primary
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -396,19 +481,36 @@ class _ActionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: primary
-                          ? theme.textTheme.titleLarge
-                          : theme.textTheme.titleMedium,
+                      style: (primary
+                              ? theme.textTheme.titleLarge
+                              : theme.textTheme.titleMedium)
+                          ?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: primary
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurface,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: theme.textTheme.bodySmall?.apply(
-                        color: theme.colorScheme.outline,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: primary
+                            ? theme.colorScheme.onPrimaryContainer.withOpacity(0.8)
+                            : theme.colorScheme.outline,
                       ),
                     ),
                   ],
                 ),
               ),
+              if (primary) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  Symbols.arrow_forward_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ],
             ],
           ),
         ),
