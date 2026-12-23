@@ -3,7 +3,7 @@
 ///
 ///   npm run export -- --out <dir> [--endpoint <url>]
 ///
-/// Lists runs/ and imgs/ through the admin surface, joins them on
+/// Lists runs/ and corpus/ through the admin surface, joins them on
 /// (deviceId, runId), downloads, and verifies every object against
 /// its customMetadata hash (stored ≠ artifactHash is expected only
 /// for EXIF-stripped images — the manifest says which). The local
@@ -15,7 +15,8 @@
 ///   <out>/manifest.json           the join, statuses, hashes
 ///
 /// Records whose image object is absent export records-only — the
-/// 90-day imgs/ lifecycle or a never-uploaded image; the manifest
+/// 90-day corpus/ lifecycle, an image still in quarantine, or a
+/// never-uploaded image; the manifest
 /// carries the uploaded timestamps so the consumer can tell which.
 /// Re-runs resume: when a local file exists, one head request
 /// decides whether it already is the verified object (R2's listing
@@ -169,7 +170,7 @@ async function main(): Promise<void> {
   const { token } = operatorCredential(endpoint);
 
   const records = await listAll(endpoint, token, 'runs');
-  const images = await listAll(endpoint, token, 'imgs');
+  const images = await listAll(endpoint, token, 'corpus');
   console.log(`listed ${records.length} records, ${images.length} image objects`);
 
   // The join: an image belongs to the record with the same
@@ -246,7 +247,7 @@ async function main(): Promise<void> {
       if (image === null) {
         // Records-only: the image object is gone (lifecycle) or was
         // never uploaded — the consumer tells which from the
-        // record's uploaded date against the 90-day imgs/ expiry.
+        // record's uploaded date against the 90-day corpus/ expiry.
       } else {
         const imageRel = `images/${parts.deviceId}/${parts.runId}.jpg`;
         const fetched = await getVerifiedObject(endpoint, token, image, join(outDir, imageRel));

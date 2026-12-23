@@ -9,7 +9,7 @@ import { sha256Hex } from '../src/auth';
 import type { Env } from '../src/env';
 import { BYTES_PER_DAY, MAX_IMAGE_BYTES } from '../src/env';
 import { totalBytes, utcDay } from '../src/quotas';
-import { imageKey } from '../src/runs';
+import { corpusKey, quarantineKey } from '../src/runs';
 import { contractRecord, recordWith } from './fixtures';
 import {
   APP_AUTH,
@@ -64,9 +64,11 @@ test('accepts a hash-matching image: 201, R2 object at the derived key', async (
   expect(response.status).toBe(201);
   expect(await response.json()).toEqual({ runId: record.runId });
 
-  const object = await env.BUCKET.get(imageKey(device.deviceId, record.runId));
+  const object = await env.BUCKET.get(quarantineKey(device.deviceId, record.runId));
   expect(object).not.toBeNull();
   expect(new Uint8Array(await object!.arrayBuffer())).toEqual(bytes);
+  // The corpus boundary (#122): an upload is not exportable yet.
+  expect(await env.BUCKET.head(corpusKey(device.deviceId, record.runId))).toBeNull();
 });
 
 test('a verbatim retry is free: image bytes counted once', async () => {
@@ -95,7 +97,7 @@ test('rejects tampered bytes: 422, nothing stored, quota untouched', async () =>
   const response = await putImage(device, record.runId, tampered);
   expect(response.status).toBe(422);
 
-  expect(await env.BUCKET.head(imageKey(device.deviceId, record.runId))).toBeNull();
+  expect(await env.BUCKET.head(quarantineKey(device.deviceId, record.runId))).toBeNull();
   const row = await quotaRow(device.deviceId);
   expect(row?.bytes).toBe(recordBytes);
 });
@@ -233,7 +235,7 @@ test('strips EXIF/COM before storing; quota counts the sanitized length', async 
   const response = await putImage(device, record.runId, bytes);
   expect(response.status).toBe(201);
 
-  const object = await env.BUCKET.get(imageKey(device.deviceId, record.runId));
+  const object = await env.BUCKET.get(quarantineKey(device.deviceId, record.runId));
   expect(object).not.toBeNull();
   const stored = new Uint8Array(await object!.arrayBuffer());
   expect(stored.length).toBeLessThan(bytes.byteLength);
@@ -263,7 +265,7 @@ test('rejects hash-valid but unparseable bytes with 422 (out of contract)', asyn
 
   const response = await putImage(device, record.runId, bytes);
   expect(response.status).toBe(422);
-  expect(await env.BUCKET.head(imageKey(device.deviceId, record.runId))).toBeNull();
+  expect(await env.BUCKET.head(quarantineKey(device.deviceId, record.runId))).toBeNull();
   const row = await quotaRow(device.deviceId);
   expect(row?.bytes).toBe(badJson(JSON.stringify(record)).byteLength);
 });

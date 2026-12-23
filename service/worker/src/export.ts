@@ -2,7 +2,7 @@
 /// retrieval, read-only, riding the admin surface's auth (operator
 /// bearer or promoted device admin — see requireAdmin). The
 /// operator script (scripts/export.ts) pages the listing, joins
-/// runs/ with imgs/ on (deviceId, runId), downloads, and verifies
+/// runs/ with corpus/ on (deviceId, runId), downloads, and verifies
 /// hashes locally; the verification contract itself lives in
 /// export-verify.ts, shared with that script so the workerd tests
 /// cover both sides of the same logic.
@@ -10,7 +10,9 @@
 /// The upload path's posture is "only the server derives keys";
 /// these endpoints receive client-supplied keys, so shape
 /// validation (parseExportKey) carries the posture instead — only
-/// the two exact forms the app can write are served, nothing else.
+/// runs/ records and approved corpus/ images are served. Quarantine
+/// and legacy `imgs/` objects are unreachable here by construction
+/// (#122).
 
 import { parseExportKey } from './export-verify';
 import type { Env } from './env';
@@ -22,11 +24,13 @@ const MAX_PAGE = 1000;
 
 function storePrefix(store: string): string | null {
   if (store === 'runs') return 'runs/';
-  if (store === 'imgs') return 'imgs/';
+  // `imgs` stays as a compatibility alias for the operator scripts;
+  // the bytes it names live under corpus/ now (#122).
+  if (store === 'corpus' || store === 'imgs') return 'corpus/';
   return null;
 }
 
-/** GET /v1/admin/export/list?store=runs|imgs&cursor=&limit= — one
+/** GET /v1/admin/export/list?store=runs|corpus&cursor=&limit= — one
  *  page of the store's listing: key, size, uploaded. R2's listing
  *  does NOT return customMetadata (only head/get do) — the listing
  *  is the index; the hashes come from the head/object endpoints.
@@ -34,7 +38,7 @@ function storePrefix(store: string): string | null {
 export async function handleExportList(request: Request, env: Env): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const prefix = storePrefix(params.get('store') ?? '');
-  if (prefix === null) return badRequest("store must be 'runs' or 'imgs'");
+  if (prefix === null) return badRequest("store must be 'runs' or 'corpus'");
 
   let limit = MAX_PAGE;
   const limitParam = params.get('limit');
@@ -73,7 +77,7 @@ export async function handleExportList(request: Request, env: Env): Promise<Resp
 export async function handleExportHead(request: Request, env: Env): Promise<Response> {
   const parts = keyFromRequest(request);
   if (parts === null) {
-    return badRequest('key must be runs/<deviceId>/<runId>.json or imgs/<deviceId>/<runId>.jpg');
+    return badRequest('key must be runs/<deviceId>/<runId>.json or corpus/<deviceId>/<runId>.jpg');
   }
   const object = await env.BUCKET.head(parts.key);
   if (object === null) return notFound();
@@ -93,7 +97,7 @@ export async function handleExportHead(request: Request, env: Env): Promise<Resp
 export async function handleExportObject(request: Request, env: Env): Promise<Response> {
   const parts = keyFromRequest(request);
   if (parts === null) {
-    return badRequest('key must be runs/<deviceId>/<runId>.json or imgs/<deviceId>/<runId>.jpg');
+    return badRequest('key must be runs/<deviceId>/<runId>.json or corpus/<deviceId>/<runId>.jpg');
   }
   const object = await env.BUCKET.get(parts.key);
   if (object === null) return notFound();
@@ -112,7 +116,7 @@ export async function handleExportObject(request: Request, env: Env): Promise<Re
 
 /** The key query parameter, shape-validated — or null when the
  *  request did not carry a servable one. */
-function keyFromRequest(request: Request): { key: string; store: 'runs' | 'imgs' } | null {
+function keyFromRequest(request: Request): { key: string; store: 'runs' | 'corpus' } | null {
   const key = new URL(request.url).searchParams.get('key');
   if (key === null) return null;
   const parts = parseExportKey(key);

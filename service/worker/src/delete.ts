@@ -40,7 +40,7 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
   // Stamp the row BEFORE wiping: no new upload can then pass the
   // auth gate (runs/image PUTs refuse dead identities), so the set
   // of objects that can still appear is finite — whatever was
-  // already in flight. The wipe sweeps until both prefixes list
+  // already in flight. The wipe sweeps until every prefix lists
   // empty, so an in-flight put landing between pages cannot
   // survive a reported-complete erasure (the 200 must mean gone).
   // Idempotent: an already-stamped row re-stamps; the objects are
@@ -51,13 +51,20 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
     .bind(Math.floor(Date.now() / 1000), headers.deviceId)
     .run();
 
-  // Wipe both prefixes, label records and images alike — the right
-  // covers everything the device contributed. R2 list pages at
-  // 1000 objects; delete accepts exactly that many keys per call.
+  // Wipe every prefix, label records and images alike — the right
+  // covers everything the device contributed: run records, pending
+  // quarantine, the approved corpus, and the legacy pre-quarantine
+  // images. R2 list pages at 1000 objects; delete accepts exactly
+  // that many keys per call.
   let deleted = 0;
   for (;;) {
     let found = 0;
-    for (const prefix of [`runs/${headers.deviceId}/`, `imgs/${headers.deviceId}/`]) {
+    for (const prefix of [
+      `runs/${headers.deviceId}/`,
+      `quarantine/${headers.deviceId}/`,
+      `corpus/${headers.deviceId}/`,
+      `imgs/${headers.deviceId}/`,
+    ]) {
       let cursor: string | undefined;
       do {
         const page = await env.BUCKET.list({ prefix, cursor });
@@ -68,7 +75,15 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
         cursor = page.truncated ? page.cursor : undefined;
       } while (cursor !== undefined);
     }
-    if (found === 0) return jsonResponse({ objectsDeleted: deleted });
+    if (found === 0) {
+      // The review audit is personal data too (device/run/artifact
+      // identifiers); the erasure right covers it. R2 is already
+      // empty, so this is the final step before the 200.
+      await env.DB.prepare('DELETE FROM image_reviews WHERE device_id = ?')
+        .bind(headers.deviceId)
+        .run();
+      return jsonResponse({ objectsDeleted: deleted });
+    }
     deleted += found;
   }
 }

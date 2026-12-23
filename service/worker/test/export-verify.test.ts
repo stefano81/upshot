@@ -36,14 +36,14 @@ test('parseExportKey: exactly the two shapes the app can write', () => {
     deviceId: DEVICE,
     runId: RUN,
   });
-  expect(parseExportKey(`imgs/${DEVICE}/${RUN}.jpg`)).toEqual({
-    store: 'imgs',
+  expect(parseExportKey(`corpus/${DEVICE}/${RUN}.jpg`)).toEqual({
+    store: 'corpus',
     deviceId: DEVICE,
     runId: RUN,
   });
   for (const key of [
     `runs/${DEVICE}/${RUN}.jpg`, // wrong extension
-    `imgs/${DEVICE}/${RUN}.json`,
+    `corpus/${DEVICE}/${RUN}.json`,
     `runs/${DEVICE.slice(1)}/${RUN}.json`, // 31-hex device id
     `runs/${DEVICE.toUpperCase()}/${RUN}.json`,
     `runs/${DEVICE}/notauuid.json`,
@@ -181,8 +181,8 @@ test('buildManifest: deterministic ordering, stable for diffs', () => {
       entry(DEVICE, '00000000-0000-0000-0000-000000000000'),
     ],
     [
-      { key: 'imgs/b/key.jpg', uploaded: '2026-12-20T10:00:00Z', note: 'no record object' },
-      { key: 'imgs/a/key.jpg', uploaded: '2026-12-20T10:00:00Z', note: 'no record object' },
+      { key: 'corpus/b/key.jpg', uploaded: '2026-12-20T10:00:00Z', note: 'no record object' },
+      { key: 'corpus/a/key.jpg', uploaded: '2026-12-20T10:00:00Z', note: 'no record object' },
     ],
   );
   expect(manifest.runs.map((r) => `${r.deviceId}/${r.runId}`)).toEqual([
@@ -190,7 +190,10 @@ test('buildManifest: deterministic ordering, stable for diffs', () => {
     `${DEVICE}/11111111-2222-3333-4444-555555555555`,
     'ffffffffffffffffffffffffffffffff/00000000-0000-0000-0000-000000000000',
   ]);
-  expect(manifest.orphanedImages.map((o) => o.key)).toEqual(['imgs/a/key.jpg', 'imgs/b/key.jpg']);
+  expect(manifest.orphanedImages.map((o) => o.key)).toEqual([
+    'corpus/a/key.jpg',
+    'corpus/b/key.jpg',
+  ]);
   expect(manifest.endpoint).toBe('https://example.com');
 
   // joinKey is the pair the manifest sorts by.

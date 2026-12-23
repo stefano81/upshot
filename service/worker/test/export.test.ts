@@ -9,6 +9,7 @@
 import { SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';
 import { sha256Hex } from '../src/auth';
+import { corpusKey, quarantineKey } from '../src/runs';
 import { contractRecord, recordWith } from './fixtures';
 import {
   APP_AUTH,
@@ -45,6 +46,15 @@ async function seedRun(device: TestDevice, runId: string, jpeg: () => Uint8Array
     body: bytes,
   });
   expect(response.status).toBe(201);
+
+  // #122: an upload is quarantined; the export corpus only sees it
+  // after the operator approves it.
+  const approve = await SELF.fetch('https://example.com/v1/admin/review/approve', {
+    method: 'POST',
+    headers: { ...OPERATOR_AUTH, 'content-type': 'application/json' },
+    body: JSON.stringify({ key: quarantineKey(device.deviceId, runId) }),
+  });
+  expect(approve.status).toBe(204);
   return { record, recordBytes: badJson(JSON.stringify(record)), bytes };
 }
 
@@ -82,6 +92,9 @@ test('lists the store index: key, size, uploaded', async () => {
 });
 
 test('the store is enum-constrained: anything else is a 400', async () => {
+  expect((await list('corpus')).status).toBe(200);
+  // The pre-#122 name remains a compatibility alias for the
+  // approved corpus, never for the legacy imgs/ prefix.
   expect((await list('imgs')).status).toBe(200);
   expect((await list('bogus')).status).toBe(400);
   expect((await list('runs/../../etc')).status).toBe(400);
@@ -152,7 +165,7 @@ test('serves image bytes; EXIF-stripped objects say so', async () => {
   await registerDevice(device);
   // A clean JPEG: the sanitizer is a no-op, stored === received.
   const clean = await seedRun(device, contractRecord.runId, cleanJpeg);
-  const cleanResponse = await object(`imgs/${device.deviceId}/${contractRecord.runId}.jpg`);
+  const cleanResponse = await object(corpusKey(device.deviceId, contractRecord.runId));
   expect(cleanResponse.status).toBe(200);
   expect(cleanResponse.headers.get('content-type')).toBe('image/jpeg');
   expect(cleanResponse.headers.get('x-r2-stripped')).toBeNull();
@@ -164,7 +177,7 @@ test('serves image bytes; EXIF-stripped objects say so', async () => {
   // difference. Exactly the case #108's verifier expects.
   const runId = '11111111-2222-3333-4444-888888888888';
   const exif = await seedRun(device, runId, exifJpeg);
-  const exifResponse = await object(`imgs/${device.deviceId}/${runId}.jpg`);
+  const exifResponse = await object(corpusKey(device.deviceId, runId));
   expect(exifResponse.status).toBe(200);
   expect(exifResponse.headers.get('x-r2-stripped')).toBe('true');
   expect(exifResponse.headers.get('x-r2-sha256')).toBe(await sha256Hex(exif.bytes));
@@ -178,7 +191,8 @@ test('serves image bytes; EXIF-stripped objects say so', async () => {
 test('object and head keys are shape-validated: only what the app can write', async () => {
   for (const key of [
     'runs/short/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0.json',
-    'imgs/0123456789abcdef0123456789abcdef/notauuid.jpg',
+    'corpus/0123456789abcdef0123456789abcdef/notauuid.jpg',
+    'imgs/0123456789abcdef0123456789abcdef/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0.jpg', // legacy is not exportable
     'runs/0123456789abcdef0123456789abcdef/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0.jpg',
     '../etc/passwd',
     'other/0123456789abcdef0123456789abcdef/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0.json',

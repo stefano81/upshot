@@ -5,11 +5,13 @@
 /// Ed25519 verify → zod validation → head-first idempotency →
 /// quota (atomic guarded increment) → R2 put → 201 {runId}.
 ///
-/// Image flow (M2): read body (≤ 512 KiB) → same auth → head-first
-/// idempotency → fetch the record, verify sha256(body) against its
-/// photo.artifactHash → sanitize (APP1/COM marker drop, 422 when
-/// unparseable) → quota (fuse first, then daily bytes, on the
-/// sanitized length) → R2 put → 201 {runId}.
+/// Image flow (M2, quarantine since #122): read body (≤ 512 KiB) →
+/// same auth → head-first idempotency → fetch the record, verify
+/// sha256(body) against its photo.artifactHash → sanitize (APP1/COM
+/// marker drop, 422 when unparseable) → quota (fuse first, then daily
+/// bytes, on the sanitized length) → R2 put into `quarantine/` → 201
+/// {runId}. The artifact is not corpus until an operator promotes it
+/// into `corpus/` (review.ts); export reads only that prefix.
 ///
 /// Idempotency: the R2 key is `runs/<deviceId>/<runId>.json`, so a
 /// retried upload overwrites the same object. The put carries the
@@ -108,9 +110,26 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
   return jsonResponse({ runId: record.runId }, 201);
 }
 
-export function imageKey(deviceId: string, runId: string): string {
+/** The approved corpus image key — written only by the operator
+ *  review path (review.ts), read by export. */
+export function corpusKey(deviceId: string, runId: string): string {
+  return `corpus/${deviceId}/${runId}.jpg`;
+}
+
+/** The ingress key: every uploaded artifact waits here for review. */
+export function quarantineKey(deviceId: string, runId: string): string {
+  return `quarantine/${deviceId}/${runId}.jpg`;
+}
+
+/** The pre-quarantine corpus prefix. Objects here are legacy and
+ *  unreviewed; export no longer reads them, and the review surface
+ *  can promote or reject them. */
+export function legacyImageKey(deviceId: string, runId: string): string {
   return `imgs/${deviceId}/${runId}.jpg`;
 }
+
+/** Backwards-compatible name for the approved corpus key. */
+export const imageKey = corpusKey;
 
 /**
  * PUT /v1/runs/{runId}/image — raw artifact bytes, verified against
@@ -144,14 +163,23 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
   if (!validSignature) return unauthorized();
 
   const bodyHash = await sha256Hex(body);
-  const key = imageKey(headers.deviceId, runId);
+  const key = quarantineKey(headers.deviceId, runId);
 
   // Head-first idempotency, mirroring handleRuns: bytes already
-  // stored under this key passed artifact-hash verification on the
-  // way in, so a verbatim retry is a free 201 — quota untouched.
-  const existing = await env.BUCKET.head(key);
-  if (existing?.customMetadata?.sha256 === bodyHash) {
-    return jsonResponse({ runId }, 201);
+  // stored under any image prefix passed artifact-hash verification
+  // on the way in, so a verbatim retry is a free 201 — quota
+  // untouched. The corpus/legacy checks keep a retry from recreating
+  // a quarantine object after promotion (or after the pre-quarantine
+  // era's upload).
+  for (const candidate of [
+    key,
+    corpusKey(headers.deviceId, runId),
+    legacyImageKey(headers.deviceId, runId),
+  ]) {
+    const existing = await env.BUCKET.head(candidate);
+    if (existing?.customMetadata?.sha256 === bodyHash) {
+      return jsonResponse({ runId }, 201);
+    }
   }
 
   // The record, keyed under the *authenticated* device — a foreign

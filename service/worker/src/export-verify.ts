@@ -21,14 +21,16 @@ import { sha256Hex } from './auth';
 // The upload path derives keys server-side ("only the server
 // derives the full path"); the export's object endpoints receive
 // client-supplied keys, so shape validation carries that posture
-// instead: exactly the two forms the app can write, nothing else.
+// instead: exactly the two forms the service can write, nothing else.
+// `corpus/` is the approved-image prefix (#122); the legacy `imgs/`
+// prefix is deliberately not exportable.
 
 const RUNS_KEY =
   /^runs\/([0-9a-f]{32})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/;
-const IMGS_KEY =
-  /^imgs\/([0-9a-f]{32})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/;
+const CORPUS_KEY =
+  /^corpus\/([0-9a-f]{32})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/;
 
-export type Store = 'runs' | 'imgs';
+export type Store = 'runs' | 'corpus';
 
 export interface KeyParts {
   store: Store;
@@ -41,8 +43,8 @@ export interface KeyParts {
 export function parseExportKey(key: string): KeyParts | null {
   const runs = RUNS_KEY.exec(key);
   if (runs !== null) return { store: 'runs', deviceId: runs[1], runId: runs[2] };
-  const imgs = IMGS_KEY.exec(key);
-  if (imgs !== null) return { store: 'imgs', deviceId: imgs[1], runId: imgs[2] };
+  const corpus = CORPUS_KEY.exec(key);
+  if (corpus !== null) return { store: 'corpus', deviceId: corpus[1], runId: corpus[2] };
   return null;
 }
 

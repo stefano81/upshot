@@ -1,5 +1,5 @@
 /// DELETE /v1/data — delete-my-data (#41, M3): the signed GDPR
-/// right. Both prefixes wiped with pagination, deleted_at stamped,
+/// right. Every prefix wiped with pagination, deleted_at stamped,
 /// idempotent repeats, dead identities may still delete (the right
 /// outlives revocation), sticky deletion end-to-end, and the
 /// operator's device-revocation endpoint.
@@ -9,7 +9,7 @@ import { expect, test } from 'vitest';
 import worker from '../src/index';
 import { sha256Hex } from '../src/auth';
 import type { Env } from '../src/env';
-import { imageKey, runKey } from '../src/runs';
+import { legacyImageKey, quarantineKey, runKey } from '../src/runs';
 import {
   APP_AUTH,
   badJson,
@@ -23,7 +23,7 @@ import {
 import { contractRecord, recordWith } from './fixtures';
 
 /// A record whose artifactHash matches clean JPEG bytes, plus the
-/// bytes — the real image-PUT flow (imgs/ coverage).
+/// bytes — the real image-PUT flow (quarantine/ coverage).
 async function artifactFixture(device: Awaited<ReturnType<typeof newTestDevice>>, runId: string) {
   const bytes = cleanJpeg();
   const artifactHash = await sha256Hex(bytes);
@@ -57,7 +57,7 @@ async function deleteData(device: Awaited<ReturnType<typeof newTestDevice>>) {
   });
 }
 
-test('delete-my-data wipes both prefixes and stamps the row', async () => {
+test('delete-my-data wipes every prefix and stamps the row', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
 
@@ -86,7 +86,7 @@ test('delete-my-data wipes both prefixes and stamps the row', async () => {
     await env.BUCKET.get(runKey(device.deviceId, '11111111-2222-3333-4444-555555555555')),
   ).toBeNull();
   expect(
-    await env.BUCKET.get(imageKey(device.deviceId, '66666666-7777-8888-9999-000000000000')),
+    await env.BUCKET.get(quarantineKey(device.deviceId, '66666666-7777-8888-9999-000000000000')),
   ).toBeNull();
 
   // The row is stamped — and still carries its key (sticky: the
@@ -96,6 +96,48 @@ test('delete-my-data wipes both prefixes and stamps the row', async () => {
     .first<any>();
   expect(row.deleted_at).not.toBeNull();
   expect(row.public_key).toBe(device.publicKeySpkiBase64);
+});
+
+test('delete-my-data wipes quarantine, corpus, legacy, and the review audit', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = '77777777-8888-9999-aaaa-bbbbbbbbbbbb';
+  const { bytes, record } = await artifactFixture(device, runId);
+  expect((await postRun(record, device)).status).toBe(201);
+  expect((await putImage(device, runId, bytes)).status).toBe(201);
+
+  // Approve the upload so the corpus prefix and the review audit
+  // both hold data, and seed a legacy object for the same device.
+  const approve = await SELF.fetch('https://example.com/v1/admin/review/approve', {
+    method: 'POST',
+    headers: { ...OPERATOR_AUTH, 'content-type': 'application/json' },
+    body: JSON.stringify({ key: quarantineKey(device.deviceId, runId) }),
+  });
+  expect(approve.status).toBe(204);
+  await env.BUCKET.put(legacyImageKey(device.deviceId, runId), bytes, {
+    customMetadata: { sha256: await sha256Hex(bytes) },
+  });
+  expect(
+    await env.DB.prepare('SELECT COUNT(*) AS count FROM image_reviews WHERE device_id = ?')
+      .bind(device.deviceId)
+      .first<{ count: number }>(),
+  ).toMatchObject({ count: 1 });
+
+  const response = await deleteData(device);
+  expect(response.status).toBe(200);
+  // run record + approved corpus object + legacy object.
+  expect(((await response.json()) as { objectsDeleted: number }).objectsDeleted).toBe(3);
+
+  for (const prefix of ['runs/', 'quarantine/', 'corpus/', 'imgs/']) {
+    expect(await env.BUCKET.list({ prefix: `${prefix}${device.deviceId}/` })).toEqual(
+      expect.objectContaining({ objects: [] }),
+    );
+  }
+  expect(
+    await env.DB.prepare('SELECT COUNT(*) AS count FROM image_reviews WHERE device_id = ?')
+      .bind(device.deviceId)
+      .first<{ count: number }>(),
+  ).toMatchObject({ count: 0 });
 });
 
 test('a repeated delete is idempotent', async () => {
@@ -240,15 +282,15 @@ test('the operator can revoke a device, and it stops uploading', async () => {
   expect((await deleteData(device)).status).toBe(200);
 });
 
-test('a multi-page wipe empties both prefixes exactly', async () => {
+test('a multi-page wipe empties every prefix exactly', async () => {
   const device = await newTestDevice();
   await registerDevice(device);
 
-  // 1001 imgs/ objects — one past R2's list page size, so the
-  // cursor branch must run — plus a runs/ record.
+  // 1001 legacy imgs/ objects — one past R2's list page size, so
+  // the cursor branch must run — plus a runs/ record.
   const bytes = cleanJpeg();
   for (let i = 0; i < 1001; i++) {
-    await env.BUCKET.put(`imgs/${device.deviceId}/page-${i}.jpg`, bytes);
+    await env.BUCKET.put(legacyImageKey(device.deviceId, `page-${i}`), bytes);
   }
   const record = recordWith(
     { deviceId: device.deviceId, runId: '11111111-2222-3333-4444-555555555555' },
@@ -261,6 +303,12 @@ test('a multi-page wipe empties both prefixes exactly', async () => {
   expect(((await response.json()) as { objectsDeleted: number }).objectsDeleted).toBe(1002);
 
   // The confirmation sweep left nothing behind.
+  expect(await env.BUCKET.list({ prefix: `quarantine/${device.deviceId}/` })).toEqual(
+    expect.objectContaining({ objects: [] }),
+  );
+  expect(await env.BUCKET.list({ prefix: `corpus/${device.deviceId}/` })).toEqual(
+    expect.objectContaining({ objects: [] }),
+  );
   expect(await env.BUCKET.list({ prefix: `imgs/${device.deviceId}/` })).toEqual(
     expect.objectContaining({ objects: [] }),
   );

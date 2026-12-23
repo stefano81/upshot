@@ -31,7 +31,7 @@ export const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/, 'lowercase hex SHA-2
 export const deviceIdSchema = z
   .string()
   .regex(/^[0-9a-f]{32}$/, 'device id: hex(sha256(pubkey))[0:32]');
-const uuid = z
+export const runIdSchema = z
   .string()
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, 'UUID');
 const isoUtc = z
@@ -54,7 +54,7 @@ export const arrowSourceSchema = z.enum(['manual', 'recognized', 'corrected']);
 
 export const runRecordSchema = z.object({
   schemaVersion: z.literal(1),
-  runId: uuid,
+  runId: runIdSchema,
   recordedAt: isoUtc,
   deviceId: deviceIdSchema.optional(),
   appVersion: z.string().min(1).optional(),

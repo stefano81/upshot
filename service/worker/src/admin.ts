@@ -39,6 +39,12 @@ import type { Env } from './env';
 import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
 import { handleExportHead, handleExportList, handleExportObject } from './export';
 import {
+  handleReviewDecision,
+  handleReviewHistory,
+  handleReviewList,
+  handleReviewObject,
+} from './review';
+import {
   codeAlreadyUsed,
   errorResponse,
   identityDead,
@@ -193,6 +199,36 @@ export async function handleAdmin(
   if (path === '/v1/admin/enrollments') {
     if (method !== 'GET') return methodNotAllowed();
     return listEnrollments(env, new URL(request.url).searchParams.get('status') ?? 'pending');
+  }
+
+  // Image review (#122): the corpus boundary. Operator-only for the
+  // same reason as export — reviewing means reading every
+  // contributor's photos, a broader remit than enrollment admins.
+  if (path.startsWith('/v1/admin/review/')) {
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'the review surface is operator-only');
+    }
+    if (path === '/v1/admin/review/list') {
+      if (method !== 'GET') return methodNotAllowed();
+      return handleReviewList(request, env);
+    }
+    if (path === '/v1/admin/review/object') {
+      if (method !== 'GET') return methodNotAllowed();
+      return handleReviewObject(request, env);
+    }
+    if (path === '/v1/admin/review/history') {
+      if (method !== 'GET') return methodNotAllowed();
+      return handleReviewHistory(request, env);
+    }
+    if (path === '/v1/admin/review/approve') {
+      if (method !== 'POST') return methodNotAllowed();
+      return handleReviewDecision(env, body, 'approved');
+    }
+    if (path === '/v1/admin/review/reject') {
+      if (method !== 'POST') return methodNotAllowed();
+      return handleReviewDecision(env, body, 'rejected');
+    }
+    return notFound();
   }
 
   // M4's export half (#108): read-only corpus retrieval for the
