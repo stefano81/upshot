@@ -865,7 +865,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Az a fotó nem használható: nem támogatott formátum — HEIC-ben ment a kamera? Válts JPEG-re. ($error)';
+    return 'Ez a fotó nem használható: nem támogatott formátum — a platform nem tudta JPEG-re konvertálni (egy HEIC, amit ez az eszköz nem tud dekódolni?). ($error)';
   }
 
   @override

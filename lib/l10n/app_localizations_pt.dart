@@ -864,7 +864,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Não foi possível usar essa foto: formato sem suporte — a câmera salva em HEIC? Mude para JPEG. ($error)';
+    return 'Não foi possível usar essa foto: formato não suportado — a plataforma não a conseguiu converter para JPEG (um HEIC que este dispositivo não consegue descodificar?). ($error)';
   }
 
   @override
@@ -2332,7 +2332,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Não foi possível usar essa foto: formato sem suporte — a câmera salva em HEIC? Mude para JPEG. ($error)';
+    return 'Não foi possível usar essa foto: formato não suportado — a plataforma não conseguiu convertê-la para JPEG (um HEIC que este dispositivo não consegue decodificar?). ($error)';
   }
 
   @override

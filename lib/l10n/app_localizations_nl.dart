@@ -865,7 +865,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Die foto kon niet gebruikt worden: niet-ondersteund formaat — slaat de camera HEIC op? Schakel over op JPEG. ($error)';
+    return 'Die foto kon niet worden gebruikt: niet-ondersteund formaat — het platform kon hem niet naar JPEG converteren (een HEIC dat dit apparaat niet kan decoderen?). ($error)';
   }
 
   @override

@@ -1406,7 +1406,7 @@ abstract class AppLocalizations {
   /// No description provided for @captureFailedHeic.
   ///
   /// In en, this message translates to:
-  /// **'Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ({error})'**
+  /// **'Could not use that photo: unsupported format — the platform could not convert it to JPEG (a HEIC this device cannot decode?). ({error})'**
   String captureFailedHeic(String error);
 
   /// No description provided for @captureFailedDetail.

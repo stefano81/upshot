@@ -874,7 +874,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Níorbh fhéidir an grianghraf sin a úsáid: formáid gan tacaíocht — an bhfuil an cheamara ag sábháil HEIC? Athraigh go JPEG. ($error)';
+    return 'Ní féidir an grianghraf sin a úsáid: formáid gan tacaíocht — níorbh fhéidir leis an ardán é a thiontú go JPEG (HEIC nach féidir leis an ghléas seo a dhíchódú?). ($error)';
   }
 
   @override

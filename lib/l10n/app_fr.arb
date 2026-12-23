@@ -537,7 +537,7 @@
   "switchToPad": "Passer au pavé de saisie",
   "switchToTarget": "Passer à la cible",
   "captureFailedPlain": "Impossible d'utiliser cette photo — rien n'a été enregistré.",
-  "captureFailedHeic": "Impossible d'utiliser cette photo : format non pris en charge — l'appareil photo enregistre en HEIC ? Passez en JPEG. ({error})",
+  "captureFailedHeic": "Impossible d'utiliser cette photo : format non pris en charge — la plateforme n'a pas pu la convertir en JPEG (un HEIC que cet appareil ne peut pas décoder ?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

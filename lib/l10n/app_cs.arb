@@ -521,7 +521,7 @@
   "switchToPad": "Přepnout na číselnou klávesnici",
   "switchToTarget": "Přepnout na terč",
   "captureFailedPlain": "Tu fotku nešlo použít — nebylo nic uloženo.",
-  "captureFailedHeic": "Tu fotku nešlo použít: nepodporovaný formát — ukládá foťák HEIC? Přepněte na JPEG. ({error})",
+  "captureFailedHeic": "Tu fotku nelze použít: nepodporovaný formát — platforma ji nedokázala převést na JPEG (HEIC, které toto zařízení nedekóduje?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

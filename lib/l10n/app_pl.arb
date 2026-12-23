@@ -521,7 +521,7 @@
   "switchToPad": "Przełącz na klawiaturę wartości",
   "switchToTarget": "Przełącz na tarczę",
   "captureFailedPlain": "Nie udało się użyć tego zdjęcia — nic nie zapisano.",
-  "captureFailedHeic": "Nie udało się użyć tego zdjęcia: nieobsługiwany format — czy aparat zapisuje HEIC? Przełącz na JPEG. ({error})",
+  "captureFailedHeic": "Nie można użyć tego zdjęcia: nieobsługiwany format — platforma nie mogła przekonwertować go na JPEG (HEIC, którego to urządzenie nie zdekoduje?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

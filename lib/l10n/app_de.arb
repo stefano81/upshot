@@ -521,7 +521,7 @@
   "switchToPad": "Zum Wertungsfeld wechseln",
   "switchToTarget": "Zur Scheibe wechseln",
   "captureFailedPlain": "Dieses Foto konnte nicht verwendet werden — es wurde nichts gespeichert.",
-  "captureFailedHeic": "Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — speichert die Kamera HEIC? Auf JPEG umstellen. ({error})",
+  "captureFailedHeic": "Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — die Plattform konnte es nicht in JPEG konvertieren (ein HEIC, das dieses Gerät nicht dekodieren kann?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

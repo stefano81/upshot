@@ -498,7 +498,7 @@
   "switchToPad": "Switch to value pad",
   "switchToTarget": "Switch to target",
   "captureFailedPlain": "Could not use that photo — nothing was saved.",
-  "captureFailedHeic": "Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ({error})",
+  "captureFailedHeic": "Could not use that photo: unsupported format — the platform could not convert it to JPEG (a HEIC this device cannot decode?). ({error})",
   "captureFailedDetail": "Could not use that photo: {error}",
   "viewPhoto": "View photo",
   "scoreOnPhoto": "Score on this photo",

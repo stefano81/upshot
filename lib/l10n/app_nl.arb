@@ -521,7 +521,7 @@
   "switchToPad": "Naar waardepaneel wisselen",
   "switchToTarget": "Naar het doel wisselen",
   "captureFailedPlain": "Die foto kon niet gebruikt worden — er is niets opgeslagen.",
-  "captureFailedHeic": "Die foto kon niet gebruikt worden: niet-ondersteund formaat — slaat de camera HEIC op? Schakel over op JPEG. ({error})",
+  "captureFailedHeic": "Die foto kon niet worden gebruikt: niet-ondersteund formaat — het platform kon hem niet naar JPEG converteren (een HEIC dat dit apparaat niet kan decoderen?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

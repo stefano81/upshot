@@ -521,7 +521,7 @@
   "switchToPad": "Váltás értékpanelre",
   "switchToTarget": "Váltás célra",
   "captureFailedPlain": "Az a fotó nem használható — semmi sem lett mentve.",
-  "captureFailedHeic": "Az a fotó nem használható: nem támogatott formátum — HEIC-ben ment a kamera? Válts JPEG-re. ({error})",
+  "captureFailedHeic": "Ez a fotó nem használható: nem támogatott formátum — a platform nem tudta JPEG-re konvertálni (egy HEIC, amit ez az eszköz nem tud dekódolni?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

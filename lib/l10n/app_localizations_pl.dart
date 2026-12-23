@@ -870,7 +870,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Nie udało się użyć tego zdjęcia: nieobsługiwany format — czy aparat zapisuje HEIC? Przełącz na JPEG. ($error)';
+    return 'Nie można użyć tego zdjęcia: nieobsługiwany format — platforma nie mogła przekonwertować go na JPEG (HEIC, którego to urządzenie nie zdekoduje?). ($error)';
   }
 
   @override

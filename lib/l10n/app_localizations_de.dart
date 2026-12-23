@@ -864,7 +864,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — speichert die Kamera HEIC? Auf JPEG umstellen. ($error)';
+    return 'Dieses Foto konnte nicht verwendet werden: nicht unterstütztes Format — die Plattform konnte es nicht in JPEG konvertieren (ein HEIC, das dieses Gerät nicht dekodieren kann?). ($error)';
   }
 
   @override

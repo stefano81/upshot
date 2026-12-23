@@ -862,7 +862,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Could not use that photo: unsupported format — does the camera save HEIC? Switch it to JPEG. ($error)';
+    return 'Could not use that photo: unsupported format — the platform could not convert it to JPEG (a HEIC this device cannot decode?). ($error)';
   }
 
   @override

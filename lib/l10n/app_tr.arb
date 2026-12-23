@@ -521,7 +521,7 @@
   "switchToPad": "Değer tuş takımına geç",
   "switchToTarget": "Hedefe geç",
   "captureFailedPlain": "O fotoğraf kullanılamadı — hiçbir şey kaydedilmedi.",
-  "captureFailedHeic": "O fotoğraf kullanılamadı: desteklenmeyen biçim — fotoğraf makinesi HEIC kaydediyor mu? JPEG'e geçirin. ({error})",
+  "captureFailedHeic": "Bu fotoğraf kullanılamadı: desteklenmeyen biçim — platform onu JPEG'e dönüştüremedi (bu cihazın çözemediği bir HEIC?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

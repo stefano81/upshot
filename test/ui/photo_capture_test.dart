@@ -24,9 +24,12 @@ class _MockImagePicker extends ImagePickerPlatform {
   XFile file;
 
   /// What the app asked the platform for (#71): the ingestion
-  /// bound at the source.
+  /// bound at the source — and the JPEG request (#23): both
+  /// platforms re-encode through their codecs when quality is set,
+  /// which is where a HEIC pick converts.
   double? sawMaxWidth;
   double? sawMaxHeight;
+  int? sawImageQuality;
 
   @override
   Future<XFile?> getImage({
@@ -38,6 +41,7 @@ class _MockImagePicker extends ImagePickerPlatform {
   }) async {
     sawMaxWidth = maxWidth;
     sawMaxHeight = maxHeight;
+    sawImageQuality = imageQuality;
     return file;
   }
 }
@@ -162,6 +166,9 @@ void main() {
     // scales before the bytes reach Dart.
     expect(picker.sawMaxWidth, 2048);
     expect(picker.sawMaxHeight, 2048);
+    // The JPEG request (#23): the platform converts what the
+    // pure-Dart pipeline cannot decode.
+    expect(picker.sawImageQuality, 92);
     final processed = photoStore.stored.values.single;
     final decoded = img.decodeJpg(processed)!;
     expect(decoded.width, 640);
@@ -297,6 +304,49 @@ void main() {
     // ...and the failure said so, instead of looking like a no-op.
     expect(find.textContaining('Could not use that photo'), findsOneWidget);
   });
+
+  // #23's residue: both platforms convert HEIC picks to JPEG when
+  // quality/resize parameters are set (the request the pipeline
+  // test pins), and the in-app camera (#117) shoots JPEG by
+  // construction — so an unconverted HEIC reaches the pipeline only
+  // from a device whose platform decoder cannot read the file. That
+  // case fails loudly with the same report, never silently.
+  testWidgets(
+    'a HEIC the platform could not convert is reported, not swallowed',
+    (tester) async {
+      final repository = FakeSessionRepository();
+      final photoStore = _FakePhotoStore();
+      // A minimal ISOBMFF header: a real 'ftyp' box with the 'heic'
+      // brand — the signature the pure-Dart decoders reject.
+      final heic = Uint8List.fromList([
+        0x00, 0x00, 0x00, 0x18, // box size
+        0x66, 0x74, 0x79, 0x70, // 'ftyp'
+        0x68, 0x65, 0x69, 0x63, // major brand 'heic'
+        0x00, 0x00, 0x00, 0x00, 0x6d, 0x69, 0x66, 0x31, 0x68, 0x65, 0x69, 0x63,
+      ]);
+      ImagePickerPlatform.instance = _MockImagePicker(XFile.fromData(heic));
+
+      await pumpApp(
+        tester,
+        repository: repository,
+        extraOverrides: [
+          photoStoreProvider.overrideWithValue(photoStore),
+          durablePhotoStoreProvider.overrideWithValue(photoStore),
+        ],
+      );
+      await startRound(tester);
+
+      await tester.tap(find.byKey(const ValueKey('capture-photo')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pick-photo')));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(photoStore.stored, isEmpty);
+      expect(repository.endPhotos, isEmpty);
+      expect(find.textContaining('Could not use that photo'), findsOneWidget);
+    },
+  );
 
   testWidgets('an opted-in end lands in the run-record sidecar', (
     tester,

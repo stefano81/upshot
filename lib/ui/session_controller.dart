@@ -381,6 +381,16 @@ class SessionController extends Notifier<ScoringSession?> {
         // as the enforcement backstop behind it.
         maxWidth: 2048,
         maxHeight: 2048,
+        // The JPEG request, made explicit (#23): both platforms
+        // re-encode HEIC picks through their image codecs when
+        // resize/quality parameters are set (Android's resizer
+        // decodes and re-encodes; iOS maps unknown types to JPEG
+        // data) — the pure-Dart pipeline cannot decode HEIC, so
+        // the conversion must happen at the pick. The residual
+        // unreachable case: a device whose platform decoder cannot
+        // read the file hands back original bytes, which fail
+        // loudly with the capture-failure report.
+        imageQuality: 92,
       );
     } on Object catch (error, stack) {
       return _captureFailed(error, stack);

@@ -870,7 +870,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'Tu fotku nešlo použít: nepodporovaný formát — ukládá foťák HEIC? Přepněte na JPEG. ($error)';
+    return 'Tu fotku nelze použít: nepodporovaný formát — platforma ji nedokázala převést na JPEG (HEIC, které toto zařízení nedekóduje?). ($error)';
   }
 
   @override

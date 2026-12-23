@@ -865,7 +865,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String captureFailedHeic(String error) {
-    return 'O fotoğraf kullanılamadı: desteklenmeyen biçim — fotoğraf makinesi HEIC kaydediyor mu? JPEG\'e geçirin. ($error)';
+    return 'Bu fotoğraf kullanılamadı: desteklenmeyen biçim — platform onu JPEG\'e dönüştüremedi (bu cihazın çözemediği bir HEIC?). ($error)';
   }
 
   @override

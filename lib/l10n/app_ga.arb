@@ -537,7 +537,7 @@
   "switchToPad": "Athraigh go dtí an painéal luachanna",
   "switchToTarget": "Athraigh go dtí an sprioc",
   "captureFailedPlain": "Níorbh fhéidir an grianghraf sin a úsáid — níor sábháladh rud ar bith.",
-  "captureFailedHeic": "Níorbh fhéidir an grianghraf sin a úsáid: formáid gan tacaíocht — an bhfuil an cheamara ag sábháil HEIC? Athraigh go JPEG. ({error})",
+  "captureFailedHeic": "Ní féidir an grianghraf sin a úsáid: formáid gan tacaíocht — níorbh fhéidir leis an ardán é a thiontú go JPEG (HEIC nach féidir leis an ghléas seo a dhíchódú?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {

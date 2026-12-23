@@ -537,7 +537,7 @@
   "switchToPad": "Passa alla tastiera",
   "switchToTarget": "Passa al bersaglio",
   "captureFailedPlain": "Impossibile usare quella foto — non è stato salvato nulla.",
-  "captureFailedHeic": "Impossibile usare quella foto: formato non supportato — la fotocamera salva in HEIC? Passa a JPEG. ({error})",
+  "captureFailedHeic": "Impossibile usare quella foto: formato non supportato — la piattaforma non ha potuto convertirla in JPEG (un HEIC che questo dispositivo non sa decodificare?). ({error})",
   "@captureFailedHeic": {
     "placeholders": {
       "error": {
