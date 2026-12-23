@@ -202,11 +202,45 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noSessions => 'Noch keine Sessions';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle =>
+      'Deine gewerteten Runden und dein Training erscheinen hier';
+
+  @override
+  String get lastSessionJustNow => 'letzte Session gerade eben';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'letzte Session vor $timeAgo';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count Min.';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count Std.';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count T';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count W';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count Mon.';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count J.';
   }
 
   @override

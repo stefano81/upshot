@@ -87,6 +87,64 @@
   },
   "historyTitle": "Historia",
   "noSessions": "Jeszcze nie ma sesji",
+  "emptyHistorySubtitle": "Twoje rundy i treningi pojawią się tutaj",
+  "lastSessionJustNow": "ostatnia sesja przed chwilą",
+  "lastSessionAgo": "ostatnia sesja {timeAgo} temu",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} d",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} tydz.",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} mies.",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} r.",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.",
   "deleteSession": "Usuń sesję",
   "groupingStats": "Statystyki skupień",

@@ -87,6 +87,64 @@
   },
   "historyTitle": "Verlauf",
   "noSessions": "Noch keine Sessions",
+  "emptyHistorySubtitle": "Deine gewerteten Runden und dein Training erscheinen hier",
+  "lastSessionJustNow": "letzte Session gerade eben",
+  "lastSessionAgo": "letzte Session vor {timeAgo}",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} Min.",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} Std.",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} T",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} W",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} Mon.",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} J.",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Start hier: eine Runde wählen — oder freies Training und einfach schießen.",
   "deleteSession": "Session löschen",
   "groupingStats": "Gruppierungsstatistik",

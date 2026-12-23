@@ -87,6 +87,64 @@
   },
   "historyTitle": "Geçmiş",
   "noSessions": "Henüz seans yok",
+  "emptyHistorySubtitle": "Puanlanan turların ve antrenman kayıtların burada görünecek",
+  "lastSessionJustNow": "son seans az önce",
+  "lastSessionAgo": "son seans {timeAgo} önce",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} dk",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} sa",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} g",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} hf",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} ay",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} y",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.",
   "deleteSession": "Seansı sil",
   "groupingStats": "Gruplama istatistikleri",

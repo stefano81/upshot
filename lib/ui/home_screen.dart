@@ -10,6 +10,7 @@ import '../domain/equipment.dart';
 import '../l10n/app_localizations.dart';
 import 'equipment_screen.dart';
 import 'new_session_screen.dart';
+import 'relative_time.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
 import 'session_title.dart';
@@ -32,8 +33,8 @@ class HomeScreen extends ConsumerWidget {
     final profiles =
         ref.watch(equipmentProfilesProvider).value ??
         const <EquipmentProfile>[];
-    final summaries =
-        ref.watch(sessionSummariesProvider).value ?? <SessionSummary>[];
+    final summariesAsync = ref.watch(sessionSummariesProvider);
+    final summaries = summariesAsync.value ?? <SessionSummary>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -42,17 +43,21 @@ class HomeScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('Upshot', style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(
-              key: const ValueKey('home-last-session-subtitle'),
-              summaries.isEmpty
-                  ? l10n.noSessionsYetSubtitle
-                  : l10n.lastSessionAgo(_formatTimeAgo(summaries.first.date)),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.7,
+            // Only once the history has actually loaded, and only
+            // when there is a session to speak of — an empty history
+            // is the empty-state card's story to tell, and a loading
+            // stream must not flash "no sessions" at a shooter who
+            // has some.
+            if (summariesAsync.hasValue && summaries.isNotEmpty)
+              Text(
+                key: const ValueKey('home-last-session-subtitle'),
+                lastSessionLabel(l10n, summaries.first.date),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant.withValues(
+                    alpha: 0.7,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         actions: [
@@ -209,7 +214,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Your scored rounds and practice logs will appear here',
+                    l10n.emptyHistorySubtitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.outline,
@@ -395,33 +400,6 @@ class HomeScreen extends ConsumerWidget {
     'd MMM HH:mm',
     Localizations.localeOf(context).toString(),
   ).format(date);
-
-  static String _formatTimeAgo(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-    if (difference.isNegative || difference.inMinutes < 1) {
-      return '0 min';
-    }
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} min';
-    }
-    if (difference.inHours < 24) {
-      return '${difference.inHours} h';
-    }
-    if (difference.inDays < 7) {
-      return '${difference.inDays} d';
-    }
-    if (difference.inDays < 30) {
-      final weeks = (difference.inDays / 7).floor();
-      return '$weeks w';
-    }
-    if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
-      return '$months mo';
-    }
-    final years = (difference.inDays / 365).floor();
-    return '$years y';
-  }
 }
 
 /// One home-screen action: icon, title, subtitle, tap. The primary

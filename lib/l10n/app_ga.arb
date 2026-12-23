@@ -87,6 +87,64 @@
   },
   "historyTitle": "Stair",
   "noSessions": "Níl aon seisiún fós",
+  "emptyHistorySubtitle": "Beidh do bhabhtaí scóráilte agus do logaí traenála le feiceáil anseo",
+  "lastSessionJustNow": "seisiún deireanach díreach anois",
+  "lastSessionAgo": "seisiún deireanach {timeAgo} ó shin",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} nóim",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} u",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} l",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} scht",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} m",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} bl",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.",
   "deleteSession": "Scrios an seisiún",
   "groupingStats": "Staitisticí grúpála",

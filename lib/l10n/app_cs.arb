@@ -87,6 +87,64 @@
   },
   "historyTitle": "Historie",
   "noSessions": "Zatím žádné relace",
+  "emptyHistorySubtitle": "Vaše výsledky a tréninky se objeví tady",
+  "lastSessionJustNow": "poslední relace právě teď",
+  "lastSessionAgo": "poslední relace před {timeAgo}",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} d",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} t",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} m",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} r",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.",
   "deleteSession": "Smazat relaci",
   "groupingStats": "Statistiky soustředění",

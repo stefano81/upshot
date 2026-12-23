@@ -87,6 +87,64 @@
   },
   "historyTitle": "Cronologia",
   "noSessions": "Ancora nessuna sessione",
+  "emptyHistorySubtitle": "I tuoi turni e le tue sessioni di allenamento appariranno qui",
+  "lastSessionJustNow": "ultima sessione adesso",
+  "lastSessionAgo": "ultima sessione {timeAgo} fa",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} g",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} sett",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} m",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} a",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Inizia qui: scegli un turno, o l'allenamento libero per tirare e basta.",
   "deleteSession": "Elimina sessione",
   "groupingStats": "Statistiche di raggruppamento",

@@ -202,11 +202,44 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noSessions => 'Még nincs munkamenet';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle => 'A fordulóid és edzéseid itt jelennek meg';
+
+  @override
+  String get lastSessionJustNow => 'utolsó munkamenet az imént';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'utolsó munkamenet $timeAgo ezelőtt';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count perc';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count óra';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count nap';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count hét';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count hó';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count év';
   }
 
   @override

@@ -87,6 +87,64 @@
   },
   "historyTitle": "Historial",
   "noSessions": "Aún no hay sesiones",
+  "emptyHistorySubtitle": "Tus rondas puntuadas y tus entrenamientos aparecerán aquí",
+  "lastSessionJustNow": "última sesión ahora mismo",
+  "lastSessionAgo": "última sesión hace {timeAgo}",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} d",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} sem",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} m",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} a",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Empieza aquí: elige una vuelta, o entrenamiento libre para simplemente tirar.",
   "deleteSession": "Eliminar sesión",
   "groupingStats": "Estadísticas de agrupación",

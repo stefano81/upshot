@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upshot/db/repository.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
@@ -107,6 +109,67 @@ void main() {
     // Rounds grouped by venue, not interleaved.
     expect(find.text('Outdoor'), findsOneWidget);
     expect(find.text('Indoor'), findsOneWidget);
+  });
+
+  testWidgets(
+    'the home subtitle waits for history, then names the last session',
+    (tester) async {
+      final controller = StreamController<List<SessionSummary>>.broadcast();
+      addTearDown(controller.close);
+      await pumpApp(
+        tester,
+        extraOverrides: [
+          sessionSummariesProvider.overrideWith((ref) => controller.stream),
+        ],
+      );
+
+      // Loading: no subtitle at all — never a flash of the empty text
+      // at a shooter whose history is still on its way in.
+      expect(
+        find.byKey(const ValueKey('home-last-session-subtitle')),
+        findsNothing,
+      );
+
+      controller.add([
+        SessionSummary(
+          id: 's1',
+          date: DateTime.now().subtract(const Duration(minutes: 5)),
+          roundName: 'WA Indoor 18 m — Recurve',
+          freeDistanceM: null,
+          freeFaceName: null,
+          total: 300,
+          xCount: 0,
+          hasXRing: false,
+          arrowCount: 30,
+          roundArrowCount: 30,
+          scoringStarted: true,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('home-last-session-subtitle')),
+        findsOneWidget,
+      );
+      expect(find.text('last session 5 min ago'), findsOneWidget);
+    },
+  );
+
+  testWidgets('an empty history leaves the app bar to the empty-state card', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    // No subtitle in the app bar — the card below owns the message.
+    expect(
+      find.byKey(const ValueKey('home-last-session-subtitle')),
+      findsNothing,
+    );
+    expect(find.text('No sessions yet'), findsOneWidget);
+    expect(
+      find.text('Your scored rounds and practice logs will appear here'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('practice ends precede scoring and need an explicit start', (

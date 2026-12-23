@@ -87,6 +87,64 @@
   },
   "historyTitle": "Geschiedenis",
   "noSessions": "Nog geen sessies",
+  "emptyHistorySubtitle": "Je gescoorde rondes en trainingen verschijnen hier",
+  "lastSessionJustNow": "laatste sessie zojuist",
+  "lastSessionAgo": "laatste sessie {timeAgo} geleden",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} u",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} d",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} w",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} m",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} j",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Begin hier: kies een ronde, of vrij schieten om gewoon te schieten.",
   "deleteSession": "Sessie verwijderen",
   "groupingStats": "Groeperingsstatistieken",

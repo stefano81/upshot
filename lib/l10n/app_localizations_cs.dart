@@ -206,11 +206,44 @@ class AppLocalizationsCs extends AppLocalizations {
   String get noSessions => 'Zatím žádné relace';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle => 'Vaše výsledky a tréninky se objeví tady';
+
+  @override
+  String get lastSessionJustNow => 'poslední relace právě teď';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'poslední relace před $timeAgo';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count d';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count t';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count m';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count r';
   }
 
   @override

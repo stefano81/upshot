@@ -202,11 +202,45 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSessions => 'Henüz seans yok';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle =>
+      'Puanlanan turların ve antrenman kayıtların burada görünecek';
+
+  @override
+  String get lastSessionJustNow => 'son seans az önce';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'son seans $timeAgo önce';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count dk';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count sa';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count g';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count hf';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count ay';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count y';
   }
 
   @override

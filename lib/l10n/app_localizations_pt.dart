@@ -202,11 +202,45 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noSessions => 'Ainda sem sessões';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle =>
+      'As suas rondas pontuadas e os seus treinos aparecerão aqui';
+
+  @override
+  String get lastSessionJustNow => 'última sessão agora mesmo';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'última sessão há $timeAgo';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count d';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count sem';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count m';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count a';
   }
 
   @override
@@ -1676,6 +1710,48 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get noSessions => 'Ainda sem sessões';
+
+  @override
+  String get emptyHistorySubtitle =>
+      'Suas rodadas pontuadas e seus treinos aparecerão aqui';
+
+  @override
+  String get lastSessionJustNow => 'última sessão agora mesmo';
+
+  @override
+  String lastSessionAgo(String timeAgo) {
+    return 'última sessão há $timeAgo';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count d';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count sem';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count m';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count a';
+  }
 
   @override
   String get firstRunHint =>

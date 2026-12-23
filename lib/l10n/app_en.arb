@@ -87,12 +87,61 @@
   },
   "historyTitle": "History",
   "noSessions": "No sessions yet",
-  "noSessionsYetSubtitle": "no sessions yet",
+  "emptyHistorySubtitle": "Your scored rounds and practice logs will appear here",
+  "lastSessionJustNow": "last session just now",
   "lastSessionAgo": "last session {timeAgo} ago",
   "@lastSessionAgo": {
     "placeholders": {
       "timeAgo": {
         "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} d",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} w",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} mo",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} y",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

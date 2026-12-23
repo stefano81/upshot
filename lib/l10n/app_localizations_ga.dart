@@ -208,11 +208,45 @@ class AppLocalizationsGa extends AppLocalizations {
   String get noSessions => 'Níl aon seisiún fós';
 
   @override
-  String get noSessionsYetSubtitle => 'no sessions yet';
+  String get emptyHistorySubtitle =>
+      'Beidh do bhabhtaí scóráilte agus do logaí traenála le feiceáil anseo';
+
+  @override
+  String get lastSessionJustNow => 'seisiún deireanach díreach anois';
 
   @override
   String lastSessionAgo(String timeAgo) {
-    return 'last session $timeAgo ago';
+    return 'seisiún deireanach $timeAgo ó shin';
+  }
+
+  @override
+  String timeAgoMinutes(int count) {
+    return '$count nóim';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    return '$count u';
+  }
+
+  @override
+  String timeAgoDays(int count) {
+    return '$count l';
+  }
+
+  @override
+  String timeAgoWeeks(int count) {
+    return '$count scht';
+  }
+
+  @override
+  String timeAgoMonths(int count) {
+    return '$count m';
+  }
+
+  @override
+  String timeAgoYears(int count) {
+    return '$count bl';
   }
 
   @override

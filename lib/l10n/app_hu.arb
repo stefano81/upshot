@@ -87,6 +87,64 @@
   },
   "historyTitle": "Előzmények",
   "noSessions": "Még nincs munkamenet",
+  "emptyHistorySubtitle": "A fordulóid és edzéseid itt jelennek meg",
+  "lastSessionJustNow": "utolsó munkamenet az imént",
+  "lastSessionAgo": "utolsó munkamenet {timeAgo} ezelőtt",
+  "@lastSessionAgo": {
+    "placeholders": {
+      "timeAgo": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoMinutes": "{count} perc",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count} óra",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoDays": "{count} nap",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoWeeks": "{count} hét",
+  "@timeAgoWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoMonths": "{count} hó",
+  "@timeAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoYears": "{count} év",
+  "@timeAgoYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "firstRunHint": "Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.",
   "deleteSession": "Munkamenet törlése",
   "groupingStats": "Csoportosulási statisztikák",
