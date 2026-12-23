@@ -294,6 +294,25 @@ FLOPs, absorbed by the width dial.
 
 ### Data
 
+- **Getting the corpus out (#108):** `npm run export -- --out <dir>`
+  from `service/worker` (the operator CLI, the same
+  OPERATOR_TOKEN as promote/pending) produces the verified local
+  corpus — `records/<deviceId>/<runId>.json`,
+  `images/<deviceId>/<runId>.jpg`, `manifest.json`. Every object is
+  hash-verified on the way out (stored ≠ artifactHash only for
+  EXIF-stripped images — the manifest's `imageStripped` says
+  which, and `imageStoredSha256` is the hash of the bytes as
+  exported). The manifest's per-run `status` is `complete`,
+  `records-only` (the image expired past the 90-day `imgs/`
+  lifecycle, or was never uploaded — the uploaded timestamps
+  distinguish), or `quarantined` (the note says why; those bytes
+  sit under `quarantine/`, never in the training paths). Records
+  carry the v2 telemetry — layout checks, selection, calibration
+  provenance — so the pools read candidates, outcomes, and arrows
+  straight from them; adapters take corpus paths as arguments.
+  Re-runs resume (a local file that already hashes right is not
+  refetched), so an export cadence beating the 90-day lifecycle is
+  cheap. Task B consumes the same corpus.
 - **Labels from the flywheel — the point of the whole corpus**
   (outcome semantics in DATA_SERVICE.md): `known`, `accepted`, and
   `moved`-at-final-position candidates → positive boxes; `missed`

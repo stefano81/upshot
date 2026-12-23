@@ -38,6 +38,22 @@ npm run format:check  # biome
 throwaway secrets from `.dev.vars` — `.dev.vars.example` shows the
 shape. Local dev and tests never touch the deployed account.
 
+## Operator scripts
+
+The enrollment door's CLIs (pending/approve/promote) and the corpus
+export (#108) — all authenticated as the operator, all run from
+`service/worker`:
+
+```sh
+npm run pending                       # pending enrollment requests
+npm run export -- --out <dir>         # the verified local corpus
+```
+
+The export lists `runs/` and `imgs/`, joins on (deviceId, runId),
+verifies every object against its customMetadata hash, and writes
+records, images, quarantines, and a manifest — the layout and its
+training-side meaning live in [docs/TRAINING.md](../docs/TRAINING.md).
+
 ## Deploying
 
 Deploys are automatic: every merge to main touching `service/`

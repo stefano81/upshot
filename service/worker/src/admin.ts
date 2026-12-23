@@ -37,6 +37,7 @@ import {
 } from './enrollment';
 import type { Env } from './env';
 import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
+import { handleExportHead, handleExportList, handleExportObject } from './export';
 import {
   codeAlreadyUsed,
   errorResponse,
@@ -192,6 +193,26 @@ export async function handleAdmin(
   if (path === '/v1/admin/enrollments') {
     if (method !== 'GET') return methodNotAllowed();
     return listEnrollments(env, new URL(request.url).searchParams.get('status') ?? 'pending');
+  }
+
+  // M4's export half (#108): read-only corpus retrieval for the
+  // operator script — the listing index, per-object metadata (the
+  // resume check), and object bytes. Operator-only: the corpus is
+  // the data program's whole holding (every device's photos and
+  // records) — a broader read than the enrollment-bounded admin
+  // remit, so the operator credential alone opens it.
+  if (
+    path === '/v1/admin/export/list' ||
+    path === '/v1/admin/export/head' ||
+    path === '/v1/admin/export/object'
+  ) {
+    if (method !== 'GET') return methodNotAllowed();
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'the export surface is operator-only');
+    }
+    if (path === '/v1/admin/export/list') return handleExportList(request, env);
+    if (path === '/v1/admin/export/head') return handleExportHead(request, env);
+    return handleExportObject(request, env);
   }
 
   const enrollmentMatch = ENROLLMENT_ACTION_PATH.exec(path);

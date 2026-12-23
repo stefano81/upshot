@@ -616,7 +616,24 @@ throwaway work.
   verified-admin gate polls it, a 401 is the hidden answer);
   `POST /v1/admin/devices/{deviceId}/revoke` (#41 — the one device
   mutation, the kill switch, with an audit trail: revoked_at +
-  revoked_by).
+  revoked_by); the export triple (#108, 2026-12-23, read-only,
+  **operator-only** — the corpus is every device's photos and
+  records, a broader read than the enrollment-bounded admin remit,
+  so token admins and promoted devices get 403):
+  `GET /v1/admin/export/list?store=runs|imgs` (the paginated index
+  — R2's listing carries no customMetadata), `GET
+  /v1/admin/export/head?key=…` (per-object metadata: the sha256 and
+  the stripped flag), `GET /v1/admin/export/object?key=…` (the
+  bytes, metadata as headers). Keys are shape-validated against the
+  two exact forms the app can write — the client cannot name an
+  arbitrary bucket key. The operator CLI consumes the triple:
+  `npm run export -- --out <dir>` builds the verified local corpus
+  (TRAINING.md "Data" documents the layout). Plane note: bulk
+  egress through the Worker is the M4 shape — one credential, the
+  tested contract; storage-direct export (R2's S3 API, a
+  dashboard-minted read-scoped key) is the documented escalation
+  when the corpus outgrows it or publication (#75) fires — the
+  verification core is transport-agnostic by design.
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -879,7 +896,13 @@ health on every merge touching `service/`).
       90 days the same day).
 - [ ] **M4 — first refinement.** Export → local train → eval
       report against held-out corrections + taps. Even a small
-      corpus exercises the loop end-to-end.
+      corpus exercises the loop end-to-end. The export half landed
+      2026-12-23 (#108): the admin surface's read-only export
+      endpoints plus the operator CLI (`npm run export`) produce a
+      hash-verified local corpus whose manifest says complete,
+      records-only (image past the 90-day lifecycle, or never
+      uploaded), or quarantined per run. The train → eval half
+      stays trigger-gated, paced by what the corpus actually holds.
 - [ ] **M5 — publication, conditional.** Not a promised step:
       publication earns itself only if the consented corpus grows
       large enough to be worth sharing — a dataset others could
