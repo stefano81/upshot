@@ -249,6 +249,14 @@ deploy" sequence is the manual equivalent of what CI now runs.
   TLS by default, the assumption #57's plain-http refusal
   makes); `curl` it at `/v1/health`, unauthenticated — it
   returns `{"version":"…"}`.
+- **CI/CD credential scoping (#119)**: the release workflow keeps
+  signing/app secrets on the build steps that need them, not the
+  whole job; `contents: write` stays only where the GitHub release
+  needs it, and checkout does not persist the GitHub token. The
+  Worker/CI/training workflows run with `contents: read`. Enable
+  required reviewers and main-only deployments on the `CloudFlare`
+  environment, and scope its API token to the specific Worker, D1
+  database, and bucket.
 - **Logging and the kill switches**: observability is on —
   `npx wrangler tail` streams live logs. `npx wrangler secret
   put DISABLED` set to `true` (or `1`) disables everything but
@@ -277,3 +285,8 @@ deploy" sequence is the manual equivalent of what CI now runs.
   personal accounts, the 20-testers-for-14-days requirement
   first. Internal testing was chosen precisely to keep sharing
   with authorized people review-free.
+- **Public-release gate — upload-screening recovery UI (#125)**:
+  closed-testing builds may run #121's queue-side screening without
+  UI. Before the first public release, #125 must be closed: blocked
+  or uncertain photos need a visible explanation and a retake path;
+  silent non-upload is not shippable.

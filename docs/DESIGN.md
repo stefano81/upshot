@@ -487,6 +487,29 @@ measured against the same scenario.
   operator-only purge erases existing bytes and audit rows.
   Revocation and purge are separate deliberate acts — neither
   implies the other.
+- **Admin credential management is operator-only; secrets must be
+  distinct** (2026-12-23, #119). Token admins and promoted devices
+  are bounded to codes and pending enrollments; minting, listing,
+  or revoking admin credentials is the operator's alone. A
+  token/promoted admin that could mint a bearer would bypass the
+  promotion second factor and survive its own revocation. The
+  Worker also refuses to start when `OPERATOR_TOKEN` is shorter
+  than 32 characters or equals `APP_TOKEN`/`APP_TOKEN_PREVIOUS`:
+  the app token is extractable, so reuse would hand every app user
+  the operator role. `admins.created_by`/`revoked_by` attribute
+  each credential; legacy rows stay NULL rather than being
+  attributed to the wrong actor.
+- **Free-practice records omit `arrowsPerEnd`; deterministic 4xx
+  is permanent** (2026-12-23, #119). The Worker schema accepts
+  null or absent `context.arrowsPerEnd`, and the Dart upload copy
+  omits the key for free practice — a 422 on a normal record was
+  a contract bug, not a transient failure. The queue now treats
+  deterministic 4xx (except 401/403/429) as permanent: the record
+  is marked failed and never retried, and the pass continues, so
+  one bad record cannot starve the backlog behind it. The marker
+  is queue-local and never leaves the device; permanent failures
+  are retained as dead letters for diagnosis, not consumed with
+  the resolved entries.
 - **End records → descending order at derivation, raw lists keep
   entry order** (2026-12-18, #39). The WA paper-scorecard
   convention: an end's arrows read high-to-low (X above a plain

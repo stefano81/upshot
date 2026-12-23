@@ -181,6 +181,9 @@ as pseudo-labels.
 free-practice sessions in the unlimited setting (#106 — ends
 declared by press, not count) record `null` there, a chosen
 count records the count. Pre-#106 records always carry a number.
+The Worker schema accepts null or absent (#119), and the Dart
+upload copy omits the key when null, so free-practice records are
+valid wire records rather than 422s.
 
 **Candidate outcome semantics** (the label taxonomy — this table
 is the point of the whole corpus):
@@ -318,6 +321,15 @@ labeling or eval-only, never raw into training.
    PREVIOUS) — the quota fuses bound the damage of a leaked token
    in the meantime. The app surfaces a dead generation as "this
    app version is too old — update it", not a generic failure.
+
+   **Secret distinctness and entropy (#119).** `OPERATOR_TOKEN`
+   must be at least 32 characters and must not equal `APP_TOKEN`
+   or `APP_TOKEN_PREVIOUS`; the Worker answers
+   `503 secrets_misconfigured` otherwise. The app token is
+   extractable, so reusing it as the operator token would hand
+   every app user the operator role. Generate independent values
+   (`openssl rand -base64 32` produces 44 characters) and keep
+   them in the operator's password manager.
 
    **Designed, trigger-gated (not built):** a signature-
    authenticated token refresh — an endpoint exempt from the
@@ -498,6 +510,15 @@ to codes and pending enrollments — no user-data read, no deletion:
 
 Admin endpoints accept either credential. The `OPERATOR_TOKEN`
 secret bootstraps the first admin and stays the stats credential.
+**Admin credential management is operator-only** (#119):
+`POST`/`GET /v1/admin/admins` and
+`DELETE /v1/admin/admins/{adminId}` require the operator token;
+token admins and promoted devices get 403. A token/promoted admin
+must not be able to mint a bearer that outlives its own revocation
+or bypasses the promotion second factor. `admins.created_by` and
+`revoked_by` attribute each credential (`operator` or
+`admin:<id>`); rows predating the columns stay NULL rather than
+being attributed to the wrong actor.
 App side: the admin section (code generation + QR display,
 pending approvals, promotion) landed 2026-12-18. Its settings
 entry shows only on devices the service itself verifies as
@@ -618,8 +639,9 @@ throwaway work.
   `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
   `POST /v1/admin/admins` (token, or promote-and-mint for a
   device: 201 `{adminId, secret}` fresh, 200 upgrading a secretless
-  legacy row, 409 when a secret already holds),
-  `GET /v1/admin/admins`, `DELETE /v1/admin/admins/{adminId}`;
+  legacy row, 409 when a secret already holds; **operator-only**,
+  #119), `GET /v1/admin/admins` and
+  `DELETE /v1/admin/admins/{adminId}` (also **operator-only**);
   `GET /v1/admin/me` (#49 — the actor echo
   `{kind:'operator'|'admin', adminId?, deviceId?,
   pendingEnrollments}`: which credential opened the door, plus the
@@ -942,6 +964,13 @@ service/
   `CLOUDFLARE_API_TOKEN`, stored on the `CloudFlare` GitHub
   environment (account-scoped for Workers/D1/R2 — distinct from
   the Worker's own runtime secrets, which deploy never touches).
+  Workflows set `permissions: contents: read` where possible and
+  `persist-credentials: false` on checkout; the release workflow
+  keeps `contents: write` for the GitHub release but scopes the
+  signing/app secrets to the build steps that need them (#119).
+  Enable required reviewers and main-only deployments on the
+  `CloudFlare` environment, and scope its API token to the
+  specific Worker, D1 database, and bucket.
   Bindings: `DB` (D1), `BUCKET` (R2).
 - No test depends on the official instance's availability: the
   app suite is fake-backed end to end (no built-in endpoint since
