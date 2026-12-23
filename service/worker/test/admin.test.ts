@@ -146,6 +146,80 @@ test('token admin: issued once (hash at rest), revoked kills it', async () => {
   expect(fails.status).toBe(401);
 });
 
+test('token admins cannot mint, list, or revoke admin credentials', async () => {
+  const created = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(created.status).toBe(201);
+  const { adminId, token } = (await created.json()) as { adminId: string; token: string };
+  const headers = { authorization: `Bearer ${token}` };
+
+  const list = await SELF.fetch('https://example.com/v1/admin/admins', { headers });
+  expect(list.status).toBe(403);
+
+  const mint = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(mint.status).toBe(403);
+
+  const revoke = await SELF.fetch(`https://example.com/v1/admin/admins/${adminId}`, {
+    method: 'DELETE',
+    headers,
+  });
+  expect(revoke.status).toBe(403);
+});
+
+test('promoted device admins cannot mint admin credentials', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const { secret } = await promoteDevice(device.deviceId);
+  const body = JSON.stringify({ kind: 'token' });
+  const headers = await deviceHeaders(
+    device,
+    'POST',
+    '/v1/admin/admins',
+    new TextEncoder().encode(body),
+    undefined,
+    secret,
+  );
+
+  const response = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: { ...headers, 'content-type': 'application/json' },
+    body,
+  });
+  expect(response.status).toBe(403);
+});
+
+test('admin credentials carry created_by and revoked_by attribution', async () => {
+  const created = await SELF.fetch('https://example.com/v1/admin/admins', {
+    method: 'POST',
+    headers: OPERATOR_AUTH,
+    body: JSON.stringify({ kind: 'token' }),
+  });
+  expect(created.status).toBe(201);
+  const { adminId } = (await created.json()) as { adminId: string };
+
+  const live = await env.DB.prepare('SELECT created_by, revoked_by FROM admins WHERE admin_id = ?')
+    .bind(adminId)
+    .first<{ created_by: string; revoked_by: string | null }>();
+  expect(live).toMatchObject({ created_by: 'operator', revoked_by: null });
+
+  const revoked = await SELF.fetch(`https://example.com/v1/admin/admins/${adminId}`, {
+    method: 'DELETE',
+    headers: OPERATOR_AUTH,
+  });
+  expect(revoked.status).toBe(204);
+  const dead = await env.DB.prepare('SELECT created_by, revoked_by FROM admins WHERE admin_id = ?')
+    .bind(adminId)
+    .first<{ created_by: string; revoked_by: string }>();
+  expect(dead).toMatchObject({ created_by: 'operator', revoked_by: 'operator' });
+});
+
 test('promoted device admin signs with its own key; revoking the device kills the rights', async () => {
   const device = await newTestDevice();
   await registerDevice(device);

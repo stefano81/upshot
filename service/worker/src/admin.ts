@@ -9,7 +9,10 @@
 /// admin screen grew the signed door). Admins are bounded to codes
 /// and pending enrollments, plus one device mutation — the
 /// revocation kill switch (#41): one flag, with an audit trail,
-/// and no un-revoke (undoing it is a deliberate row edit).
+/// and no un-revoke (undoing it is a deliberate row edit). Admin
+/// credential management itself is operator-only (#119): a
+/// token/promoted admin must not mint a bearer that outlives its
+/// own revocation or bypasses the promotion second factor.
 ///
 /// `GET /v1/admin/me` (#49) is the surface's one read-only probe:
 /// it echoes which credential opened the door, so the app can gate
@@ -260,7 +263,14 @@ export async function handleAdmin(
   }
 
   if (path === '/v1/admin/admins') {
-    if (method === 'POST') return createAdmin(env, body);
+    // #119: minting or listing admin credentials is the operator's
+    // alone. A token/promoted admin that could mint a bearer token
+    // would bypass the promotion second factor and survive its own
+    // revocation — persistence outside the operator's grant.
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'admin credential management is operator-only');
+    }
+    if (method === 'POST') return createAdmin(env, body, actorLabel);
     if (method === 'GET') return listAdmins(env);
     return methodNotAllowed();
   }
@@ -286,7 +296,10 @@ export async function handleAdmin(
   const adminMatch = ADMIN_PATH.exec(path);
   if (adminMatch) {
     if (method !== 'DELETE') return methodNotAllowed();
-    return revokeAdmin(env, adminMatch[1]);
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'admin credential management is operator-only');
+    }
+    return revokeAdmin(env, adminMatch[1], actorLabel);
   }
 
   return notFound();
@@ -444,7 +457,7 @@ async function decideEnrollment(
   return new Response(null, { status: 204 });
 }
 
-async function createAdmin(env: Env, body: Uint8Array): Promise<Response> {
+async function createAdmin(env: Env, body: Uint8Array, actorLabel: string): Promise<Response> {
   let value: unknown;
   try {
     value = JSON.parse(new TextDecoder().decode(body));
@@ -462,9 +475,10 @@ async function createAdmin(env: Env, body: Uint8Array): Promise<Response> {
   if (parsed.data.kind === 'token') {
     const token = generateAdminToken();
     await env.DB.prepare(
-      `INSERT INTO admins (admin_id, kind, token_hash, created_at) VALUES (?, 'token', ?, ?)`,
+      `INSERT INTO admins (admin_id, kind, token_hash, created_at, created_by)
+       VALUES (?, 'token', ?, ?, ?)`,
     )
-      .bind(adminId, await sha256Hex(TEXT.encode(token)), now)
+      .bind(adminId, await sha256Hex(TEXT.encode(token)), now, actorLabel)
       .run();
     // The token is shown exactly once — only its hash is stored.
     return jsonResponse({ adminId, token }, 201);
@@ -499,23 +513,25 @@ async function createAdmin(env: Env, body: Uint8Array): Promise<Response> {
   const secretHash = await sha256Hex(TEXT.encode(secret));
   if (existing === null) {
     await env.DB.prepare(
-      `INSERT INTO admins (admin_id, kind, device_id, secret_hash, created_at)
-       VALUES (?, 'device', ?, ?, ?)`,
+      `INSERT INTO admins (admin_id, kind, device_id, secret_hash, created_at, created_by)
+       VALUES (?, 'device', ?, ?, ?, ?)`,
     )
-      .bind(adminId, parsed.data.deviceId, secretHash, now)
+      .bind(adminId, parsed.data.deviceId, secretHash, now, actorLabel)
       .run();
     // The secret is shown exactly once — only its hash is stored.
     return jsonResponse({ adminId, secret }, 201);
   }
-  await env.DB.prepare(`UPDATE admins SET secret_hash = ? WHERE admin_id = ?`)
-    .bind(secretHash, existing.admin_id)
+  await env.DB.prepare(
+    `UPDATE admins SET secret_hash = ?, created_by = COALESCE(created_by, ?) WHERE admin_id = ?`,
+  )
+    .bind(secretHash, actorLabel, existing.admin_id)
     .run();
   return jsonResponse({ adminId: existing.admin_id, secret }, 200);
 }
 
 async function listAdmins(env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT admin_id, kind, device_id, created_at, revoked_at
+    `SELECT admin_id, kind, device_id, created_at, created_by, revoked_at, revoked_by
      FROM admins ORDER BY created_at DESC LIMIT 500`,
   ).run();
   return jsonResponse({ admins: results });
@@ -543,11 +559,12 @@ async function revokeDevice(env: Env, deviceId: string, actorLabel: string): Pro
   return new Response(null, { status: 204 });
 }
 
-async function revokeAdmin(env: Env, adminId: string): Promise<Response> {
+async function revokeAdmin(env: Env, adminId: string, actorLabel: string): Promise<Response> {
   const res = await env.DB.prepare(
-    `UPDATE admins SET revoked_at = ? WHERE admin_id = ? AND revoked_at IS NULL`,
+    `UPDATE admins SET revoked_at = ?, revoked_by = ?
+     WHERE admin_id = ? AND revoked_at IS NULL`,
   )
-    .bind(Math.floor(Date.now() / 1000), adminId)
+    .bind(Math.floor(Date.now() / 1000), actorLabel, adminId)
     .run();
   if (res.meta.rows_written === 0) {
     const row = await env.DB.prepare('SELECT admin_id FROM admins WHERE admin_id = ?')
