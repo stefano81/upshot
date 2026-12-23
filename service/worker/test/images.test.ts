@@ -146,7 +146,7 @@ test('the budget fuse: 503, daily quota untouched, records still flow', async ()
     DB: env.DB,
     BUCKET: env.BUCKET,
     APP_TOKEN: 'test-app-token',
-    OPERATOR_TOKEN: 'test-operator-token',
+    OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
     MAX_TOTAL_BYTES: '1',
   };
   const path = `/v1/runs/${record.runId}/image`;
@@ -365,7 +365,7 @@ test('the image-only kill switch pauses image writes, not records or operator re
       DB: env.DB,
       BUCKET: env.BUCKET,
       APP_TOKEN: 'test-app-token',
-      OPERATOR_TOKEN: 'test-operator-token',
+      OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
       IMAGE_UPLOADS_DISABLED: flag,
     };
     const response = await worker.fetch(

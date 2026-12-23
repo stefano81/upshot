@@ -45,6 +45,8 @@ export const secretsMissing = (names: string[]) =>
     'secrets_missing',
     `worker secrets not set: ${names.join(', ')} — set each with wrangler secret put, then redeploy`,
   );
+export const secretsMisconfigured = (problems: string[]) =>
+  errorResponse(503, 'secrets_misconfigured', `worker secrets are unsafe: ${problems.join('; ')}`);
 export const budgetExceeded = () =>
   errorResponse(503, 'budget_exceeded', 'storage budget fuse reached; image uploads paused');
 export const quotaExceeded = (retryAfterSeconds: number) =>

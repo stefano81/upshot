@@ -25,7 +25,7 @@ export default defineConfig({
           // A rotation window is open in tests (#54): the previous
           // generation must still pass.
           APP_TOKEN_PREVIOUS: 'test-previous-app-token',
-          OPERATOR_TOKEN: 'test-operator-token',
+          OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
         },
       },
     }),

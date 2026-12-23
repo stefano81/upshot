@@ -65,6 +65,8 @@ enabled = true
 # time, the keys just vanish).
 [vars]
 # OPERATOR_CONTACT_URL = "https://your-channel.example"
+# OPERATOR_TOKEN must be >=32 chars and distinct from both app-token
+# generations (#119): openssl rand -base64 32
 # Image-only incident brake (#123), set as a secret (no redeploy):
 #   npx wrangler secret put IMAGE_UPLOADS_DISABLED     # value: true
 #   npx wrangler secret delete IMAGE_UPLOADS_DISABLED  # resume

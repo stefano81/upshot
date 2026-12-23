@@ -165,7 +165,7 @@ test('the DISABLED kill switch 503s everything but health', async () => {
     DB: env.DB,
     BUCKET: env.BUCKET,
     APP_TOKEN: 'test-app-token',
-    OPERATOR_TOKEN: 'test-operator-token',
+    OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
     DISABLED: 'true',
   };
   const request = new Request('https://example.com/v1/runs', {

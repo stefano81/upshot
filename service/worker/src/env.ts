@@ -11,7 +11,10 @@ export interface Env {
    * passing until the fleet updates. The next rotation replaces
    * this value, so at most two generations are ever valid. */
   APP_TOKEN_PREVIOUS?: string;
-  /** Operator bearer token (secret), for /v1/stats. */
+  /** Operator bearer token (secret), for the admin/data-plane surface.
+   *  Must be at least 32 characters and distinct from both app-token
+   *  generations (#119): the app token is extractable, so reusing it
+   *  here would hand every app user the operator role. */
   OPERATOR_TOKEN: string;
   /** Where a waiting contributor reaches this service's operator —
    * served by GET /v1/operator (public, static, no PII) so the

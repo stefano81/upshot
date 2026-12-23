@@ -332,7 +332,7 @@ test('the kill switch refuses DELETE like every other route', async () => {
     DB: env.DB,
     BUCKET: env.BUCKET,
     APP_TOKEN: 'test-app-token',
-    OPERATOR_TOKEN: 'test-operator-token',
+    OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
     DISABLED: 'true',
   };
   const response = await worker.fetch(request, switchedEnv, {} as ExecutionContext);

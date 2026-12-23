@@ -68,6 +68,49 @@ test('health still answers when secrets are missing — the reachability probe s
   expect(response.status).toBe(200);
 });
 
+test('an operator token equal to the app token is refused', async () => {
+  const shared = 'x'.repeat(32);
+  const response = await worker.fetch(
+    new Request('https://example.com/v1/admin/me', {
+      headers: { authorization: `Bearer ${shared}` },
+    }),
+    { ...env, APP_TOKEN: shared, OPERATOR_TOKEN: shared },
+    {} as ExecutionContext,
+  );
+  expect(response.status).toBe(503);
+  const body = (await response.json()) as { error: { code: string; message: string } };
+  expect(body.error.code).toBe('secrets_misconfigured');
+  expect(body.error.message).toContain('must differ');
+});
+
+test('an operator token equal to the previous app token is refused', async () => {
+  const shared = 'y'.repeat(32);
+  const response = await worker.fetch(
+    new Request('https://example.com/v1/admin/me', {
+      headers: { authorization: `Bearer ${shared}` },
+    }),
+    { ...env, APP_TOKEN_PREVIOUS: shared, OPERATOR_TOKEN: shared },
+    {} as ExecutionContext,
+  );
+  expect(response.status).toBe(503);
+  const body = (await response.json()) as { error: { code: string } };
+  expect(body.error.code).toBe('secrets_misconfigured');
+});
+
+test('a short operator token is refused', async () => {
+  const response = await worker.fetch(
+    new Request('https://example.com/v1/admin/me', {
+      headers: { authorization: 'Bearer short' },
+    }),
+    { ...env, OPERATOR_TOKEN: 'short' },
+    {} as ExecutionContext,
+  );
+  expect(response.status).toBe(503);
+  const body = (await response.json()) as { error: { code: string; message: string } };
+  expect(body.error.code).toBe('secrets_misconfigured');
+  expect(body.error.message).toContain('32 characters');
+});
+
 test('with secrets set, the empty and unknown bearer stay ordinary 401s', async () => {
   // `Bearer ` (trailing space) reads as "Bearer" after Fetch header
   // normalization — the unreachable empty-value case, pinned here so

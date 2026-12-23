@@ -17,6 +17,7 @@ import {
   jsonResponse,
   methodNotAllowed,
   notFound,
+  secretsMisconfigured,
   secretsMissing,
   serviceDisabled,
   tooLarge,
@@ -43,6 +44,24 @@ function missingSecrets(env: Env): string[] {
   if (!env.APP_TOKEN) missing.push('APP_TOKEN');
   if (!env.OPERATOR_TOKEN) missing.push('OPERATOR_TOKEN');
   return missing;
+}
+
+/** Configuration that is present but unsafe (#119): a short operator
+ *  token is guessable, and an operator token equal to either app-token
+ *  generation turns the extractable app bearer into full operator
+ *  access. Fail closed and loudly, like the missing-secret guard. */
+function misconfiguredSecrets(env: Env): string[] {
+  const problems: string[] = [];
+  if (env.OPERATOR_TOKEN.length < 32) {
+    problems.push('OPERATOR_TOKEN must be at least 32 characters');
+  }
+  const appTokens = [env.APP_TOKEN, env.APP_TOKEN_PREVIOUS].filter(
+    (token): token is string => token !== undefined && token !== '',
+  );
+  if (appTokens.includes(env.OPERATOR_TOKEN)) {
+    problems.push('OPERATOR_TOKEN must differ from APP_TOKEN and APP_TOKEN_PREVIOUS');
+  }
+  return problems;
 }
 
 /** PUT /v1/runs/{runId}/image — strict UUID: malformed ids die at the
@@ -78,6 +97,8 @@ export default {
       // health) — see missingSecrets for the failure modes.
       const missing = missingSecrets(env);
       if (missing.length > 0) return secretsMissing(missing);
+      const misconfigured = misconfiguredSecrets(env);
+      if (misconfigured.length > 0) return secretsMisconfigured(misconfigured);
 
       if (path === '/v1/register') {
         if (request.method !== 'POST') return methodNotAllowed();
