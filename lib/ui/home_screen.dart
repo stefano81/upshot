@@ -48,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
                   ? l10n.noSessions
                   : l10n.lastSessionAgo(_formatTimeAgo(summaries.first.date)),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.7),
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -190,7 +190,7 @@ class HomeScreen extends ConsumerWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(
-                color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
               ),
             ),
             child: Padding(
@@ -497,8 +497,8 @@ class _ActionCard extends StatelessWidget {
                       subtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: primary
-                            ? theme.colorScheme.onPrimaryContainer.withOpacity(
-                                0.8,
+                            ? theme.colorScheme.onPrimaryContainer.withValues(
+                                alpha: 0.8,
                               )
                             : theme.colorScheme.outline,
                       ),
