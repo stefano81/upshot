@@ -481,22 +481,25 @@ class _ActionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: (primary
-                              ? theme.textTheme.titleLarge
-                              : theme.textTheme.titleMedium)
-                          ?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: primary
-                            ? theme.colorScheme.onPrimaryContainer
-                            : theme.colorScheme.onSurface,
-                      ),
+                      style:
+                          (primary
+                                  ? theme.textTheme.titleLarge
+                                  : theme.textTheme.titleMedium)
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: primary
+                                    ? theme.colorScheme.onPrimaryContainer
+                                    : theme.colorScheme.onSurface,
+                              ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: primary
-                            ? theme.colorScheme.onPrimaryContainer.withOpacity(0.8)
+                            ? theme.colorScheme.onPrimaryContainer.withOpacity(
+                                0.8,
+                              )
                             : theme.colorScheme.outline,
                       ),
                     ),
