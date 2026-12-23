@@ -464,7 +464,7 @@ class _ActionCard extends StatelessWidget {
                 padding: EdgeInsets.all(primary ? 12 : 10),
                 decoration: BoxDecoration(
                   color: primary
-                      ? theme.colorScheme.primary.withOpacity(0.15)
+                      ? theme.colorScheme.primary.withValues(alpha: 0.15)
                       : theme.colorScheme.surfaceContainer,
                   shape: BoxShape.circle,
                 ),
