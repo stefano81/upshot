@@ -1,7 +1,33 @@
 {
   "rules": [
     {
-      "id": "imgs-90-days",
+      "id": "quarantine-30-days",
+      "enabled": true,
+      "conditions": {
+        "prefix": "quarantine/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "maxAge": 2592000,
+          "type": "Age"
+        }
+      }
+    },
+    {
+      "id": "corpus-90-days",
+      "enabled": true,
+      "conditions": {
+        "prefix": "corpus/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "maxAge": 7776000,
+          "type": "Age"
+        }
+      }
+    },
+    {
+      "id": "legacy-imgs-90-days",
       "enabled": true,
       "conditions": {
         "prefix": "imgs/"
