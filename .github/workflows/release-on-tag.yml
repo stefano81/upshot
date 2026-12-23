@@ -36,17 +36,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
-      UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
-      UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
-      UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
       # Secrets can't be read directly in a step `if:` — that fails
       # workflow-file validation and every push goes red with a 0s
-      # "workflow file issue" run. Route through env instead.
+      # "workflow file issue" run. Route through env instead. These
+      # are booleans only; the real secrets stay step-scoped below so
+      # tests and third-party steps never inherit them (#119).
       HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
       HAS_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # #54: a release build without the service bearer is a
       # silent 401-everywhere build — fail here, loudly, before any
@@ -122,6 +122,11 @@ jobs:
           fi
 
       - name: Release APK (the GitHub-release artifact)
+        env:
+          UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
+          UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
+          UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
+          UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
         run: >
           flutter build apk --release
           --build-name="${GITHUB_REF_NAME#v}"
@@ -129,6 +134,11 @@ jobs:
           --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
 
       - name: Release AAB (the Play Store artifact)
+        env:
+          UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
+          UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
+          UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
+          UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
         run: >
           flutter build appbundle --release
           --build-name="${GITHUB_REF_NAME#v}"
