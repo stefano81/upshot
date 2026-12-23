@@ -206,6 +206,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get noSessions => 'Jeszcze nie ma sesji';
 
   @override
+  String get noSessionsYetSubtitle => 'no sessions yet';
+
+  @override
+  String lastSessionAgo(String timeAgo) {
+    return 'last session $timeAgo ago';
+  }
+
+  @override
   String get firstRunHint =>
       'Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.';
 

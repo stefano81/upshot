@@ -202,6 +202,14 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noSessions => 'Még nincs munkamenet';
 
   @override
+  String get noSessionsYetSubtitle => 'no sessions yet';
+
+  @override
+  String lastSessionAgo(String timeAgo) {
+    return 'last session $timeAgo ago';
+  }
+
+  @override
   String get firstRunHint =>
       'Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.';
 

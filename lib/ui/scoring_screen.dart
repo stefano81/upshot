@@ -483,7 +483,7 @@ List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
       tooltip: targetMode
           ? AppLocalizations.of(context)!.switchToPad
           : AppLocalizations.of(context)!.switchToTarget,
-      icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.target_rounded),
+      icon: Icon(targetMode ? Symbols.grid_on_rounded : Symbols.adjust_rounded),
       onPressed: () => ref.read(inputModeProvider.notifier).toggle(),
     ),
     _endSessionMenu(context, ref),
