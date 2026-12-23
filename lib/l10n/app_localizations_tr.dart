@@ -905,6 +905,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get endSession => 'Seansı bitir';
 
   @override
+  String get sessionActionsTooltip => 'Seans işlemleri';
+
+  @override
   String get undoLastArrow => 'Son oku geri al';
 
   @override

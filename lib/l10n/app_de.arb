@@ -548,6 +548,7 @@
   "newPaperDialogBody": "Die Lochverfolgung startet neu: Pfeile auf der neuen Auflage passen nicht mehr zu zuvor geschossenen Löchern. Pfeile der laufenden Pass bleiben auf der alten Auflage.",
   "markNewPaper": "Neue Auflage markieren",
   "endSession": "Session beenden",
+  "sessionActionsTooltip": "Session-Aktionen",
   "undoLastArrow": "Letzten Pfeil zurücknehmen",
   "duplicateSpotMiss": "Spiegelspot-Fehlschuss: war {notation}, zählt M",
   "@duplicateSpotMiss": {

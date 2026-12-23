@@ -906,6 +906,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get endSession => 'Sessie beëindigen';
 
   @override
+  String get sessionActionsTooltip => 'Sessieacties';
+
+  @override
   String get undoLastArrow => 'Laatste pijl ongedaan maken';
 
   @override

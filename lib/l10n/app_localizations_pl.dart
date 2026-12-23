@@ -912,6 +912,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get endSession => 'Zakończ sesję';
 
   @override
+  String get sessionActionsTooltip => 'Akcje sesji';
+
+  @override
   String get undoLastArrow => 'Cofnij ostatnią strzałę';
 
   @override

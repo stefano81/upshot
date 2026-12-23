@@ -564,6 +564,7 @@
   "newPaperDialogBody": "Athshocraíonn rianú na dtoll: ní mheaitseálann saighde ar an bpáipéar nua le toill a scaoileadh roimhe. Fanann saighde atá sa deireadh reatha ar an seanchaipéar.",
   "markNewPaper": "Marcáil páipéar nua",
   "endSession": "Cuir deireadh leis an seisiún",
+  "sessionActionsTooltip": "Gníomhartha seisiúin",
   "undoLastArrow": "Cealaigh an tsaoighead dheireanach",
   "duplicateSpotMiss": "Doite de bharr spóta dúbailte: bhí {notation}, scórann M",
   "@duplicateSpotMiss": {

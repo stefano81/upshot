@@ -564,6 +564,7 @@
   "newPaperDialogBody": "Il tracciamento dei fori si azzera: le frecce sul foglio nuovo non corrispondono più ai fori precedenti. Le frecce già nella volée in corso restano sul foglio vecchio.",
   "markNewPaper": "Segna foglio nuovo",
   "endSession": "Termina sessione",
+  "sessionActionsTooltip": "Azioni della sessione",
   "undoLastArrow": "Annulla ultima freccia",
   "duplicateSpotMiss": "Fallo per doppio spot: era {notation}, vale M",
   "@duplicateSpotMiss": {

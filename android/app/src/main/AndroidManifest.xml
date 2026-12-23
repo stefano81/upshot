@@ -18,7 +18,13 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
-        android:dataExtractionRules="@xml/data_extraction_rules">
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true">
+        <!-- Predictive back (Android 14+, #105): the scoring screen's
+             PopScope intercepts back to park the session, and the
+             system needs this flag to route the gesture through the
+             in-app handlers instead of the legacy exit path. Older
+             versions ignore the attribute. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -511,6 +511,7 @@
   "newPaperDialogBody": "Hole tracking resets: arrows on the fresh paper no longer match holes shot before it. Arrows already in the current end stay on the old paper.",
   "markNewPaper": "Mark new paper",
   "endSession": "End session",
+  "sessionActionsTooltip": "Session actions",
   "undoLastArrow": "Undo last arrow",
   "duplicateSpotMiss": "Duplicate-spot miss: was {notation}, scores M",
   "wasLabel": "was {notation}",

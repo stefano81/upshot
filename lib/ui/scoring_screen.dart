@@ -34,11 +34,25 @@ class ScoringScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider)!;
-    return switch (session.phase) {
-      SessionPhase.practice => _PracticeView(session: session),
-      SessionPhase.scoring => _ScoringView(session: session),
-      SessionPhase.complete => _SummaryView(session: session),
-    };
+    // #105: back parks the session — home, with the live session
+    // closed into history for one-tap resume. Scoring is the app's
+    // root (main.dart swaps screens on session state), so there is
+    // no route beneath for back to pop; without this it would fall
+    // through to the default app exit. Deliberately unprompted: a
+    // session parked mid-end by an accidental gesture resumes in
+    // one tap, losing nothing.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        ref.read(sessionProvider.notifier).parkSession();
+      },
+      child: switch (session.phase) {
+        SessionPhase.practice => _PracticeView(session: session),
+        SessionPhase.scoring => _ScoringView(session: session),
+        SessionPhase.complete => _SummaryView(session: session),
+      },
+    );
   }
 }
 
@@ -752,9 +766,13 @@ List<ArrowHole> _displayHoles(ScoringSession session) {
 Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
   return PopupMenuButton<String>(
     key: const ValueKey('end-session-menu'),
+    // #105's audit extension: the overflow names its domain, not
+    // just "show menu" — for free practice this is the only
+    // deliberate exit.
+    tooltip: AppLocalizations.of(context)!.sessionActionsTooltip,
     onSelected: (value) {
       if (value == 'end') {
-        ref.read(sessionProvider.notifier).endSession();
+        ref.read(sessionProvider.notifier).parkSession();
       } else if (value == 'stats') {
         final session = ref.read(sessionProvider);
         if (session == null) return;
@@ -1518,7 +1536,7 @@ class _SummaryView extends ConsumerWidget {
                   Expanded(
                     child: FilledButton(
                       onPressed: () =>
-                          ref.read(sessionProvider.notifier).endSession(),
+                          ref.read(sessionProvider.notifier).parkSession(),
                       child: Text(l10n.newSessionTitle),
                     ),
                   ),

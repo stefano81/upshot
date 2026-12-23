@@ -338,9 +338,11 @@ class SessionController extends Notifier<ScoringSession?> {
     _persist();
   }
 
-  /// Closes the live session (it stays in the database) and returns to
-  /// the start screen.
-  void endSession() => state = null;
+  /// Parks the live session (#105): the stored session stays —
+  /// history lists unfinished rounds with one-tap resume, complete
+  /// ones reopen in the summary — and the app returns to the start
+  /// screen. The system back gesture parks the same way.
+  void parkSession() => state = null;
 
   /// Records fresh paper from the next arrowless end: hole tracking
   /// resets there, and the run records' corpus-quality flag follows.

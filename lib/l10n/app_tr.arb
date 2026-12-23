@@ -548,6 +548,7 @@
   "newPaperDialogBody": "Delik takibi sıfırlanır: yeni hedefteki oklar önceden açılan deliklerle eşleşmez. Geçerli serideki oklar eski hedefte kalır.",
   "markNewPaper": "Yeni hedefi işaretle",
   "endSession": "Seansı bitir",
+  "sessionActionsTooltip": "Seans işlemleri",
   "undoLastArrow": "Son oku geri al",
   "duplicateSpotMiss": "Çift spot kaçı: {notation} idi, M değer",
   "@duplicateSpotMiss": {

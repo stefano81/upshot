@@ -548,6 +548,7 @@
   "newPaperDialogBody": "Gatregistratie begint opnieuw: pijlen op het nieuwe blazoen matchen niet langer met eerder gemaakte gaten. Pijlen die al in de lopende beurt zitten blijven op het oude blazoen.",
   "markNewPaper": "Nieuw blazoen markeren",
   "endSession": "Sessie beëindigen",
+  "sessionActionsTooltip": "Sessieacties",
   "undoLastArrow": "Laatste pijl ongedaan maken",
   "duplicateSpotMiss": "Mis door dubbele spot: was {notation}, telt M",
   "@duplicateSpotMiss": {

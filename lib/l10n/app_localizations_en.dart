@@ -903,6 +903,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endSession => 'End session';
 
   @override
+  String get sessionActionsTooltip => 'Session actions';
+
+  @override
   String get undoLastArrow => 'Undo last arrow';
 
   @override

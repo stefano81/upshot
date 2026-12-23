@@ -1404,6 +1404,50 @@ void main() {
     expect(photoStore.deleted, ['photohash']);
     expect(find.text('No sessions yet'), findsOneWidget);
   });
+
+  // #105: the system back gesture parks the live session — home
+  // again, the round closed into history, one tap from resume.
+  // Scoring is the app's root, so before this there was no route
+  // beneath for back to pop: it fell through to the default exit.
+  testWidgets('back parks the session and goes home', (tester) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    // One arrow into the first end: the parked session has state
+    // to prove the resume found.
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+
+    // The system back gesture, as the platform delivers it.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Home again, with the unfinished round in history — the
+    // incomplete status, not a resume-must-tap banner. The history
+    // sits below the fold; scroll it in.
+    expect(find.byKey(const ValueKey('home-new-session')), findsOneWidget);
+    expect(find.text('End 1/20'), findsNothing);
+    final row = find.text('WA Indoor 18 m — Recurve');
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Incomplete'), findsOneWidget);
+    expect(find.text('1/60 arrows'), findsOneWidget);
+
+    // One tap on the history row resumes exactly where it parked.
+    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
+    await tester.pumpAndSettle();
+    expect(find.text('End 1/20'), findsOneWidget);
+
+    // The parked arrow is still in the end: undo is armed for it.
+    final undo = tester.widget<IconButton>(
+      find.byKey(const ValueKey('undo-last')),
+    );
+    expect(undo.onPressed, isNotNull);
+  });
 }
 
 /// In-memory PhotoStore that records deletions (the delete flow

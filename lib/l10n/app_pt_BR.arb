@@ -548,6 +548,7 @@
   "newPaperDialogBody": "O rastreamento de furos reinicia: as flechas no alvo novo não correspondem mais aos furos anteriores. As flechas já na série atual ficam no alvo antigo.",
   "markNewPaper": "Marcar alvo novo",
   "endSession": "Encerrar sessão",
+  "sessionActionsTooltip": "Ações da sessão",
   "undoLastArrow": "Desfazer última flecha",
   "duplicateSpotMiss": "Erro por spot duplicado: era {notation}, vale M",
   "@duplicateSpotMiss": {

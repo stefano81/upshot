@@ -1481,6 +1481,12 @@ abstract class AppLocalizations {
   /// **'End session'**
   String get endSession;
 
+  /// No description provided for @sessionActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Session actions'**
+  String get sessionActionsTooltip;
+
   /// No description provided for @undoLastArrow.
   ///
   /// In en, this message translates to:

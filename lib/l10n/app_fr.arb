@@ -564,6 +564,7 @@
   "newPaperDialogBody": "Le suivi des trous repart de zéro : les flèches sur le blason neuf ne correspondent plus aux trous d'avant. Les flèches déjà dans la volée en cours restent sur l'ancien blason.",
   "markNewPaper": "Marquer le blason neuf",
   "endSession": "Terminer la session",
+  "sessionActionsTooltip": "Actions de session",
   "undoLastArrow": "Annuler la dernière flèche",
   "duplicateSpotMiss": "Manqué pour spot doublé : était {notation}, vaut M",
   "@duplicateSpotMiss": {

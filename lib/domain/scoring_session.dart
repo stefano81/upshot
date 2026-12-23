@@ -124,6 +124,12 @@ class ScoringSession {
     equipment: equipment,
     practiceEndsTotal: practiceEnds,
     practiceArrowsPerEnd: practiceArrowsPerEnd,
+    // A round with no practice ends is scoring from the first
+    // arrow — there is no practice→scoring boundary to cross, so
+    // the flag starts true (history labels such rounds
+    // "incomplete", not "practice only"; #105 tripped over the
+    // mislabel).
+    scoringStarted: practiceEnds == 0,
     lineBreaker: lineBreaker,
     xRing: xRing,
     autoBeginScoring: autoBeginScoring,

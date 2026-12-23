@@ -905,6 +905,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get endSession => 'Munkamenet befejezése';
 
   @override
+  String get sessionActionsTooltip => 'Munkamenet-műveletek';
+
+  @override
   String get undoLastArrow => 'Utolsó nyíl visszavonása';
 
   @override

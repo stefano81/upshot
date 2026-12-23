@@ -906,6 +906,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get endSession => 'Terminar sessão';
 
   @override
+  String get sessionActionsTooltip => 'Ações da sessão';
+
+  @override
   String get undoLastArrow => 'Desfazer última flecha';
 
   @override
@@ -2358,6 +2361,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get endSession => 'Encerrar sessão';
+
+  @override
+  String get sessionActionsTooltip => 'Ações da sessão';
 
   @override
   String get undoLastArrow => 'Desfazer última flecha';

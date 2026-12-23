@@ -912,6 +912,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get endSession => 'Ukončit relaci';
 
   @override
+  String get sessionActionsTooltip => 'Možnosti relace';
+
+  @override
   String get undoLastArrow => 'Zrušit poslední šíp';
 
   @override

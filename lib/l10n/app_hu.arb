@@ -548,6 +548,7 @@
   "newPaperDialogBody": "A lyukkövetés nullázódik: az új célon lévő nyilak már nem egyeznek a korábban lőtt lyukakkal. A folyamatban lévő menet nyilai a régi célon maradnak.",
   "markNewPaper": "Új cél megjelölése",
   "endSession": "Munkamenet befejezése",
+  "sessionActionsTooltip": "Munkamenet-műveletek",
   "undoLastArrow": "Utolsó nyíl visszavonása",
   "duplicateSpotMiss": "Mellélőés dupla spot miatt: {notation} volt, M-t ér",
   "@duplicateSpotMiss": {

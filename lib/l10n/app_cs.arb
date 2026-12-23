@@ -548,6 +548,7 @@
   "newPaperDialogBody": "Sledování děr se vynuluje: šípy na novém terči už neodpovídají dříve vystřeleným dírám. Šípy už v probíhající sérii zůstávají na starém terči.",
   "markNewPaper": "Označit nový terč",
   "endSession": "Ukončit relaci",
+  "sessionActionsTooltip": "Možnosti relace",
   "undoLastArrow": "Zrušit poslední šíp",
   "duplicateSpotMiss": "Minutý kvůli dvojitému spotu: byl {notation}, počítá se M",
   "@duplicateSpotMiss": {

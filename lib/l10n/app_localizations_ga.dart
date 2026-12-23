@@ -915,6 +915,9 @@ class AppLocalizationsGa extends AppLocalizations {
   String get endSession => 'Cuir deireadh leis an seisiún';
 
   @override
+  String get sessionActionsTooltip => 'Gníomhartha seisiúin';
+
+  @override
   String get undoLastArrow => 'Cealaigh an tsaoighead dheireanach';
 
   @override
