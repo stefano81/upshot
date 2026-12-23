@@ -1,0 +1,183 @@
+/// Operator image review (#122). Run from service/worker:
+///
+///   npm run review -- list
+///   npm run review -- pull --out <dir>
+///   npm run review -- approve --key <key>
+///   npm run review -- reject --key <key> [--reason <text>]
+///   npm run review -- history [--device <id>] [--run <uuid>]
+///
+/// All commands accept [--endpoint <url>]. `list` shows both the
+/// quarantine queue and the legacy `imgs/` prefix; `pull` downloads
+/// each pending image with its run record for local inspection. Only
+/// the operator credential opens the review surface.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { argv, exit } from 'node:process';
+import { api, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
+
+interface ReviewObject {
+  key: string;
+  source: string;
+  deviceId?: string;
+  runId?: string;
+  size: number;
+  uploaded: string;
+}
+
+function usage(): never {
+  console.error(
+    [
+      'usage:',
+      '  npm run review -- list [--endpoint <url>]',
+      '  npm run review -- pull --out <dir> [--endpoint <url>]',
+      '  npm run review -- approve --key <key> [--endpoint <url>]',
+      '  npm run review -- reject --key <key> [--reason <text>] [--endpoint <url>]',
+      '  npm run review -- history [--device <id>] [--run <uuid>] [--endpoint <url>]',
+    ].join('\n'),
+  );
+  exit(2);
+}
+
+function baseUrl(endpoint: string): string {
+  return endpoint.replace(/\/+$/, '');
+}
+
+async function listSource(
+  endpoint: string,
+  token: string,
+  source: 'quarantine' | 'legacy',
+): Promise<ReviewObject[]> {
+  const all: ReviewObject[] = [];
+  let cursor: string | null = null;
+  do {
+    const query = new URLSearchParams({ source });
+    if (cursor !== null) query.set('cursor', cursor);
+    const page = (await api(endpoint, token, `/v1/admin/review/list?${query}`)) as {
+      objects?: ReviewObject[];
+      cursor?: string | null;
+    };
+    all.push(...(page.objects ?? []));
+    cursor = page.cursor ?? null;
+  } while (cursor !== null);
+  return all;
+}
+
+async function fetchBytes(endpoint: string, token: string, path: string): Promise<Uint8Array> {
+  const response = await fetch(`${baseUrl(endpoint)}${path}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new HttpError(response.status, `GET ${path}: HTTP ${response.status}`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+function writeBytes(path: string, bytes: Uint8Array): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, bytes);
+}
+
+function objectPath(route: string, key: string): string {
+  return `/v1/admin/${route}?key=${encodeURIComponent(key)}`;
+}
+
+async function main(): Promise<void> {
+  let endpoint = defaultEndpoint;
+  const args: string[] = [];
+  const argvRest = argv.slice(2);
+  for (let i = 0; i < argvRest.length; i++) {
+    if (argvRest[i] === '--endpoint') {
+      if (i + 1 >= argvRest.length) usage();
+      endpoint = argvRest[++i];
+    } else {
+      args.push(argvRest[i]);
+    }
+  }
+  const [command, ...rest] = args;
+  if (command === undefined) usage();
+  const { token } = operatorCredential(endpoint);
+
+  if (command === 'list') {
+    if (rest.length > 0) usage();
+    for (const source of ['quarantine', 'legacy'] as const) {
+      const objects = await listSource(endpoint, token, source);
+      for (const object of objects) {
+        console.log(`${source}\t${object.key}\t${object.uploaded}\t${object.size}`);
+      }
+      console.log(`${source}: ${objects.length} awaiting review`);
+    }
+    return;
+  }
+
+  if (command === 'pull') {
+    let out: string | null = null;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--out' && i + 1 < rest.length) out = rest[++i];
+      else usage();
+    }
+    if (out === null) usage();
+    let count = 0;
+    for (const source of ['quarantine', 'legacy'] as const) {
+      for (const object of await listSource(endpoint, token, source)) {
+        if (object.deviceId === undefined || object.runId === undefined) {
+          console.error(`skipping unparseable key: ${object.key}`);
+          continue;
+        }
+        const stem = join(out, source, object.deviceId, object.runId);
+        const image = await fetchBytes(endpoint, token, objectPath('review/object', object.key));
+        const recordKey = `runs/${object.deviceId}/${object.runId}.json`;
+        const record = await fetchBytes(endpoint, token, objectPath('export/object', recordKey));
+        writeBytes(`${stem}.jpg`, image);
+        writeBytes(`${stem}.json`, record);
+        console.log(`${stem}.jpg`);
+        count++;
+      }
+    }
+    console.log(`pulled ${count} artifact(s) into ${out}`);
+    return;
+  }
+
+  if (command === 'approve' || command === 'reject') {
+    let key: string | null = null;
+    let reason: string | undefined;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--key' && i + 1 < rest.length) key = rest[++i];
+      else if (command === 'reject' && rest[i] === '--reason' && i + 1 < rest.length) {
+        reason = rest[++i];
+      } else usage();
+    }
+    if (key === null) usage();
+    await api(endpoint, token, `/v1/admin/review/${command}`, {
+      key,
+      ...(reason === undefined ? {} : { reason }),
+    });
+    console.log(`${command}d ${key}`);
+    return;
+  }
+
+  if (command === 'history') {
+    const query = new URLSearchParams();
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--device' && i + 1 < rest.length) query.set('deviceId', rest[++i]);
+      else if (rest[i] === '--run' && i + 1 < rest.length) query.set('runId', rest[++i]);
+      else usage();
+    }
+    const suffix = query.toString();
+    const history = await api(
+      endpoint,
+      token,
+      `/v1/admin/review/history${suffix === '' ? '' : `?${suffix}`}`,
+    );
+    console.log(JSON.stringify(history, null, 2));
+    return;
+  }
+
+  usage();
+}
+
+try {
+  await main();
+} catch (error) {
+  fail(error);
+}

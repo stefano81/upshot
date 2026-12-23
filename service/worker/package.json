@@ -15,7 +15,8 @@
     "pending": "tsx scripts/pending.ts",
     "approve": "tsx scripts/decide.ts approve",
     "reject": "tsx scripts/decide.ts reject",
-    "export": "tsx scripts/export.ts"
+    "export": "tsx scripts/export.ts",
+    "review": "tsx scripts/review.ts"
   },
   "dependencies": {
     "zod": "^4.0.0"
