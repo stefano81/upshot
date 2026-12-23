@@ -238,11 +238,12 @@ deploy" sequence is the manual equivalent of what CI now runs.
 - **`deploy` does not apply the lifecycle rule** — rules live on
   the bucket, not the Worker. The last command asserts the
   checked-in desired state
-  ([lifecycle.json](../service/worker/lifecycle.json): `imgs/`
-  artifacts expire at 90 days). `set` REPLACES every rule on
-  the bucket, and this bucket's only rule is ours — exactly the
-  assert semantics wanted; the footgun a contract test pins is
-  that `maxAge` is SECONDS, not days.
+  ([lifecycle.json](../service/worker/lifecycle.json):
+  `quarantine/` expires at 30 days, `corpus/` and legacy `imgs/`
+  at 90). `set` REPLACES every rule on the bucket, and these
+  rules are ours — exactly the assert semantics wanted; the
+  footgun a contract test pins is that `maxAge` is SECONDS, not
+  days.
 - **Smoke test**: `wrangler deploy` prints the URL
   (`https://archery-scorer-collect.<subdomain>.workers.dev` —
   TLS by default, the assumption #57's plain-http refusal

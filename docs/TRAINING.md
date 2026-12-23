@@ -303,10 +303,13 @@ FLOPs, absorbed by the width dial.
   EXIF-stripped images — the manifest's `imageStripped` says
   which, and `imageStoredSha256` is the hash of the bytes as
   exported). The manifest's per-run `status` is `complete`,
-  `records-only` (the image expired past the 90-day `imgs/`
-  lifecycle, or was never uploaded — the uploaded timestamps
-  distinguish), or `quarantined` (the note says why; those bytes
-  sit under `quarantine/`, never in the training paths). Records
+  `records-only` (the image expired past the 90-day `corpus/`
+  lifecycle, is still awaiting operator review in `quarantine/`,
+  or was never uploaded — the uploaded timestamps distinguish),
+  or `quarantined` (the note says why; those bytes sit under the
+  export's local `quarantine/`, never in the training paths).
+  Only operator-approved artifacts reach `corpus/` (#122), so the
+  export's image set is the reviewed set. Records
   carry the v2 telemetry — layout checks, selection, calibration
   provenance — so the pools read candidates, outcomes, and arrows
   straight from them; adapters take corpus paths as arguments.

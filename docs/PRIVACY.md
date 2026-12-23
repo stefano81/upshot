@@ -100,10 +100,11 @@ sent along, so records can be interpreted correctly.
 
 ## Retention and deletion
 
-- Raw image artifacts are kept for up to 90 days, then deleted
-  automatically (a storage lifecycle rule). The small recognition
-  records are kept while the program runs, because their value is
-  in the long tail of corrections.
+- Raw image artifacts are kept for up to 30 days while awaiting
+  operator review, then deleted automatically (a storage lifecycle
+  rule). Approved corpus artifacts are kept for up to 90 days. The
+  small recognition records are kept while the program runs,
+  because their value is in the long tail of corrections.
 - You can have everything your device contributed deleted at any
   time: the delete button in the recognition-data section of
   Settings sends a signed delete request that wipes the device's

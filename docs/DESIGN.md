@@ -466,6 +466,22 @@ measured against the same scenario.
   signing keypair never restores and enrollment (the upload
   precondition) requires a fresh key, so a restored-consent device
   without one does nothing until it enrolls.
+- **Uploads are quarantined until operator review** (2026-12-23,
+  #122). The hard requirement is that non-target images never reach
+  training or publication, not that the service never receives one.
+  A modified client can bypass any on-device check, so the corpus
+  boundary is server-side: image PUTs land in `quarantine/`, export
+  reads only `corpus/`, and only the operator can promote an
+  artifact after review. Legacy `imgs/` objects predate the
+  quarantine and are treated as unreviewed — reviewable, never
+  exported directly. Approval re-verifies the artifact hash against
+  the run record and copies the exact bytes; rejection and
+  corpus-key takedown delete them; every decision appends to
+  `image_reviews` without image-derived personal data. Quarantine
+  expires after 30 days, the approved corpus after 90. On-device
+  screening (#121) remains an accident filter, not a security
+  boundary. Rejected: trusting a client-asserted screening verdict
+  — a modified client controls it.
 - **End records → descending order at derivation, raw lists keep
   entry order** (2026-12-18, #39). The WA paper-scorecard
   convention: an end's arrows read high-to-low (X above a plain

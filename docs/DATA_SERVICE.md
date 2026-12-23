@@ -269,12 +269,15 @@ labeling or eval-only, never raw into training.
   records the text version and timestamp at agree-time, and signed
   uploads carry them — the D1 row / run-record envelope is the
   controller's proof (DESIGN.md "Decided", 2026-12-18).
-- Everything a device uploads lives under one R2 prefix pair
-  (`runs/<deviceId>/…`, `imgs/<deviceId>/…`): deletion is a signed
-  request that wipes both — no email, no account, GDPR-friendly by
-  construction.
-- Lifecycle rule expires raw image artifacts after 90 days
-  (decided 2026-12-18); label JSON (KBs) is kept.
+- Everything a device uploads lives under server-derived prefixes
+  (`runs/<deviceId>/…`, `quarantine/<deviceId>/…`,
+  `corpus/<deviceId>/…`, and legacy `imgs/<deviceId>/…`): deletion
+  is a signed request that wipes every one of them plus the review
+  audit — no email, no account, GDPR-friendly by construction.
+- Lifecycle rules expire unreviewed quarantine artifacts after
+  30 days and approved corpus artifacts after 90 days (the
+  original 2026-12-18 rule, now on `corpus/`); label JSON (KBs) is
+  kept.
 - A published dataset — conditional (M5): only if the consented
   corpus grows large enough to be worth sharing — is built from
   rectified face crops only: the warp removes background and
@@ -566,21 +569,26 @@ throwaway work.
 - `PUT /v1/runs/{runId}/image` — bearer + device signature, raw
   body. Worker: enforce ≤ 512 KB, buffer (trivial at this size),
   verify `sha256(body)` equals the record's `photo.artifactHash`
-  (reject otherwise — end-to-end integrity), store via the R2
-  binding. 201. Then sanitize (2026-12-18): a byte-level marker
-  walk drops APP1 (EXIF/XMP — the GPS carriers) and COM, keeps
-  APP0/APP2 and all structure verbatim; unparseable bytes are
-  422 — out of contract, and a loud canary if the app's encoder
-  ever regresses. The artifactHash binds the *received* bytes, and
-  the strip is a no-op for app-re-encoded artifacts, so stored ===
-  artifactHash for every legit client. Quota and the fuse count
-  the sanitized length; customMetadata keeps the received-bytes
-  hash plus `stripped: 'true'` when bytes changed. M4's export
-  verifies objects against the customMetadata hash and must
-  expect stored ≠ artifactHash only for stripped objects.
+  (reject otherwise — end-to-end integrity), sanitize, and store
+  into `quarantine/` via the R2 binding. 201. The artifact is not
+  corpus: only the operator review path can promote it into
+  `corpus/`, and export reads only that prefix (#122). Sanitization
+  (2026-12-18) is a byte-level marker walk dropping APP1
+  (EXIF/XMP — the GPS carriers) and COM, keeping APP0/APP2 and all
+  structure verbatim; unparseable bytes are 422 — out of contract,
+  and a loud canary if the app's encoder ever regresses. The
+  artifactHash binds the *received* bytes, and the strip is a no-op
+  for app-re-encoded artifacts, so stored === artifactHash for
+  every legit client. Quota and the fuse count the sanitized
+  length; customMetadata keeps the received-bytes hash plus
+  `stripped: 'true'` when bytes changed. M4's export verifies
+  approved objects against the customMetadata hash and must expect
+  stored ≠ artifactHash only for stripped objects.
 - `DELETE /v1/data` — bearer + device signature (the strong
   proof-of-key request; this is the GDPR right). Wipes
-  `runs/<deviceId>/` and `imgs/<deviceId>/`, stamps
+  `runs/<deviceId>/`, `quarantine/<deviceId>/`,
+  `corpus/<deviceId>/`, and legacy `imgs/<deviceId>/`, deletes the
+  device's `image_reviews` audit rows, and stamps
   `devices.deleted_at`. 200 `{objectsDeleted}`.
 - `GET /v1/stats` — `OPERATOR_TOKEN` bearer. Device count,
   runs/day, total bytes — the budget-fuse readout. D1 reads only.
@@ -620,20 +628,37 @@ throwaway work.
   **operator-only** — the corpus is every device's photos and
   records, a broader read than the enrollment-bounded admin remit,
   so token admins and promoted devices get 403):
-  `GET /v1/admin/export/list?store=runs|imgs` (the paginated index
-  — R2's listing carries no customMetadata), `GET
+  `GET /v1/admin/export/list?store=runs|corpus` (the paginated
+  index — R2's listing carries no customMetadata; `imgs` remains a
+  compatibility alias for `corpus`), `GET
   /v1/admin/export/head?key=…` (per-object metadata: the sha256 and
   the stripped flag), `GET /v1/admin/export/object?key=…` (the
-  bytes, metadata as headers). Keys are shape-validated against the
-  two exact forms the app can write — the client cannot name an
-  arbitrary bucket key. The operator CLI consumes the triple:
-  `npm run export -- --out <dir>` builds the verified local corpus
-  (TRAINING.md "Data" documents the layout). Plane note: bulk
-  egress through the Worker is the M4 shape — one credential, the
-  tested contract; storage-direct export (R2's S3 API, a
-  dashboard-minted read-scoped key) is the documented escalation
-  when the corpus outgrows it or publication (#75) fires — the
-  verification core is transport-agnostic by design.
+  bytes, metadata as headers). Keys are shape-validated against
+  `runs/` records and `corpus/` images — quarantine and legacy
+  `imgs/` objects are unreachable through export, and the client
+  cannot name an arbitrary bucket key. The operator CLI consumes
+  the triple: `npm run export -- --out <dir>` builds the verified
+  local corpus (TRAINING.md "Data" documents the layout). Plane
+  note: bulk egress through the Worker is the M4 shape — one
+  credential, the tested contract; storage-direct export (R2's S3
+  API, a dashboard-minted read-scoped key) is the documented
+  escalation when the corpus outgrows it or publication (#75)
+  fires — the verification core is transport-agnostic by design.
+- The image-review surface (#122, **operator-only**, like export):
+  `GET /v1/admin/review/list?source=quarantine|legacy` (the pending
+  queue; `legacy` exposes pre-quarantine `imgs/` objects for
+  review), `GET /v1/admin/review/object?key=…` (the bytes to
+  inspect), `POST /v1/admin/review/approve` and
+  `POST /v1/admin/review/reject` (`{key, reason?}`), and
+  `GET /v1/admin/review/history?deviceId=&runId=` (the decision
+  audit). Approval re-verifies the artifact hash against the run
+  record, copies the exact bytes into `corpus/`, and deletes the
+  source; rejection deletes the source; rejecting a `corpus/` key
+  is the takedown path. Decisions append to `image_reviews` with
+  actor, timestamp, source, and optional reason — no image-derived
+  personal data. The operator CLI is `npm run review -- list`,
+  `pull --out <dir>`, `approve --key …`, `reject --key …`, and
+  `history`.
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -668,6 +693,17 @@ CREATE TABLE meta (               -- single-row budget fuse state
   key   TEXT PRIMARY KEY,
   value INTEGER NOT NULL
 );
+CREATE TABLE image_reviews (      -- operator corpus-admission audit (#122)
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id       TEXT NOT NULL,
+  run_id          TEXT NOT NULL,
+  artifact_sha256 TEXT NOT NULL,
+  source          TEXT NOT NULL,  -- quarantine | legacy | corpus
+  decision        TEXT NOT NULL,  -- approved | rejected
+  decided_at      INTEGER NOT NULL,
+  decided_by      TEXT NOT NULL,  -- operator
+  reason          TEXT
+);
 ```
 
 Two writes per run upload (device counter + cumulative bytes) —
@@ -676,21 +712,31 @@ Two writes per run upload (device counter + cumulative bytes) —
 ## R2 layout & lifecycle
 
 ```
-runs/<deviceId>/<runId>.json     -- label record
-imgs/<deviceId>/<runId>.jpg      -- image artifact
+runs/<deviceId>/<runId>.json       -- label record
+quarantine/<deviceId>/<runId>.jpg  -- uploaded, awaiting operator review
+corpus/<deviceId>/<runId>.jpg      -- approved training/publication input
+imgs/<deviceId>/<runId>.jpg        -- legacy pre-quarantine objects
 ```
 
-Two top-level prefixes for one reason: R2 lifecycle rules are
-prefix-scoped, and only `imgs/` expires — 90 days, decided
-2026-12-18 (12 months at first, cut to 90 the same day to keep
-the corpus small) — while `runs/` (KBs of labels)
-is kept. The rule's desired state is checked in as
+Four prefixes, each with a distinct trust meaning. New uploads
+land in `quarantine/`; only the operator review path writes
+`corpus/`; export lists `runs/` and joins `corpus/` on
+`(deviceId, runId)`, so unreviewed and rejected artifacts cannot
+reach training or publication. Legacy `imgs/` objects predate the
+quarantine: they are not exported, and the review surface lists
+them as `source=legacy` so the existing corpus can be approved
+(promoted into `corpus/`) or rejected rather than silently
+trusted.
+
+R2 lifecycle rules are prefix-scoped. `quarantine/` expires after
+30 days (unreviewed bytes should not linger), `corpus/` after 90
+days, and legacy `imgs/` keeps its original 90-day rule; `runs/`
+(KBs of labels) is kept. The desired state is checked in as
 `service/worker/lifecycle.json` (assert it with `wrangler r2 bucket
 lifecycle set … --file lifecycle.json --force` — deploy does not
 apply lifecycle rules); note `maxAge` is SECONDS in the raw API —
-a contract test pins 90 days as 7776000. Deletion wipes
-both prefixes for the device; export lists `runs/` and joins
-`imgs/` on `(deviceId, runId)`.
+contract tests pin the durations. Deletion wipes every prefix for
+the device plus its `image_reviews` rows.
 
 Pairing record and image under one `runId` (rather than
 content-addressing images by hash) trades cross-run dedup —
@@ -719,10 +765,20 @@ images cannot exist (the record is written first).
 - Extractable app token → bounded by device quotas, revocation,
   kill switch, and the fuse; worst case is a full R2 bucket of
   junk within caps, not a bill.
+- A malicious or compromised enrolled client can bypass the app
+  and submit arbitrary valid JPEGs directly. Client-side screening
+  is an accident filter, never a security boundary, and a
+  client-asserted "screened" field would be attacker-controlled.
+  The corpus boundary is server-side: uploads land in
+  `quarantine/`, export reads only `corpus/`, and only an operator
+  can promote an artifact after review (#122). Quotas bound volume
+  but do not judge content and do not stop the first malicious
+  upload.
 - No image parsing on the Worker — hash, size, and JPEG
   marker-segment sanitization only, never a decode. Artifacts are
-  untrusted data; the M4 export and training scripts must treat
-  them as such (parse in sandboxes, never execute).
+  untrusted data; the review surface, M4 export, and training
+  scripts must treat them as such (parse in sandboxes, never
+  execute).
 - D1 leak → public keys and counters; no content, no PII.
 - Replay → 5-minute timestamp window + idempotent keys.
 - Cleartext channel → plain http refused client-side beyond
@@ -797,14 +853,17 @@ service/
       index.ts               # router
       auth.ts                # bearer + Ed25519 verification
       register.ts            # POST /v1/register
-      runs.ts                # POST /v1/runs, PUT image
+      runs.ts                # POST /v1/runs, PUT image (quarantine)
+      review.ts              # operator review: quarantine -> corpus
+      export.ts              # operator-only corpus export endpoints
       delete.ts              # DELETE /v1/data
       quotas.ts              # D1 counters + budget fuse
       record.ts              # zod schema for the run record
     migrations/*.sql         # wrangler d1 migrations
     test/*.test.ts           # @cloudflare/vitest-pool-workers
     scripts/                 # operator utilities (shared.ts + the
-                             # promote/enroll-qr/pending/approve CLI)
+                             # promote/enroll-qr/pending/approve/
+                             # export/review CLIs)
   schema/
     run-record.v1.json       # generated from zod; the shared contract
   scripts/                   # dev seeds, later the M4 export
@@ -887,7 +946,7 @@ health on every merge touching `service/`).
       pending entries. The in-app delete-my-data button rides
       #41's endpoint.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
-      `DELETE /v1/data` (both prefixes wiped with a stamp-first,
+      `DELETE /v1/data` (every prefix wiped with a stamp-first,
       converging sweep — a 200 means gone; dead identities may
       still delete, the right outlives revocation); the
       device-revocation admin endpoint with its audit trail
@@ -900,8 +959,13 @@ health on every merge touching `service/`).
       2026-12-23 (#108): the admin surface's read-only export
       endpoints plus the operator CLI (`npm run export`) produce a
       hash-verified local corpus whose manifest says complete,
-      records-only (image past the 90-day lifecycle, or never
-      uploaded), or quarantined per run. The train → eval half
+      records-only (image past the 90-day lifecycle, still awaiting
+      review, or never uploaded), or quarantined per run. The
+      corpus boundary landed 2026-12-23 (#122): uploads go to
+      `quarantine/`, export reads only `corpus/`, and the
+      operator-only review surface (`npm run review`) promotes,
+      rejects, and audits decisions; legacy `imgs/` objects are
+      reviewable but never exported directly. The train → eval half
       stays trigger-gated, paced by what the corpus actually holds.
 - [ ] **M5 — publication, conditional.** Not a promised step:
       publication earns itself only if the consented corpus grows
