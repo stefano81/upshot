@@ -843,6 +843,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Photo de la volée (touchez pour voir ou reprendre)';
 
   @override
+  String get photoReplacedNote =>
+      'Photo remplacée — les points de la volée sont conservés';
+
+  @override
   String get switchToPad => 'Passer au pavé de saisie';
 
   @override

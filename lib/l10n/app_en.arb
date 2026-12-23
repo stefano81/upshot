@@ -492,6 +492,7 @@
   "endLabelTotal": "End {index}/{total}",
   "addPhotoTooltip": "Add end photo",
   "photoAttachedTooltip": "End photo (tap to view or retake)",
+  "photoReplacedNote": "Photo replaced — the end's scores stay",
   "switchToPad": "Switch to value pad",
   "switchToTarget": "Switch to target",
   "captureFailedPlain": "Could not use that photo — nothing was saved.",

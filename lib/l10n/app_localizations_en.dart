@@ -840,6 +840,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoAttachedTooltip => 'End photo (tap to view or retake)';
 
   @override
+  String get photoReplacedNote => 'Photo replaced — the end\'s scores stay';
+
+  @override
   String get switchToPad => 'Switch to value pad';
 
   @override

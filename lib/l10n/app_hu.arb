@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Menet fotójának hozzáadása",
   "photoAttachedTooltip": "Menet fotója (koppints a megtekintéshez vagy újrafelvételhez)",
+  "photoReplacedNote": "A fotó kicserélve — a menet pontjai megmaradnak",
   "switchToPad": "Váltás értékpanelre",
   "switchToTarget": "Váltás célra",
   "captureFailedPlain": "Az a fotó nem használható — semmi sem lett mentve.",

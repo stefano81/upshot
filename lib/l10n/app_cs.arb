@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Přidat fotku série",
   "photoAttachedTooltip": "Fotka série (klepněte pro zobrazení nebo nový snímek)",
+  "photoReplacedNote": "Foto nahrazeno — skóre série zůstává",
   "switchToPad": "Přepnout na číselnou klávesnici",
   "switchToTarget": "Přepnout na terč",
   "captureFailedPlain": "Tu fotku nešlo použít — nebylo nic uloženo.",

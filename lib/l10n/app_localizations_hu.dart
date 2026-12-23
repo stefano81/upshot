@@ -842,6 +842,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'Menet fotója (koppints a megtekintéshez vagy újrafelvételhez)';
 
   @override
+  String get photoReplacedNote =>
+      'A fotó kicserélve — a menet pontjai megmaradnak';
+
+  @override
   String get switchToPad => 'Váltás értékpanelre';
 
   @override

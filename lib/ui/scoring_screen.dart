@@ -497,7 +497,14 @@ Future<void> _captureAndReport(
   WidgetRef ref,
   ImageSource source,
 ) async {
-  final result = await ref.read(sessionProvider.notifier).capturePhoto(source);
+  // What the end already carries, so the retake's replacement can
+  // be reported (#111) — observed here rather than in the
+  // controller, where reading the end-photo provider would be
+  // circular (it watches the session state the controller owns).
+  final replacing = ref.read(currentEndPhotoProvider).value;
+  final result = await ref
+      .read(sessionProvider.notifier)
+      .capturePhoto(source, replacing: replacing);
   if (!context.mounted) return;
   if (result is PhotoCaptureFailed) {
     final developerMode =
@@ -512,6 +519,13 @@ Future<void> _captureAndReport(
           ),
         ),
       ),
+    );
+  } else if (result is PhotoReplaced) {
+    // #111: the retake's swap, made visible in the moment — the
+    // scores stay with the end, but the surprise shouldn't be
+    // silent.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.photoReplacedNote)),
     );
   }
 }

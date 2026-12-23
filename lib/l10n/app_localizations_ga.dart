@@ -851,6 +851,10 @@ class AppLocalizationsGa extends AppLocalizations {
       'Grianghraf an deiridh (tapáil chun féachaint nó athghlacadh)';
 
   @override
+  String get photoReplacedNote =>
+      'Athsholáthraíodh an grianghraf — fanann scór an deiridh';
+
+  @override
   String get switchToPad => 'Athraigh go dtí an painéal luachanna';
 
   @override

@@ -20,7 +20,8 @@ import 'scoring_flow_test.dart' show pumpApp, startRound;
 class _MockImagePicker extends ImagePickerPlatform {
   _MockImagePicker(this.file);
 
-  final XFile file;
+  /// Mutable so a retake test can hand over a second photo.
+  XFile file;
 
   /// What the app asked the platform for (#71): the ingestion
   /// bound at the source.
@@ -196,6 +197,69 @@ void main() {
       repository.sessions.values.single.currentEndArrows.single.isX,
       isFalse,
     );
+  });
+
+  // #111: a retake replaces the end's photo — visibly. The scores
+  // stay with the end (the run records live on each photo's sidecar
+  // by hash); the harm is the silent swap, so the swap says itself.
+  testWidgets('a retake replaces the attached photo, and says so', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    final photoStore = _FakePhotoStore();
+    final picker = _MockImagePicker(XFile.fromData(_grayPhoto()));
+    ImagePickerPlatform.instance = picker;
+
+    await pumpApp(
+      tester,
+      repository: repository,
+      extraOverrides: [
+        photoStoreProvider.overrideWithValue(photoStore),
+        durablePhotoStoreProvider.overrideWithValue(photoStore),
+        recognitionRunnerProvider.overrideWithValue(_runInline),
+      ],
+    );
+    await startRound(tester);
+
+    // The harm scenario: an arrow already scored on the end.
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+
+    // The first capture attaches.
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    final endId = repository.sessions.values.single.currentEndId;
+    final firstHash = repository.endPhotos[endId]!.contentHash;
+    expect(photoStore.stored, hasLength(1));
+
+    // The retake: a different photo through the same sheet.
+    final otherGray = img.Image(width: 640, height: 480, numChannels: 3);
+    img.fillRect(
+      otherGray,
+      x1: 0,
+      y1: 0,
+      x2: 639,
+      y2: 479,
+      color: img.ColorRgb8(120, 120, 120),
+    );
+    picker.file = XFile.fromData(Uint8List.fromList(img.encodeJpg(otherGray)));
+    await tester.tap(find.byKey(const ValueKey('capture-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-photo')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    // The swap happened: two photos in the store, the end pointing
+    // at the second — and the scored arrow stayed with the end.
+    expect(photoStore.stored, hasLength(2));
+    expect(repository.endPhotos[endId]!.contentHash, isNot(firstHash));
+    expect(repository.sessions.values.single.currentEndArrows, hasLength(1));
+
+    // And it said so — the transient note, not silence.
+    expect(find.text("Photo replaced — the end's scores stay"), findsOneWidget);
   });
 
   testWidgets('an unusable photo is reported, not swallowed', (tester) async {

@@ -842,6 +842,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Seri fotoğrafı (görüntülemek veya yeniden çekmek için dokunun)';
 
   @override
+  String get photoReplacedNote =>
+      'Fotoğraf değiştirildi — serinin puanları kalır';
+
+  @override
   String get switchToPad => 'Değer tuş takımına geç';
 
   @override

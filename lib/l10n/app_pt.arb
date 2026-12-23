@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Adicionar foto da série",
   "photoAttachedTooltip": "Foto da série (toque para ver ou refazer)",
+  "photoReplacedNote": "Foto substituída — os pontos da série ficam",
   "switchToPad": "Trocar para o teclado de valores",
   "switchToTarget": "Trocar para o alvo",
   "captureFailedPlain": "Não foi possível usar essa foto — nada foi salvo.",

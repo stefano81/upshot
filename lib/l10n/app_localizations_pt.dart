@@ -842,6 +842,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Foto da série (toque para ver ou refazer)';
 
   @override
+  String get photoReplacedNote => 'Foto substituída — os pontos da série ficam';
+
+  @override
   String get switchToPad => 'Trocar para o teclado de valores';
 
   @override
@@ -2297,6 +2300,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get photoAttachedTooltip =>
       'Foto da série (toque para ver ou refazer)';
+
+  @override
+  String get photoReplacedNote => 'Foto substituída — os pontos da série ficam';
 
   @override
   String get switchToPad => 'Trocar para o teclado de valores';

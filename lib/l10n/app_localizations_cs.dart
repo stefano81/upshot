@@ -848,6 +848,9 @@ class AppLocalizationsCs extends AppLocalizations {
       'Fotka série (klepněte pro zobrazení nebo nový snímek)';
 
   @override
+  String get photoReplacedNote => 'Foto nahrazeno — skóre série zůstává';
+
+  @override
   String get switchToPad => 'Přepnout na číselnou klávesnici';
 
   @override

@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Añadir foto de la tanda",
   "photoAttachedTooltip": "Foto de la tanda (toca para ver o repetir)",
+  "photoReplacedNote": "Foto reemplazada — los puntos de la tanda se conservan",
   "switchToPad": "Cambiar al teclado de valores",
   "switchToTarget": "Cambiar a la diana",
   "captureFailedPlain": "No se pudo usar esa foto — no se guardó nada.",

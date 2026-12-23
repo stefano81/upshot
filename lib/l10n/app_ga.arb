@@ -531,6 +531,7 @@
   },
   "addPhotoTooltip": "Cuir grianghraf an deiridh leis",
   "photoAttachedTooltip": "Grianghraf an deiridh (tapáil chun féachaint nó athghlacadh)",
+  "photoReplacedNote": "Athsholáthraíodh an grianghraf — fanann scór an deiridh",
   "switchToPad": "Athraigh go dtí an painéal luachanna",
   "switchToTarget": "Athraigh go dtí an sprioc",
   "captureFailedPlain": "Níorbh fhéidir an grianghraf sin a úsáid — níor sábháladh rud ar bith.",

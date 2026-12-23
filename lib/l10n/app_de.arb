@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Pass-Foto hinzufügen",
   "photoAttachedTooltip": "Pass-Foto (zum Ansehen oder Neuauen antippen)",
+  "photoReplacedNote": "Foto ersetzt — die Punkte der Pass bleiben",
   "switchToPad": "Zum Wertungsfeld wechseln",
   "switchToTarget": "Zur Scheibe wechseln",
   "captureFailedPlain": "Dieses Foto konnte nicht verwendet werden — es wurde nichts gespeichert.",

@@ -848,6 +848,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zdjęcie serii (dotknij, aby obejrzeć lub zrobić ponownie)';
 
   @override
+  String get photoReplacedNote => 'Zdjęcie zastąpione — punkty serii zostają';
+
+  @override
   String get switchToPad => 'Przełącz na klawiaturę wartości';
 
   @override

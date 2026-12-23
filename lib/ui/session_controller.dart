@@ -360,7 +360,14 @@ class SessionController extends Notifier<ScoringSession?> {
   /// to score on. A failure anywhere in the pipeline is *reported*
   /// ([PhotoCaptureFailed]), never swallowed: "nothing happened"
   /// without a reason is unfalsifiable from the outside.
-  Future<PhotoCaptureResult> capturePhoto(ImageSource source) async {
+  ///
+  /// [replacing] is what the end already carries, supplied by the
+  /// caller: when the new photo differs, the result is
+  /// [PhotoReplaced] (#111) so the swap can be said out loud.
+  Future<PhotoCaptureResult> capturePhoto(
+    ImageSource source, {
+    EndPhoto? replacing,
+  }) async {
     final session = state;
     if (session == null) return const PhotoPickCancelled();
     final XFile? picked;
@@ -379,6 +386,7 @@ class SessionController extends Notifier<ScoringSession?> {
       return _captureFailed(error, stack);
     }
     if (picked == null) return const PhotoPickCancelled();
+    var replaced = false;
     try {
       final bytes = await picked.readAsBytes();
       final processed = processPhoto(bytes);
@@ -390,13 +398,19 @@ class SessionController extends Notifier<ScoringSession?> {
             contentHash: contentHash,
             capturedAt: DateTime.now(),
           );
+      // The swap is real only when the photo differs — identical
+      // bytes hash identically and nothing moved. What the end
+      // carried arrives from the caller (#111): reading the
+      // end-photo provider from in here would be circular (it
+      // watches this controller's own state).
+      replaced = replacing != null && replacing.contentHash != contentHash;
     } on Object catch (error, stack) {
       return _captureFailed(error, stack);
     }
     ref.read(photoScoringProvider.notifier).setEnabled(true);
     // Photo scoring lives in the target input mode.
     ref.read(inputModeProvider.notifier).use(InputMode.target);
-    return const PhotoAttached();
+    return replaced ? const PhotoReplaced() : const PhotoAttached();
   }
 
   PhotoCaptureFailed _captureFailed(Object error, StackTrace stack) {
@@ -501,6 +515,15 @@ sealed class PhotoCaptureResult {
 /// scoring opened on it.
 class PhotoAttached extends PhotoCaptureResult {
   const PhotoAttached();
+}
+
+/// The photo was processed, stored and attached to the end —
+/// replacing one already attached there (#111). The swap is bounded:
+/// the end's scores live on the end, the run records on each photo's
+/// sidecar by hash — but the caller says it happened rather than
+/// leaving a mid-session surprise to guesswork.
+class PhotoReplaced extends PhotoCaptureResult {
+  const PhotoReplaced();
 }
 
 /// The user closed the camera or picker without confirming a picture.

@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Seri fotoğrafı ekle",
   "photoAttachedTooltip": "Seri fotoğrafı (görüntülemek veya yeniden çekmek için dokunun)",
+  "photoReplacedNote": "Fotoğraf değiştirildi — serinin puanları kalır",
   "switchToPad": "Değer tuş takımına geç",
   "switchToTarget": "Hedefe geç",
   "captureFailedPlain": "O fotoğraf kullanılamadı — hiçbir şey kaydedilmedi.",

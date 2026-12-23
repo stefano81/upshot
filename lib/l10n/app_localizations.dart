@@ -1367,6 +1367,12 @@ abstract class AppLocalizations {
   /// **'End photo (tap to view or retake)'**
   String get photoAttachedTooltip;
 
+  /// No description provided for @photoReplacedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo replaced — the end\'s scores stay'**
+  String get photoReplacedNote;
+
   /// No description provided for @switchToPad.
   ///
   /// In en, this message translates to:

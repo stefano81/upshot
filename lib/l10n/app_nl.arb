@@ -515,6 +515,7 @@
   },
   "addPhotoTooltip": "Beurtfoto toevoegen",
   "photoAttachedTooltip": "Beurtfoto (tik om te bekijken of opnieuw te nemen)",
+  "photoReplacedNote": "Foto vervangen — de punten van de beurt blijven staan",
   "switchToPad": "Naar waardepaneel wisselen",
   "switchToTarget": "Naar het doel wisselen",
   "captureFailedPlain": "Die foto kon niet gebruikt worden — er is niets opgeslagen.",

@@ -842,6 +842,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Beurtfoto (tik om te bekijken of opnieuw te nemen)';
 
   @override
+  String get photoReplacedNote =>
+      'Foto vervangen — de punten van de beurt blijven staan';
+
+  @override
   String get switchToPad => 'Naar waardepaneel wisselen';
 
   @override

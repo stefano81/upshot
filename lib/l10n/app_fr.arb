@@ -531,6 +531,7 @@
   },
   "addPhotoTooltip": "Ajouter la photo de la volée",
   "photoAttachedTooltip": "Photo de la volée (touchez pour voir ou reprendre)",
+  "photoReplacedNote": "Photo remplacée — les points de la volée sont conservés",
   "switchToPad": "Passer au pavé de saisie",
   "switchToTarget": "Passer à la cible",
   "captureFailedPlain": "Impossible d'utiliser cette photo — rien n'a été enregistré.",

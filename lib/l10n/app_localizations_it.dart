@@ -842,6 +842,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Foto della volée (tocca per vedere o rifare)';
 
   @override
+  String get photoReplacedNote =>
+      'Foto sostituita — i punti della volata restano';
+
+  @override
   String get switchToPad => 'Passa alla tastiera';
 
   @override

@@ -842,6 +842,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Pass-Foto (zum Ansehen oder Neuauen antippen)';
 
   @override
+  String get photoReplacedNote => 'Foto ersetzt — die Punkte der Pass bleiben';
+
+  @override
   String get switchToPad => 'Zum Wertungsfeld wechseln';
 
   @override

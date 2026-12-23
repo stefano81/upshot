@@ -842,6 +842,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Foto de la tanda (toca para ver o repetir)';
 
   @override
+  String get photoReplacedNote =>
+      'Foto reemplazada — los puntos de la tanda se conservan';
+
+  @override
   String get switchToPad => 'Cambiar al teclado de valores';
 
   @override
