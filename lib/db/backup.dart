@@ -292,6 +292,14 @@ Future<BackupManifest> restoreBackup({
     await validation.close();
     await scratch.delete();
     rethrow;
+  } on Object catch (error) {
+    // archive 4.8 throws ArchiveUnsupportedException (not a
+    // BackupException) when an entry's compression method is one
+    // the decoder does not support — a foreign or damaged zip.
+    // Clean up and report it as a corrupt backup, not a raw crash.
+    await validation.close();
+    await scratch.delete();
+    throw BackupException(BackupFailureReason.corrupt, '$error');
   }
 
   // -- Replace (the caller confirmed the destructive step) --------

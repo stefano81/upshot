@@ -67,6 +67,49 @@ void main() {
 
   Uint8List bytesOf(String content) => Uint8List.fromList(content.codeUnits);
 
+  /// Rewrites [entryName]'s compression method to 98 (PPMd), which
+  /// ZipDecoder does not support, in both the local file header and
+  /// the central directory. The compressed payload is left as-is:
+  /// the decoder must refuse the entry before inflating it.
+  Uint8List withUnsupportedCompression(Uint8List zip, String entryName) {
+    final bytes = Uint8List.fromList(zip);
+    final name = utf8.encode(entryName);
+
+    bool nameAt(int offset) {
+      if (offset + name.length > bytes.length) return false;
+      for (var i = 0; i < name.length; i++) {
+        if (bytes[offset + i] != name[i]) return false;
+      }
+      return true;
+    }
+
+    var patched = 0;
+    for (var i = 0; i + 30 <= bytes.length; i++) {
+      final sig =
+          bytes[i] |
+          (bytes[i + 1] << 8) |
+          (bytes[i + 2] << 16) |
+          (bytes[i + 3] << 24);
+      if (sig == 0x04034b50) {
+        final nameLen = bytes[i + 26] | (bytes[i + 27] << 8);
+        if (nameLen == name.length && nameAt(i + 30)) {
+          bytes[i + 8] = 98;
+          bytes[i + 9] = 0;
+          patched++;
+        }
+      } else if (sig == 0x02014b50 && i + 46 <= bytes.length) {
+        final nameLen = bytes[i + 28] | (bytes[i + 29] << 8);
+        if (nameLen == name.length && nameAt(i + 46)) {
+          bytes[i + 10] = 98;
+          bytes[i + 11] = 0;
+          patched++;
+        }
+      }
+    }
+    expect(patched, 2, reason: 'local + central headers for $entryName');
+    return bytes;
+  }
+
   File dbFileIn(Directory dir) => File('${dir.path}/archery_scorer.sqlite');
 
   /// A complete little world: one round session with positioned
@@ -249,6 +292,29 @@ void main() {
     await expectRefused(tamperedArchive, BackupFailureReason.corrupt);
     // Sanity: the hash we broke really was the referenced one.
     expect(hash, isNotEmpty);
+  });
+
+  test('a photo entry with unsupported compression is refused', () async {
+    final (sourceDb, _, sourceStore, hash) = await seedWorld(sourceDir);
+    final archive = await exportBackup(
+      db: sourceDb,
+      photoStore: sourceStore,
+      tempDirectory: () async => tempDir,
+    );
+    await sourceDb.close();
+
+    // archive 4.8 throws ArchiveUnsupportedException when an
+    // entry's compression method is one the decoder does not
+    // support. It must surface as a corrupt backup, not a raw
+    // exception from the photo loop.
+    final patched = withUnsupportedCompression(
+      await archive.readAsBytes(),
+      'photos/$hash.jpg',
+    );
+    final file = File('${tempDir.path}/unsupported.zip')
+      ..writeAsBytesSync(patched);
+
+    await expectRefused(file, BackupFailureReason.corrupt);
   });
 
   test('referenced-but-missing photos export without failing', () async {
