@@ -307,6 +307,17 @@ class UploadQueue {
       );
       return (record: record.markUploaded(now), continuePass: true);
     } on ApiException catch (error) {
+      if (_isPermanentHttpStatus(error.status)) {
+        // A deterministic 4xx (bad record, missing run, payload too
+        // large) will never succeed on retry. Mark it permanently
+        // failed and keep the pass moving so one bad record cannot
+        // starve the backlog behind it.
+        _log(
+          'upload queue: permanent upload failure for ${record.runId}: '
+          '${error.status} $error',
+        );
+        return (record: record.markUploadFailed(now), continuePass: true);
+      }
       if (error.status == 429) {
         // Quota: reschedule to the next UTC midnight — the Worker's
         // per-day counters reset there, which is exactly what its
@@ -366,14 +377,20 @@ class UploadQueue {
 
   /// A record the pass will never select again: already uploaded,
   /// or clean and outside the deterministic ~10% subsample. Either
-  /// way its photo has no future — the entry can go.
-  bool _isResolved(RunRecord record) => !_policySelects(record);
+  /// way its photo has no future — the entry can go. A permanent
+  /// failure is different: it stays on disk as a dead letter for
+  /// diagnosis, but is never selected for upload.
+  bool _isResolved(RunRecord record) =>
+      !record.uploadFailedPermanently && !_policySelects(record);
 
   /// The upload policy (#44): interesting runs always upload; clean
   /// runs (pure agreement) subsample to ~10% — the true negatives
   /// that guard against regression.
   bool _policySelects(RunRecord record) {
     if (record.uploadedAt != null) return false; // already gone.
+    // A deterministic 4xx (or missing photo) is permanent: retrying
+    // cannot help, and selecting it would stall the records behind it.
+    if (record.uploadFailedPermanently) return false;
     // #62/#63's verdict events (#63's field telemetry): a layout
     // mismatch (the abort the check caught), a selection the user
     // answered, or a seam relax — the field-failure runs the
@@ -452,6 +469,15 @@ class UploadQueue {
   }
 }
 
+/// 4xx statuses that a retry cannot fix. 401/403 are auth/enrollment
+/// state (backoff and re-check), 429 is quota (reschedule).
+bool _isPermanentHttpStatus(int status) =>
+    status >= 400 &&
+    status < 500 &&
+    status != 401 &&
+    status != 403 &&
+    status != 429;
+
 DateTime _backoff(DateTime now, int attempts) {
   final exponent = math.min(attempts, 12); // caps at ~34h → a day.
   final delay = Duration(seconds: 30 * (1 << exponent));
@@ -517,6 +543,7 @@ extension _RunRecordUploadOps on RunRecord {
     consent: consent,
     uploadedAt: at,
     uploadAttempts: 0,
+    uploadFailedPermanently: false,
     engine: engine,
     photo: photo,
     calibration: calibration,
@@ -533,6 +560,7 @@ extension _RunRecordUploadOps on RunRecord {
     consent: consent,
     uploadAttempts: uploadAttempts + 1,
     uploadNotBefore: _backoff(at, uploadAttempts + 1),
+    uploadFailedPermanently: true,
     engine: engine,
     photo: photo,
     calibration: calibration,
@@ -549,6 +577,7 @@ extension _RunRecordUploadOps on RunRecord {
     consent: consent,
     uploadAttempts: uploadAttempts + 1,
     uploadNotBefore: notBefore,
+    uploadFailedPermanently: uploadFailedPermanently,
     engine: engine,
     photo: photo,
     calibration: calibration,

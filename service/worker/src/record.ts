@@ -184,7 +184,7 @@ export const runRecordSchema = z.object({
     faceId: z.string().min(1),
     discipline: z.string().min(1),
     distanceM: z.number().int().positive(),
-    arrowsPerEnd: z.number().int().positive(),
+    arrowsPerEnd: z.number().int().positive().nullable().optional(),
     lineBreaker: z.boolean(),
     sessionId: z.string().optional(),
     endId: z.string().optional(),

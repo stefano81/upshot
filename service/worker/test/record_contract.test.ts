@@ -31,6 +31,16 @@ test('an M0-shaped sidecar record validates (no deviceId, no artifact, pending o
   expect(parsed.success).toBe(true);
 });
 
+test('free-practice context accepts null or absent arrowsPerEnd', () => {
+  const nullCount = recordWith({});
+  nullCount.context.arrowsPerEnd = null;
+  expect(runRecordSchema.safeParse(nullCount).success).toBe(true);
+
+  const absent = recordWith({});
+  delete absent.context.arrowsPerEnd;
+  expect(runRecordSchema.safeParse(absent).success).toBe(true);
+});
+
 test('manual calibration with four taps validates', () => {
   const record = recordWith({
     calibration: {

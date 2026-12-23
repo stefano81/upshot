@@ -279,6 +279,8 @@ void main() {
 
       expect(client.uploadRunBodies, hasLength(1));
       final uploaded = jsonDecode(client.uploadRunBodies.single) as Map;
+      // Queue-local failure state never leaves the device.
+      expect(uploaded.containsKey('uploadFailedPermanently'), isFalse);
       // The upload fields are filled…
       expect(uploaded['deviceId'], (await identities.load())!.deviceId);
       expect(uploaded['appVersion'], '1.2.3+42');
@@ -886,5 +888,40 @@ void main() {
         expect(photos.stored.containsKey(photoHash), isFalse);
       },
     );
+
+    test('a deterministic 4xx is permanent and never retried', () async {
+      sidecarRecord();
+      client.runFailure = ApiException(422, 'unprocessable', 'bad record');
+
+      await queue.process();
+
+      expect(client.uploadRunBodies, hasLength(1));
+      expect(client.uploadImageBytes, isEmpty);
+      final stored = await photos.runRecords(photoHash);
+      expect(stored.single.uploadFailedPermanently, isTrue);
+
+      // The next pass skips it: no second record POST, no image PUT.
+      client.runFailure = null;
+      await queue.process();
+      expect(client.uploadRunBodies, hasLength(1));
+      expect(client.uploadImageBytes, isEmpty);
+    });
+
+    test('a permanent failure is dead-lettered, not consumed', () async {
+      sidecarRecord();
+      client.runFailure = ApiException(422, 'unprocessable', 'bad record');
+      final consuming = consumingQueue();
+
+      await consuming.process();
+
+      // Never uploaded, but retained locally for diagnosis rather
+      // than silently deleted with the resolved entries.
+      expect(client.uploadImageBytes, isEmpty);
+      expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+      expect(
+        (await photos.runRecords(photoHash)).single.uploadFailedPermanently,
+        isTrue,
+      );
+    });
   });
 }

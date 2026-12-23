@@ -542,7 +542,7 @@ class RunContext {
     'faceId': faceId,
     'discipline': discipline,
     'distanceM': distanceM,
-    'arrowsPerEnd': arrowsPerEnd,
+    if (arrowsPerEnd != null) 'arrowsPerEnd': arrowsPerEnd,
     'lineBreaker': lineBreaker,
     if (sessionId != null) 'sessionId': sessionId,
     if (endId != null) 'endId': endId,
@@ -618,6 +618,7 @@ class RunRecord {
     this.uploadedAt,
     this.uploadAttempts = 0,
     this.uploadNotBefore,
+    this.uploadFailedPermanently = false,
   });
 
   static const schemaVersion = 1;
@@ -647,6 +648,12 @@ class RunRecord {
   /// Queue-local: earliest next attempt (backoff or a 429's
   /// Retry-After); null = immediately eligible.
   final DateTime? uploadNotBefore;
+
+  /// Queue-local: a deterministic 4xx (or a missing photo) made this
+  /// record unuploadable. It is never selected again, so one bad
+  /// record cannot stall the rest of the backlog. Never leaves the
+  /// device.
+  final bool uploadFailedPermanently;
 
   final RunEngine engine;
   final RunPhoto photo;
@@ -678,6 +685,7 @@ class RunRecord {
     if (uploadAttempts > 0) 'uploadAttempts': uploadAttempts,
     if (uploadNotBefore != null)
       'uploadNotBefore': uploadNotBefore!.toIso8601String(),
+    if (uploadFailedPermanently) 'uploadFailedPermanently': true,
     'engine': engine.toJson(),
     'photo': photo.toJson(),
     'calibration': calibration.toJson(),
@@ -711,6 +719,8 @@ class RunRecord {
       uploadNotBefore: json['uploadNotBefore'] == null
           ? null
           : DateTime.parse(json['uploadNotBefore']! as String),
+      uploadFailedPermanently:
+          json['uploadFailedPermanently'] as bool? ?? false,
       engine: RunEngine.fromJson(_requiredMap(json, 'engine')),
       photo: RunPhoto.fromJson(_requiredMap(json, 'photo')),
       calibration: RunCalibration.fromJson(_requiredMap(json, 'calibration')),

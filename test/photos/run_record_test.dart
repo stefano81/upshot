@@ -7,6 +7,22 @@ import 'package:upshot/domain/session.dart' show ArrowSource, ScoredArrow;
 import 'package:upshot/photos/run_record.dart';
 
 void main() {
+  test('free-practice context omits arrowsPerEnd and round-trips', () {
+    const context = RunContext(
+      faceId: 'wa-40cm-10zone',
+      discipline: 'free',
+      distanceM: 18,
+      arrowsPerEnd: null,
+      lineBreaker: true,
+      knownHoleCoverage: 0,
+      degradedToManual: false,
+    );
+
+    final json = context.toJson();
+    expect(json.containsKey('arrowsPerEnd'), isFalse);
+    expect(RunContext.fromJson(json).arrowsPerEnd, isNull);
+  });
+
   test('round-trips a full record through JSON', () {
     final record = RunRecord(
       runId: '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
