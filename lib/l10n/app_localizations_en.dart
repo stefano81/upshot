@@ -1000,6 +1000,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectionQuestion => 'Which target? Tap the one you\'re scoring';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Select target $numberString';
+  }
+
+  @override
   String get recognizing => 'Recognizing…';
 
   @override
@@ -1361,6 +1370,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Dismiss this proposal';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Arrow proposal, value $value — tap to confirm';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Known hole, value $value — tap to count it in this end';
+  }
 
   @override
   String get enrollmentDeleteData => 'Delete your data from the service';

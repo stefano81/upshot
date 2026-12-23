@@ -1006,6 +1006,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get selectionQuestion => 'Qual alvo? Toque no correto';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Selecionar alvo $numberString';
+  }
+
+  @override
   String get recognizing => 'Reconhecendo…';
 
   @override
@@ -1372,6 +1381,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Rejeitar esta proposta';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Proposta de flecha, valor $value — toque para confirmar';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Furo conhecido, valor $value — toque para contá-lo nesta série';
+  }
 
   @override
   String get enrollmentDeleteData => 'Eliminar os seus dados do serviço';
@@ -2441,6 +2460,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get selectionQuestion => 'Qual alvo? Toque no correto';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Selecionar alvo $numberString';
+  }
+
+  @override
   String get recognizing => 'Reconhecendo…';
 
   @override
@@ -2807,6 +2835,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get dismissProposal => 'Descartar esta proposta';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Proposta de flecha, valor $value — toque para confirmar';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Furo conhecido, valor $value — toque para contá-lo nesta série';
+  }
 
   @override
   String get enrollmentDeleteData => 'Excluir seus dados do serviço';

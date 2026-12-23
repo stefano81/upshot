@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Pontuar sem a foto",
   "ringsDontMatch": "Os anéis não correspondem a este alvo",
   "selectionQuestion": "Qual alvo? Toque no correto",
+  "selectTargetSemantics": "Selecionar alvo {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Reconhecendo…",
   "recognitionFailed": "Reconhecimento falhou — toque para pontuar",
   "recognitionFailedDetail": "Reconhecimento falhou — {error} (toque para pontuar)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Este código QR precisa de uma versão mais recente do aplicativo.",
   "enrollmentAppTokenRefused": "O serviço recusou o token deste app. Se você o digitou manualmente, confira; caso contrário, esta versão do app é antiga demais — atualize.",
   "dismissProposal": "Descartar esta proposta",
+  "proposalSemantics": "Proposta de flecha, valor {value} — toque para confirmar",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Furo conhecido, valor {value} — toque para contá-lo nesta série",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Excluir seus dados do serviço",
   "enrollmentDeleteDataDescription": "Cada registro e foto enviados saem do serviço para sempre; nada neste telefone é tocado",
   "enrollmentDeleteConfirmTitle": "Excluir tudo?",

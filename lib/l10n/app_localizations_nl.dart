@@ -1007,6 +1007,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get selectionQuestion => 'Welk doel? Tik op het juiste';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Doel $numberString kiezen';
+  }
+
+  @override
   String get recognizing => 'Bezig met herkennen…';
 
   @override
@@ -1371,6 +1380,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Dit voorstel verwerpen';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Pijlvoorstel, waarde $value — tik om te bevestigen';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Bekend gat, waarde $value — tik om het in deze beurt te tellen';
+  }
 
   @override
   String get enrollmentDeleteData => 'Je gegevens bij de dienst verwijderen';

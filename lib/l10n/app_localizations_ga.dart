@@ -1015,6 +1015,15 @@ class AppLocalizationsGa extends AppLocalizations {
   String get selectionQuestion => 'Cén sprioc? Tapáil an ceann ceart';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Roghnaigh sprioc $numberString';
+  }
+
+  @override
   String get recognizing => 'Ag aithint…';
 
   @override
@@ -1385,6 +1394,16 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Diúltaigh don mholadh seo';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Togra saighead, luach $value — tapáil le deimhniú';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Poll aitheanta, luach $value — tapáil chun é a chur sa deireadh seo';
+  }
 
   @override
   String get enrollmentDeleteData => 'Scrios do chuid sonraí ón tseirbhís';

@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Pontozás fotó nélkül",
   "ringsDontMatch": "A gyűrűk nem illeszkednek ehhez a célhoz",
   "selectionQuestion": "Melyik cél? Koppints a helyesre",
+  "selectTargetSemantics": "{number}. cél kiválasztása",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Felismerés…",
   "recognitionFailed": "Felismerés sikertelen — koppints a pontozáshoz",
   "recognitionFailedDetail": "Felismerés sikertelen — {error} (koppints a pontozáshoz)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Ehhez a QR-kódhoz az app újabb verziója kell.",
   "enrollmentAppTokenRefused": "A szolgáltatás elutasította az app tokenjét. Ha kézzel adtad meg, ellenőrizd; különben ez az appverzió túl régi — frissítsd.",
   "dismissProposal": "Javaslat elvetése",
+  "proposalSemantics": "Nyíljavaslat, {value} értékkel — koppints a megerősítéshez",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Ismert lyuk, {value} értékkel — koppints a beleszámításához ebbe a menetbe",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Adataid törlése a szolgáltatásból",
   "enrollmentDeleteDataDescription": "Minden feltöltött futási rekord és fotó végleg eltávozik a szolgáltatásból; ezen a telefonon semmihez nem nyúl",
   "enrollmentDeleteConfirmTitle": "Mindent törölsz?",

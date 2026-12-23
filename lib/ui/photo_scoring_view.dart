@@ -954,6 +954,22 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   Offset _candidateView(ArrowCandidate candidate) =>
       _spotToView(candidate.spot, candidate.x, candidate.y);
 
+  /// The semantics label for a confirmable candidate (#112): the
+  /// score it would land, in notation form, with its spot on a
+  /// multi-spot face.
+  String _candidateSemanticsLabel(
+    AppLocalizations l10n,
+    ArrowCandidate candidate, {
+    required bool promotable,
+  }) {
+    final score = scoreArrow(widget.face, candidate.x, candidate.y);
+    final value = promotable
+        ? l10n.promotableSemantics(score.notation)
+        : l10n.proposalSemantics(score.notation);
+    if (widget.face.spotCount == 1) return value;
+    return '${l10n.spotLabel(candidate.spot + 1)}, $value';
+  }
+
   /// One hole radius in view pixels — the snap radius: how close a
   /// tap must be to a proposal to confirm it.
   double get _snapRadiusView =>
@@ -1012,23 +1028,75 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 fit: BoxFit.contain,
                 gaplessPlayback: true,
               ),
-              CustomPaint(
-                painter: _PhotoOverlayPainter(
-                  calibrationPoints: List.of(_calibrationPoints),
-                  display: _display,
-                  spotHomographies: _spotHomographies == null
-                      ? null
-                      : List.of(_spotHomographies!),
-                  face: widget.face,
-                  currentArrows: widget.currentArrows,
-                  knownHoles: widget.knownHoles,
-                  pending: _pending,
-                  promotable: _promotable,
-                  proposalColor: theme.colorScheme.primary,
+              // #112: the painted overlay — rings, markers,
+              // proposals — stays decorative in the semantics tree;
+              // the actionable nodes are the Stack-positioned
+              // semantics nodes and chips above.
+              ExcludeSemantics(
+                child: CustomPaint(
+                  painter: _PhotoOverlayPainter(
+                    calibrationPoints: List.of(_calibrationPoints),
+                    display: _display,
+                    spotHomographies: _spotHomographies == null
+                        ? null
+                        : List.of(_spotHomographies!),
+                    face: widget.face,
+                    currentArrows: widget.currentArrows,
+                    knownHoles: widget.knownHoles,
+                    pending: _pending,
+                    promotable: _promotable,
+                    proposalColor: theme.colorScheme.primary,
+                  ),
                 ),
               ),
             ],
           );
+          // #112: the proposals' confirm affordance, carried to
+          // assistive tech. The markers are canvas-painted and
+          // confirmed by the snap-to-proposal tap; each gets a
+          // semantics-only node on its marker — button role, the
+          // score it would land (its spot on a multi-spot face),
+          // and the same confirm the tap performs. No child, so
+          // no pointer presence: the surface's own tap routing
+          // is untouched.
+          Widget proposalSemantics(
+            Key key,
+            ArrowCandidate candidate, {
+            required bool promotable,
+          }) {
+            final view = _candidateView(candidate);
+            final side = math.max(2 * _snapRadiusView, 40.0);
+            return Positioned(
+              key: key,
+              left: (view.dx - side / 2).clamp(
+                0,
+                math.max(0, contentSize.width - side),
+              ),
+              top: (view.dy - side / 2).clamp(
+                0,
+                math.max(0, contentSize.height - side),
+              ),
+              width: side,
+              height: side,
+              child: Semantics(
+                // A node of its own: without the container the
+                // annotations would merge into the photo surface's
+                // ancestor node (#112).
+                container: true,
+                button: true,
+                label: _candidateSemanticsLabel(
+                  l10n,
+                  candidate,
+                  promotable: promotable,
+                ),
+                onTap: () => _confirm(
+                  candidate,
+                  promotable ? ArrowSource.corrected : ArrowSource.recognized,
+                ),
+              ),
+            );
+          }
+
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -1112,6 +1180,21 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                     ),
                   );
                 }(),
+              // #112: the proposals' confirm affordance, carried to
+              // assistive tech (the builder-local node builder sits
+              // beside photoContent, above the Stack).
+              for (final (index, candidate) in _pending.indexed)
+                proposalSemantics(
+                  ValueKey('proposal-semantics-$index'),
+                  candidate,
+                  promotable: false,
+                ),
+              for (final (index, candidate) in _promotable.indexed)
+                proposalSemantics(
+                  ValueKey('promotable-semantics-$index'),
+                  candidate,
+                  promotable: true,
+                ),
               if (_lensFocal case final focal?)
                 Positioned(
                   left: (focal.dx - widget.lensSize.diameter / 2).clamp(
@@ -1129,13 +1212,19 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                               contentSize.height - widget.lensSize.diameter,
                             ),
                           ),
-                  child: MagnifierLens(
-                    focalPoint: focal,
-                    contentSize: contentSize,
-                    diameter: widget.lensSize.diameter,
-                    // Photo pixels soften past native resolution at
-                    // 3× — expected; the rings stay readable.
-                    child: photoContent(),
+                  // #112: the lens magnifies the eye's view —
+                  // transient, and its crosshair is decoration;
+                  // excluded from the semantics tree rather than
+                  // noise.
+                  child: ExcludeSemantics(
+                    child: MagnifierLens(
+                      focalPoint: focal,
+                      contentSize: contentSize,
+                      diameter: widget.lensSize.diameter,
+                      // Photo pixels soften past native resolution at
+                      // 3× — expected; the rings stay readable.
+                      child: photoContent(),
+                    ),
                   ),
                 ),
               if (_calibrating)
@@ -1596,8 +1685,13 @@ class _SelectionPickChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
+      // #112: its own node — a container, or the label merges into
+      // the photo surface's ancestor node.
+      container: true,
       button: true,
-      label: '$number',
+      // The number is the visible text; the label names the action
+      // the tap performs.
+      label: AppLocalizations.of(context)!.selectTargetSemantics(number),
       child: SizedBox(
         width: 40,
         height: 40,
@@ -1608,11 +1702,16 @@ class _SelectionPickChip extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Center(
-              child: Text(
-                '$number',
-                style: TextStyle(
-                  color: theme.colorScheme.onPrimary,
-                  fontWeight: FontWeight.bold,
+              // #112: the number is the visible affordance; the
+              // node's label already carries it — excluded so the
+              // announcement isn't "Select target 1, 1".
+              child: ExcludeSemantics(
+                child: Text(
+                  '$number',
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -1637,6 +1736,9 @@ class _DismissChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
+      // #112: its own node — a container, or the label merges into
+      // the photo surface's ancestor node.
+      container: true,
       label: semanticsLabel,
       button: true,
       child: SizedBox(

@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Fotosuz puanla",
   "ringsDontMatch": "Halkalar bu hedefle uyuşmuyor",
   "selectionQuestion": "Hangi hedef? Doğru olana dokunun",
+  "selectTargetSemantics": "Hedef {number} seç",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Tanınıyor…",
   "recognitionFailed": "Tanıma başarısız — puanlamak için dokunun",
   "recognitionFailedDetail": "Tanıma başarısız — {error} (puanlamak için dokunun)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Bu QR kodu uygulamanın daha yeni bir sürümünü gerektiriyor.",
   "enrollmentAppTokenRefused": "Hizmet bu uygulamanın token'ını reddetti. Elle girdiyseniz kontrol edin; değilse bu uygulama sürümü çok eski — güncelleyin.",
   "dismissProposal": "Bu öneriyi reddet",
+  "proposalSemantics": "Ok önerisi, değer {value} — onaylamak için dokunun",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Bilinen delik, değer {value} — bu seriye saymak için dokunun",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Verilerinizi hizmetten silin",
   "enrollmentDeleteDataDescription": "Yüklenen her çalışma kaydı ve fotoğraf hizmetten kalıcı olarak çıkar; bu telefondaki hiçbir şeye dokunulmaz",
   "enrollmentDeleteConfirmTitle": "Her şey silinsin mi?",

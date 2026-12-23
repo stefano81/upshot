@@ -1003,6 +1003,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get selectionQuestion => 'Hangi hedef? Doğru olana dokunun';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Hedef $numberString seç';
+  }
+
+  @override
   String get recognizing => 'Tanınıyor…';
 
   @override
@@ -1367,6 +1376,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Bu öneriyi reddet';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Ok önerisi, değer $value — onaylamak için dokunun';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Bilinen delik, değer $value — bu seriye saymak için dokunun';
+  }
 
   @override
   String get enrollmentDeleteData => 'Verilerinizi hizmetten silin';

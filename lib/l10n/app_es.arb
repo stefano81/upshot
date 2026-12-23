@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Puntuar sin la foto",
   "ringsDontMatch": "Los anillos no coinciden con esta diana",
   "selectionQuestion": "¿Qué objetivo? Toca el que corresponde",
+  "selectTargetSemantics": "Seleccionar diana {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Reconociendo…",
   "recognitionFailed": "El reconocimiento falló — toca para puntuar",
   "recognitionFailedDetail": "El reconocimiento falló — {error} (toca para puntuar)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Este código QR necesita una versión más reciente de la aplicación.",
   "enrollmentAppTokenRefused": "El servicio rechazó el token de esta app. Si lo introdujiste a mano, compruébalo; si no, esta versión de la aplicación es demasiado antigua — actualízala.",
   "dismissProposal": "Descartar esta propuesta",
+  "proposalSemantics": "Propuesta de flecha, valor {value} — toca para confirmar",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Agujero conocido, valor {value} — toca para contarlo en esta tanda",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Eliminar tus datos del servicio",
   "enrollmentDeleteDataDescription": "Cada registro y foto subidos abandonan el servicio para siempre; no se toca nada en este teléfono",
   "enrollmentDeleteConfirmTitle": "¿Eliminar todo?",

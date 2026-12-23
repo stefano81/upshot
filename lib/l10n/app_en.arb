@@ -626,6 +626,15 @@
   "scoreWithoutPhoto": "Score without the photo",
   "ringsDontMatch": "The rings don't match this face",
   "selectionQuestion": "Which target? Tap the one you're scoring",
+  "selectTargetSemantics": "Select target {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Recognizing…",
   "recognitionFailed": "Recognition failed — tap to score",
   "recognitionFailedDetail": "Recognition failed — {error} (tap to score)",
@@ -832,6 +841,22 @@
   "enrollmentQrUnsupported": "This QR code needs a newer version of the app.",
   "enrollmentAppTokenRefused": "The service refused this app's token. If you entered it by hand, check it; otherwise this app version is too old — update it.",
   "dismissProposal": "Dismiss this proposal",
+  "proposalSemantics": "Arrow proposal, value {value} — tap to confirm",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Known hole, value {value} — tap to count it in this end",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Delete your data from the service",
   "enrollmentDeleteDataDescription": "Every uploaded run record and photo leaves the service for good; nothing on this phone is touched",
   "enrollmentDeleteConfirmTitle": "Delete everything?",

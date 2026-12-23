@@ -1011,6 +1011,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get selectionQuestion => 'Który cel? Dotknij właściwego';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Wybierz tarczę $numberString';
+  }
+
+  @override
   String get recognizing => 'Rozpoznawanie…';
 
   @override
@@ -1379,6 +1388,16 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Odrzuć tę propozycję';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Propozycja strzały, wartość $value — dotknij, aby potwierdzić';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Znane trafienie, wartość $value — dotknij, aby doliczyć je do tej serii';
+  }
 
   @override
   String get enrollmentDeleteData => 'Usuń swoje dane z usługi';

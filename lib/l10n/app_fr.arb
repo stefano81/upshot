@@ -640,6 +640,15 @@
   "scoreWithoutPhoto": "Compter sans la photo",
   "ringsDontMatch": "Les anneaux ne correspondent pas à cette cible",
   "selectionQuestion": "Quelle cible ? Touchez celle qui correspond",
+  "selectTargetSemantics": "Sélectionner la cible {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Reconnaissance…",
   "recognitionFailed": "Reconnaissance échouée — marquez à la main",
   "recognitionFailedDetail": "Reconnaissance échouée — {error} (marquez à la main)",
@@ -832,6 +841,22 @@
   "enrollmentQrUnsupported": "Ce code QR nécessite une version plus récente de l'application.",
   "enrollmentAppTokenRefused": "Le service a refusé le jeton de l'application. Si vous l'avez saisi manuellement, vérifiez-le ; sinon cette version de l'application est trop ancienne — mettez-la à jour.",
   "dismissProposal": "Rejeter cette proposition",
+  "proposalSemantics": "Proposition de flèche, valeur {value} — touchez pour confirmer",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Impact connu, valeur {value} — touchez pour le compter dans cette volée",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Supprimer vos données du service",
   "enrollmentDeleteDataDescription": "Chaque record de volée et chaque photo envoyée quitte le service pour de bon ; rien sur ce téléphone n'est touché",
   "enrollmentDeleteConfirmTitle": "Tout supprimer ?",

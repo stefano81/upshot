@@ -1007,6 +1007,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get selectionQuestion => '¿Qué objetivo? Toca el que corresponde';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Seleccionar diana $numberString';
+  }
+
+  @override
   String get recognizing => 'Reconociendo…';
 
   @override
@@ -1373,6 +1382,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Descartar esta propuesta';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Propuesta de flecha, valor $value — toca para confirmar';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Agujero conocido, valor $value — toca para contarlo en esta tanda';
+  }
 
   @override
   String get enrollmentDeleteData => 'Eliminar tus datos del servicio';

@@ -640,6 +640,15 @@
   "scoreWithoutPhoto": "Segna senza la foto",
   "ringsDontMatch": "Gli anelli non corrispondono a questo bersaglio",
   "selectionQuestion": "Quale bersaglio? Tocca quello giusto",
+  "selectTargetSemantics": "Seleziona il bersaglio {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Riconoscimento…",
   "recognitionFailed": "Riconoscimento non riuscito — segna a mano",
   "recognitionFailedDetail": "Riconoscimento non riuscito — {error} (segna a mano)",
@@ -832,6 +841,22 @@
   "enrollmentQrUnsupported": "Questo codice QR richiede una versione più recente dell'app.",
   "enrollmentAppTokenRefused": "Il servizio ha rifiutato il token dell'app. Se l'hai inserito a mano, controllalo; altrimenti questa versione dell'app è troppo vecchia — aggiornala.",
   "dismissProposal": "Scarta questa proposta",
+  "proposalSemantics": "Proposta di freccia, valore {value} — tocca per confermare",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Foro noto, valore {value} — tocca per conteggiarlo in questa volata",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Elimina i tuoi dati dal servizio",
   "enrollmentDeleteDataDescription": "Ogni dato di tiro e ogni foto caricata lascia il servizio per sempre; nulla su questo telefono viene toccato",
   "enrollmentDeleteConfirmTitle": "Eliminare tutto?",

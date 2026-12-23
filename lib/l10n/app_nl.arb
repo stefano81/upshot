@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Scoren zonder de foto",
   "ringsDontMatch": "De ringen kloppen niet met dit doel",
   "selectionQuestion": "Welk doel? Tik op het juiste",
+  "selectTargetSemantics": "Doel {number} kiezen",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Bezig met herkennen…",
   "recognitionFailed": "Herkennen mislukt — tik om te scoren",
   "recognitionFailedDetail": "Herkennen mislukt — {error} (tik om te scoren)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Deze QR-code heeft een nieuwere versie van de app nodig.",
   "enrollmentAppTokenRefused": "De dienst weigerde het token van deze app. Als je het handmatig invoerde, controleer het; anders is deze app-versie te oud — werk haar bij.",
   "dismissProposal": "Dit voorstel verwerpen",
+  "proposalSemantics": "Pijlvoorstel, waarde {value} — tik om te bevestigen",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Bekend gat, waarde {value} — tik om het in deze beurt te tellen",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Je gegevens bij de dienst verwijderen",
   "enrollmentDeleteDataDescription": "Elke geüploade runregistratie en foto verlaat de dienst voorgoed; er wordt niets op deze telefoon aangeraakt",
   "enrollmentDeleteConfirmTitle": "Alles verwijderen?",

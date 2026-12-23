@@ -624,6 +624,15 @@
   "scoreWithoutPhoto": "Ohne Foto werten",
   "ringsDontMatch": "Die Ringe stimmen mit diesem Ziel nicht überein",
   "selectionQuestion": "Welches Ziel? Tippe das richtige an",
+  "selectTargetSemantics": "Ziel {number} auswählen",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Erkennung läuft…",
   "recognitionFailed": "Erkennung fehlgeschlagen — zum Werten antippen",
   "recognitionFailedDetail": "Erkennung fehlgeschlagen — {error} (zum Werten antippen)",
@@ -802,6 +811,22 @@
   "enrollmentQrUnsupported": "Dieser QR-Code benötigt eine neuere Version der App.",
   "enrollmentAppTokenRefused": "Der Dienst hat das Token dieser App abgelehnt. Falls du es von Hand eingegeben hast, prüfe es; andernfalls ist diese App-Version zu alt — aktualisiere sie.",
   "dismissProposal": "Diesen Vorschlag verwerfen",
+  "proposalSemantics": "Pfeilvorschlag, Wert {value} — zum Bestätigen tippen",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Bekanntes Loch, Wert {value} — tippen, um es in dieser Pass zu zählen",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Deine Daten im Dienst löschen",
   "enrollmentDeleteDataDescription": "Jeder hochgeladene Erkennungslauf und jedes Foto verlässt den Dienst endgültig; nichts auf diesem Telefon wird angetastet",
   "enrollmentDeleteConfirmTitle": "Alles löschen?",

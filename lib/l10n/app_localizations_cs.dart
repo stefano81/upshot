@@ -1010,6 +1010,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get selectionQuestion => 'Který cíl? Klepněte na správný';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Vybrat terč $numberString';
+  }
+
+  @override
   String get recognizing => 'Rozpoznávání…';
 
   @override
@@ -1376,6 +1385,16 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Odmítnout tento návrh';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Návrh šípu, hodnota $value — klepnutím potvrdíte';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Známý otvor, hodnota $value — klepnutím ho započítáte do této série';
+  }
 
   @override
   String get enrollmentDeleteData => 'Smazat vaše data ze služby';

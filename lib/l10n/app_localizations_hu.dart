@@ -1006,6 +1006,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get selectionQuestion => 'Melyik cél? Koppints a helyesre';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return '$numberString. cél kiválasztása';
+  }
+
+  @override
   String get recognizing => 'Felismerés…';
 
   @override
@@ -1370,6 +1379,16 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Javaslat elvetése';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Nyíljavaslat, $value értékkel — koppints a megerősítéshez';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Ismert lyuk, $value értékkel — koppints a beleszámításához ebbe a menetbe';
+  }
 
   @override
   String get enrollmentDeleteData => 'Adataid törlése a szolgáltatásból';

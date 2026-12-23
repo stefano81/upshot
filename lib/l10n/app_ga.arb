@@ -640,6 +640,15 @@
   "scoreWithoutPhoto": "Scór gan an ghrianghraf",
   "ringsDontMatch": "Ní hionann na fáinní agus an sprioc seo",
   "selectionQuestion": "Cén sprioc? Tapáil an ceann ceart",
+  "selectTargetSemantics": "Roghnaigh sprioc {number}",
+  "@selectTargetSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recognizing": "Ag aithint…",
   "recognitionFailed": "Theip ar an aithint — tapáil chun scóráil",
   "recognitionFailedDetail": "Theip ar an aithint — {error} (tapáil chun scóráil)",
@@ -832,6 +841,22 @@
   "enrollmentQrUnsupported": "Teastaíonn leagan níos nuaí den aip ón gcód QR seo.",
   "enrollmentAppTokenRefused": "Dhiúltaigh an seirbhís comhartha na haipe. Má chuir tú isteach de láimh é, seiceáil é; murar sin, tá an leagan seo den aip ró-shean — nuashonraigh é.",
   "dismissProposal": "Diúltaigh don mholadh seo",
+  "proposalSemantics": "Togra saighead, luach {value} — tapáil le deimhniú",
+  "@proposalSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "promotableSemantics": "Poll aitheanta, luach {value} — tapáil chun é a chur sa deireadh seo",
+  "@promotableSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "enrollmentDeleteData": "Scrios do chuid sonraí ón tseirbhís",
   "enrollmentDeleteDataDescription": "Fágann gach taifead imeartha agus grianghraf a uaslódáladh an tseirbhís go deo; ní dhéanfaíodh aon rud ar an bhfón seo",
   "enrollmentDeleteConfirmTitle": "Scrios gach rud?",

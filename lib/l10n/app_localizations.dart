@@ -1637,6 +1637,12 @@ abstract class AppLocalizations {
   /// **'Which target? Tap the one you\'re scoring'**
   String get selectionQuestion;
 
+  /// No description provided for @selectTargetSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Select target {number}'**
+  String selectTargetSemantics(int number);
+
   /// No description provided for @recognizing.
   ///
   /// In en, this message translates to:
@@ -2230,6 +2236,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss this proposal'**
   String get dismissProposal;
+
+  /// No description provided for @proposalSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow proposal, value {value} — tap to confirm'**
+  String proposalSemantics(String value);
+
+  /// No description provided for @promotableSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Known hole, value {value} — tap to count it in this end'**
+  String promotableSemantics(String value);
 
   /// No description provided for @enrollmentDeleteData.
   ///

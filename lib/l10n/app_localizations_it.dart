@@ -1008,6 +1008,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get selectionQuestion => 'Quale bersaglio? Tocca quello giusto';
 
   @override
+  String selectTargetSemantics(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Seleziona il bersaglio $numberString';
+  }
+
+  @override
   String get recognizing => 'Riconoscimento…';
 
   @override
@@ -1375,6 +1384,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get dismissProposal => 'Scarta questa proposta';
+
+  @override
+  String proposalSemantics(String value) {
+    return 'Proposta di freccia, valore $value — tocca per confermare';
+  }
+
+  @override
+  String promotableSemantics(String value) {
+    return 'Foro noto, valore $value — tocca per conteggiarlo in questa volata';
+  }
 
   @override
   String get enrollmentDeleteData => 'Elimina i tuoi dati dal servizio';

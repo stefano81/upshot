@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
@@ -449,6 +450,72 @@ void main() {
     expect(capture.x, closeTo(-0.5, 0.01));
     expect(capture.y, closeTo(0.5, 0.01));
     expect(capture.source, ArrowSource.corrected);
+  });
+
+  // #112: the painted markers carry semantics — the proposal
+  // confirms, the known-hole match promotes, each its own node with
+  // the score it would land (the label names the action; the
+  // activation takes the same path the snap-to-proposal tap does).
+  testWidgets('proposal markers carry confirm semantics', (tester) async {
+    final capture = _CapturedArrow();
+    await tester.pumpWidget(
+      _harness(capture, knownHolesForRecognition: [_knownHole]),
+    );
+    await _calibrate(tester);
+
+    final handle = tester.ensureSemantics();
+
+    // The new arrow at (0.3, −0.2): a 7 on the 122 cm face.
+    final proposal = tester.getSemantics(
+      find.byKey(const ValueKey('proposal-semantics-0')),
+    );
+    expect(
+      proposal,
+      matchesSemantics(
+        label: 'Arrow proposal, value 7 — tap to confirm',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+
+    // The ✕ chip beside it: its own node now (#112 gave it a
+    // container — before, its label merged into the photo
+    // surface's ancestor node).
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('dismiss-proposal-0'))),
+      matchesSemantics(
+        label: 'Dismiss this proposal',
+        isButton: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+
+    proposal.owner!.performAction(proposal.id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
+    expect(capture.value, 7);
+    expect(capture.source, ArrowSource.recognized);
+
+    // The known-hole match at (−0.5, 0.5): a 4, promotable — the
+    // activation promotes it as a correction.
+    final promotable = tester.getSemantics(
+      find.byKey(const ValueKey('promotable-semantics-0')),
+    );
+    expect(
+      promotable,
+      matchesSemantics(
+        label: 'Known hole, value 4 — tap to count it in this end',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    promotable.owner!.performAction(promotable.id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
+    expect(capture.value, 4);
+    expect(capture.source, ArrowSource.corrected);
+
+    handle.dispose();
   });
 
   testWidgets('taps away from proposals are corrected once recognition ran', (
@@ -1064,6 +1131,21 @@ void main() {
     expect(find.byKey(const ValueKey('selection-pick-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('selection-pick-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('recalibrate')), findsNothing);
+
+    // #112: the numbered circles are actionable nodes — the label
+    // names the action, not just the number.
+    final handle = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('selection-pick-0'))),
+      matchesSemantics(
+        label: 'Select target 1',
+        isButton: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    handle.dispose();
 
     // The answer: tap the second circle. The chain calibrates that
     // candidate and recognition runs.
