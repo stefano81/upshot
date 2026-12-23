@@ -202,4 +202,35 @@ void main() {
       expect(decoded.height, 200);
     },
   );
+
+  test('JPEG decoding keeps the pre-4.14 chroma upsampling', () {
+    // image 4.14 flipped JpegDecoder to smooth (libjpeg-style)
+    // chroma upsampling, which shifts the decoded pixels of every
+    // stored photo. Recognition was tuned on the old blocky output,
+    // so the app decoder must stay on it until re-baselined.
+    final image = Image(width: 64, height: 64);
+    for (var y = 0; y < image.height; y++) {
+      for (var x = 0; x < image.width; x++) {
+        image.setPixelRgb(
+          x,
+          y,
+          (x ~/ 8).isEven ? 255 : 0,
+          (y ~/ 8).isEven ? 255 : 0,
+          ((x + y) ~/ 8).isEven ? 255 : 0,
+        );
+      }
+    }
+    final jpg = Uint8List.fromList(
+      encodeJpg(image, quality: 90, chroma: JpegChroma.yuv420),
+    );
+
+    final pinned = decodePhotoBytes(jpg)!;
+    final oldDecoder = JpegDecoder(fancyUpsampling: false).decode(jpg)!;
+    final newDefault = JpegDecoder().decode(jpg)!;
+
+    expect(pinned.getBytes(), oldDecoder.getBytes());
+    // The test image must actually distinguish the two paths,
+    // otherwise the pin proves nothing.
+    expect(newDefault.getBytes(), isNot(equals(oldDecoder.getBytes())));
+  });
 }

@@ -48,7 +48,8 @@ import '../recognition/engine.dart' show recognitionResolution;
 import '../recognition/layout_check.dart' show LayoutVerdict, checkLayout;
 import '../recognition/sheet_calibration.dart' show spotFromUnitCircle;
 import 'homography.dart';
-import 'photo_processing.dart' show decodeStoredPhoto, processPhoto;
+import 'photo_processing.dart'
+    show decodePhotoBytes, decodeStoredPhoto, processPhoto;
 import 'rectify.dart' show rectifyToFace;
 import 'run_record.dart';
 
@@ -191,7 +192,7 @@ LabelIngestReport ingestLabelRecord({
     try {
       final stored = processPhoto(photoBytes);
       processedHash = sha256.convert(stored).toString();
-      processed = img.decodeImage(stored);
+      processed = decodePhotoBytes(stored);
       if (processed == null) {
         reasons.add('the processed photo does not decode');
       }

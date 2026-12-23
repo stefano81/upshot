@@ -20,10 +20,9 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:image/image.dart' as img;
-
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
+import '../photos/photo_processing.dart' show decodePhotoBytes;
 import '../photos/rectify.dart';
 import 'auto_calibration.dart';
 import 'boundary_refine.dart';
@@ -42,7 +41,7 @@ FutureOr<SheetEstimateResult?> Function() sheetCalibrationWork(
   TargetFace face, {
   int? pickHypothesis,
 }) => () {
-  final photo = img.decodeImage(bytes);
+  final photo = decodePhotoBytes(bytes);
   return photo == null
       ? null
       : const SheetCalibrationEstimator().estimate(
@@ -60,7 +59,7 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
   TargetFace face, {
   int? pickPoolIndex,
 }) => () {
-  final photo = img.decodeImage(bytes);
+  final photo = decodePhotoBytes(bytes);
   return photo == null
       ? null
       : const AutoCalibration().estimate(
@@ -111,7 +110,7 @@ FutureOr<RecognitionWorkResult> Function() recognitionWork({
   required List<Homography> spotHomographies,
   List<bool> requireLayoutPass = const [],
 }) => () async {
-  final photo = img.decodeImage(bytes);
+  final photo = decodePhotoBytes(bytes);
   if (photo == null) throw ArgumentError('undecodable photo');
   final resolution = recognitionResolution(face);
   final found = <ArrowCandidate>[];

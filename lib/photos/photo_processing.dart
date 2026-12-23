@@ -23,13 +23,31 @@ import 'package:image/image.dart';
 const int maxPhotoInputBytes = 32 << 20;
 const int maxPhotoInputPixels = 64 << 20;
 
+/// The decoder every app decode path uses.
+///
+/// image 4.14 turned on smooth (libjpeg-style) chroma upsampling
+/// for JPEGs by default, which changes the decoded pixels of every
+/// stored photo. Recognition and calibration were tuned against
+/// the previous blocky upsampling, so the old behavior is pinned
+/// here until the pipeline is re-baselined deliberately; every
+/// other format keeps the package default.
+Decoder? appDecoderFor(Uint8List bytes) {
+  final jpeg = JpegDecoder(fancyUpsampling: false);
+  if (jpeg.isValidFile(bytes)) return jpeg;
+  return findDecoderForData(bytes);
+}
+
+/// Decodes [bytes] with [appDecoderFor] — for the recognition
+/// paths that do not pass through the ingestion caps.
+Image? decodePhotoBytes(Uint8List bytes) => appDecoderFor(bytes)?.decode(bytes);
+
 /// Validates [bytes] against the ingestion caps and returns its
 /// decoder — the one place every decode path enters.
 Decoder _guardedDecoder(Uint8List bytes) {
   if (bytes.length > maxPhotoInputBytes) {
     throw ArgumentError('image too large: ${bytes.length} bytes');
   }
-  final decoder = findDecoderForData(bytes);
+  final decoder = appDecoderFor(bytes);
   if (decoder == null) {
     throw ArgumentError('unsupported image format');
   }
