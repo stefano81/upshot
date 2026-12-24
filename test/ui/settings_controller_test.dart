@@ -4,7 +4,9 @@
 /// keep uploading under terms the user never saw.
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upshot/ui/settings_controller.dart';
 
 void main() {
@@ -95,6 +97,18 @@ void main() {
     ).consentReceipt!;
     expect(newer.version, AppSettings.consentTextVersion + 1);
   });
+
+  for (final stored in ['dartCv', 'openCv']) {
+    test('$stored migrates to the holes choice', () async {
+      SharedPreferences.setMockInitialValues({'recognition.engine': stored});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(
+        (await container.read(settingsProvider.future)).engine,
+        RecognitionEngineChoice.holes,
+      );
+    });
+  }
 
   test('calibration defaults to auto and survives copies', () {
     expect(const AppSettings().calibration, CalibrationMode.auto);

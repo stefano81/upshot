@@ -13,7 +13,6 @@ import '../app_info.dart';
 import '../db/backup.dart';
 import '../db/database.dart';
 import '../l10n/app_localizations.dart';
-import '../recognition/open_cv_engine.dart';
 import '../service/admin_gate.dart';
 import 'about_screen.dart';
 import 'admin_screen.dart';
@@ -245,6 +244,21 @@ class SettingsScreen extends ConsumerWidget {
         data: (settings) => ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [
+            // A bare group: the tile is the entry, and the screen
+            // it pushes names itself in its app bar.
+            SettingsSection(
+              children: [
+                ListTile(
+                  key: const ValueKey('about-entry'),
+                  title: Text(l10n.aboutTitle),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AboutScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             // #67: a superseded consent re-prompts here. The
             // prompt follows consent itself, not the
             // recognition-data section's placement below — stored
@@ -491,18 +505,18 @@ class SettingsScreen extends ConsumerWidget {
                               label: const Text('Peak'),
                             ),
                             ButtonSegment(
-                              value: RecognitionEngineChoice.dartCv,
-                              label: const Text('Dart'),
-                            ),
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.openCv,
-                              label: const Text('OpenCV'),
+                              value: RecognitionEngineChoice.holes,
+                              label: const Text('Holes'),
                             ),
                             // Task A's learned alpha, labeled to not
                             // oversell (the honest numbers ride the
                             // description below).
                             ButtonSegment(
                               value: RecognitionEngineChoice.learned,
+                              icon: Icon(
+                                Icons.warning_amber_rounded,
+                                color: theme.colorScheme.error,
+                              ),
                               label: Text(l10n.engineLearnedLabel),
                             ),
                           ],
@@ -637,21 +651,6 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ],
             ),
-            // A bare group: the tile is the entry, and the screen
-            // it pushes names itself in its app bar.
-            SettingsSection(
-              children: [
-                ListTile(
-                  key: const ValueKey('about-entry'),
-                  title: Text(l10n.aboutTitle),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AboutScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
             SettingsSection(
               label: l10n.dataSectionTitle,
               children: [
@@ -693,15 +692,12 @@ class SettingsScreen extends ConsumerWidget {
     return settings.engine;
   }
 
-  /// The engine section's description line: the OpenCV note when
-  /// that library is missing, and the learned engine's honest line
-  /// while its segment is visible — the developer gate owns both
-  /// the segment and the description. Engine names are proper
-  /// nouns and stay as-is.
+  /// The engine section's description line: the learned engine's
+  /// honest line while its segment is visible — the developer gate
+  /// owns both the segment and the description. Engine names are
+  /// proper nouns and stay as-is.
   String _engineDescription(AppLocalizations l10n, AppSettings settings) {
-    var description = OpenCvEngine.isAvailable
-        ? l10n.engineDescription
-        : '${l10n.engineDescription} ${l10n.engineOpenCvUnavailable}';
+    var description = l10n.engineDescription;
     if (settings.developerMode) {
       description = '$description ${l10n.engineLearnedDescription}';
     }

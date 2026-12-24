@@ -42,13 +42,11 @@ enum RecognitionEngineChoice {
   /// the best performer on real photos.
   peak,
 
-  /// `DartCvEngine` — pure-Dart blob detection, no native
-  /// dependency.
-  dartCv,
-
-  /// `OpenCvEngine` — on-device OpenCV, same blob strategy as the
-  /// Dart engine.
-  openCv,
+  /// Hole detection: `OpenCvEngine` where the native library is
+  /// available, `DartCvEngine` elsewhere. One setting; the runtime
+  /// engine id records which implementation actually ran, so the
+  /// per-engine stats stay honest.
+  holes,
 
   /// `LearnedArrowEngine` — task A's neural heatmap engine via
   /// LiteRT. Developer mode only: the settings screen shows the
@@ -363,6 +361,18 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _freeArrowsKey = 'free.arrowsPerEnd';
   static const _firstRunHintKey = 'hints.firstRun';
 
+  /// Reads the engine choice, mapping the pre-consolidation
+  /// `dartCv`/`openCv` values (and the short-lived `blob` name) to
+  /// the single holes choice.
+  static RecognitionEngineChoice _loadEngine(SharedPreferences prefs) {
+    final stored = prefs.getString(_engineKey);
+    if (stored == 'dartCv' || stored == 'openCv' || stored == 'blob') {
+      return RecognitionEngineChoice.holes;
+    }
+    return RecognitionEngineChoice.values.asNameMap()[stored] ??
+        RecognitionEngineChoice.peak;
+  }
+
   /// Reads the calibration mode, migrating the pre-split storage:
   /// `recognition.calibration` held manual/automatic and the
   /// automatic pipeline lived in its own `recognition.taskBPipeline`
@@ -394,11 +404,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     return AppSettings(
       // asNameMap + fallback: a stale or corrupted value must not
       // crash startup — it just falls back to the default.
-      engine:
-          RecognitionEngineChoice.values.asNameMap()[prefs.getString(
-            _engineKey,
-          )] ??
-          RecognitionEngineChoice.peak,
+      engine: _loadEngine(prefs),
       calibration: calibration,
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
@@ -600,9 +606,9 @@ final learnedModelBytesProvider = FutureProvider<Uint8List>(
 
 /// The active recognition engine, derived from the persisted choice
 /// and thresholds. Falls back to the peak engine while settings
-/// load, and to the Dart blob engine when the OpenCV native library
-/// cannot load on the machine (the settings screen shows that
-/// availability).
+/// load. The holes choice runs OpenCV where the native library loads
+/// and the pure-Dart engine elsewhere — one algorithm, two
+/// implementations, picked per device.
 ///
 /// The learned engine joins only while developer mode is on — the
 /// same gate that shows its settings segment. With the gate closed
@@ -629,9 +635,10 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
     );
   }
   return switch (settings?.engine) {
-    RecognitionEngineChoice.dartCv => DartCvEngine(contrastThreshold: contrast),
-    RecognitionEngineChoice.openCv when OpenCvEngine.isAvailable =>
-      OpenCvEngine(contrastThreshold: contrast),
+    RecognitionEngineChoice.holes =>
+      OpenCvEngine.isAvailable
+          ? OpenCvEngine(contrastThreshold: contrast)
+          : DartCvEngine(contrastThreshold: contrast),
     _ => PeakEngine(
       contrastThreshold: contrast,
       scoreThreshold: settings?.scoreThreshold ?? 0.45,

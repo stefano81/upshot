@@ -15,6 +15,7 @@ import 'package:upshot/app_info.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/open_cv_engine.dart';
 import 'package:upshot/service/admin_api.dart';
 import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
@@ -472,12 +473,20 @@ void main() {
 
     // #47: the people, the license, and the support entry.
     expect(find.text('Stefano Braghin, Fabio Lorenzi'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('about-acknowledgement')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('about-acknowledgement')), findsOneWidget);
+    expect(find.text('With the support of Millennium Archers'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('about-acknowledgement')));
+    await tester.pumpAndSettle();
     expect(find.text('GNU GPL v3'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('about-support')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('about-support')));
     await tester.pumpAndSettle();
-    expect(launches, [sourceRepoUrl, sponsorsUrl]);
+    expect(launches, [sourceRepoUrl, millenniumArchersUrl, sponsorsUrl]);
   });
 
   // The dev easter egg: each tap of the version row shoots one
@@ -1268,7 +1277,7 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OpenCV'));
+    await tester.tap(find.text('Holes'));
     await tester.pumpAndSettle();
     // Automatic is the default now — the persistence exercise
     // switches away from it.
@@ -1333,7 +1342,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('recognition.engine'), 'openCv');
+    expect(prefs.getString('recognition.engine'), 'holes');
     expect(prefs.getString('recognition.calibration'), 'manual');
     expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
@@ -1363,7 +1372,7 @@ void main() {
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
         );
-    expect(engineButton.selected, {RecognitionEngineChoice.openCv});
+    expect(engineButton.selected, {RecognitionEngineChoice.holes});
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('calibration-choice')),
       -200,
@@ -1434,7 +1443,7 @@ void main() {
 
     // Default: three segments, no learned label, no neural line in
     // the description.
-    expect(find.text('Learned (experimental)'), findsNothing);
+    expect(find.text('Learned'), findsNothing);
     expect(find.textContaining('neural engine'), findsNothing);
 
     // Developer mode on: the segment and its honest line appear.
@@ -1454,12 +1463,12 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
     await tester.pumpAndSettle();
-    expect(find.text('Learned (experimental)'), findsOneWidget);
+    expect(find.text('Learned'), findsOneWidget);
     expect(find.textContaining('neural engine'), findsOneWidget);
     expect(find.textContaining('29%'), findsOneWidget);
 
     // Selecting it persists the choice and the picker names it.
-    await tester.tap(find.text('Learned (experimental)'));
+    await tester.tap(find.text('Learned'));
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'learned');
@@ -1494,7 +1503,7 @@ void main() {
       find.byKey(const ValueKey('engine-choice')),
     );
     expect(gated.selected, {RecognitionEngineChoice.learned});
-    expect(find.text('Learned (experimental)'), findsOneWidget);
+    expect(find.text('Learned'), findsOneWidget);
   });
 
   testWidgets('import asks before replacing anything', (tester) async {
@@ -1543,15 +1552,15 @@ void main() {
       // slow-first-launch race.
       await container
           .read(settingsProvider.notifier)
-          .setEngine(RecognitionEngineChoice.openCv);
+          .setEngine(RecognitionEngineChoice.holes);
       await container.read(settingsProvider.future);
 
       // The write won: the late-completing load must not stomp it.
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('recognition.engine'), 'openCv');
+      expect(prefs.getString('recognition.engine'), 'holes');
       expect(
         container.read(settingsProvider).value?.engine,
-        RecognitionEngineChoice.openCv,
+        RecognitionEngineChoice.holes,
       );
     },
   );
@@ -1568,10 +1577,13 @@ void main() {
 
     await container
         .read(settingsProvider.notifier)
-        .setEngine(RecognitionEngineChoice.openCv);
-    // On this host the OpenCV library is available (its tests run),
-    // so the provider hands out the OpenCV engine.
-    expect(container.read(recognitionEngineProvider).id.name, 'openCv');
+        .setEngine(RecognitionEngineChoice.holes);
+    // One holes choice: the provider hands out OpenCV where the
+    // native library loads, the pure-Dart engine elsewhere.
+    expect(
+      container.read(recognitionEngineProvider).id.name,
+      OpenCvEngine.isAvailable ? 'openCv' : 'dartCv',
+    );
   });
 
   // Task A phase 2: the learned engine is developer-mode-only end
