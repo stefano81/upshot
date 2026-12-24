@@ -47,7 +47,7 @@ gate, never a corpus size.
 readout experiment replaced the hard-window 2-D heatmap with
 coordinate heads: direct regression and SimCC both beat the
 windowed head on the real pools, and the regression head is now the
-Neural mode of Settings → Face calibration, beside the classical
+Neural mode of Settings → Developer mode → Face alignment, beside the classical
 Contour mode. The default Auto mode runs both proposers and
 arbitrates them through the same verify/refine gate: both accepted →
 the stronger verdict (pass > can't-verify), then the one needing
