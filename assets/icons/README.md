@@ -22,6 +22,15 @@ by the startup splash (lib/ui/splash_screen.dart). Like the
 equipment glyphs, the mark is an original drawing by Fabio
 Lorenzi (maintainer) — florenzi002 on GitHub.
 
+## Acknowledgement mark
+
+`millennium_archers.svg` is the Millennium Archers club mark, traced
+from the club's reference image
+(`309435667_1073846986652326_7570973689112192953_n.jpg`, 2026-12-24)
+with potrace: gold and white layers on the coin's black field. It
+is the club's mark, not the app's — that one is `logo.svg`. Shown
+by the About screen's acknowledgement row.
+
 ## About-screen brand marks
 
 `logo_github.svg` and `logo_sponsors.svg` are the GitHub and

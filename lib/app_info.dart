@@ -39,3 +39,8 @@ const String privacyPolicyUrl =
 /// the operator's to create; the URL is stable and goes live with
 /// it (#47).
 const String sponsorsUrl = 'https://github.com/sponsors/stefano81';
+
+/// The club behind the app's mark, linked from the About
+/// acknowledgement.
+const String millenniumArchersUrl =
+    'https://www.instagram.com/millennium_archers/';
