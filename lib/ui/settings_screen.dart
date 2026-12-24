@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import 'magnifier_lens.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
+import 'wa_colors.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
 /// the photo calibration is obtained, the theme, the UI language,
@@ -34,6 +36,139 @@ String _lensSizeTerm(AppLocalizations l10n, LensSize size) => switch (size) {
   LensSize.large => l10n.lensSizeLarge,
   LensSize.xlarge => l10n.lensSizeExtraLarge,
 };
+
+/// The magnifier's size vocabulary in a slider that shows a live
+/// size popup while it is dragged: a lens-shaped bubble centered
+/// horizontally on the screen, floating above the slider. The
+/// popup is transient — it exists only between onChangeStart and
+/// onChangeEnd.
+class _LensSizeSlider extends StatefulWidget {
+  const _LensSizeSlider({
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final LensSize value;
+  final String label;
+  final ValueChanged<LensSize> onChanged;
+
+  @override
+  State<_LensSizeSlider> createState() => _LensSizeSliderState();
+}
+
+class _LensSizeSliderState extends State<_LensSizeSlider> {
+  OverlayEntry? _entry;
+  ValueNotifier<LensSize>? _size;
+
+  void _removePreview() {
+    _entry?.remove();
+    _entry = null;
+    _size?.dispose();
+    _size = null;
+  }
+
+  void _startPreview(LensSize size) {
+    _removePreview();
+    final overlay = Overlay.of(context);
+    final overlayBox = overlay.context.findRenderObject()! as RenderBox;
+    final sliderBox = context.findRenderObject()! as RenderBox;
+    final topLeft = sliderBox.localToGlobal(Offset.zero, ancestor: overlayBox);
+    final notifier = _size = ValueNotifier(size);
+    _entry = OverlayEntry(
+      builder: (context) => ValueListenableBuilder<LensSize>(
+        valueListenable: notifier,
+        builder: (context, size, _) {
+          final diameter = size.diameter;
+          return Positioned(
+            left: (overlayBox.size.width - diameter) / 2,
+            top: math.max(8, topLeft.dy - diameter - 16),
+            child: _LensPreviewBubble(size: size),
+          );
+        },
+      ),
+    );
+    overlay.insert(_entry!);
+  }
+
+  @override
+  void dispose() {
+    _removePreview();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Slider(
+      key: const ValueKey('lens-size-choice'),
+      max: LensSize.values.length - 1,
+      divisions: LensSize.values.length - 1,
+      value: widget.value.index.toDouble(),
+      label: widget.label,
+      onChanged: (value) {
+        final size = LensSize.values[value.round()];
+        _size?.value = size;
+        widget.onChanged(size);
+      },
+      onChangeStart: (value) => _startPreview(LensSize.values[value.round()]),
+      onChangeEnd: (_) => _removePreview(),
+    );
+  }
+}
+
+/// The popup's content: the real lens over a sample target at the
+/// dragged size.
+class _LensPreviewBubble extends StatelessWidget {
+  const _LensPreviewBubble({required this.size});
+
+  final LensSize size;
+
+  static const double _sampleSide = 132;
+
+  @override
+  Widget build(BuildContext context) {
+    const sample = SizedBox(
+      width: _sampleSide,
+      height: _sampleSide,
+      child: CustomPaint(painter: _SampleTargetPainter()),
+    );
+    return MagnifierLens(
+      key: const ValueKey('lens-preview-lens'),
+      focalPoint: const Offset(_sampleSide / 2, _sampleSide / 2),
+      contentSize: const Size.square(_sampleSide),
+      diameter: size.diameter,
+      child: sample,
+    );
+  }
+}
+
+/// The preview's sample: the WA color bands with two arrow holes,
+/// so the magnification reads at a glance.
+class _SampleTargetPainter extends CustomPainter {
+  const _SampleTargetPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    final bands = [
+      (1.0, waRingColor(1)),
+      (0.8, waRingColor(3)),
+      (0.6, waRingColor(5)),
+      (0.4, waRingColor(7)),
+      (0.2, waRingColor(9)),
+    ];
+    for (final (fraction, color) in bands) {
+      canvas.drawCircle(center, radius * fraction, Paint()..color = color);
+    }
+    final hole = Paint()..color = const Color(0xCC000000);
+    canvas.drawCircle(center + Offset(radius * 0.35, -radius * 0.2), 3, hole);
+    canvas.drawCircle(center + Offset(-radius * 0.3, radius * 0.25), 3, hole);
+  }
+
+  @override
+  bool shouldRepaint(_SampleTargetPainter oldDelegate) => false;
+}
 
 /// The consent screen (#43): the program's terms before the toggle
 /// flips. Shown on every switch-on — a fresh consent act, never a
@@ -116,117 +251,6 @@ class SettingsScreen extends ConsumerWidget {
             // consent outlives that developer-mode gate, and a
             // paused consent must stay answerable.
             const _StaleConsentPrompt(),
-            // Pipeline order: alignment first (task B), then hole
-            // detection (task A) — the order the photo actually runs.
-            SettingsSection(
-              label: l10n.calibrationTitle,
-              children: [
-                Padding(
-                  padding: SettingsSection.blockPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.taskBSectionTitle,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      SegmentedButton<CalibrationMode>(
-                        key: const ValueKey('calibration-choice'),
-                        segments: [
-                          ButtonSegment(
-                            value: CalibrationMode.manual,
-                            label: Text(l10n.calibrationManual),
-                          ),
-                          ButtonSegment(
-                            value: CalibrationMode.auto,
-                            label: Text(l10n.calibrationAuto),
-                          ),
-                          ButtonSegment(
-                            value: CalibrationMode.contour,
-                            label: Text(l10n.calibrationContour),
-                          ),
-                          ButtonSegment(
-                            value: CalibrationMode.neural,
-                            label: Text(l10n.calibrationNeural),
-                          ),
-                        ],
-                        selected: {settings.calibration},
-                        onSelectionChanged: (selection) => ref
-                            .read(settingsProvider.notifier)
-                            .setCalibration(selection.first),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.calibrationDescription,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      if (settings.calibration == CalibrationMode.neural) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.calibrationNeuralNote,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SettingsSection(
-              label: l10n.recognitionEngineTitle,
-              children: [
-                Padding(
-                  padding: SettingsSection.blockPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.taskASectionTitle,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      SegmentedButton<RecognitionEngineChoice>(
-                        key: const ValueKey('engine-choice'),
-                        segments: [
-                          ButtonSegment(
-                            value: RecognitionEngineChoice.peak,
-                            label: const Text('Peak'),
-                          ),
-                          ButtonSegment(
-                            value: RecognitionEngineChoice.dartCv,
-                            label: const Text('Dart'),
-                          ),
-                          ButtonSegment(
-                            value: RecognitionEngineChoice.openCv,
-                            label: const Text('OpenCV'),
-                          ),
-                          // The learned engine joins the picker only
-                          // under the developer gate — task A's
-                          // alpha, labeled to not oversell (the
-                          // honest numbers ride the description
-                          // below).
-                          if (settings.developerMode)
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.learned,
-                              label: Text(l10n.engineLearnedLabel),
-                            ),
-                        ],
-                        selected: {_engineShown(settings)},
-                        onSelectionChanged: (selection) => ref
-                            .read(settingsProvider.notifier)
-                            .setEngine(selection.first),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _engineDescription(l10n, settings),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
             SettingsSection(
               label: l10n.unitsTitle,
               children: [
@@ -317,16 +341,14 @@ class SettingsScreen extends ConsumerWidget {
                         key: const ValueKey('lens-size-term'),
                         style: theme.textTheme.labelLarge,
                       ),
-                      Slider(
-                        key: const ValueKey('lens-size-choice'),
-                        max: LensSize.values.length - 1,
-                        divisions: LensSize.values.length - 1,
-                        value: settings.lensSize.index.toDouble(),
+                      _LensSizeSlider(
+                        value: settings.lensSize,
                         label: _lensSizeTerm(l10n, settings.lensSize),
-                        onChanged: (value) => ref
+                        onChanged: (size) => ref
                             .read(settingsProvider.notifier)
-                            .setLensSize(LensSize.values[value.round()]),
+                            .setLensSize(size),
                       ),
+                      const SizedBox(height: 12),
                       Text(
                         l10n.lensSizeDescription,
                         style: theme.textTheme.bodySmall,
@@ -356,26 +378,6 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   onTap: () =>
                       _pickLanguage(context, ref, settings.languageCode),
-                ),
-              ],
-            ),
-            SettingsSection(
-              label: l10n.dataSectionTitle,
-              children: [
-                // Data portability (#40): the whole dataset out through
-                // the share sheet, back in through the file picker.
-                ListTile(
-                  key: const ValueKey('export-data'),
-                  title: Text(l10n.exportDataTitle),
-                  subtitle: Text(l10n.exportDataDescription),
-                  onTap: () => _exportData(context, ref),
-                ),
-                const SettingsDivider(),
-                ListTile(
-                  key: const ValueKey('import-data'),
-                  title: Text(l10n.importDataTitle),
-                  subtitle: Text(l10n.importDataDescription),
-                  onTap: () => _importData(context, ref),
                 ),
               ],
             ),
@@ -425,6 +427,99 @@ class SettingsScreen extends ConsumerWidget {
                       .setDeveloperMode(value),
                 ),
                 if (settings.developerMode) ...[
+                  // The recognition engine's controls: the
+                  // pipeline stages first, then the data and
+                  // thresholds.
+                  Padding(
+                    padding: SettingsSection.blockPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.taskBSectionTitle,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<CalibrationMode>(
+                          key: const ValueKey('calibration-choice'),
+                          segments: [
+                            ButtonSegment(
+                              value: CalibrationMode.manual,
+                              label: Text(l10n.calibrationManual),
+                            ),
+                            ButtonSegment(
+                              value: CalibrationMode.auto,
+                              label: Text(l10n.calibrationAuto),
+                            ),
+                            ButtonSegment(
+                              value: CalibrationMode.contour,
+                              label: Text(l10n.calibrationContour),
+                            ),
+                            ButtonSegment(
+                              value: CalibrationMode.neural,
+                              label: Text(l10n.calibrationNeural),
+                            ),
+                          ],
+                          selected: {settings.calibration},
+                          onSelectionChanged: (selection) => ref
+                              .read(settingsProvider.notifier)
+                              .setCalibration(selection.first),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.calibrationDescription,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        if (settings.calibration == CalibrationMode.neural) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.calibrationNeuralNote,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.taskASectionTitle,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<RecognitionEngineChoice>(
+                          key: const ValueKey('engine-choice'),
+                          segments: [
+                            ButtonSegment(
+                              value: RecognitionEngineChoice.peak,
+                              label: const Text('Peak'),
+                            ),
+                            ButtonSegment(
+                              value: RecognitionEngineChoice.dartCv,
+                              label: const Text('Dart'),
+                            ),
+                            ButtonSegment(
+                              value: RecognitionEngineChoice.openCv,
+                              label: const Text('OpenCV'),
+                            ),
+                            // Task A's learned alpha, labeled to not
+                            // oversell (the honest numbers ride the
+                            // description below).
+                            ButtonSegment(
+                              value: RecognitionEngineChoice.learned,
+                              label: Text(l10n.engineLearnedLabel),
+                            ),
+                          ],
+                          selected: {_engineShown(settings)},
+                          onSelectionChanged: (selection) => ref
+                              .read(settingsProvider.notifier)
+                              .setEngine(selection.first),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _engineDescription(l10n, settings),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SettingsDivider(),
                   // The recognition-data rows (#115), formerly a
                   // card of their own: they live and die with this
                   // box's toggle, so they are its children. Placement
@@ -433,7 +528,6 @@ class SettingsScreen extends ConsumerWidget {
                   // device keeps its receipt, recording and the
                   // upload queue keep running), and the rows return
                   // when the toggle comes back on.
-                  const SettingsDivider(),
                   // The consent gate (#43): off until agreed through
                   // the consent screen, revocable anytime. Nothing
                   // uploads without it.
@@ -555,6 +649,26 @@ class SettingsScreen extends ConsumerWidget {
                       builder: (_) => const AboutScreen(),
                     ),
                   ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.dataSectionTitle,
+              children: [
+                // Data portability (#40): the whole dataset out through
+                // the share sheet, back in through the file picker.
+                ListTile(
+                  key: const ValueKey('export-data'),
+                  title: Text(l10n.exportDataTitle),
+                  subtitle: Text(l10n.exportDataDescription),
+                  onTap: () => _exportData(context, ref),
+                ),
+                const SettingsDivider(),
+                ListTile(
+                  key: const ValueKey('import-data'),
+                  title: Text(l10n.importDataTitle),
+                  subtitle: Text(l10n.importDataDescription),
+                  onTap: () => _importData(context, ref),
                 ),
               ],
             ),

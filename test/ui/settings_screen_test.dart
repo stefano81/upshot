@@ -248,25 +248,8 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    expect(find.text('Recognition engine'), findsOneWidget);
-    expect(find.text('Face calibration'), findsOneWidget);
     // Defaults: peak engine, auto calibration, imperial
     // units, system theme.
-    final engineButton = tester
-        .widget<SegmentedButton<RecognitionEngineChoice>>(
-          find.byKey(const ValueKey('engine-choice')),
-        );
-    expect(engineButton.selected, {RecognitionEngineChoice.peak});
-    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    expect(calibrationButton.selected, {CalibrationMode.auto});
-    expect(calibrationButton.segments.map((segment) => segment.value), [
-      CalibrationMode.manual,
-      CalibrationMode.auto,
-      CalibrationMode.contour,
-      CalibrationMode.neural,
-    ]);
     final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
       find.byKey(const ValueKey('unit-system-choice')),
     );
@@ -289,6 +272,13 @@ void main() {
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
     );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    // ensureVisible can leave the tile just below the fold when the
+    // list is at its extent; nudge it fully into view.
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(find.text('Developer mode'), findsWidgets);
     expect(
       tester
@@ -308,11 +298,39 @@ void main() {
     );
     expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
 
-    // Switched on, the sliders appear — the developer-mode sliders
-    // sit below the fold in the test viewport. (The M0 record
-    // switch retired with #44 — recording follows consent.)
+    // Switched on, the recognition controls and the sliders appear
+    // — the developer-mode content sits below the fold in the test
+    // viewport. (The M0 record switch retired with #44 — recording
+    // follows consent.)
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
+    // The recognition engine's controls live inside developer mode
+    // now — the pipeline stages first.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+      200,
+    );
+    expect(find.text('Face alignment'), findsOneWidget);
+    expect(find.text('Impact detection'), findsOneWidget);
+    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
+      find.byKey(const ValueKey('calibration-choice')),
+    );
+    expect(calibrationButton.selected, {CalibrationMode.auto});
+    expect(calibrationButton.segments.map((segment) => segment.value), [
+      CalibrationMode.manual,
+      CalibrationMode.auto,
+      CalibrationMode.contour,
+      CalibrationMode.neural,
+    ]);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
+    final engineButton = tester
+        .widget<SegmentedButton<RecognitionEngineChoice>>(
+          find.byKey(const ValueKey('engine-choice')),
+        );
+    expect(engineButton.selected, {RecognitionEngineChoice.peak});
     // The keep-photos switch (photo persistence for debugging) sits
     // below the recognition-data rows in the developer block — off
     // by default like every diagnostic.
@@ -356,6 +374,21 @@ void main() {
     });
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
+    // The recognition controls live inside developer mode now.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+      200,
+    );
 
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
@@ -374,6 +407,21 @@ void main() {
     });
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
+    // The recognition controls live inside developer mode now.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+      200,
+    );
 
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
@@ -1105,6 +1153,34 @@ void main() {
     expect(slider.value, LensSize.small.index);
   });
 
+  testWidgets('the lens slider shows a transient size popup', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lens-size-choice')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('lens-size-choice')));
+    await tester.pumpAndSettle();
+
+    // Drag left: the popup appears at the smaller size, then goes
+    // away on release.
+    final center = tester.getCenter(
+      find.byKey(const ValueKey('lens-size-choice')),
+    );
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    final popup = tester.widget<MagnifierLens>(
+      find.byKey(const ValueKey('lens-preview-lens')),
+    );
+    expect(popup.diameter, lessThan(LensSize.large.diameter));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('lens-preview-lens')), findsNothing);
+  });
+
   testWidgets('a stored language override localizes the whole app', (
     tester,
   ) async {
@@ -1174,17 +1250,7 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('OpenCV'));
-    await tester.pumpAndSettle();
-    // Automatic is the default now — the persistence exercise
-    // switches away from it.
-    await tester.tap(find.text('Manual'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Metric'));
-    await tester.pumpAndSettle();
-    // Developer mode is opt-in now — switch it on for the tuning
-    // part of the exercise below (and off again at the end, which
-    // the persisted-value assertion expects).
+    // The recognition controls live inside developer mode now.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -1194,6 +1260,37 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenCV'));
+    await tester.pumpAndSettle();
+    // Automatic is the default now — the persistence exercise
+    // switches away from it.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+      -200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manual'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('unit-system-choice')),
+      -200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('unit-system-choice')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Metric'));
     await tester.pumpAndSettle();
     // Tuning a threshold persists too (while developer mode — and
     // with it the sliders — is on).
@@ -1244,22 +1341,41 @@ void main() {
 
     // A fresh screen (and settings controller) shows the stored
     // values — the settings screen stores raw strings that survive
-    // app restarts. The scroll offset survives pumpWidget, so scroll
-    // back to the top first (the engine section is out of the lazy
-    // list's cache down there).
+    // app restarts. The scroll offset survives pumpWidget, so bring
+    // each control back into the lazy list's cache before reading.
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
         );
     expect(engineButton.selected, {RecognitionEngineChoice.openCv});
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('calibration-choice')),
+      -200,
+    );
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
     expect(calibrationButton.selected, {CalibrationMode.manual});
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('unit-system-choice')),
+      -200,
+    );
     final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
       find.byKey(const ValueKey('unit-system-choice')),
     );
@@ -1268,6 +1384,12 @@ void main() {
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
     );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<SwitchListTile>(
@@ -1328,8 +1450,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('engine-choice')),
-      -200,
+      200,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
     await tester.pumpAndSettle();
     expect(find.text('Learned (experimental)'), findsOneWidget);
     expect(find.textContaining('neural engine'), findsOneWidget);
@@ -1346,9 +1469,8 @@ void main() {
         );
     expect(engineButton.selected, {RecognitionEngineChoice.learned});
 
-    // Closing the gate keeps the stored choice (placement only,
-    // the consent section's precedent) but the picker shows — and
-    // the provider runs — the default engine.
+    // Closing the gate hides the controls and keeps the stored
+    // choice (placement only, the consent section's precedent).
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('developer-mode-toggle')),
       200,
@@ -1360,14 +1482,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
     expect(prefs.getString('recognition.engine'), 'learned');
-    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    expect(find.byKey(const ValueKey('engine-choice')), findsNothing);
+    // Reopening brings the stored choice back.
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
     final gated = tester.widget<SegmentedButton<RecognitionEngineChoice>>(
       find.byKey(const ValueKey('engine-choice')),
     );
-    expect(gated.selected, {RecognitionEngineChoice.peak});
-    expect(find.text('Learned (experimental)'), findsNothing);
-    expect(find.textContaining('neural engine'), findsNothing);
+    expect(gated.selected, {RecognitionEngineChoice.learned});
+    expect(find.text('Learned (experimental)'), findsOneWidget);
   });
 
   testWidgets('import asks before replacing anything', (tester) async {
