@@ -162,8 +162,9 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                 subtitle: const Text('Stefano Braghin, Fabio Lorenzi'),
               ),
               const SettingsDivider(),
-              // The club behind the app's mark — the logo is the
-              // Millennium Archers coin (assets/icons/logo.svg).
+              // The club behind the app's mark — its own coin,
+              // traced from the club's reference image
+              // (assets/icons/millennium_archers.svg).
               ListTile(
                 key: const ValueKey('about-acknowledgement'),
                 leading: SvgPicture.asset(
