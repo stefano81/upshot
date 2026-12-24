@@ -287,8 +287,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   _PhotoDisplayTransform? _display;
 
   /// The magnifier lens (#61): the crosshair's position while a
-  /// long-press drags, null otherwise.
-  Offset? _lensFocal;
+  /// long-press drags, null otherwise. A notifier, not setState: a
+  /// drag rebuilds the lens alone — the photo and its overlay stay
+  /// put, and their RepaintBoundary keeps the raster cached.
+  final ValueNotifier<Offset?> _lensFocal = ValueNotifier(null);
 
   @override
   void initState() {
@@ -562,6 +564,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     // A run still unfinalized when the view goes away (photo
     // replaced, end advanced) is reported as pending, not accepted.
     _finalizeRun(endCompleted: false);
+    _lensFocal.dispose();
     super.dispose();
   }
 
@@ -1040,9 +1043,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // release runs the tap semantics at the crosshair: the same
       // snap-to-proposal confirm or hand placement a tap there
       // would do. Dismissal moved to the ✕ chip on each proposal.
-      onFocalChange: (focal) => setState(() => _lensFocal = focal),
+      onFocalChange: (focal) => _lensFocal.value = focal,
       onPlace: (focal) {
-        setState(() => _lensFocal = null);
+        _lensFocal.value = null;
         final display = _display;
         if (display == null) return;
         if (_calibrating) {
@@ -1150,7 +1153,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              photoContent(),
+              // The photo and its overlay are static while the lens drags:
+              // their own layer keeps the raster cached, so a drag
+              // costs the lens, not a full-screen repaint.
+              RepaintBoundary(child: photoContent()),
               // #63's ambiguity question: one numbered circle per
               // candidate target, and the prompt — one tap answers,
               // the answer aims the chain. (The manual calibration
@@ -1245,38 +1251,20 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                   candidate,
                   promotable: true,
                 ),
-              if (_lensFocal case final focal?)
-                Positioned(
-                  left: (focal.dx - widget.lensSize.diameter / 2).clamp(
-                    0,
-                    math.max(0, contentSize.width - widget.lensSize.diameter),
-                  ),
-                  top:
-                      (focal.dy -
-                              widget.lensSize.lift -
-                              widget.lensSize.diameter / 2)
-                          .clamp(
-                            0,
-                            math.max(
-                              0,
-                              contentSize.height - widget.lensSize.diameter,
-                            ),
-                          ),
-                  // #112: the lens magnifies the eye's view —
-                  // transient, and its crosshair is decoration;
-                  // excluded from the semantics tree rather than
-                  // noise.
-                  child: ExcludeSemantics(
-                    child: MagnifierLens(
-                      focalPoint: focal,
-                      contentSize: contentSize,
-                      diameter: widget.lensSize.diameter,
-                      // Photo pixels soften past native resolution at
-                      // 3× — expected; the rings stay readable.
-                      child: photoContent(),
-                    ),
-                  ),
-                ),
+              // #112: the lens magnifies the eye's view — transient, and its
+              // crosshair is decoration; excluded from the semantics
+              // tree rather than noise. The focal notifier rebuilds
+              // the lens alone: the photo beneath is not re-laid-out
+              // or repainted while the finger drags.
+              LensOverlay(
+                focal: _lensFocal,
+                contentSize: contentSize,
+                size: widget.lensSize,
+                excludeSemantics: true,
+                // Photo pixels soften past native resolution at 3× —
+                // expected; the rings stay readable.
+                child: photoContent(),
+              ),
               if (_calibrating)
                 Align(
                   alignment: Alignment.topCenter,

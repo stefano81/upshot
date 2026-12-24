@@ -22,9 +22,82 @@
 /// them to.
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show LongPressGestureRecognizer, TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
+
+/// The lens's slot in a surface's Stack. It listens to [focal] and
+/// rebuilds only itself while the press drags — the surface beneath
+/// (the photo's decode, the overlay's paths, the semantics nodes)
+/// stays untouched, and a `RepaintBoundary` around that surface
+/// keeps its raster cached between frames.
+///
+/// [child] is the surface's content, handed to the magnifier; it is
+/// built by the surface, so it refreshes when the surface does (a
+/// new calibration, a confirmed arrow), never on a focal change.
+class LensOverlay extends StatelessWidget {
+  const LensOverlay({
+    super.key,
+    required this.focal,
+    required this.contentSize,
+    required this.size,
+    required this.child,
+    this.excludeSemantics = false,
+  });
+
+  /// The crosshair's position while the press holds, null when the
+  /// lens is closed. A notifier, not the surface's setState: a drag
+  /// must not rebuild the surface.
+  final ValueListenable<Offset?> focal;
+
+  /// The surface's size — the lens content lays out at exactly this.
+  final Size contentSize;
+
+  /// The lens's size vocabulary — diameter and lift.
+  final LensSize size;
+
+  /// The magnified content.
+  final Widget child;
+
+  /// Whether the lens stays out of the semantics tree — the photo
+  /// surface's transient decoration does; the painted face's lens
+  /// keeps the tree it always had.
+  final bool excludeSemantics;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Offset?>(
+      valueListenable: focal,
+      // Built once per surface build and reused across the drag:
+      // the magnifier re-renders it, but the widget — and the
+      // element subtree under it — is the same one.
+      child: child,
+      builder: (context, focal, child) {
+        if (focal == null) return const SizedBox.shrink();
+        final lens = MagnifierLens(
+          focalPoint: focal,
+          contentSize: contentSize,
+          diameter: size.diameter,
+          child: child!,
+        );
+        return Positioned(
+          left: (focal.dx - size.diameter / 2).clamp(
+            0,
+            math.max(0, contentSize.width - size.diameter),
+          ),
+          top: (focal.dy - size.lift - size.diameter / 2).clamp(
+            0,
+            math.max(0, contentSize.height - size.diameter),
+          ),
+          child: excludeSemantics ? ExcludeSemantics(child: lens) : lens,
+        );
+      },
+    );
+  }
+}
 
 /// The magnifier overlay. Pure presentation: no gestures, no
 /// semantics — it exists only while the caller's long-press holds

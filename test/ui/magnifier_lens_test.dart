@@ -34,4 +34,65 @@ void main() {
 
     expect(tester.getSize(find.byKey(childKey)), contentSize);
   });
+
+  // The lens is a drag surface: every pointer move used to rebuild
+  // the whole surface (photo, overlay paths, semantics) because the
+  // focal point lived in the surface's setState. LensOverlay keeps
+  // the drag local — the content it magnifies is built once and the
+  // same widget instance is reused, so the element subtree under it
+  // is not rebuilt when the focal point moves.
+  testWidgets('a focal drag rebuilds the lens, not its content', (
+    tester,
+  ) async {
+    final focal = ValueNotifier<Offset?>(const Offset(200, 150));
+    addTearDown(focal.dispose);
+    var contentBuilds = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 300,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  LensOverlay(
+                    focal: focal,
+                    contentSize: const Size(400, 300),
+                    size: LensSize.large,
+                    child: Builder(
+                      builder: (context) {
+                        contentBuilds++;
+                        return const ColoredBox(color: Colors.red);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(contentBuilds, 1);
+
+    // Drag: the lens moves, the content is not rebuilt.
+    focal.value = const Offset(220, 170);
+    await tester.pump();
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(contentBuilds, 1);
+
+    // Closing the lens removes it; reopening reuses the same content.
+    focal.value = null;
+    await tester.pump();
+    expect(find.byType(MagnifierLens), findsNothing);
+    focal.value = const Offset(180, 130);
+    await tester.pump();
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(contentBuilds, 2);
+  });
 }

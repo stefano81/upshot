@@ -132,8 +132,15 @@ class _TargetFaceViewState extends State<TargetFaceView> {
   /// The magnifier lens (#61): the crosshair's position while a
   /// long-press drags, or null while it doesn't. The lens floats
   /// above the finger; the crosshair is the effective point and
-  /// starts where the press landed.
-  Offset? _lensFocal;
+  /// starts where the press landed. A notifier, not setState: a
+  /// drag rebuilds the lens alone, never the face beneath it.
+  final ValueNotifier<Offset?> _lensFocal = ValueNotifier(null);
+
+  @override
+  void dispose() {
+    _lensFocal.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,43 +166,28 @@ class _TargetFaceViewState extends State<TargetFaceView> {
             // the drag moves the crosshair; release scores at it —
             // the exact tap path, so nothing about scoring changes.
             onTap: (position) => widget._handleTap(position, layout),
-            onFocalChange: (focal) => setState(() => _lensFocal = focal),
+            onFocalChange: (focal) => _lensFocal.value = focal,
             onPlace: (focal) {
-              setState(() => _lensFocal = null);
+              _lensFocal.value = null;
               widget._handleTap(focal, layout);
             },
             child: Stack(
               fit: StackFit.expand,
               children: [
-                facePaint(),
-                if (_lensFocal case final focal?)
-                  Positioned(
-                    left: (focal.dx - widget.lensSize.diameter / 2).clamp(
-                      0,
-                      math.max(0, contentSize.width - widget.lensSize.diameter),
-                    ),
-                    top:
-                        (focal.dy -
-                                widget.lensSize.lift -
-                                widget.lensSize.diameter / 2)
-                            .clamp(
-                              0,
-                              math.max(
-                                0,
-                                contentSize.height - widget.lensSize.diameter,
-                              ),
-                            ),
-                    child: MagnifierLens(
-                      focalPoint: focal,
-                      contentSize: contentSize,
-                      diameter: widget.lensSize.diameter,
-                      // The same painter, re-rendered: vector content,
-                      // crisp at any magnification. The crosshair stays
-                      // glued to the focal point even when the clamps
-                      // shift the circle — it is relative to the lens.
-                      child: facePaint(),
-                    ),
-                  ),
+                // The face is static while the lens drags: its own
+                // layer keeps the raster cached, so a drag costs the
+                // lens, not the whole face.
+                RepaintBoundary(child: facePaint()),
+                LensOverlay(
+                  focal: _lensFocal,
+                  contentSize: contentSize,
+                  size: widget.lensSize,
+                  // The same painter, re-rendered: vector content,
+                  // crisp at any magnification. The crosshair stays
+                  // glued to the focal point even when the clamps
+                  // shift the circle — it is relative to the lens.
+                  child: facePaint(),
+                ),
               ],
             ),
           ),
