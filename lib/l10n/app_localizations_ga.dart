@@ -23,14 +23,14 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Foghlamtha';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d\'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Lámhleabhar';

@@ -135,6 +135,7 @@ def export_checkpoint(
     num_inputs: int = 12,
     seed: int = 7,
     tolerance: float = 1e-5,
+    peak_threshold: float = PEAK_THRESHOLD,
 ) -> dict:
     """The full flow: load, convert, write, reload, validate, sidecar.
 
@@ -185,7 +186,7 @@ def export_checkpoint(
         },
         "decode": {
             "stride": STRIDE,
-            "peak_threshold": PEAK_THRESHOLD,
+            "peak_threshold": peak_threshold,
             "local_max_window": LOCAL_MAX_WINDOW,
             "border": "clamp",
             "plateaus": "every cell >= its window max fires",

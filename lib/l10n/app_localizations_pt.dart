@@ -23,14 +23,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Aprendido';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Manual';
@@ -1539,17 +1539,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get sourceCodeTitle => 'Código-fonte';
-
-  @override
-  String get engineDescription =>
-      'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
-
-  @override
-  String get engineLearnedLabel => 'Aprendido';
-
-  @override
-  String get engineLearnedDescription =>
-      'Aprendido: o motor neural — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29% dos candidatos do motor Peak e detecta demais; para comparar, não para pontuar.';
 
   @override
   String get calibrationManual => 'Manual';

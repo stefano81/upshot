@@ -4,12 +4,6 @@
   "aboutTitle": "Acerca de",
   "versionTitle": "Versión",
   "sourceCodeTitle": "Código fuente",
-  "engineDescription": "Peak: coincidencia por plantilla de disco (predeterminado, el mejor en fotos reales). Dart y OpenCV: los motores de manchas, conservados para comparar.",
-  "engineLearnedLabel": "Aprendido",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Aprendido: el motor neuronal — altamente experimental, entrenado solo con caras sintéticas. En las fotos reales de hoy recupera alrededor del 29 % de los candidatos del motor Peak y dispara en exceso; para comparar, no para puntuar.",
   "calibrationManual": "Manual",
   "calibrationContour": "Automática",
   "calibrationDescription": "Manual: toca los cuatro extremos del anillo exterior. Automática: detecta los anillos en la foto; vuelve a los toques manuales cuando la detección no es fiable.",

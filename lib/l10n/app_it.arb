@@ -4,12 +4,6 @@
   "aboutTitle": "Informazioni",
   "versionTitle": "Versione",
   "sourceCodeTitle": "Codice sorgente",
-  "engineDescription": "Peak: corrispondenza con disco-campione (predefinito, il migliore sulle foto reali). Dart e OpenCV: i motori a blob, mantenuti per confronto.",
-  "engineLearnedLabel": "Appreso",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Appreso: il motore neurale — altamente sperimentale, addestrato solo su facce sintetiche. Oggi sulle foto reali recupera circa il 29% dei candidati del motore Peak e genera rilevamenti in eccesso; per confronto, non per assegnare punteggi.",
   "calibrationManual": "Manuale",
   "calibrationContour": "Automatica",
   "calibrationDescription": "Manuale: tocca i quattro estremi dell'anello esterno. Automatica: rileva gli anelli dalla foto; torna ai tocchi manuali quando il rilevamento non è abbastanza affidabile.",

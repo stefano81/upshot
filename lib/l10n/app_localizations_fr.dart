@@ -23,14 +23,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak : correspondance par gabarit de disque (par défaut, le meilleur sur les photos réelles). Dart et OpenCV : les moteurs à blobs, gardés pour comparaison.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Appris';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Appris : le moteur neuronal — hautement expérimental, entraîné uniquement sur des blasons synthétiques. Sur les vraies photos aujourd\'hui, il retrouve environ 29 % des candidats du moteur Peak et sur-détecte ; pour comparer, pas pour noter.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Manuel';

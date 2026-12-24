@@ -23,14 +23,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Öğrenilmiş';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29\'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Manuel';

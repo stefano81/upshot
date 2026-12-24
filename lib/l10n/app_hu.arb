@@ -4,12 +4,6 @@
   "aboutTitle": "Névjegy",
   "versionTitle": "Verzió",
   "sourceCodeTitle": "Forráskód",
-  "engineDescription": "Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.",
-  "engineLearnedLabel": "Tanult",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.",
   "calibrationManual": "Kézi",
   "calibrationContour": "Automatikus",
   "calibrationDescription": "Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.",

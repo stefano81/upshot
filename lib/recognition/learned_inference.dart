@@ -1,8 +1,8 @@
 /// The flutter_litert adapter behind [ArrowNetInference] — task A
-/// phase 2 (docs/TRAINING.md, "Architecture decision"): the
-/// exported `taska2.litert` artifact run on-device through LiteRT.
+/// (docs/TRAINING.md, "Architecture decision"): the distilled
+/// `taska-distilled.litert` artifact run on-device through LiteRT.
 ///
-/// The artifact contract (debug_out/trained/taska2.json — the
+/// The artifact contract (assets/models/taska-distilled.json — the
 /// sidecar is authoritative): NHWC float32 `[1, 512, 512, 3]` in,
 /// RGB bytes / 255 from row-major HWC bytes; heatmap
 /// `[1, 1, 256, 256]` (sigmoid) and offset `[1, 2, 256, 256]` out,
@@ -39,11 +39,11 @@ import 'package:flutter_litert/flutter_litert.dart' as litert;
 
 import 'learned_engine.dart';
 
-/// The bundled artifact: the export of
-/// `debug_out/trained/taska2.litert` (provenance and sha256 in
-/// assets/models/README.md — synthetic-only training data, no
-/// private-photo provenance).
-const String learnedModelAsset = 'assets/models/taska2.litert';
+/// The bundled artifact: the AnyUp-distilled student exported by
+/// `training/experiments/task_a_distillation.py` (provenance and
+/// sha256 in assets/models/README.md). The 353 MB AnyUp teacher is
+/// deliberately not bundled — only this 1.6 MB student runs on-device.
+const String learnedModelAsset = 'assets/models/taska-distilled.litert';
 
 /// Loads [learnedModelAsset] from the asset bundle — main isolate
 /// only: recognition's background isolates cannot read assets, so
@@ -173,7 +173,7 @@ ArrowNetInference decliningInference(String reason) =>
     (_, _) async => throw StateError('the learned engine declined: $reason');
 
 /// Checks the compiled [session] against the export contract
-/// (debug_out/trained/taska2.json): one float32 NHWC input of
+/// (assets/models/taska-distilled.json): one float32 NHWC input of
 /// `size`²·3, then two float32 outputs — the heatmap
 /// (`(size / 2)²` floats, output 0) and the offset
 /// (`2 · (size / 2)²` floats, output 1).

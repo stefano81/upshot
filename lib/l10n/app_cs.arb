@@ -4,12 +4,6 @@
   "aboutTitle": "O aplikaci",
   "versionTitle": "Verze",
   "sourceCodeTitle": "Zdrojový kód",
-  "engineDescription": "Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.",
-  "engineLearnedLabel": "Naučený",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.",
   "calibrationManual": "Ruční",
   "calibrationContour": "Automatická",
   "calibrationDescription": "Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.",

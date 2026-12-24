@@ -198,6 +198,7 @@ void main() {
       offset[cells + a] = -0.25;
 
       final image = img.Image(width: size, height: size, numChannels: 3);
+      image.setPixelRgb(0, 0, 255, 255, 255);
       final engine = LearnedArrowEngine(
         inference: (_, _) async => (heat, offset),
       );
@@ -295,5 +296,29 @@ void main() {
         expect(seen!.sublist(at(384, 384), at(384, 384) + 3), [220, 220, 220]);
       },
     );
+
+    test('a flat frame returns before inference', () async {
+      var called = false;
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async {
+          called = true;
+          return (Float32List(0), Float32List(0));
+        },
+      );
+      final candidates = await engine.detectArrows(
+        RecognitionImage(
+          image: img.Image(width: 512, height: 512, numChannels: 3),
+          face: face,
+        ),
+      );
+
+      expect(candidates, isEmpty);
+      expect(called, isFalse);
+      expect(isFlatImage(Uint8List(12)), isTrue);
+      expect(
+        isFlatImage(Uint8List.fromList([0, 0, 0, 255, 255, 255])),
+        isFalse,
+      );
+    });
   });
 }
