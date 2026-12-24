@@ -69,6 +69,11 @@ share per provenance, plus a synthetic validation column. The split
 is by source stem: training uses every usable variant, validation
 and test use one image per source scene.
 
+The winning regression head exports through
+`rim_estimator.export` and is the app's developer-only Task-B
+pipeline (`assets/models/taskb-regression.litert`); the classical
+chain remains the default and the fallback.
+
 Training itself runs on the developer's machine, never on GitHub
 Actions — [training-ci.yml](../.github/workflows/training-ci.yml)
 runs the tests only. The repo's compute stays free, and the corpus
