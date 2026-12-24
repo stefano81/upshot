@@ -2,9 +2,9 @@
 /// served on-device through LiteRT (docs/TRAINING.md, task A).
 ///
 /// The bundled artifact is the AnyUp-distilled student, not the
-/// 353 MB research teacher. It is the default impact-detection
-/// engine; every proposal still goes through the confirmation UI,
-/// and the engine only reports geometry.
+/// 353 MB research teacher. It is an experimental developer-mode
+/// impact-detection option; every proposal still goes through the
+/// confirmation UI, and the engine only reports geometry.
 ///
 /// Same contract as the classical engines (see `engine.dart`): the
 /// already-rectified face photo in, every hole out, geometry only.

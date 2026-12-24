@@ -152,14 +152,14 @@ abstract class AppLocalizations {
   /// Impact-detection engine segment label; the description carries the experimental marker.
   ///
   /// In en, this message translates to:
-  /// **'Distilled'**
-  String get engineLearnedLabel;
+  /// **'AI'**
+  String get engineAiLabel;
 
-  /// No description provided for @engineLearnedDescription.
+  /// No description provided for @engineAiDescription.
   ///
   /// In en, this message translates to:
-  /// **'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.'**
-  String get engineLearnedDescription;
+  /// **'AI: the compact AnyUp-taught neural engine — experimental, developer-only. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.'**
+  String get engineAiDescription;
 
   /// No description provided for @calibrationManual.
   ///

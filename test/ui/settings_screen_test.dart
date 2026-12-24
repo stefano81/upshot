@@ -331,7 +331,7 @@ void main() {
         .widget<SegmentedButton<RecognitionEngineChoice>>(
           find.byKey(const ValueKey('engine-choice')),
         );
-    expect(engineButton.selected, {RecognitionEngineChoice.learned});
+    expect(engineButton.selected, {RecognitionEngineChoice.peak});
     // The keep-photos switch (photo persistence for debugging) sits
     // below the recognition-data rows in the developer block — off
     // by default like every diagnostic.
@@ -1432,57 +1432,83 @@ void main() {
     expect(find.text('Import data'), findsOneWidget);
   });
 
-  // Task A's impact-detection picker is a normal settings row, not a
-  // developer-only control: the distilled engine is the default, so
-  // users must be able to see and change it.
-  testWidgets(
-    'impact detection is always available and defaults to distilled',
-    (tester) async {
-      await tester.pumpWidget(_harness());
-      await tester.pumpAndSettle();
+  // Task A's AI engine is an experimental developer option; the
+  // default stays Peak until its real-photo evidence improves.
+  testWidgets('the AI engine option lives in developer mode', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('engine-choice')),
-        200,
-      );
-      await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
-      await tester.pumpAndSettle();
-      expect(find.text('Distilled'), findsOneWidget);
-      expect(find.textContaining('AnyUp-taught'), findsOneWidget);
-      final engineButton = tester
+    // Hidden with the rest of the developer controls.
+    expect(find.byKey(const ValueKey('engine-choice')), findsNothing);
+    expect(find.text('AI'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('engine-choice')));
+    await tester.pumpAndSettle();
+    expect(find.text('AI'), findsOneWidget);
+    expect(find.textContaining('AnyUp-taught'), findsOneWidget);
+    final engineButton = tester
+        .widget<SegmentedButton<RecognitionEngineChoice>>(
+          find.byKey(const ValueKey('engine-choice')),
+        );
+    expect(engineButton.selected, {RecognitionEngineChoice.peak});
+
+    // Selecting it persists the choice and the picker names it.
+    await tester.tap(find.text('AI'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('recognition.engine'), 'ai');
+    expect(
+      tester
           .widget<SegmentedButton<RecognitionEngineChoice>>(
             find.byKey(const ValueKey('engine-choice')),
-          );
-      expect(engineButton.selected, {RecognitionEngineChoice.learned});
+          )
+          .selected,
+      {RecognitionEngineChoice.ai},
+    );
 
-      // Choosing another engine persists it and the picker names it.
-      await tester.tap(find.text('Peak'));
-      await tester.pumpAndSettle();
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('recognition.engine'), 'peak');
-      expect(
-        tester
-            .widget<SegmentedButton<RecognitionEngineChoice>>(
-              find.byKey(const ValueKey('engine-choice')),
-            )
-            .selected,
-        {RecognitionEngineChoice.peak},
-      );
+    // Closing the gate hides the controls and keeps the stored
+    // choice (placement only, the consent section's precedent).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('developer-mode-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('recognition.engine'), 'ai');
+    expect(find.byKey(const ValueKey('engine-choice')), findsNothing);
 
-      // And the distilled default is one tap away.
-      await tester.tap(find.text('Distilled'));
-      await tester.pumpAndSettle();
-      expect(prefs.getString('recognition.engine'), 'learned');
-      expect(
-        tester
-            .widget<SegmentedButton<RecognitionEngineChoice>>(
-              find.byKey(const ValueKey('engine-choice')),
-            )
-            .selected,
-        {RecognitionEngineChoice.learned},
-      );
-    },
-  );
+    // Reopening brings the stored choice back.
+    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine-choice')),
+      200,
+    );
+    final gated = tester.widget<SegmentedButton<RecognitionEngineChoice>>(
+      find.byKey(const ValueKey('engine-choice')),
+    );
+    expect(gated.selected, {RecognitionEngineChoice.ai});
+    expect(find.text('AI'), findsOneWidget);
+  });
 
   testWidgets('import asks before replacing anything', (tester) async {
     // Sync file IO only: awaited dart:io futures (createTemp and
@@ -1548,11 +1574,11 @@ void main() {
     addTearDown(container.dispose);
 
     // While settings load the provider falls back to peak; the
-    // persisted default is the distilled learned engine.
+    // persisted default is also peak.
     expect(container.read(recognitionEngineProvider).id.name, 'peak');
 
     await container.read(settingsProvider.future);
-    expect(container.read(recognitionEngineProvider).id.name, 'learned');
+    expect(container.read(recognitionEngineProvider).id.name, 'peak');
 
     await container
         .read(settingsProvider.notifier)
@@ -1565,11 +1591,15 @@ void main() {
     );
   });
 
-  // The learned engine is the default and is not gated by developer
-  // mode. When its model asset cannot load, it declines per run with
-  // the reason rather than silently scoring under another engine.
-  test('the learned engine is the default and fails visibly', () async {
-    SharedPreferences.setMockInitialValues({'recognition.engine': 'learned'});
+  // The AI engine is developer-gated. With the gate open, a failed
+  // model load declines per run with the reason rather than silently
+  // scoring under another engine; with the gate closed, the stored
+  // choice runs the default peak engine.
+  test('the AI engine follows the developer gate and fails visibly', () async {
+    SharedPreferences.setMockInitialValues({
+      'recognition.engine': 'ai',
+      'debug.developerMode': true,
+    });
     final container = ProviderContainer(
       overrides: [
         // A failing asset load, deterministic regardless of whether
@@ -1618,13 +1648,13 @@ void main() {
       ),
     );
 
-    // Developer mode is irrelevant to the engine: the stored choice
-    // and the provider both stay on the learned engine.
+    // The gate closes: the same stored choice runs the default peak
+    // engine, and the stored choice survives the gate.
     await container.read(settingsProvider.notifier).setDeveloperMode(false);
-    expect(container.read(recognitionEngineProvider).id.name, 'learned');
+    expect(container.read(recognitionEngineProvider).id.name, 'peak');
     expect(
       container.read(settingsProvider).value?.engine,
-      RecognitionEngineChoice.learned,
+      RecognitionEngineChoice.ai,
     );
   });
 }

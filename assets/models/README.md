@@ -1,6 +1,7 @@
 # Learned-engine artifacts
 
-`taska-distilled.litert` — task A's default impact-detection model
+`taska-distilled.litert` — task A's experimental developer-mode
+impact-detection model (the short-named **AI** choice)
 (`ArrowHeatmapNet`, width 1.0, 398,707 parameters), the LiteRT export
 of the AnyUp-distilled student produced by
 `training/experiments/task_a_distillation.py`. The app serves it
@@ -25,11 +26,12 @@ reproducible through `training/experiments/task_a_anyup_export.py`,
 but deliberately not bundled: that graph exports to 353 MB /
 ~305 GFLOPs, while this student is 1.6 MB / ~2.4 GFLOPs.
 
-This is the default by product decision, not a measured accuracy
-win: on the first synthetic split at the shipped threshold it is
+Peak remains the default because AI is not a measured accuracy win:
+on the first synthetic split at the shipped threshold it is
 essentially tied with the GT-only student (0.445 vs 0.450 F1), and
 on the real proxy-label split it trails the incumbent (0.043 vs
-0.156 F1). Every proposal remains confirm-before-score.
+0.156 F1). AI stays a developer-mode option for gathering
+corrections; every proposal remains confirm-before-score.
 
 `taska2.litert` — the previous synthetic-only Task A artifact, kept
 for provenance. It is no longer loaded by the app.

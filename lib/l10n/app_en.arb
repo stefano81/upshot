@@ -5,11 +5,11 @@
   "versionTitle": "Version",
   "sourceCodeTitle": "Source code",
   "engineDescription": "Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.",
-  "engineLearnedLabel": "Distilled",
-  "@engineLearnedLabel": {
+  "engineAiLabel": "AI",
+  "@engineAiLabel": {
     "description": "Impact-detection engine segment label; the description carries the experimental marker."
   },
-  "engineLearnedDescription": "Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.",
+  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental, developer-only. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.",
   "calibrationManual": "Manual",
   "calibrationAuto": "Auto",
   "calibrationContour": "Contour",

@@ -68,8 +68,9 @@ enum RecognitionEngineId {
   /// known hole scale.
   peak,
 
-  /// The learned heatmap engine (`LearnedArrowEngine`): task A's
-  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. The default.
+  /// The AI heatmap engine (`LearnedArrowEngine`): task A's
+  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. Experimental,
+  /// developer-mode only.
   learned,
 }
 

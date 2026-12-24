@@ -213,20 +213,19 @@ Entities:
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
-  Implementations: `LearnedArrowEngine` (the AnyUp-distilled
-  `ArrowHeatmapNet` via LiteRT — the default), `PeakEngine`
-  (disk-template peak detection: blob merging loses whole hole
-  clusters, which peaks survive; a line cannot correlate with a
-  disk), and the Holes choice — `DartCvEngine` (pure Dart, no native
-  code) and `OpenCvEngine` (on-device OpenCV via `opencv_dart`) share
-  one hole-detection algorithm, so the settings panel offers them as
-  one choice, OpenCV where the native library loads and Dart
-  elsewhere. The runtime engine id records which implementation
-  actually ran, keeping per-engine accuracy measurable from real
-  sessions. A `RemoteRecognitionEngine` comes later (Phase 4). The
+  Implementations: `PeakEngine` (disk-template peak detection — the
+  default: blob merging loses whole hole clusters, which peaks
+  survive; a line cannot correlate with a disk), the Holes choice —
+  `DartCvEngine` (pure Dart, no native code) and `OpenCvEngine`
+  (on-device OpenCV via `opencv_dart`) share one hole-detection
+  algorithm, so the settings panel offers them as one choice — and
+  `LearnedArrowEngine` (the AnyUp-distilled `ArrowHeatmapNet` via
+  LiteRT), the experimental AI option inside developer mode. The
+  runtime engine id records which implementation actually ran,
+  keeping per-engine accuracy measurable from real sessions. The
   settings panel selects the provider deliberately, and every
-  non-manual arrow records the engine id alongside its provenance. A
-  developer-mode toggle
+  non-manual arrow records the engine id alongside its provenance.
+  A developer-mode toggle
   (off by default everywhere since 2026-12-18 — the debug surfaces
   are for working on the app, not for whoever holds a debug build)
   makes failures explain themselves and exposes the detector
@@ -302,7 +301,7 @@ measured against the same scenario.
 
 ## Decided
 
-- **Task A impact detection → AnyUp-distilled student, default**
+- **Task A impact detection → AnyUp-distilled student, developer option**
   (2026-12-24, #130). The production question is best proposal per
   byte and per joule, not the largest model. The research teacher —
   frozen DINOv2-S/14, AnyUp guided upsampling, and a small head —
@@ -319,12 +318,12 @@ measured against the same scenario.
   guard) the first synthetic comparison is effectively a tie: 0.445
   F1 for the distilled student against 0.450 for the GT-only student.
   The real proxy-label run is worse: 0.043 F1 against the current
-  engine's 0.156. The default is therefore a deliberate product
-  choice to exercise the flywheel, **not a claim of state of the art
-  or a measured accuracy win**. Peak and Holes stay selectable in the
-  impact-detection settings, every proposal still requires
-  confirmation, and a clean pulled-arrow benchmark is the gate for
-  any future change of default.
+  engine's 0.156. The decision is therefore to keep **Peak as the
+  default** and expose the distilled model as the short-named **AI**
+  option inside developer mode, where it can gather real corrections
+  without silently changing scoring for everyone. Every proposal
+  still requires confirmation, and a clean pulled-arrow benchmark is
+  the gate for any future change of default.
 
   ```
   Offline (training only)                 On device (per photo)

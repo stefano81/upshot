@@ -110,6 +110,16 @@ void main() {
     });
   }
 
+  test('the old learned choice migrates to AI', () async {
+    SharedPreferences.setMockInitialValues({'recognition.engine': 'learned'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(
+      (await container.read(settingsProvider.future)).engine,
+      RecognitionEngineChoice.ai,
+    );
+  });
+
   test('calibration defaults to auto and survives copies', () {
     expect(const AppSettings().calibration, CalibrationMode.auto);
     const neural = AppSettings(calibration: CalibrationMode.neural);
