@@ -761,4 +761,4 @@ measured against the same scenario.
 - Cross-session face continuity: hole tracking currently resets per session
   (`new_face` markers within a session). Free practice across days on the
   same paper would need physical-face identity spanning sessions; decide
-  when that use case matters.
+  when that use case matters. Tracked in #28.
