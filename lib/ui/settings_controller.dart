@@ -6,10 +6,9 @@
 /// side by side so their real-world accuracy can be compared (the
 /// per-arrow engine id makes that measurable), and the automatic
 /// calibration chain sits next to the manual four-point one. The
-/// default engine is the best performer on real photos (peak
-/// detection, validated 2026-12-16); calibration defaults to
-/// automatic — the chain falls back to the manual taps when every
-/// stage refuses, so the worst case is the old best case.
+/// default engine is the AnyUp-distilled learned model; calibration
+/// defaults to automatic — the chain falls back to the manual taps
+/// when every stage refuses, so the worst case is the old best case.
 ///
 /// [AppSettings.developerMode] is the diagnostics toggle: failures
 /// report their technical reason in the UI and their stack traces in
@@ -38,8 +37,7 @@ import 'magnifier_lens.dart';
 
 /// Which hole-detection engine proposes arrows.
 enum RecognitionEngineChoice {
-  /// `PeakEngine` — disk-template peak detection; the default and
-  /// the best performer on real photos.
+  /// `PeakEngine` — disk-template peak detection.
   peak,
 
   /// Hole detection: `OpenCvEngine` where the native library is
@@ -48,13 +46,9 @@ enum RecognitionEngineChoice {
   /// per-engine stats stay honest.
   holes,
 
-  /// `LearnedArrowEngine` — task A's neural heatmap engine via
-  /// LiteRT. Developer mode only: the settings screen shows the
-  /// segment and the engine provider constructs it just while
-  /// that gate is open (a stored choice with the gate closed runs
-  /// the default peak engine — the stored choice itself is kept,
-  /// the consent section's placement-only precedent). Highly
-  /// experimental; the label says so.
+  /// `LearnedArrowEngine` — task A's AnyUp-distilled neural heatmap
+  /// engine via LiteRT. The default. The full AnyUp teacher is a
+  /// research artifact and is never bundled.
   learned,
 }
 
@@ -96,8 +90,14 @@ class AppSettings {
   /// (#110 — they did once: automatic here, manual there).
   static const CalibrationMode defaultCalibration = CalibrationMode.auto;
 
+  /// The impact-detection default, single-sourced like
+  /// [defaultCalibration]: the constructor and the load-time fallback
+  /// both read it, so a fresh install and a corrupted preference agree.
+  static const RecognitionEngineChoice defaultEngine =
+      RecognitionEngineChoice.learned;
+
   const AppSettings({
-    this.engine = RecognitionEngineChoice.peak,
+    this.engine = defaultEngine,
     this.calibration = defaultCalibration,
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
@@ -370,7 +370,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       return RecognitionEngineChoice.holes;
     }
     return RecognitionEngineChoice.values.asNameMap()[stored] ??
-        RecognitionEngineChoice.peak;
+        AppSettings.defaultEngine;
   }
 
   /// Reads the calibration mode, migrating the pre-split storage:
@@ -610,19 +610,14 @@ final learnedModelBytesProvider = FutureProvider<Uint8List>(
 /// and the pure-Dart engine elsewhere — one algorithm, two
 /// implementations, picked per device.
 ///
-/// The learned engine joins only while developer mode is on — the
-/// same gate that shows its settings segment. With the gate closed
-/// a stored learned choice runs the peak engine (the stored choice
-/// is kept and returns when the gate reopens). While the model
-/// asset loads — and when it cannot be loaded — the learned engine
-/// declines per run with the reason, so recognition fails visibly
-/// instead of arrows being recorded under an engine that did not
-/// actually score them.
+/// While the model asset loads — and when it cannot be loaded — the
+/// learned engine declines per run with the reason, so recognition
+/// fails visibly instead of arrows being recorded under an engine
+/// that did not actually score them.
 final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
   final settings = ref.watch(settingsProvider).value;
   final contrast = settings?.contrastThreshold ?? 24;
-  if (settings?.engine == RecognitionEngineChoice.learned &&
-      (settings?.developerMode ?? false)) {
+  if (settings?.engine == RecognitionEngineChoice.learned) {
     final model = ref.watch(learnedModelBytesProvider);
     return LearnedArrowEngine(
       inference: model.maybeWhen(

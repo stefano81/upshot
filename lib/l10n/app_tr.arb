@@ -4,12 +4,6 @@
   "aboutTitle": "Hakkında",
   "versionTitle": "Sürüm",
   "sourceCodeTitle": "Kaynak kod",
-  "engineDescription": "Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.",
-  "engineLearnedLabel": "Öğrenilmiş",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.",
   "calibrationManual": "Manuel",
   "calibrationContour": "Otomatik",
   "calibrationDescription": "Manuel: dış halkanın dört ucuna dokun. Otomatik: halkaları fotoğraftan algılar; algılama yeterince güvenilir değilse manuel dokunuşlara döner.",

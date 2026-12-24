@@ -23,14 +23,14 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Tanult';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Kézi';

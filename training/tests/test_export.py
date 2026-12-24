@@ -39,7 +39,13 @@ def test_export_round_trip(tmp_path) -> None:
     artifact = tmp_path / "tiny.litert"
 
     sidecar = export_checkpoint(
-        checkpoint, artifact, size=64, width=0.25, num_inputs=8, seed=3
+        checkpoint,
+        artifact,
+        size=64,
+        width=0.25,
+        num_inputs=8,
+        seed=3,
+        peak_threshold=0.2,
     )
 
     # The artifact is a LiteRT flatbuffer.
@@ -53,7 +59,8 @@ def test_export_round_trip(tmp_path) -> None:
     assert sidecar["outputs"]["heatmap"]["shape"] == [1, 1, 32, 32]
     assert sidecar["outputs"]["offset"]["shape"] == [1, 2, 32, 32]
     assert sidecar["decode"]["stride"] == STRIDE == 2
-    assert sidecar["decode"]["peak_threshold"] == PEAK_THRESHOLD == 0.5
+    assert sidecar["decode"]["peak_threshold"] == 0.2
+    assert PEAK_THRESHOLD == 0.5  # the library default stays unchanged
 
     # Checkpoint provenance rides along.
     assert sidecar["provenance"]["epoch"] == 4

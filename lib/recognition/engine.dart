@@ -69,8 +69,7 @@ enum RecognitionEngineId {
   peak,
 
   /// The learned heatmap engine (`LearnedArrowEngine`): task A's
-  /// `ArrowHeatmapNet` via LiteRT. Highly experimental — developer
-  /// mode only, not selectable in settings yet.
+  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. The default.
   learned,
 }
 

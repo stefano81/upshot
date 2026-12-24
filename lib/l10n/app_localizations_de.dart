@@ -23,14 +23,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.';
+      'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineLearnedLabel => 'Gelernt';
+  String get engineLearnedLabel => 'Distilled';
 
   @override
   String get engineLearnedDescription =>
-      'Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.';
+      'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.';
 
   @override
   String get calibrationManual => 'Manuell';

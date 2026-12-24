@@ -4,12 +4,6 @@
   "aboutTitle": "Maidir",
   "versionTitle": "Leagan",
   "sourceCodeTitle": "Cód foinse",
-  "engineDescription": "Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.",
-  "engineLearnedLabel": "Foghlamtha",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.",
   "calibrationManual": "Lámhleabhar",
   "calibrationContour": "Uathoibríoch",
   "calibrationDescription": "Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.",

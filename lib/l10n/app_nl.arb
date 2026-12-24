@@ -4,12 +4,6 @@
   "aboutTitle": "Over",
   "versionTitle": "Versie",
   "sourceCodeTitle": "Broncode",
-  "engineDescription": "Peak: schijfsjabloon-matching (standaard, de beste op echte foto's). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.",
-  "engineLearnedLabel": "Geleerd",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Geleerd: de neurale engine — zeer experimenteel, alleen getraind op synthetische blazoenen. Op de echte foto's van vandaag vindt hij ongeveer 29 % van de kandidaten van de Peak-engine terug en vuurt hij te vaak; om te vergelijken, niet om te scoren.",
   "calibrationManual": "Handmatig",
   "calibrationContour": "Automatisch",
   "calibrationDescription": "Handmatig: tik op de vier uiterste punten van de buitenring. Automatisch: detecteert de ringen uit de foto; valt terug op handmatige tikken als de detectie niet zeker genoeg is.",

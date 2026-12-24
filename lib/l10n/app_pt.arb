@@ -4,12 +4,6 @@
   "aboutTitle": "Sobre",
   "versionTitle": "Versão",
   "sourceCodeTitle": "Código-fonte",
-  "engineDescription": "Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.",
-  "engineLearnedLabel": "Aprendido",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.",
   "calibrationManual": "Manual",
   "calibrationContour": "Automática",
   "calibrationDescription": "Manual: toque nos quatro extremos do anel externo. Automática: detecta os anéis pela foto; volta aos toques manuais quando a detecção não é confiável o bastante.",

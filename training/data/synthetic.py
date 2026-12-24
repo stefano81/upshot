@@ -483,6 +483,166 @@ class ArrowSynthetic(Dataset):
         return image, centers_px
 
 
+def recognition_resolution_px(
+    diameter_cm: int,
+    *,
+    min_hole_diameter_px: int = 8,
+    low: int = 512,
+    high: int = 1600,
+) -> int:
+    """Mirrors the app's ``recognitionResolution`` for a face.
+
+    The app rectifies at this native resolution, then the learned engine
+    downscales to its fixed input. Keeping the two steps separate is what
+    lets :class:`ArrowScaleSynthetic` reproduce the deployed hole scale.
+    """
+    face_diameter_mm = diameter_cm * 10
+    return round(
+        max(low, min(high, min_hole_diameter_px * face_diameter_mm / _SHAFT_MM))
+    )
+
+
+class ArrowScaleSynthetic(Dataset):
+    """Task A examples spanning the app's deployed face-size range.
+
+    Unlike :class:`ArrowSynthetic`, which paints directly at the model's
+    input size, this generator paints at ``recognition_resolution_px`` for
+    the selected physical face and then downsamples to ``output_size`` —
+    exactly the app's rectify-then-resize path. A 122 cm face's 8 px hole
+    therefore becomes ~3.9 px at a 512 input, while a 40 cm face stays at
+    ~11.9 px and a 20 cm spot at ~23.8 px.
+
+    Returns ``(image, centers_px, provenance)`` where provenance names the
+    physical face (``synthetic-40cm`` and so on) so evaluation can report
+    per-face metrics and convert pixels to millimetres.
+    """
+
+    def __init__(
+        self,
+        length: int,
+        output_size: int = 512,
+        faces: tuple[str, ...] = ("40", "60", "80", "122", "spot20"),
+        holes_range: tuple[int, int] = (2, 8),
+        crease_share: float = 0.3,
+        tear_share: float = 0.25,
+        linebreaker_share: float = 0.25,
+        impulse_share_range: tuple[float, float] | None = (0.0, 0.1),
+        seed: int = 0,
+    ):
+        if not faces:
+            raise ValueError("at least one face is required")
+        unknown = set(faces) - {"40", "60", "80", "122", "spot20"}
+        if unknown:
+            raise ValueError(f"unknown face labels: {sorted(unknown)}")
+        for share_name, share in (
+            ("crease_share", crease_share),
+            ("tear_share", tear_share),
+            ("linebreaker_share", linebreaker_share),
+        ):
+            if not 0.0 <= share <= 1.0:
+                raise ValueError(f"{share_name} must be within [0, 1], got {share!r}")
+        if impulse_share_range is not None:
+            lo, hi = impulse_share_range
+            if not 0.0 <= lo <= hi <= 1.0:
+                raise ValueError(
+                    f"impulse_share_range must be within [0, 1], got "
+                    f"{impulse_share_range!r}"
+                )
+        self.length = length
+        self.output_size = output_size
+        self.faces = faces
+        self.holes_range = holes_range
+        self.crease_share = crease_share
+        self.tear_share = tear_share
+        self.linebreaker_share = linebreaker_share
+        self.impulse_share_range = impulse_share_range
+        self.seed = seed
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, str]:
+        generator = torch.Generator().manual_seed(self.seed * 100003 + index)
+        face = self.faces[
+            int(torch.randint(len(self.faces), (1,), generator=generator))
+        ]
+        is_spot = face == "spot20"
+        diameter_cm = 20 if is_spot else int(face)
+        zones = 5 if is_spot else 10
+        native = (
+            self.output_size
+            if is_spot
+            else recognition_resolution_px(diameter_cm)
+        )
+        native = max(native, 64)
+        if is_spot:
+            image = paint_face(native, zones=5, outside=_PAPER_COLOR)
+        else:
+            image = paint_face(native)
+        hole_diameter = native * _SHAFT_MM / (diameter_cm * 10)
+        hole_radius = hole_diameter / 2
+
+        count = int(
+            torch.randint(
+                self.holes_range[0],
+                self.holes_range[1] + 1,
+                (1,),
+                generator=generator,
+            )
+        )
+        if float(torch.rand(1, generator=generator)) < self.tear_share:
+            image = paint_tear(image, generator)
+        center = (native - 1) / 2
+        margin = hole_diameter
+        centers = []
+        while len(centers) < count:
+            if float(torch.rand(1, generator=generator)) < self.linebreaker_share:
+                ring = (
+                    int(
+                        torch.randint(
+                            1, zones + 1, (1,), generator=generator
+                        )
+                    )
+                    / zones
+                    * center
+                )
+                ring += _rand(generator, -0.3, 0.3) * hole_radius
+                ring = min(max(ring, 0.5 * hole_radius), center)
+                angle = _rand(generator, 0.0, 2 * math.pi)
+                x = center + math.cos(angle) * ring
+                y = center + math.sin(angle) * ring
+            else:
+                x = _rand(generator, margin, native - margin)
+                y = _rand(generator, margin, native - margin)
+                if math.hypot(x - center, y - center) > 0.93 * center:
+                    continue
+            centers.append([x, y])
+        centers_px = torch.tensor(centers)
+        image = punch_holes(image, centers_px, hole_radius, zones=zones)
+        if float(torch.rand(1, generator=generator)) < self.crease_share:
+            image = paint_crease(image, generator)
+        image = camera_round_trip(image)
+
+        if native != self.output_size:
+            resized = _to_pil(image).resize(
+                (self.output_size, self.output_size),
+                Image.Resampling.BILINEAR,
+            )
+            image = _to_tensor(resized)
+            centers_px = centers_px * (
+                (self.output_size - 1) / (native - 1)
+            )
+
+        if self.impulse_share_range is not None:
+            share = _rand(generator, *self.impulse_share_range)
+            if share > 0:
+                image = salt_and_pepper(
+                    image.unsqueeze(0), share, generator
+                ).squeeze(0)
+        label = "spot20cm" if is_spot else f"{diameter_cm}cm"
+        return image, centers_px, f"synthetic-{label}"
+
+
 def _homography_from_pairs(src: torch.Tensor, dst: torch.Tensor) -> torch.Tensor:
     """3×3 homography mapping four src points to four dst points
     (pixel-center coordinates, h[2, 2] = 1)."""

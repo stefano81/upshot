@@ -25,7 +25,8 @@ import 'wa_colors.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
 /// the photo calibration is obtained, the theme, the UI language,
-/// and — in developer mode — the detector's thresholds. The engines
+/// and — in developer mode — the calibration and detector
+/// thresholds. The engines
 /// are kept explorable by design: the per-arrow engine id records
 /// the choice so accuracy can be compared in real use.
 /// The localized word for a lens size — the slider's term label.
@@ -429,6 +430,45 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             SettingsSection(
+              label: l10n.taskASectionTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<RecognitionEngineChoice>(
+                        key: const ValueKey('engine-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.peak,
+                            label: const Text('Peak'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.holes,
+                            label: const Text('Holes'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.learned,
+                            label: Text(l10n.engineLearnedLabel),
+                          ),
+                        ],
+                        selected: {settings.engine},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setEngine(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _engineDescription(l10n),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
               label: l10n.developerModeTitle,
               children: [
                 SwitchListTile(
@@ -441,9 +481,7 @@ class SettingsScreen extends ConsumerWidget {
                       .setDeveloperMode(value),
                 ),
                 if (settings.developerMode) ...[
-                  // The recognition engine's controls: the
-                  // pipeline stages first, then the data and
-                  // thresholds.
+                  // Task B's calibration controls.
                   Padding(
                     padding: SettingsSection.blockPadding,
                     child: Column(
@@ -491,45 +529,6 @@ class SettingsScreen extends ConsumerWidget {
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n.taskASectionTitle,
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        SegmentedButton<RecognitionEngineChoice>(
-                          key: const ValueKey('engine-choice'),
-                          segments: [
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.peak,
-                              label: const Text('Peak'),
-                            ),
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.holes,
-                              label: const Text('Holes'),
-                            ),
-                            // Task A's learned alpha, labeled to not
-                            // oversell (the honest numbers ride the
-                            // description below).
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.learned,
-                              icon: Icon(
-                                Icons.warning_amber_rounded,
-                                color: theme.colorScheme.error,
-                              ),
-                              label: Text(l10n.engineLearnedLabel),
-                            ),
-                          ],
-                          selected: {_engineShown(settings)},
-                          onSelectionChanged: (selection) => ref
-                              .read(settingsProvider.notifier)
-                              .setEngine(selection.first),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _engineDescription(l10n, settings),
-                          style: theme.textTheme.bodySmall,
-                        ),
                       ],
                     ),
                   ),
@@ -678,31 +677,11 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// What the engine picker shows selected: a stored learned choice
-  /// with the developer gate closed shows (and the provider runs)
-  /// the default peak engine — the segment is gate-only, and the
-  /// picker must name what actually scores. The stored choice
-  /// itself is kept: it returns when the gate reopens (the consent
-  /// section's placement-only precedent).
-  RecognitionEngineChoice _engineShown(AppSettings settings) {
-    if (settings.engine == RecognitionEngineChoice.learned &&
-        !settings.developerMode) {
-      return RecognitionEngineChoice.peak;
-    }
-    return settings.engine;
-  }
-
-  /// The engine section's description line: the learned engine's
-  /// honest line while its segment is visible — the developer gate
-  /// owns both the segment and the description. Engine names are
+  /// The engine section's description line: both the classical
+  /// choices and the learned engine's honest line. Engine names are
   /// proper nouns and stay as-is.
-  String _engineDescription(AppLocalizations l10n, AppSettings settings) {
-    var description = l10n.engineDescription;
-    if (settings.developerMode) {
-      description = '$description ${l10n.engineLearnedDescription}';
-    }
-    return description;
-  }
+  String _engineDescription(AppLocalizations l10n) =>
+      '${l10n.engineDescription} ${l10n.engineLearnedDescription}';
 
   Future<void> _exportData(BuildContext context, WidgetRef ref) async {
     // Resolved before the async gaps.

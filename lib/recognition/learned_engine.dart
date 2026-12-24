@@ -1,12 +1,10 @@
 /// The learned hole-detection engine: task A's `ArrowHeatmapNet`
 /// served on-device through LiteRT (docs/TRAINING.md, task A).
 ///
-/// **HIGHLY EXPERIMENTAL — developer mode only.** The engine is not
-/// wired into the engine selector yet: phase 2 adds the
-/// `flutter_litert` adapter for [ArrowNetInference] and the settings
-/// entry. Nothing in the app constructs this class today; it exists
-/// so the decode and the engine contract can be tested ahead of the
-/// plugin wiring.
+/// The bundled artifact is the AnyUp-distilled student, not the
+/// 353 MB research teacher. It is the default impact-detection
+/// engine; every proposal still goes through the confirmation UI,
+/// and the engine only reports geometry.
 ///
 /// Same contract as the classical engines (see `engine.dart`): the
 /// already-rectified face photo in, every hole out, geometry only.
@@ -16,10 +14,11 @@
 /// `x_px = (u + 1) / 2 * (size - 1)` face-space convention.
 ///
 /// The decode is the port of the validated Python reference
-/// (3×3 local maxima above 0.5, offset-refined, ×2 for the stride):
-/// no NMS at hole diameter — the heatmap's σ ≈ hole-radius training
-/// is the separation mechanism, and plateaus deliberately decode to
-/// one detection per plateau cell, matching the reference exactly.
+/// (3×3 local maxima above the model's validation-selected
+/// threshold, offset-refined, ×2 for the stride): no NMS at hole
+/// diameter — the heatmap's σ ≈ hole-radius training is the
+/// separation mechanism, and plateaus deliberately decode to one
+/// detection per plateau cell, matching the reference exactly.
 library;
 
 import 'dart:typed_data';
@@ -58,8 +57,17 @@ typedef HeatmapDetection = ({double x, double y, double confidence});
 
 /// The learned engine: `ArrowHeatmapNet` behind [ArrowNetInference].
 class LearnedArrowEngine implements ArrowRecognitionEngine {
-  LearnedArrowEngine({required this.inference, this.inputSize = 512})
-    : assert(inputSize > 0 && inputSize % 2 == 0);
+  LearnedArrowEngine({
+    required this.inference,
+    this.inputSize = 512,
+    this.peakThreshold = defaultPeakThreshold,
+  }) : assert(inputSize > 0 && inputSize % 2 == 0);
+
+  /// The distilled artifact's production decode threshold. Must match
+  /// `decode.peak_threshold` in `assets/models/taska-distilled.json`.
+  /// Paired with [isFlatImage], which rejects uniform frames before
+  /// inference — the F1-optimal 0.15 fires on a blank black face.
+  static const double defaultPeakThreshold = 0.20;
 
   @override
   RecognitionEngineId get id => RecognitionEngineId.learned;
@@ -71,16 +79,22 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   /// sidecar's `input.shape` (512 for the current export).
   final int inputSize;
 
+  /// Heatmap peak threshold; defaults to the distilled artifact's
+  /// validation-selected value.
+  final double peakThreshold;
+
   @override
   Future<List<ArrowCandidate>> detectArrows(
     RecognitionImage recognition,
   ) async {
     final rgb = rgbBytesForInference(recognition.image, size: inputSize);
+    if (isFlatImage(rgb)) return const [];
     final (heatmap, offset) = await inference(rgb, inputSize);
     final detections = decodeHeatmapPeaks(
       heatmap: heatmap,
       offset: offset,
       inputSize: inputSize,
+      peakThreshold: peakThreshold,
     );
     // Input-pixel → face space, the shared corner-to-corner mapping
     // (a resize maps the recognition image onto `inputSize` exactly,
@@ -95,6 +109,22 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
         ),
     ]..sort((a, b) => b.confidence.compareTo(a.confidence));
   }
+}
+
+/// Whether [rgb] is a uniform/near-uniform frame (every channel within
+/// [tolerance] of the global min/max). A blank sensor frame, a lens
+/// cap, or a flat test image carries no impact evidence; rejecting it
+/// before inference also keeps the low operating threshold from
+/// manufacturing peaks on black.
+bool isFlatImage(Uint8List rgb, {int tolerance = 2}) {
+  if (rgb.isEmpty) return true;
+  var low = 255;
+  var high = 0;
+  for (final value in rgb) {
+    if (value < low) low = value;
+    if (value > high) high = value;
+  }
+  return high - low <= tolerance;
 }
 
 /// Preprocesses a rectified face for inference: resize to the

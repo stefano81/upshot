@@ -146,19 +146,19 @@ abstract class AppLocalizations {
   /// No description provided for @engineDescription.
   ///
   /// In en, this message translates to:
-  /// **'Peak: disk-template matching (default, best on real photos). Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.'**
+  /// **'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.'**
   String get engineDescription;
 
-  /// Developer-mode-only engine segment label; the warning icon carries the experimental marker.
+  /// Impact-detection engine segment label; the description carries the experimental marker.
   ///
   /// In en, this message translates to:
-  /// **'Learned'**
+  /// **'Distilled'**
   String get engineLearnedLabel;
 
   /// No description provided for @engineLearnedDescription.
   ///
   /// In en, this message translates to:
-  /// **'Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine\'s candidates and over-fires; for comparison, not scoring.'**
+  /// **'Distilled: the compact AnyUp-taught neural engine — the default. Trained on synthetic faces; on real photos it remains experimental, and every proposal is confirmed before scoring.'**
   String get engineLearnedDescription;
 
   /// No description provided for @calibrationManual.

@@ -213,19 +213,20 @@ Entities:
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
-  Implementations: `PeakEngine` (disk-template peak detection — the
-  default, best on real photos: blob merging loses whole hole
+  Implementations: `LearnedArrowEngine` (the AnyUp-distilled
+  `ArrowHeatmapNet` via LiteRT — the default), `PeakEngine`
+  (disk-template peak detection: blob merging loses whole hole
   clusters, which peaks survive; a line cannot correlate with a
-  disk). `DartCvEngine` (pure Dart, no native code) and
-  `OpenCvEngine` (on-device OpenCV via `opencv_dart`) share one
-  hole-detection algorithm, so the settings panel offers them as one
-  Holes choice — OpenCV where the native library loads, Dart
-  elsewhere — while the runtime engine id records which
-  implementation actually ran, keeping per-engine accuracy
-  measurable from real sessions. A `RemoteRecognitionEngine` comes
-  later (Phase 4). The settings panel selects the provider
-  deliberately, and every non-manual arrow records the engine id
-  alongside its provenance. A developer-mode toggle
+  disk), and the Holes choice — `DartCvEngine` (pure Dart, no native
+  code) and `OpenCvEngine` (on-device OpenCV via `opencv_dart`) share
+  one hole-detection algorithm, so the settings panel offers them as
+  one choice, OpenCV where the native library loads and Dart
+  elsewhere. The runtime engine id records which implementation
+  actually ran, keeping per-engine accuracy measurable from real
+  sessions. A `RemoteRecognitionEngine` comes later (Phase 4). The
+  settings panel selects the provider deliberately, and every
+  non-manual arrow records the engine id alongside its provenance. A
+  developer-mode toggle
   (off by default everywhere since 2026-12-18 — the debug surfaces
   are for working on the app, not for whoever holds a debug build)
   makes failures explain themselves and exposes the detector
@@ -300,6 +301,53 @@ own pipelines for now; prefiltering them the same way is a follow-up
 measured against the same scenario.
 
 ## Decided
+
+- **Task A impact detection → AnyUp-distilled student, default**
+  (2026-12-24, #130). The production question is best proposal per
+  byte and per joule, not the largest model. The research teacher —
+  frozen DINOv2-S/14, AnyUp guided upsampling, and a small head —
+  reached 0.613 ± 0.007 synthetic F1 over two seeds against the
+  current architecture's 0.398 ± 0.029, and cut mean localization
+  error to about 0.95 mm. It also exports to LiteRT, but at **353 MB
+  and an estimated 305 GFLOPs per inference**: not an app download,
+  not an on-device engine. The teacher therefore stays a training
+  tool. The shipped engine is the same 398,707-parameter
+  `ArrowHeatmapNet` as before, trained with ground truth plus the
+  teacher's soft heatmap/offset targets. The distilled student is
+  1.6 MB / ~2.4 GFLOPs and exports through the existing validated
+  path. At the shipped 0.20 operating point (paired with a flat-frame
+  guard) the first synthetic comparison is effectively a tie: 0.445
+  F1 for the distilled student against 0.450 for the GT-only student.
+  The real proxy-label run is worse: 0.043 F1 against the current
+  engine's 0.156. The default is therefore a deliberate product
+  choice to exercise the flywheel, **not a claim of state of the art
+  or a measured accuracy win**. Peak and Holes stay selectable in the
+  impact-detection settings, every proposal still requires
+  confirmation, and a clean pulled-arrow benchmark is the gate for
+  any future change of default.
+
+  ```
+  Offline (training only)                 On device (per photo)
+  ┌──────────────────────────┐            ┌──────────────────────────┐
+  │ DINOv2-S + AnyUp teacher │            │ rectified face           │
+  │ (353 MB, ~305 GFLOPs)    │            │ 512 × 512 RGB            │
+  └────────────┬─────────────┘            └────────────┬─────────────┘
+               │ soft heatmap + offset                 ▼
+               ▼                             ┌──────────────────────────┐
+  ┌──────────────────────────┐              │ distilled ArrowHeatmapNet│
+  │ ground truth + teacher   │──train──────▶│ 399k params, 1.6 MB      │
+  │ targets, scale-aware     │              │ heatmap + offset heads   │
+  └──────────────────────────┘              └────────────┬─────────────┘
+                                                         ▼
+                                              peaks → offset → confirmation
+                                                         ▼
+                                                       scoring
+  ```
+
+  The full teacher exporter (`task_a_anyup_export.py`) and the
+  student trainer (`task_a_distillation.py`) both live in `training/`;
+  only the student is bundled. Synthetic training data only — no
+  private photos are baked into either artifact.
 
 - **Task B calibration → arbitrated dual pipeline, Auto default**
   (2026-12-24, #127/#128 follow-up). The learned single-face head

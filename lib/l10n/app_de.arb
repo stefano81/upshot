@@ -4,12 +4,6 @@
   "aboutTitle": "Über",
   "versionTitle": "Version",
   "sourceCodeTitle": "Quellcode",
-  "engineDescription": "Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.",
-  "engineLearnedLabel": "Gelernt",
-  "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
-  },
-  "engineLearnedDescription": "Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.",
   "calibrationManual": "Manuell",
   "calibrationContour": "Automatisch",
   "calibrationDescription": "Manuell: die vier äußersten Punkte des Außenrings antippen. Automatisch: Ringe aus dem Foto erkennen; fällt auf manuelles Antippen zurück, wenn die Erkennung nicht sicher genug ist.",

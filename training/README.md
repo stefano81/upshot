@@ -137,6 +137,65 @@ defaults; GPU/NPU paths have documented precision caveats and are
 not the v1 target). **No AGPL trainers** — this supersedes the
 YOLO11n/Ultralytics draft in TRAINING.md (2026-12-17).
 
+## Task A state-of-the-art comparison (#130)
+
+`experiments/task_a_comparison.py` compares the current
+`ArrowHeatmapNet` against frozen DINOv2-S features with bilinear and
+AnyUp readouts on one split and the app's exact decoder. The synthetic
+set paints at the app's native recognition resolution and then
+downsamples, so large-face holes really shrink to their deployed size.
+The two DINO variants share their trainable head and train-fitted PCA
+projection; only the upsampling changes.
+
+```bash
+uv sync --extra research                 # transformers + timm + einops
+mkdir -p ../debug_out/third_party
+git clone https://github.com/wimmerth/anyup.git \
+  ../debug_out/third_party/anyup          # research-only, gitignored
+
+uv run python -m experiments.task_a_comparison \
+  --epochs 30 --train-length 1024 --val-length 256 --test-length 256 \
+  --device mps
+
+# The existing local real-label cache is a PROXY (fletching-shifted
+# boxes), not verified puncture ground truth:
+uv run python -m experiments.task_a_comparison \
+  --real-cache ../debug_out/trained/all-taska-cache.pt \
+  --epochs 30 --device mps
+```
+
+DINOv2-S is the public stand-in for the issue's gated DINOv3 reference;
+the harness tests the approach rather than reproducing the paper's
+ViT-L numbers. Checkpoints and thresholds are selected on validation,
+and the test decoder is the Dart production decode (no research-only
+NMS). Results land in `debug_out/task-a-sota/`.
+
+### The two artifacts (#130)
+
+The full AnyUp teacher is reproducible but is **not** an app artifact
+(the probe exported to 353 MB / ~305 GFLOPs):
+
+```bash
+uv run python -m experiments.task_a_anyup_export \
+  --teacher-checkpoint ../debug_out/task-a-sota-medium/dino-anyup/seed-20261224/best.pt \
+  --projector ../debug_out/task-a-sota-medium/features/synthetic-scale-256-64-64/dino-anyup/projector.pt \
+  --out ../debug_out/task-a-anyup-full.litert
+```
+
+The app bundles only the distilled student (1.6 MB / ~2.4 GFLOPs):
+
+```bash
+uv run python -m experiments.task_a_distillation --epochs 60
+# -> debug_out/task-a-distillation/distilled/seed-20261224/student.litert
+```
+
+The distilled run trains a GT-only control and the teacher-distilled
+student on the same split, exports both, and writes their metrics
+side by side. Copy the chosen `student.litert` and its `.json`
+sidecar to `assets/models/` as `taska-distilled.litert` /
+`taska-distilled.json` and update the sha256 in
+`assets/models/README.md`.
+
 ## Rules
 
 - **No datasets in this repo or its history.** Labeled data lives
