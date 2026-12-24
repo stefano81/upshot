@@ -97,7 +97,7 @@ jobs:
 
       - name: Install and launch the app
         run: |
-          app_path=$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          app_path=$(find build/ios/iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
           if [ -z "$app_path" ]; then
             echo "::error::The iOS build produced no .app bundle"
             exit 1
