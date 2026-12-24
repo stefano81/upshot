@@ -216,13 +216,16 @@ Entities:
   Implementations: `PeakEngine` (disk-template peak detection — the
   default, best on real photos: blob merging loses whole hole
   clusters, which peaks survive; a line cannot correlate with a
-  disk), `DartCvEngine` (pure Dart, no native code) and `OpenCvEngine`
-  (on-device OpenCV via `opencv_dart`) — the two blob engines share
-  one algorithm so their comparison isolates the platform — and a
-  `RemoteRecognitionEngine` later (Phase 4). The settings panel
-  selects the provider deliberately, and every non-manual arrow
-  records the engine id alongside its provenance, making per-engine
-  accuracy measurable from real sessions. A developer-mode toggle
+  disk). `DartCvEngine` (pure Dart, no native code) and
+  `OpenCvEngine` (on-device OpenCV via `opencv_dart`) share one
+  hole-detection algorithm, so the settings panel offers them as one
+  Holes choice — OpenCV where the native library loads, Dart
+  elsewhere — while the runtime engine id records which
+  implementation actually ran, keeping per-engine accuracy
+  measurable from real sessions. A `RemoteRecognitionEngine` comes
+  later (Phase 4). The settings panel selects the provider
+  deliberately, and every non-manual arrow records the engine id
+  alongside its provenance. A developer-mode toggle
   (off by default everywhere since 2026-12-18 — the debug surfaces
   are for working on the app, not for whoever holds a debug build)
   makes failures explain themselves and exposes the detector
