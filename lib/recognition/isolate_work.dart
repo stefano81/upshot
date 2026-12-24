@@ -20,6 +20,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import '../photos/photo_processing.dart' show decodePhotoBytes;
@@ -30,6 +32,7 @@ import 'engine.dart';
 import 'layout_check.dart';
 import 'rim_estimator.dart';
 import 'sheet_calibration.dart';
+import 'target_selection.dart';
 
 /// Multi-spot calibration: the sheet-level joint fit — every rim
 /// matched to the printed layout, unseen spots placed from it, the
@@ -68,6 +71,188 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
             .estimate(photo, face, pickPoolIndex: pickPoolIndex);
 };
 
+/// One proposer's outcome in the arbitrated calibration — pure
+/// data, sendable across the isolate port.
+class CalibrationCandidate {
+  const CalibrationCandidate({
+    required this.stage,
+    this.homography,
+    this.accepted = false,
+    this.refinementScaleError = 0,
+    this.verdict,
+    this.failureReason,
+  });
+
+  /// Which proposer: `learnedRim` or the classical chain's stage.
+  final AutoCalibrationStage stage;
+
+  /// The proposer's calibration, null when it declined.
+  final Homography? homography;
+
+  /// Whether the verify/refine gate accepted it.
+  final bool accepted;
+
+  /// |s − 1| of the refinement the gate applied, 0 when none — the
+  /// arbitration's "less correction needed" signal.
+  final double refinementScaleError;
+
+  /// The gate's final verdict, null when the proposer declined.
+  final SpotLayoutVerdict? verdict;
+
+  /// Why the proposer declined, when it did.
+  final String? failureReason;
+}
+
+/// Both proposers' outcomes plus the arbitrated winner.
+class ArbitratedCalibrationResult {
+  const ArbitratedCalibrationResult({
+    required this.candidates,
+    this.winner,
+    this.selection,
+  });
+
+  /// Both proposers' outcomes, for the A/B telemetry.
+  final List<CalibrationCandidate> candidates;
+
+  /// The chosen candidate, null when neither proposer produced a
+  /// calibration.
+  final CalibrationCandidate? winner;
+
+  /// #63's selection telemetry from the classical chain.
+  final SelectionResult? selection;
+
+  Homography? get homography => winner?.homography;
+  AutoCalibrationStage? get stage => winner?.stage;
+
+  /// Why no calibration came out, when neither proposer produced
+  /// one — the developer-mode failure detail.
+  String? get failureReason {
+    if (winner != null) return null;
+    final reasons = [
+      for (final candidate in candidates)
+        if (candidate.failureReason != null)
+          '${candidate.stage.name}: ${candidate.failureReason}',
+    ];
+    return reasons.isEmpty ? null : reasons.join('; ');
+  }
+}
+
+/// The arbitration's verdict rank: positive evidence of a correct
+/// layout first, then the honest can't-verify, then a mismatch.
+int _verdictRank(SpotLayoutVerdict? verdict) => switch (verdict) {
+  SpotLayoutVerdict.pass => 0,
+  SpotLayoutVerdict.cantVerify || SpotLayoutVerdict.skipped => 1,
+  SpotLayoutVerdict.mismatch => 2,
+  null => 3,
+};
+
+/// The arbitration: both accepted → the stronger verdict, then the
+/// one needing less refinement, ties to the classical incumbent;
+/// one accepted → it; neither → the classical candidate when it
+/// produced one (today's failure path).
+CalibrationCandidate? pickCalibrationWinner(
+  List<CalibrationCandidate> candidates,
+) {
+  final usable = [
+    for (final candidate in candidates)
+      if (candidate.homography != null) candidate,
+  ];
+  final accepted = [
+    for (final candidate in usable)
+      if (candidate.accepted) candidate,
+  ];
+  if (accepted.isNotEmpty) {
+    accepted.sort((a, b) {
+      final byVerdict = _verdictRank(a.verdict)
+          .compareTo(_verdictRank(b.verdict));
+      if (byVerdict != 0) return byVerdict;
+      final byScale = a.refinementScaleError.compareTo(b.refinementScaleError);
+      if (byScale != 0) return byScale;
+      // Tie: the classical incumbent over the learned challenger.
+      if (a.stage == b.stage) return 0;
+      return a.stage == AutoCalibrationStage.learnedRim ? 1 : -1;
+    });
+    return accepted.first;
+  }
+  // Neither passed the gate — hand the classical candidate to the
+  // existing mismatch path (its telemetry is the richer one).
+  if (usable.isEmpty) return null;
+  return usable.firstWhere(
+    (candidate) => candidate.stage != AutoCalibrationStage.learnedRim,
+    orElse: () => usable.first,
+  );
+}
+
+CalibrationCandidate _verifyCandidate(
+  AutoCalibrationStage stage,
+  Homography? homography,
+  String? failureReason,
+  img.Image photo,
+  TargetFace face,
+  int resolution,
+) {
+  if (homography == null) {
+    return CalibrationCandidate(stage: stage, failureReason: failureReason);
+  }
+  final verification = verifySpotCalibration(
+    photo,
+    face,
+    homography,
+    resolution: resolution,
+    spot: 0,
+  );
+  return CalibrationCandidate(
+    stage: stage,
+    homography: homography,
+    accepted: verification.accepted,
+    refinementScaleError: verification.refinementScaleError,
+    verdict: verification.check.verdict,
+    failureReason: failureReason,
+  );
+}
+
+/// Both single-face proposers, arbitrated through the same
+/// verify/refine gate. Multi-spot faces never come here (the sheet
+/// fit owns their geometry). A null [learned] — the model asset
+/// unavailable — degenerates to the classical chain alone.
+FutureOr<ArbitratedCalibrationResult?> Function() arbitratedCalibrationWork(
+  Uint8List bytes,
+  TargetFace face, {
+  RimEstimator? learned,
+}) => () {
+  final photo = decodePhotoBytes(bytes);
+  if (photo == null) return null;
+  final resolution = recognitionResolution(face);
+
+  final classical = AutoCalibration().estimate(photo, face);
+  final learnedEstimate = learned?.estimate(photo);
+  final candidates = [
+    _verifyCandidate(
+      classical.stage,
+      classical.homography,
+      classical.failureReason,
+      photo,
+      face,
+      resolution,
+    ),
+    if (learned != null)
+      _verifyCandidate(
+        AutoCalibrationStage.learnedRim,
+        learnedEstimate?.homography,
+        learnedEstimate?.failureReason,
+        photo,
+        face,
+        resolution,
+      ),
+  ];
+
+  return ArbitratedCalibrationResult(
+    candidates: candidates,
+    winner: pickCalibrationWinner(candidates),
+    selection: classical.selection,
+  );
+};
+
 /// Recognition's work result: the candidates the engines found,
 /// and the per-spot layout-check telemetry (#63's run-record v2)
 /// computed along the way — the checks the scoring view carries
@@ -82,6 +267,81 @@ class RecognitionWorkResult {
   /// can't-verify too: the field-success rate needs its
   /// denominator.
   final List<SpotLayoutCheck> checks;
+}
+
+/// One candidate calibration's trip through #66's verify/refine
+/// loop: the proposer's homography, the rectified image the loop
+/// settled on, and the final verdict.
+class SpotVerification {
+  const SpotVerification({
+    required this.homography,
+    required this.rectified,
+    required this.layout,
+    required this.check,
+    required this.refinementScaleError,
+  });
+
+  /// The candidate as the proposer produced it — what the run record
+  /// keeps (refinement stays a detection-time correction).
+  final Homography homography;
+
+  /// The rectified face the engine sees: through the refined
+  /// homography when the loop's correction improved the verdict.
+  final img.Image rectified;
+
+  /// The final layout verdict, post-refinement.
+  final LayoutCheckResult layout;
+
+  /// The run-record telemetry for [layout].
+  final SpotLayoutCheck check;
+
+  /// |s − 1| of the refinement kept, 0 when none — the arbitration's
+  /// "less correction needed" signal.
+  final double refinementScaleError;
+
+  /// Whether the accept gate let the candidate through.
+  bool get accepted => layout.verdict != LayoutVerdict.mismatch;
+}
+
+/// Runs #66's measure → correct → re-verify loop for one candidate
+/// calibration. Shared by recognition (the accept gate) and the
+/// arbitrated calibration (the A/B decision).
+SpotVerification verifySpotCalibration(
+  img.Image photo,
+  TargetFace face,
+  Homography homography, {
+  required int resolution,
+  required int spot,
+}) {
+  var rectified = rectifyToFace(photo, homography, resolution: resolution);
+  var layout = checkLayout(rectified, face);
+  var scaleError = 0.0;
+  if (layout.verdict != LayoutVerdict.pass) {
+    final refined = refineFromBoundaries(homography, layout);
+    if (refined != null) {
+      final s = (_radialScaleOf(refined, homography) - 1).abs();
+      if (s <= _maxRefinementScaleError) {
+        final reRectified = rectifyToFace(
+          photo,
+          refined,
+          resolution: resolution,
+        );
+        final rechecked = checkLayout(reRectified, face);
+        if (_refinementImproves(rechecked, layout)) {
+          rectified = reRectified;
+          layout = rechecked;
+          scaleError = s;
+        }
+      }
+    }
+  }
+  return SpotVerification(
+    homography: homography,
+    rectified: rectified,
+    layout: layout,
+    check: SpotLayoutCheck.fromResult(spot: spot, face: face, result: layout),
+    refinementScaleError: scaleError,
+  );
 }
 
 /// Recognition: decode once, rectify per spot, run the engine per
@@ -115,67 +375,44 @@ FutureOr<RecognitionWorkResult> Function() recognitionWork({
   final found = <ArrowCandidate>[];
   final checks = <SpotLayoutCheck>[];
   for (var spot = 0; spot < spotHomographies.length; spot++) {
-    var rectified = rectifyToFace(
+    // #62/#66: the rectified face must agree with the selected type
+    // before the engine scores it — the verify/refine loop, shared
+    // with the arbitrated calibration.
+    final verification = verifySpotCalibration(
       photo,
+      face,
       spotHomographies[spot],
       resolution: resolution,
+      spot: spot,
     );
-    // #62: the rectified face must agree with the selected
-    // type before the engine scores it — mismatch aborts the
-    // run into the flow's failure path (retype, another
-    // target, retake, or recalibrate); too-dim-to-verify
-    // proceeds by design, and the verdict is per spot.
-    var layout = checkLayout(rectified, face);
-    // #66's classical path: measure → correct → re-verify. A
-    // non-pass verdict with boundary measurements that agree on
-    // one scale is a calibration scale error, quantified — fit
-    // the correction, re-rectify, re-check, and keep it only if
-    // the verdict improves. A correction that does not help (or
-    // falls outside the refinement scope below) is dropped and
-    // the spot behaves exactly as it would have without it: the
-    // relax-on-failure is the loop's safety property, and it
-    // lives here, not in the fitter.
-    if (layout.verdict != LayoutVerdict.pass) {
-      final refined = refineFromBoundaries(spotHomographies[spot], layout);
-      if (refined != null &&
-          (_radialScaleOf(refined, spotHomographies[spot]) - 1).abs() <=
-              _maxRefinementScaleError) {
-        final reRectified = rectifyToFace(
-          photo,
-          refined,
-          resolution: resolution,
-        );
-        final rechecked = checkLayout(reRectified, face);
-        if (_refinementImproves(rechecked, layout)) {
-          rectified = reRectified;
-          layout = rechecked;
-        }
-      }
-    }
     // #63's telemetry: the check's per-spot summary rides the work
     // result — and the mismatch exception, below — into the run
     // record, the failing spot's entry included.
-    checks.add(
-      SpotLayoutCheck.fromResult(spot: spot, face: face, result: layout),
-    );
-    if (layout.verdict == LayoutVerdict.mismatch) {
-      throw LayoutMismatchException(spot: spot, result: layout, checks: checks);
+    checks.add(verification.check);
+    if (!verification.accepted) {
+      throw LayoutMismatchException(
+        spot: spot,
+        result: verification.layout,
+        checks: checks,
+      );
     }
     // The derived-spot gate: a spot placed by geometry alone must
     // earn a pass — can't-verify is enough for a rim-confirmed or
     // hand-tapped spot, never for an unconfirmed derivation.
     final requiresPass =
         spot < requireLayoutPass.length && requireLayoutPass[spot];
-    if (requiresPass && layout.verdict != LayoutVerdict.pass) {
+    if (requiresPass && verification.layout.verdict != LayoutVerdict.pass) {
       throw LayoutMismatchException(
         spot: spot,
-        result: layout,
-        reason: 'derived calibration unverifiable — ${layout.reason}',
+        result: verification.layout,
+        reason:
+            'derived calibration unverifiable — '
+            '${verification.layout.reason}',
         checks: checks,
       );
     }
     final spotCandidates = await engine.detectArrows(
-      RecognitionImage(image: rectified, face: face),
+      RecognitionImage(image: verification.rectified, face: face),
     );
     found.addAll([
       for (final candidate in spotCandidates)

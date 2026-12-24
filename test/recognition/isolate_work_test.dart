@@ -74,6 +74,130 @@ void main() {
     expect(result.homography, isNotNull);
   });
 
+  test('arbitrated calibration work survives the isolate send', () async {
+    final estimator = LearnedRimEstimator(
+      inference: (_, _) => [
+        256 / 511, 0, // top
+        509.44 / 511, 256 / 511, // right
+        256 / 511, 499.2 / 511, // bottom
+        0, 256 / 511, // left
+      ],
+    );
+    final result = await Isolate.run(
+      arbitratedCalibrationWork(bytes, metricFace122, learned: estimator),
+    );
+    expect(result, isA<ArbitratedCalibrationResult>());
+    expect(result!.candidates, hasLength(2));
+    expect(result.winner, isNotNull);
+    expect(result.winner!.stage, AutoCalibrationStage.learnedRim);
+    expect(result.homography, isNotNull);
+  });
+
+  test(
+    'arbitrated calibration without the model runs classical alone',
+    () async {
+      final result = await Isolate.run(
+        arbitratedCalibrationWork(bytes, metricFace122),
+      );
+      expect(result, isA<ArbitratedCalibrationResult>());
+      expect(result!.candidates, hasLength(1));
+      expect(
+        result.candidates.single.stage,
+        isNot(AutoCalibrationStage.learnedRim),
+      );
+    },
+  );
+
+  group('pickCalibrationWinner', () {
+    final homography = _identityHomography();
+    CalibrationCandidate classical({
+      bool accepted = true,
+      double scale = 0,
+      SpotLayoutVerdict? verdict,
+    }) => CalibrationCandidate(
+      stage: AutoCalibrationStage.rimContour,
+      homography: homography,
+      accepted: accepted,
+      refinementScaleError: scale,
+      verdict: verdict,
+    );
+    CalibrationCandidate neural({
+      bool accepted = true,
+      double scale = 0,
+      SpotLayoutVerdict? verdict,
+    }) => CalibrationCandidate(
+      stage: AutoCalibrationStage.learnedRim,
+      homography: homography,
+      accepted: accepted,
+      refinementScaleError: scale,
+      verdict: verdict,
+    );
+
+    test('no candidates → null', () {
+      expect(pickCalibrationWinner(const []), isNull);
+    });
+
+    test('one accepted → it', () {
+      expect(
+        pickCalibrationWinner([classical(accepted: false), neural()])?.stage,
+        AutoCalibrationStage.learnedRim,
+      );
+    });
+
+    test('both accepted → the one needing less refinement', () {
+      expect(
+        pickCalibrationWinner([classical(scale: 0.1), neural(scale: 0.02)])
+            ?.stage,
+        AutoCalibrationStage.learnedRim,
+      );
+      expect(
+        pickCalibrationWinner([classical(scale: 0.01), neural(scale: 0.1)])
+            ?.stage,
+        AutoCalibrationStage.rimContour,
+      );
+    });
+
+    test('both accepted → a pass outranks a can\'t-verify', () {
+      expect(
+        pickCalibrationWinner([
+          classical(scale: 0, verdict: SpotLayoutVerdict.cantVerify),
+          neural(scale: 0.1, verdict: SpotLayoutVerdict.pass),
+        ])?.stage,
+        AutoCalibrationStage.learnedRim,
+      );
+    });
+
+    test('both accepted, equal correction → the classical incumbent', () {
+      expect(
+        pickCalibrationWinner([neural(), classical()])?.stage,
+        AutoCalibrationStage.rimContour,
+      );
+    });
+
+    test('neither accepted → the classical candidate', () {
+      expect(
+        pickCalibrationWinner([
+          neural(accepted: false),
+          classical(accepted: false),
+        ])?.stage,
+        AutoCalibrationStage.rimContour,
+      );
+    });
+
+    test('only the learned proposer produced → it', () {
+      expect(
+        pickCalibrationWinner([
+          const CalibrationCandidate(
+            stage: AutoCalibrationStage.rimContour,
+            failureReason: 'no contour',
+          ),
+          neural(accepted: false),
+        ])?.stage,
+        AutoCalibrationStage.learnedRim,
+      );
+    });
+  });
+
   test('the real learned rim inference survives the isolate send', () async {
     if (!liteRtAvailable) return;
     final model = File('assets/models/taskb-regression.litert')
