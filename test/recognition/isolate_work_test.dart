@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -10,6 +11,8 @@ import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/layout_check.dart';
+import 'package:upshot/recognition/learned_inference.dart';
+import 'package:upshot/recognition/learned_rim.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 
 import 'synthetic_face.dart';
@@ -52,6 +55,36 @@ void main() {
     // closures must come back with a verdict, not die at the send.
     expect(sheet, isA<SheetEstimateResult>());
     expect(spot, isA<AutoCalibrationResult>());
+  });
+
+  test('the learned rim estimator survives the isolate send', () async {
+    final estimator = LearnedRimEstimator(
+      inference: (_, _) => [
+        256 / 511, 0, // top
+        509.44 / 511, 256 / 511, // right
+        256 / 511, 499.2 / 511, // bottom
+        0, 256 / 511, // left
+      ],
+    );
+    final result = await Isolate.run(
+      faceCalibrationWork(bytes, metricFace122, learned: estimator),
+    );
+    expect(result, isA<AutoCalibrationResult>());
+    expect(result!.stage, AutoCalibrationStage.learnedRim);
+    expect(result.homography, isNotNull);
+  });
+
+  test('the real learned rim inference survives the isolate send', () async {
+    if (!liteRtAvailable) return;
+    final model = File('assets/models/taskb-regression.litert')
+        .readAsBytesSync();
+    final estimator = LearnedRimEstimator(
+      inference: learnedRimInference(model),
+    );
+    final result = await Isolate.run(
+      faceCalibrationWork(bytes, metricFace122, learned: estimator),
+    );
+    expect(result, isA<AutoCalibrationResult>());
   });
 
   test('recognition work survives the isolate send', () async {
