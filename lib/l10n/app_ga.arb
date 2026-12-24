@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.",
   "calibrationTitle": "Calabrú na haghaidhe",
   "calibrationManual": "Lámhleabhar",
-  "calibrationAutomatic": "Uathoibríoch",
+  "calibrationContour": "Uathoibríoch",
   "calibrationDescription": "Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.",
   "unitsTitle": "Aonaid",
   "unitsImperial": "Impiriúla",

@@ -46,11 +46,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationManual => 'Manual';
 
   @override
-  String get calibrationAutomatic => 'Automatic';
+  String get calibrationContour => 'Contour';
+
+  @override
+  String get calibrationNeural => 'Neural';
 
   @override
   String get calibrationDescription =>
-      'Manual: tap the outer ring\'s four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.';
+      'Manual: tap the outer ring\'s four extremes. Contour: find the rings by their edges. Neural: a trained network places the rim points. Both automatic modes refine the same way and fall back to manual taps when not confident.';
+
+  @override
+  String get calibrationNeuralNote =>
+      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
 
   @override
   String get unitsTitle => 'Units';
@@ -1504,22 +1511,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Task A — hole detection';
+  String get taskASectionTitle => 'Impact detection';
 
   @override
-  String get taskBSectionTitle => 'Task B — face alignment';
-
-  @override
-  String get taskBPipelineClassical => 'Classical chain';
-
-  @override
-  String get taskBPipelineLearned => 'Learned alignment';
-
-  @override
-  String get taskBPipelineDescription =>
-      'Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.';
-
-  @override
-  String get taskBExperimentalNote =>
-      'Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable.';
+  String get taskBSectionTitle => 'Face alignment';
 }

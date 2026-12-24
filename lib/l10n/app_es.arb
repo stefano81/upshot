@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Aprendido: el motor neuronal — altamente experimental, entrenado solo con caras sintéticas. En las fotos reales de hoy recupera alrededor del 29 % de los candidatos del motor Peak y dispara en exceso; para comparar, no para puntuar.",
   "calibrationTitle": "Calibración de la cara",
   "calibrationManual": "Manual",
-  "calibrationAutomatic": "Automática",
+  "calibrationContour": "Automática",
   "calibrationDescription": "Manual: toca los cuatro extremos del anillo exterior. Automática: detecta los anillos en la foto; vuelve a los toques manuales cuando la detección no es fiable.",
   "unitsTitle": "Unidades",
   "unitsImperial": "Imperiales",

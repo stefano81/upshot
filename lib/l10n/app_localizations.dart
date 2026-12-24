@@ -185,17 +185,29 @@ abstract class AppLocalizations {
   /// **'Manual'**
   String get calibrationManual;
 
-  /// No description provided for @calibrationAutomatic.
+  /// No description provided for @calibrationContour.
   ///
   /// In en, this message translates to:
-  /// **'Automatic'**
-  String get calibrationAutomatic;
+  /// **'Contour'**
+  String get calibrationContour;
+
+  /// No description provided for @calibrationNeural.
+  ///
+  /// In en, this message translates to:
+  /// **'Neural'**
+  String get calibrationNeural;
 
   /// No description provided for @calibrationDescription.
   ///
   /// In en, this message translates to:
-  /// **'Manual: tap the outer ring\'s four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.'**
+  /// **'Manual: tap the outer ring\'s four extremes. Contour: find the rings by their edges. Neural: a trained network places the rim points. Both automatic modes refine the same way and fall back to manual taps when not confident.'**
   String get calibrationDescription;
+
+  /// No description provided for @calibrationNeuralNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.'**
+  String get calibrationNeuralNote;
 
   /// No description provided for @unitsTitle.
   ///
@@ -2408,38 +2420,14 @@ abstract class AppLocalizations {
   /// No description provided for @taskASectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Task A — hole detection'**
+  /// **'Impact detection'**
   String get taskASectionTitle;
 
   /// No description provided for @taskBSectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Task B — face alignment'**
+  /// **'Face alignment'**
   String get taskBSectionTitle;
-
-  /// No description provided for @taskBPipelineClassical.
-  ///
-  /// In en, this message translates to:
-  /// **'Classical chain'**
-  String get taskBPipelineClassical;
-
-  /// No description provided for @taskBPipelineLearned.
-  ///
-  /// In en, this message translates to:
-  /// **'Learned alignment'**
-  String get taskBPipelineLearned;
-
-  /// No description provided for @taskBPipelineDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.'**
-  String get taskBPipelineDescription;
-
-  /// No description provided for @taskBExperimentalNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable.'**
-  String get taskBExperimentalNote;
 }
 
 class _AppLocalizationsDelegate

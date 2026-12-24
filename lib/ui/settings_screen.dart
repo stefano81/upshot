@@ -116,6 +116,59 @@ class SettingsScreen extends ConsumerWidget {
             // consent outlives that developer-mode gate, and a
             // paused consent must stay answerable.
             const _StaleConsentPrompt(),
+            // Pipeline order: alignment first (task B), then hole
+            // detection (task A) — the order the photo actually runs.
+            SettingsSection(
+              label: l10n.calibrationTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.taskBSectionTitle,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<CalibrationMode>(
+                        key: const ValueKey('calibration-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: CalibrationMode.manual,
+                            label: Text(l10n.calibrationManual),
+                          ),
+                          ButtonSegment(
+                            value: CalibrationMode.contour,
+                            label: Text(l10n.calibrationContour),
+                          ),
+                          ButtonSegment(
+                            value: CalibrationMode.neural,
+                            label: Text(l10n.calibrationNeural),
+                          ),
+                        ],
+                        selected: {settings.calibration},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setCalibration(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.calibrationDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      if (settings.calibration == CalibrationMode.neural) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.calibrationNeuralNote,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
             SettingsSection(
               label: l10n.recognitionEngineTitle,
               children: [
@@ -165,78 +218,6 @@ class SettingsScreen extends ConsumerWidget {
                         _engineDescription(l10n, settings),
                         style: theme.textTheme.bodySmall,
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SettingsSection(
-              label: l10n.calibrationTitle,
-              children: [
-                Padding(
-                  padding: SettingsSection.blockPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.taskBSectionTitle,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      SegmentedButton<CalibrationMode>(
-                        key: const ValueKey('calibration-choice'),
-                        segments: [
-                          ButtonSegment(
-                            value: CalibrationMode.manual,
-                            label: Text(l10n.calibrationManual),
-                          ),
-                          ButtonSegment(
-                            value: CalibrationMode.automatic,
-                            label: Text(l10n.calibrationAutomatic),
-                          ),
-                        ],
-                        selected: {settings.calibration},
-                        onSelectionChanged: (selection) => ref
-                            .read(settingsProvider.notifier)
-                            .setCalibration(selection.first),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.calibrationDescription,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      if (settings.developerMode &&
-                          settings.calibration ==
-                              CalibrationMode.automatic) ...[
-                        const SizedBox(height: 12),
-                        SegmentedButton<TaskBPipeline>(
-                          key: const ValueKey('task-b-pipeline-choice'),
-                          segments: [
-                            ButtonSegment(
-                              value: TaskBPipeline.classical,
-                              label: Text(l10n.taskBPipelineClassical),
-                            ),
-                            ButtonSegment(
-                              value: TaskBPipeline.learned,
-                              label: Text(l10n.taskBPipelineLearned),
-                            ),
-                          ],
-                          selected: {_taskBPipelineShown(settings)},
-                          onSelectionChanged: (selection) => ref
-                              .read(settingsProvider.notifier)
-                              .setTaskBPipeline(selection.first),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.taskBPipelineDescription,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.taskBExperimentalNote,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -592,16 +573,6 @@ class SettingsScreen extends ConsumerWidget {
       return RecognitionEngineChoice.peak;
     }
     return settings.engine;
-  }
-
-  /// What the Task-B pipeline picker shows selected: a stored learned
-  /// choice with the developer gate closed runs the classical chain.
-  TaskBPipeline _taskBPipelineShown(AppSettings settings) {
-    if (settings.taskBPipeline == TaskBPipeline.learned &&
-        !settings.developerMode) {
-      return TaskBPipeline.classical;
-    }
-    return settings.taskBPipeline;
   }
 
   /// The engine section's description line: the OpenCV note when

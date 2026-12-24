@@ -763,7 +763,7 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.automatic,
+                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -831,7 +831,7 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.automatic,
+                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -882,7 +882,7 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.automatic,
+                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -962,7 +962,7 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.automatic,
+                calibrationMode: CalibrationMode.contour,
                 runWork: gated,
                 onArrow: (value, isX, spot, x, y, source) {},
               ),
@@ -1091,7 +1091,7 @@ void main() {
     // the painted 122 cm face is the only target in frame, so the
     // pool's winner is its rim, type-verified.
     final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.automatic);
+    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
 
@@ -1147,7 +1147,7 @@ void main() {
       ),
     );
     final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.automatic);
+    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     // The user's sheet won: calibrated, no question, no failure.
@@ -1201,7 +1201,7 @@ void main() {
       ),
     );
     final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.automatic);
+    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     // The question is up: the prompt, a numbered circle per
@@ -1547,7 +1547,7 @@ void main() {
     // any taps.
     tester
         .state<_FlowHarnessState>(find.byType(_FlowHarness))
-        .update(calibrationMode: CalibrationMode.automatic);
+        .update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);

@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.",
   "calibrationTitle": "Auflagen-Kalibrierung",
   "calibrationManual": "Manuell",
-  "calibrationAutomatic": "Automatisch",
+  "calibrationContour": "Automatisch",
   "calibrationDescription": "Manuell: die vier äußersten Punkte des Außenrings antippen. Automatisch: Ringe aus dem Foto erkennen; fällt auf manuelles Antippen zurück, wenn die Erkennung nicht sicher genug ist.",
   "unitsTitle": "Einheiten",
   "unitsImperial": "Imperial",

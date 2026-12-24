@@ -60,27 +60,24 @@ enum RecognitionEngineChoice {
   learned,
 }
 
-/// How the photo's perspective calibration is obtained.
+/// How the photo's perspective calibration is obtained. The two
+/// automatic modes differ in what proposes the rim — the classical
+/// contour chain or the learned neural head — then share the same
+/// refinement and fall back to manual taps when unconvinced.
 enum CalibrationMode {
   /// The four-point tap calibration (the correction UI).
   manual,
 
-  /// Automatic ring-based estimation, falling back to manual taps
-  /// when it fails or lacks confidence.
-  automatic,
-}
+  /// Automatic ring estimation by the classical chain: contour →
+  /// gradient vote → zone profile.
+  contour,
 
-/// Which single-face alignment pipeline proposes the calibration.
-/// Multi-spot faces always use the sheet fit.
-enum TaskBPipeline {
-  /// The classical contour → gradient-vote → zone-profile chain.
-  classical,
+  /// Automatic ring estimation by the learned coordinate head, then
+  /// the same refinement and verification. Experimental.
+  neural;
 
-  /// The learned coordinate head, then the same refinement and
-  /// verification. Developer mode only: the settings screen shows
-  /// the segment and the provider constructs it just while that gate
-  /// is open (a stored choice with the gate closed runs classical).
-  learned,
+  /// Whether this mode estimates the calibration from the photo.
+  bool get isAutomatic => this != CalibrationMode.manual;
 }
 
 /// How measurements are *displayed*. Equipment specs always store
@@ -95,15 +92,11 @@ class AppSettings {
   /// setting's constructor default and the view-layer's
   /// loading-time fallback both read this, so they cannot drift
   /// (#110 — they did once: automatic here, manual there).
-  static const CalibrationMode defaultCalibration = CalibrationMode.automatic;
-
-  /// The Task-B pipeline default: the classical chain.
-  static const TaskBPipeline defaultTaskBPipeline = TaskBPipeline.classical;
+  static const CalibrationMode defaultCalibration = CalibrationMode.contour;
 
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
     this.calibration = defaultCalibration,
-    this.taskBPipeline = defaultTaskBPipeline,
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
     this.languageCode,
@@ -130,10 +123,6 @@ class AppSettings {
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;
-
-  /// The single-face alignment pipeline. Multi-spot faces ignore it
-  /// (the sheet fit is their only automatic path).
-  final TaskBPipeline taskBPipeline;
 
   /// Display units for measurements (equipment specs today).
   final UnitSystem unitSystem;
@@ -249,7 +238,6 @@ class AppSettings {
   AppSettings copyWith({
     RecognitionEngineChoice? engine,
     CalibrationMode? calibration,
-    TaskBPipeline? taskBPipeline,
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
@@ -267,7 +255,6 @@ class AppSettings {
   }) => AppSettings(
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
-    taskBPipeline: taskBPipeline ?? this.taskBPipeline,
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
     lensSize: lensSize ?? this.lensSize,
@@ -292,7 +279,6 @@ class AppSettings {
   AppSettings withLanguageCode(String? code) => AppSettings(
     engine: engine,
     calibration: calibration,
-    taskBPipeline: taskBPipeline,
     unitSystem: unitSystem,
     themeMode: themeMode,
     languageCode: code,
@@ -348,7 +334,7 @@ class AppSettings {
 }
 
 /// The persisted settings, loaded from SharedPreferences. While the
-/// load is in flight consumers see the defaults (peak + manual).
+/// load is in flight consumers see the defaults (peak + contour).
 final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
 );
@@ -373,9 +359,31 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _freeArrowsKey = 'free.arrowsPerEnd';
   static const _firstRunHintKey = 'hints.firstRun';
 
+  /// Reads the calibration mode, migrating the pre-split storage:
+  /// `recognition.calibration` held manual/automatic and the
+  /// automatic pipeline lived in its own `recognition.taskBPipeline`
+  /// key.
+  static CalibrationMode _loadCalibration(SharedPreferences prefs) {
+    final stored = prefs.getString(_calibrationKey);
+    final mode = CalibrationMode.values.asNameMap()[stored];
+    if (mode != null) return mode;
+    // 'automatic' no longer names a mode — it splits by the old
+    // pipeline key. Absent or corrupt values land on the default.
+    if (stored == 'automatic' &&
+        prefs.getString(_taskBPipelineKey) == 'learned') {
+      return CalibrationMode.neural;
+    }
+    return AppSettings.defaultCalibration;
+  }
+
   @override
   Future<AppSettings> build() async {
     final prefs = await SharedPreferences.getInstance();
+    final calibration = _loadCalibration(prefs);
+    // The migration above folded the old pipeline key into the mode.
+    if (prefs.containsKey(_taskBPipelineKey)) {
+      await prefs.remove(_taskBPipelineKey);
+    }
     return AppSettings(
       // asNameMap + fallback: a stale or corrupted value must not
       // crash startup — it just falls back to the default.
@@ -384,16 +392,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
             _engineKey,
           )] ??
           RecognitionEngineChoice.peak,
-      calibration:
-          CalibrationMode.values.asNameMap()[prefs.getString(
-            _calibrationKey,
-          )] ??
-          CalibrationMode.automatic,
-      taskBPipeline:
-          TaskBPipeline.values.asNameMap()[prefs.getString(
-            _taskBPipelineKey,
-          )] ??
-          TaskBPipeline.classical,
+      calibration: calibration,
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,
@@ -431,11 +430,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setCalibration(CalibrationMode calibration) => _mutate(
     (settings) => settings.copyWith(calibration: calibration),
     (prefs) => prefs.setString(_calibrationKey, calibration.name),
-  );
-
-  Future<void> setTaskBPipeline(TaskBPipeline pipeline) => _mutate(
-    (settings) => settings.copyWith(taskBPipeline: pipeline),
-    (prefs) => prefs.setString(_taskBPipelineKey, pipeline.name),
   );
 
   Future<void> setUnitSystem(UnitSystem unitSystem) => _mutate(
@@ -644,14 +638,12 @@ final rimModelBytesProvider = FutureProvider<Uint8List>(
   (ref) => loadLearnedRimModelAsset(),
 );
 
-/// The learned single-face estimator when the developer-only
-/// pipeline is selected and its asset is ready. Null means the
-/// classical chain runs — the default, the gate-closed fallback,
-/// and the loading/error fallback.
+/// The learned single-face estimator when the neural calibration is
+/// selected and its asset is ready. Null means the contour chain
+/// runs — the default, and the loading/error fallback.
 final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
   final settings = ref.watch(settingsProvider).value;
-  if (settings?.taskBPipeline != TaskBPipeline.learned ||
-      !(settings?.developerMode ?? false)) {
+  if (settings?.calibration != CalibrationMode.neural) {
     return null;
   }
   final model = ref.watch(rimModelBytesProvider);

@@ -46,11 +46,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get calibrationManual => 'Kézi';
 
   @override
-  String get calibrationAutomatic => 'Automatikus';
+  String get calibrationContour => 'Automatikus';
+
+  @override
+  String get calibrationNeural => 'Neural';
 
   @override
   String get calibrationDescription =>
       'Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.';
+
+  @override
+  String get calibrationNeuralNote =>
+      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
 
   @override
   String get unitsTitle => 'Mértékegységek';
@@ -1513,22 +1520,8 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Task A — hole detection';
+  String get taskASectionTitle => 'Impact detection';
 
   @override
-  String get taskBSectionTitle => 'Task B — face alignment';
-
-  @override
-  String get taskBPipelineClassical => 'Classical chain';
-
-  @override
-  String get taskBPipelineLearned => 'Learned alignment';
-
-  @override
-  String get taskBPipelineDescription =>
-      'Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.';
-
-  @override
-  String get taskBExperimentalNote =>
-      'Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable.';
+  String get taskBSectionTitle => 'Face alignment';
 }

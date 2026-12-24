@@ -250,7 +250,7 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: peak engine, automatic calibration, imperial
+    // Defaults: peak engine, contour calibration, imperial
     // units, system theme.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
@@ -260,7 +260,12 @@ void main() {
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
-    expect(calibrationButton.selected, {CalibrationMode.automatic});
+    expect(calibrationButton.selected, {CalibrationMode.contour});
+    expect(calibrationButton.segments.map((segment) => segment.value), [
+      CalibrationMode.manual,
+      CalibrationMode.contour,
+      CalibrationMode.neural,
+    ]);
     final unitsButton = tester.widget<SegmentedButton<UnitSystem>>(
       find.byKey(const ValueKey('unit-system-choice')),
     );
@@ -336,6 +341,27 @@ void main() {
       200,
     );
     expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
+  });
+
+  testWidgets('the pre-split calibration storage migrates to one mode', (
+    tester,
+  ) async {
+    // Before the split: automatic + the learned pipeline in its own
+    // key. It must come back as the single neural mode, and the old
+    // key must be folded away.
+    SharedPreferences.setMockInitialValues({
+      'recognition.calibration': 'automatic',
+      'recognition.taskBPipeline': 'learned',
+    });
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
+      find.byKey(const ValueKey('calibration-choice')),
+    );
+    expect(calibrationButton.selected, {CalibrationMode.neural});
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('recognition.taskBPipeline'), isFalse);
   });
 
   testWidgets('the About screen names the build and links the repo', (

@@ -147,13 +147,13 @@ class PhotoScoringView extends StatefulWidget {
   final ArrowRecognitionEngine engine;
 
   /// How the calibration is obtained: automatic ring estimation
-  /// first (falling back to manual taps when it fails), or manual
-  /// four-point taps only.
+  /// first (contour or neural, falling back to manual taps when it
+  /// fails), or manual four-point taps only.
   final CalibrationMode calibrationMode;
 
-  /// The alternative single-face learned aligner, when the
-  /// developer-only Task-B pipeline is selected. Null keeps the
-  /// classical chain; multi-spot faces ignore it.
+  /// The alternative single-face learned aligner, when the neural
+  /// calibration is selected. Null keeps the contour chain;
+  /// multi-spot faces ignore it.
   final RimEstimator? learnedRim;
 
   /// The long-press lens's size — the user's setting, defaulting
@@ -303,7 +303,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   void initState() {
     super.initState();
     _photoInfo = _decodeInfo(widget.photoBytes);
-    if (widget.calibrationMode == CalibrationMode.automatic) {
+    if (widget.calibrationMode.isAutomatic) {
       // Post-frame: the run reports its failures through
       // localizations, which cannot be resolved from initState.
       WidgetsBinding.instance.addPostFrameCallback(
@@ -540,7 +540,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       unawaited(_startRecognition());
     }
     if (oldWidget.calibrationMode != widget.calibrationMode &&
-        widget.calibrationMode == CalibrationMode.automatic &&
+        widget.calibrationMode.isAutomatic &&
         _spotHomographies == null) {
       unawaited(_autoCalibrate());
     }

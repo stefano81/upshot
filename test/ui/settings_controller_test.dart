@@ -96,14 +96,14 @@ void main() {
     expect(newer.version, AppSettings.consentTextVersion + 1);
   });
 
-  test('taskBPipeline defaults to classical and survives copies', () {
-    expect(const AppSettings().taskBPipeline, TaskBPipeline.classical);
-    const learned = AppSettings(taskBPipeline: TaskBPipeline.learned);
-    expect(learned.copyWith().taskBPipeline, TaskBPipeline.learned);
-    expect(learned.withLanguageCode('it').taskBPipeline, TaskBPipeline.learned);
+  test('calibration defaults to contour and survives copies', () {
+    expect(const AppSettings().calibration, CalibrationMode.contour);
+    const neural = AppSettings(calibration: CalibrationMode.neural);
+    expect(neural.copyWith().calibration, CalibrationMode.neural);
+    expect(neural.withLanguageCode('it').calibration, CalibrationMode.neural);
     expect(
-      learned.copyWith(taskBPipeline: TaskBPipeline.classical).taskBPipeline,
-      TaskBPipeline.classical,
+      neural.copyWith(calibration: CalibrationMode.manual).calibration,
+      CalibrationMode.manual,
     );
   });
 }

@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.",
   "calibrationTitle": "Cél kalibrálása",
   "calibrationManual": "Kézi",
-  "calibrationAutomatic": "Automatikus",
+  "calibrationContour": "Automatikus",
   "calibrationDescription": "Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.",
   "unitsTitle": "Mértékegységek",
   "unitsImperial": "Angolszász",

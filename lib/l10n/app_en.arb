@@ -17,8 +17,10 @@
   "engineLearnedDescription": "Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine's candidates and over-fires; for comparison, not scoring.",
   "calibrationTitle": "Face calibration",
   "calibrationManual": "Manual",
-  "calibrationAutomatic": "Automatic",
-  "calibrationDescription": "Manual: tap the outer ring's four extremes. Automatic: detect the rings from the photo; falls back to manual taps when detection is not confident enough.",
+  "calibrationContour": "Contour",
+  "calibrationNeural": "Neural",
+  "calibrationDescription": "Manual: tap the outer ring's four extremes. Contour: find the rings by their edges. Neural: a trained network places the rim points. Both automatic modes refine the same way and fall back to manual taps when not confident.",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "unitsTitle": "Units",
   "unitsImperial": "Imperial",
   "unitsMetric": "Metric",
@@ -964,10 +966,6 @@
       }
     }
   },
-  "taskASectionTitle": "Task A — hole detection",
-  "taskBSectionTitle": "Task B — face alignment",
-  "taskBPipelineClassical": "Classical chain",
-  "taskBPipelineLearned": "Learned alignment",
-  "taskBPipelineDescription": "Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.",
-  "taskBExperimentalNote": "Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable."
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

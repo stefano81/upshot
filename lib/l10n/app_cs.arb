@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.",
   "calibrationTitle": "Kalibrace terče",
   "calibrationManual": "Ruční",
-  "calibrationAutomatic": "Automatická",
+  "calibrationContour": "Automatická",
   "calibrationDescription": "Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.",
   "unitsTitle": "Jednotky",
   "unitsImperial": "Imperiální",

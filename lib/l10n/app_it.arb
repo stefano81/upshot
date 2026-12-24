@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Appreso: il motore neurale — altamente sperimentale, addestrato solo su facce sintetiche. Oggi sulle foto reali recupera circa il 29% dei candidati del motore Peak e genera rilevamenti in eccesso; per confronto, non per assegnare punteggi.",
   "calibrationTitle": "Calibrazione della faccia",
   "calibrationManual": "Manuale",
-  "calibrationAutomatic": "Automatica",
+  "calibrationContour": "Automatica",
   "calibrationDescription": "Manuale: tocca i quattro estremi dell'anello esterno. Automatica: rileva gli anelli dalla foto; torna ai tocchi manuali quando il rilevamento non è abbastanza affidabile.",
   "unitsTitle": "Unità",
   "unitsImperial": "Imperiali",

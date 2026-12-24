@@ -17,7 +17,7 @@
   "engineLearnedDescription": "Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.",
   "calibrationTitle": "Hedef kalibrasyonu",
   "calibrationManual": "Manuel",
-  "calibrationAutomatic": "Otomatik",
+  "calibrationContour": "Otomatik",
   "calibrationDescription": "Manuel: dış halkanın dört ucuna dokun. Otomatik: halkaları fotoğraftan algılar; algılama yeterince güvenilir değilse manuel dokunuşlara döner.",
   "unitsTitle": "Birimler",
   "unitsImperial": "İngiliz",
