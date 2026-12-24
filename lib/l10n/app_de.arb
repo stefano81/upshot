@@ -919,5 +919,8 @@
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
   "taskBSectionTitle": "Face alignment",
-  "aboutAcknowledgement": "With the support of Millennium Archers"
+  "aboutAcknowledgement": "With the support of Millennium Archers",
+  "engineDescription": "Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.",
+  "engineAiLabel": "AI",
+  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation."
 }
