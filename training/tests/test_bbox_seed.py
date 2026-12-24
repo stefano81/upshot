@@ -136,6 +136,14 @@ def test_load_target_boxes_dedups_and_drops(tmp_path: Path) -> None:
     }
 
 
+def test_load_target_boxes_can_keep_augmented_variants(tmp_path: Path) -> None:
+    _write_bbox_pool(tmp_path)
+    records, dropped = load_target_boxes(tmp_path, dedup=False)
+    # The valid split's same-stem flip is now a training example too.
+    assert [record.stem for record in records] == ["scene", "other", "scene"]
+    assert "duplicate-stem" not in dropped
+
+
 def test_bbox_seed_rim_labels_round_trip(tmp_path: Path) -> None:
     _write_bbox_pool(tmp_path)
     dataset = BboxSeedRim(tmp_path, size=64)
