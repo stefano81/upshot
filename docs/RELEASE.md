@@ -5,19 +5,20 @@ install. [release-on-tag.yml](../.github/workflows/release-on-tag.yml)
 runs on every tag and does the whole job:
 
 - the test suite runs first — a failure stops the release;
-- a release **APK**, signed with the upload keystore, is attached
-  to the tag's GitHub release (the sideloading channel);
-- a release **AAB**, same signing, is pushed to the Play Store's
-  **internal testing** track (the authorized-tester channel:
-  invite by email, no review, updates reach testers in minutes;
-  production can be promoted from it later).
+- an unsigned **iOS IPA** is attached to the tag's GitHub release
+  (the sideloading channel: sign it with your own Apple ID via
+  AltStore/Sideloadly, or with a development certificate, before
+  installing).
+
+There is no Play upload: the Android artifacts and the Play step
+were retired on 2026-12-24. The keystore and Play Console setup
+below remains for manual store uploads; CI no longer uses it.
 
 The version name comes from the tag (`v1.2.0` → `1.2.0`); the
 build number is the workflow run + 100 (`1.2.0+104` = run 4). The
-offset is deliberate: Play requires strictly increasing version
-codes, the one-time manual console upload below occupies build
-number 1, and GitHub would restart this counter at 1 if the
-workflow file were ever renamed. The About section in the app's
+offset keeps CI builds above the one-time manual console upload
+(build number 1) and above this counter should the workflow file
+ever be renamed. The About section in the app's
 settings shows the same `version+build` string, so a tester's
 report names the exact build — and the run-record envelope's
 `appVersion` (M2) will carry the same string from
@@ -25,8 +26,9 @@ report names the exact build — and the run-record envelope's
 
 ## One-time setup
 
-The developer account already exists; what's missing is the app,
-the key, and the wiring.
+This section is for **manual Play uploads** — CI's GitHub release
+is iOS-only and needs none of it. The developer account already
+exists; what's missing is the app, the key, and the wiring.
 
 ### 1. The upload keystore
 
@@ -157,8 +159,9 @@ Notes for whoever transcribes:
     git tag vX.Y.Z
     git push origin vX.Y.Z
 
-CI tests, signs, publishes both channels, and stamps the run
-number into the build number. Nothing else to do.
+CI tests, builds the unsigned iOS IPA, and attaches it to the
+GitHub release. Nothing else to do — sign the IPA with your own
+Apple ID (or a development certificate) before installing.
 
 ## The collection Worker
 
@@ -270,21 +273,18 @@ deploy" sequence is the manual equivalent of what CI now runs.
 
 ## Notes
 
-- **Debug-signed installs can't upgrade in place**: GitHub APKs
-  from before the keystore was set up are signed with the debug
-  key, and Android refuses an update signed differently.
-  Uninstall first — local history (sessions, photos) is wiped with
-  it.
+- **iOS sideloading**: the release IPA is unsigned. Sign it with
+  your own Apple ID (AltStore, Sideloadly) or a development
+  certificate before installing; updates must be signed with the
+  same identity.
 - **Local release builds** with real signing: export the four
-  `UPSHOT_*` variables before `flutter build apk --release`
-  (gradle reads them at configuration time; without them it falls
-  back to debug signing so `flutter run --release` keeps working).
-- **Production later**: promote internal-track releases in the
-  console when ready; moving the workflow itself to the
-  production track means review for every release and, on
-  personal accounts, the 20-testers-for-14-days requirement
-  first. Internal testing was chosen precisely to keep sharing
-  with authorized people review-free.
+  `UPSHOT_*` variables before `flutter build apk --release` or
+  `flutter build appbundle --release` (gradle reads them at
+  configuration time; without them it falls back to debug signing
+  so `flutter run --release` keeps working).
+- **Play later**: CI no longer uploads to Play. If the Android
+  channel resumes, the keystore and Play setup above is the path,
+  and the upload step returns to the workflow then.
 - **Public-release gate — upload-screening recovery UI (#125)**:
   closed-testing builds may run #121's queue-side screening without
   UI. Before the first public release, #125 must be closed: blocked

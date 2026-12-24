@@ -1,26 +1,22 @@
-# Release on tag: run the tests, then ship — a signed APK on the
-# tag's GitHub release (sideloading) and a signed AAB on the Play
-# Store's internal testing track (authorized testers).
+# Release on tag: run the tests, then attach an unsigned iOS IPA
+# to the tag's GitHub release. No Play upload — the Android
+# artifacts and the Play step were retired 2026-12-24.
 #
-# Signing comes from the upload keystore in the repo's secrets and
-# the Play upload from a service-account key (docs/RELEASE.md has
-# the one-time setup). Until those secrets exist, the workflow
-# degrades to the previous behavior: a debug-signed APK on the
-# GitHub release and no Play upload.
+# The IPA is unsigned: CI has no Apple certificate or provisioning
+# profile. It is a sideloading artifact — sign it with your own
+# Apple ID (AltStore, Sideloadly) or a development certificate
+# before installing. A signed build needs the certificate and
+# profile as secrets; that is a separate, deliberate step.
 #
 # The service bearer (UPSHOT_APP_TOKEN, #54) is baked into the
 # build via --dart-define from the repo's secrets — the same
-# channel as the keystore. A missing secret fails the workflow
-# loudly: a release build without it would 401 every service call
-# at runtime (docs/DATA_SERVICE.md "Auth model" for rotation).
+# channel as before. A missing secret fails the workflow
+# loudly: a release that cannot talk to the service is worse than
+# no release.
 #
 # The version name comes from the tag (v1.2.0 → 1.2.0). The build
-# number is the workflow run + 100: Play requires strictly
-# increasing version codes, and the offset keeps CI builds above
-# the one-time manual console upload (build number 1,
-# docs/RELEASE.md) and above this counter should the file ever be
-# renamed (GitHub counts runs per workflow file; a rename restarts
-# the counter at 1).
+# number is the workflow run + 100, preserving the monotonic
+# sequence the Android/Play builds used.
 
 name: Release on tag
 
@@ -33,15 +29,12 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: macos-latest
+    timeout-minutes: 60
     env:
       # Secrets can't be read directly in a step `if:` — that fails
-      # workflow-file validation and every push goes red with a 0s
-      # "workflow file issue" run. Route through env instead. These
-      # are booleans only; the real secrets stay step-scoped below so
-      # tests and third-party steps never inherit them (#119).
-      HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      # workflow-file validation. Route through env instead; the
+      # real secret stays step-scoped below (#119).
       HAS_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,49 +50,18 @@ jobs:
           echo "::error::UPSHOT_APP_TOKEN secret is not set — a release build without it cannot talk to the collection service (#54)."
           exit 1
 
-      # Same disk math as ci.yml, with less margin: this job builds
-      # every ABI plus the AAB, so it needs even more room than the
-      # debug smoke build. Without the cleanup the release build
-      # dies the same "No space left on device" death CI did after
-      # #40 — the preinstalled NDKs/.NET/GHC/CodeQL the image ships
-      # and the build never uses are what tip it over.
-      - name: Free up runner disk space
-        run: |
-          df -h /
-          sudo rm -rf \
-            /usr/local/lib/android/sdk/ndk \
-            /usr/local/lib/android/sdk/emulator \
-            /usr/local/lib/android/sdk/system-images \
-            /usr/share/dotnet \
-            /opt/ghc /opt/cabal /opt/stack /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force >/dev/null 2>&1 || true
-          df -h /
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: 21
-
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
-          # Keep in sync with the local toolchain (flutter --version).
+          # Keep in sync with ci.yml and the local toolchain.
           flutter-version: 3.50.1
           channel: stable
           cache: true
 
       - run: flutter pub get
 
-      # The opencv_dart native build fetches the ~90 MB OpenCV
-      # source tarball from codeload once per build config — the
-      # host lib for `flutter test`, then one per ABI for the APK
-      # and AAB — and that fetch is flaky (see ci.yml's cache step
-      # for the evidence). Shares the repo-wide Actions cache with
-      # ci.yml; on a hit every config skips the download and the
-      # compile alike. The key rides on pubspec.lock, which pins
-      # dartcv4 and with it the OpenCV version. If a toolchain
-      # drift ever invalidates a restored build tree, delete the
-      # cache — the next run rebuilds from source.
+      # Same native OpenCV cache as the other workflows. The iOS
+      # build may use a different build-config directory, so its
+      # first run can still download and compile OpenCV.
       - name: Cache the opencv_dart native build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -110,60 +72,30 @@ jobs:
       - name: Tests
         run: flutter test
 
-      # Sets UPSHOT_KEYSTORE_FILE for the build steps only when the
-      # secret exists; gradle falls back to debug signing otherwise.
-      - name: Decode the upload keystore
+      - name: Build the iOS app (unsigned)
         env:
-          KEYSTORE_BASE64: ${{ secrets.UPSHOT_KEYSTORE_BASE64 }}
+          UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
+        run: >
+          flutter build ios --release --no-codesign
+          --build-name="${GITHUB_REF_NAME#v}"
+          --build-number=$((GITHUB_RUN_NUMBER + 100))
+          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
+
+      # An IPA is a zip with the app under Payload/. Unsigned, it
+      # installs through a sideloading tool that signs it with the
+      # user's own Apple ID — the GitHub-release channel.
+      - name: Package the unsigned IPA
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upshot-upload.jks"
-            echo "UPSHOT_KEYSTORE_FILE=$RUNNER_TEMP/upshot-upload.jks" >> "$GITHUB_ENV"
-          fi
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          ipa="upshot-${GITHUB_REF_NAME}-ios.ipa"
+          zip -qr "$ipa" Payload
+          echo "ipa=$ipa" >> "$GITHUB_ENV"
 
-      - name: Release APK (the GitHub-release artifact)
-        env:
-          UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
-          UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
-          UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
-          UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
-        run: >
-          flutter build apk --release
-          --build-name="${GITHUB_REF_NAME#v}"
-          --build-number=$((GITHUB_RUN_NUMBER + 100))
-          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
-
-      - name: Release AAB (the Play Store artifact)
-        env:
-          UPSHOT_KEYSTORE_PASSWORD: ${{ secrets.UPSHOT_KEYSTORE_PASSWORD }}
-          UPSHOT_KEY_ALIAS: ${{ secrets.UPSHOT_KEY_ALIAS }}
-          UPSHOT_KEY_PASSWORD: ${{ secrets.UPSHOT_KEY_PASSWORD }}
-          UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
-        run: >
-          flutter build appbundle --release
-          --build-name="${GITHUB_REF_NAME#v}"
-          --build-number=$((GITHUB_RUN_NUMBER + 100))
-          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
-
-      - name: Attach APK to the release
+      - name: Attach IPA to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="upshot-${GITHUB_REF_NAME}.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" \
+          gh release create "$GITHUB_REF_NAME" "$ipa" \
             --title "$GITHUB_REF_NAME" --generate-notes \
-          || gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
-
-      # Skipped until PLAY_SERVICE_ACCOUNT_JSON exists, so the
-      # keystore can be set up first and Play wired up later.
-      - name: Upload AAB to Play (internal testing)
-        if: ${{ env.HAS_PLAY_SERVICE_ACCOUNT == 'true' }}
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.github.stefano81.upshot
-          releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          tracks: internal
-          releaseName: ${{ github.ref_name }}
-          status: completed
+          || gh release upload "$GITHUB_REF_NAME" "$ipa" --clobber
