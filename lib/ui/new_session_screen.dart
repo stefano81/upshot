@@ -180,6 +180,11 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             subtitle: Text(l10n.freePracticeHint),
             onTap: () => showModalBottomSheet<void>(
               context: context,
+              // Let the sheet grow to its content (up to the safe
+              // area) instead of the default 9/16 cap — the Start
+              // button stays reachable without scrolling.
+              isScrollControlled: true,
+              useSafeArea: true,
               builder: (context) => _FreePracticeSheet(equipment: _equipment),
             ),
           ),
