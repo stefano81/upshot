@@ -4,10 +4,6 @@
   "aboutTitle": "Over",
   "versionTitle": "Versie",
   "sourceCodeTitle": "Broncode",
-  "recognitionEngineTitle": "Herkenningsengine",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: schijfsjabloon-matching (standaard, de beste op echte foto's). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.",
   "engineOpenCvUnavailable": "OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.",
   "engineLearnedLabel": "Geleerd (experimenteel)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Geleerd: de neurale engine — zeer experimenteel, alleen getraind op synthetische blazoenen. Op de echte foto's van vandaag vindt hij ongeveer 29 % van de kandidaten van de Peak-engine terug en vuurt hij te vaak; om te vergelijken, niet om te scoren.",
-  "calibrationTitle": "Blazoen-kalibratie",
   "calibrationManual": "Handmatig",
   "calibrationContour": "Automatisch",
   "calibrationDescription": "Handmatig: tik op de vier uiterste punten van de buitenring. Automatisch: detecteert de ringen uit de foto; valt terug op handmatige tikken als de detectie niet zeker genoeg is.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "onderste spot",
   "sheetSpotBottomLeft": "spot linksonder",
   "sheetSpotBottomRight": "spot rechtsonder",
-  "spotsFromLayout": "{count, plural, one{{count} spot geplaatst volgens de opstelling van het blad} other{{count} spots geplaatst volgens de opstelling van het blad}}"
+  "spotsFromLayout": "{count, plural, one{{count} spot geplaatst volgens de opstelling van het blad} other{{count} spots geplaatst volgens de opstelling van het blad}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

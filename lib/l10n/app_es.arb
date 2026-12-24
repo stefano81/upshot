@@ -4,10 +4,6 @@
   "aboutTitle": "Acerca de",
   "versionTitle": "Versión",
   "sourceCodeTitle": "Código fuente",
-  "recognitionEngineTitle": "Motor de reconocimiento",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: coincidencia por plantilla de disco (predeterminado, el mejor en fotos reales). Dart y OpenCV: los motores de manchas, conservados para comparar.",
   "engineOpenCvUnavailable": "OpenCV no está disponible en este dispositivo — se usa el motor Dart en su lugar.",
   "engineLearnedLabel": "Aprendido (experimental)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Aprendido: el motor neuronal — altamente experimental, entrenado solo con caras sintéticas. En las fotos reales de hoy recupera alrededor del 29 % de los candidatos del motor Peak y dispara en exceso; para comparar, no para puntuar.",
-  "calibrationTitle": "Calibración de la cara",
   "calibrationManual": "Manual",
   "calibrationContour": "Automática",
   "calibrationDescription": "Manual: toca los cuatro extremos del anillo exterior. Automática: detecta los anillos en la foto; vuelve a los toques manuales cuando la detección no es fiable.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "inferior",
   "sheetSpotBottomLeft": "inferior izquierda",
   "sheetSpotBottomRight": "inferior derecha",
-  "spotsFromLayout": "{count, plural, one{{count} diana colocada según la disposición de la hoja} other{{count} dianas colocadas según la disposición de la hoja}}"
+  "spotsFromLayout": "{count, plural, one{{count} diana colocada según la disposición de la hoja} other{{count} dianas colocadas según la disposición de la hoja}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

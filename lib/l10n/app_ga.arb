@@ -4,10 +4,6 @@
   "aboutTitle": "Maidir",
   "versionTitle": "Leagan",
   "sourceCodeTitle": "Cód foinse",
-  "recognitionEngineTitle": "Inneall aithinte",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.",
   "engineOpenCvUnavailable": "Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.",
   "engineLearnedLabel": "Foghlamtha (turgnamhach)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.",
-  "calibrationTitle": "Calabrú na haghaidhe",
   "calibrationManual": "Lámhleabhar",
   "calibrationContour": "Uathoibríoch",
   "calibrationDescription": "Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.",
@@ -939,5 +934,10 @@
   "sheetSpotBottom": "is ísle",
   "sheetSpotBottomLeft": "bun ar chlé",
   "sheetSpotBottomRight": "bun ar dheis",
-  "spotsFromLayout": "{count, plural, one{{count} spóta curtha in áit de réir leagain an bhileog} two{{count} spóta curtha in áit de réir leagain an bhileog} few{{count} spóta curtha in áit de réir leagain an bhileog} many{{count} spóta curtha in áit de réir leagain an bhileog} other{{count} spóta curtha in áit de réir leagain an bhileog}}"
+  "spotsFromLayout": "{count, plural, one{{count} spóta curtha in áit de réir leagain an bhileog} two{{count} spóta curtha in áit de réir leagain an bhileog} few{{count} spóta curtha in áit de réir leagain an bhileog} many{{count} spóta curtha in áit de réir leagain an bhileog} other{{count} spóta curtha in áit de réir leagain an bhileog}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

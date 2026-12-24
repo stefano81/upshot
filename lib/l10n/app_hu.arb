@@ -4,10 +4,6 @@
   "aboutTitle": "Névjegy",
   "versionTitle": "Verzió",
   "sourceCodeTitle": "Forráskód",
-  "recognitionEngineTitle": "Felismerő motor",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.",
   "engineOpenCvUnavailable": "Az OpenCV nem érhető el ezen az eszközön — helyette a Dart motor van használva.",
   "engineLearnedLabel": "Tanult (kísérleti)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.",
-  "calibrationTitle": "Cél kalibrálása",
   "calibrationManual": "Kézi",
   "calibrationContour": "Automatikus",
   "calibrationDescription": "Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "alsó lőlap",
   "sheetSpotBottomLeft": "bal alsó lőlap",
   "sheetSpotBottomRight": "jobb alsó lőlap",
-  "spotsFromLayout": "{count, plural, one{{count} lőlap elhelyezve a lap elrendezése szerint} other{{count} lőlap elhelyezve a lap elrendezése szerint}}"
+  "spotsFromLayout": "{count, plural, one{{count} lőlap elhelyezve a lap elrendezése szerint} other{{count} lőlap elhelyezve a lap elrendezése szerint}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

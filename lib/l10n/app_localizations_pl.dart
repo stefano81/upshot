@@ -22,9 +22,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get sourceCodeTitle => 'Kod źródłowy';
 
   @override
-  String get recognitionEngineTitle => 'Silnik rozpoznawania';
-
-  @override
   String get engineDescription =>
       'Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Uczony: silnik neuronowy — wysoce eksperymentalny, trenowany tylko na syntetycznych tarczach. Na dzisiejszych prawdziwych zdjęciach odzyskuje około 29 % kandydatów silnika Peak i zbyt często wykrywa; do porównywania, nie do punktacji.';
-
-  @override
-  String get calibrationTitle => 'Kalibracja tarczy';
 
   @override
   String get calibrationManual => 'Ręczna';

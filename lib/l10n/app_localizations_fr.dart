@@ -22,9 +22,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sourceCodeTitle => 'Code source';
 
   @override
-  String get recognitionEngineTitle => 'Moteur de reconnaissance';
-
-  @override
   String get engineDescription =>
       'Peak : correspondance par gabarit de disque (par défaut, le meilleur sur les photos réelles). Dart et OpenCV : les moteurs à blobs, gardés pour comparaison.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Appris : le moteur neuronal — hautement expérimental, entraîné uniquement sur des blasons synthétiques. Sur les vraies photos aujourd\'hui, il retrouve environ 29 % des candidats du moteur Peak et sur-détecte ; pour comparer, pas pour noter.';
-
-  @override
-  String get calibrationTitle => 'Calibrage du blason';
 
   @override
   String get calibrationManual => 'Manuel';

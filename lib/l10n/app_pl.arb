@@ -4,10 +4,6 @@
   "aboutTitle": "Informacje",
   "versionTitle": "Wersja",
   "sourceCodeTitle": "Kod źródłowy",
-  "recognitionEngineTitle": "Silnik rozpoznawania",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.",
   "engineOpenCvUnavailable": "OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.",
   "engineLearnedLabel": "Uczony (eksperymentalny)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Uczony: silnik neuronowy — wysoce eksperymentalny, trenowany tylko na syntetycznych tarczach. Na dzisiejszych prawdziwych zdjęciach odzyskuje około 29 % kandydatów silnika Peak i zbyt często wykrywa; do porównywania, nie do punktacji.",
-  "calibrationTitle": "Kalibracja tarczy",
   "calibrationManual": "Ręczna",
   "calibrationContour": "Automatyczna",
   "calibrationDescription": "Ręczna: dotknij czterech skrajnych punktów zewnętrznego pierścienia. Automatyczna: wykrywa pierścienie ze zdjęcia; wraca do dotknięć ręcznych, gdy wykrycie nie jest wystarczająco pewne.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "dolnej",
   "sheetSpotBottomLeft": "dolnej lewej",
   "sheetSpotBottomRight": "dolnej prawej",
-  "spotsFromLayout": "{count, plural, one{{count} tarcza rozmieszczona według układu arkusza} few{{count} tarcze rozmieszczone według układu arkusza} many{{count} tarcz rozmieszczonych według układu arkusza} other{{count} tarcz rozmieszczonych według układu arkusza}}"
+  "spotsFromLayout": "{count, plural, one{{count} tarcza rozmieszczona według układu arkusza} few{{count} tarcze rozmieszczone według układu arkusza} many{{count} tarcz rozmieszczonych według układu arkusza} other{{count} tarcz rozmieszczonych według układu arkusza}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

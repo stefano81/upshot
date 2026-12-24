@@ -22,9 +22,6 @@ class AppLocalizationsGa extends AppLocalizations {
   String get sourceCodeTitle => 'Cód foinse';
 
   @override
-  String get recognitionEngineTitle => 'Inneall aithinte';
-
-  @override
   String get engineDescription =>
       'Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Inneall foghlamtha: an t-inneall néarach — thar a bheith turgnamhach, traenáilte ar aghaidheanna sintéiseacha amháin. Faoi láthair ar fhíorfhotaicí faigheann sé thart ar 29 % d\'iarrthóirí an inneill Peak agus tugann sé an iomarca torthaí; le haghaidh comparáide, ní scórála.';
-
-  @override
-  String get calibrationTitle => 'Calabrú na haghaidhe';
 
   @override
   String get calibrationManual => 'Lámhleabhar';

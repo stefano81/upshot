@@ -4,10 +4,6 @@
   "aboutTitle": "O aplikaci",
   "versionTitle": "Verze",
   "sourceCodeTitle": "Zdrojový kód",
-  "recognitionEngineTitle": "Rozpoznávací engine",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.",
   "engineOpenCvUnavailable": "OpenCV není na tomto zařízení k dispozici — použije se Dart engine.",
   "engineLearnedLabel": "Naučený (experimentální)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.",
-  "calibrationTitle": "Kalibrace terče",
   "calibrationManual": "Ruční",
   "calibrationContour": "Automatická",
   "calibrationDescription": "Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "dolního terče",
   "sheetSpotBottomLeft": "dolního levého terče",
   "sheetSpotBottomRight": "dolního pravého terče",
-  "spotsFromLayout": "{count, plural, one{{count} terč rozmístěný podle rozvržení listu} few{{count} terče rozmístěné podle rozvržení listu} many{{count} terčů rozmístěných podle rozvržení listu} other{{count} terčů rozmístěných podle rozvržení listu}}"
+  "spotsFromLayout": "{count, plural, one{{count} terč rozmístěný podle rozvržení listu} few{{count} terče rozmístěné podle rozvržení listu} many{{count} terčů rozmístěných podle rozvržení listu} other{{count} terčů rozmístěných podle rozvržení listu}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

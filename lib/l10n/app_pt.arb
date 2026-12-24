@@ -4,10 +4,6 @@
   "aboutTitle": "Sobre",
   "versionTitle": "Versão",
   "sourceCodeTitle": "Código-fonte",
-  "recognitionEngineTitle": "Motor de reconhecimento",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.",
   "engineOpenCvUnavailable": "OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.",
   "engineLearnedLabel": "Aprendido (experimental)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.",
-  "calibrationTitle": "Calibração do alvo",
   "calibrationManual": "Manual",
   "calibrationContour": "Automática",
   "calibrationDescription": "Manual: toque nos quatro extremos do anel externo. Automática: detecta os anéis pela foto; volta aos toques manuais quando a detecção não é confiável o bastante.",
@@ -901,5 +896,10 @@
   "sheetSpotBottom": "alvo de baixo",
   "sheetSpotBottomLeft": "alvo de baixo à esquerda",
   "sheetSpotBottomRight": "alvo de baixo à direita",
-  "spotsFromLayout": "{count, plural, one{{count} alvo posicionado conforme a disposição da folha} other{{count} alvos posicionados conforme a disposição da folha}}"
+  "spotsFromLayout": "{count, plural, one{{count} alvo posicionado conforme a disposição da folha} other{{count} alvos posicionados conforme a disposição da folha}}",
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

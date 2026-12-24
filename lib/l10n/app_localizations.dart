@@ -143,12 +143,6 @@ abstract class AppLocalizations {
   /// **'Source code'**
   String get sourceCodeTitle;
 
-  /// Settings section header.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognition engine'**
-  String get recognitionEngineTitle;
-
   /// No description provided for @engineDescription.
   ///
   /// In en, this message translates to:
@@ -172,12 +166,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine\'s candidates and over-fires; for comparison, not scoring.'**
   String get engineLearnedDescription;
-
-  /// No description provided for @calibrationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Face calibration'**
-  String get calibrationTitle;
 
   /// No description provided for @calibrationManual.
   ///

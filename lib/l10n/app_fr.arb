@@ -4,10 +4,6 @@
   "aboutTitle": "À propos",
   "versionTitle": "Version",
   "sourceCodeTitle": "Code source",
-  "recognitionEngineTitle": "Moteur de reconnaissance",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak : correspondance par gabarit de disque (par défaut, le meilleur sur les photos réelles). Dart et OpenCV : les moteurs à blobs, gardés pour comparaison.",
   "engineOpenCvUnavailable": "OpenCV n'est pas disponible sur cet appareil — le moteur Dart est utilisé à la place.",
   "engineLearnedLabel": "Appris (expérimental)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Appris : le moteur neuronal — hautement expérimental, entraîné uniquement sur des blasons synthétiques. Sur les vraies photos aujourd'hui, il retrouve environ 29 % des candidats du moteur Peak et sur-détecte ; pour comparer, pas pour noter.",
-  "calibrationTitle": "Calibrage du blason",
   "calibrationManual": "Manuel",
   "calibrationContour": "Automatique",
   "calibrationDescription": "Manuel : touchez les quatre extrémités de l'anneau extérieur. Automatique : détecte les anneaux depuis la photo ; repasse aux touches manuelles quand la détection n'est pas assez fiable.",
@@ -963,5 +958,10 @@
         "format": "decimalPattern"
       }
     }
-  }
+  },
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

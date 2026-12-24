@@ -22,9 +22,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sourceCodeTitle => 'Código-fonte';
 
   @override
-  String get recognitionEngineTitle => 'Motor de reconhecimento';
-
-  @override
   String get engineDescription =>
       'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.';
-
-  @override
-  String get calibrationTitle => 'Calibração do alvo';
 
   @override
   String get calibrationManual => 'Manual';
@@ -1548,9 +1542,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get sourceCodeTitle => 'Código-fonte';
 
   @override
-  String get recognitionEngineTitle => 'Motor de reconhecimento';
-
-  @override
   String get engineDescription =>
       'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
 
@@ -1566,17 +1557,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Aprendido: o motor neural — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29% dos candidatos do motor Peak e detecta demais; para comparar, não para pontuar.';
 
   @override
-  String get calibrationTitle => 'Calibração do alvo';
+  String get calibrationManual => 'Manual';
 
   @override
-  String get calibrationManual => 'Manual';
+  String get calibrationAuto => 'Auto';
 
   @override
   String get calibrationContour => 'Automática';
 
   @override
+  String get calibrationNeural => 'Neural';
+
+  @override
   String get calibrationDescription =>
       'Manual: toque nos quatro extremos do anel externo. Automática: detecta os anéis pela foto; volta aos toques manuais quando a detecção não é confiável o bastante.';
+
+  @override
+  String get calibrationNeuralNote =>
+      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
 
   @override
   String get unitsTitle => 'Unidades';
@@ -3039,4 +3037,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
     );
     return '$_temp0';
   }
+
+  @override
+  String get taskASectionTitle => 'Impact detection';
+
+  @override
+  String get taskBSectionTitle => 'Face alignment';
 }

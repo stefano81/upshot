@@ -22,9 +22,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceCodeTitle => 'Source code';
 
   @override
-  String get recognitionEngineTitle => 'Recognition engine';
-
-  @override
   String get engineDescription =>
       'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine\'s candidates and over-fires; for comparison, not scoring.';
-
-  @override
-  String get calibrationTitle => 'Face calibration';
 
   @override
   String get calibrationManual => 'Manual';

@@ -22,9 +22,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sourceCodeTitle => 'Kaynak kod';
 
   @override
-  String get recognitionEngineTitle => 'Tanıma motoru';
-
-  @override
   String get engineDescription =>
       'Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29\'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.';
-
-  @override
-  String get calibrationTitle => 'Hedef kalibrasyonu';
 
   @override
   String get calibrationManual => 'Manuel';

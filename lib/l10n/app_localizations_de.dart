@@ -22,9 +22,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sourceCodeTitle => 'Quellcode';
 
   @override
-  String get recognitionEngineTitle => 'Erkennungs-Engine';
-
-  @override
   String get engineDescription =>
       'Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.';
-
-  @override
-  String get calibrationTitle => 'Auflagen-Kalibrierung';
 
   @override
   String get calibrationManual => 'Manuell';

@@ -22,9 +22,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sourceCodeTitle => 'Broncode';
 
   @override
-  String get recognitionEngineTitle => 'Herkenningsengine';
-
-  @override
   String get engineDescription =>
       'Peak: schijfsjabloon-matching (standaard, de beste op echte foto\'s). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Geleerd: de neurale engine — zeer experimenteel, alleen getraind op synthetische blazoenen. Op de echte foto\'s van vandaag vindt hij ongeveer 29 % van de kandidaten van de Peak-engine terug en vuurt hij te vaak; om te vergelijken, niet om te scoren.';
-
-  @override
-  String get calibrationTitle => 'Blazoen-kalibratie';
 
   @override
   String get calibrationManual => 'Handmatig';

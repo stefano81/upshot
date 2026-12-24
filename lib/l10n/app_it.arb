@@ -4,10 +4,6 @@
   "aboutTitle": "Informazioni",
   "versionTitle": "Versione",
   "sourceCodeTitle": "Codice sorgente",
-  "recognitionEngineTitle": "Motore di riconoscimento",
-  "@recognitionEngineTitle": {
-    "description": "Settings section header."
-  },
   "engineDescription": "Peak: corrispondenza con disco-campione (predefinito, il migliore sulle foto reali). Dart e OpenCV: i motori a blob, mantenuti per confronto.",
   "engineOpenCvUnavailable": "OpenCV non è disponibile su questo dispositivo — viene usato il motore Dart.",
   "engineLearnedLabel": "Appreso (sperimentale)",
@@ -15,7 +11,6 @@
     "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
   },
   "engineLearnedDescription": "Appreso: il motore neurale — altamente sperimentale, addestrato solo su facce sintetiche. Oggi sulle foto reali recupera circa il 29% dei candidati del motore Peak e genera rilevamenti in eccesso; per confronto, non per assegnare punteggi.",
-  "calibrationTitle": "Calibrazione della faccia",
   "calibrationManual": "Manuale",
   "calibrationContour": "Automatica",
   "calibrationDescription": "Manuale: tocca i quattro estremi dell'anello esterno. Automatica: rileva gli anelli dalla foto; torna ai tocchi manuali quando il rilevamento non è abbastanza affidabile.",
@@ -963,5 +958,10 @@
         "format": "decimalPattern"
       }
     }
-  }
+  },
+  "calibrationAuto": "Auto",
+  "calibrationNeural": "Neural",
+  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
+  "taskASectionTitle": "Impact detection",
+  "taskBSectionTitle": "Face alignment"
 }

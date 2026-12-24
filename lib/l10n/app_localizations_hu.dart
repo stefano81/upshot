@@ -22,9 +22,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sourceCodeTitle => 'Forráskód';
 
   @override
-  String get recognitionEngineTitle => 'Felismerő motor';
-
-  @override
   String get engineDescription =>
       'Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Tanult: a neurális motor — rendkívül kísérleti, csak szintetikus célokon tanított. A mai valós fotókon a Peak motor jelöltjeinek körülbelül 29 %-át találja meg, és túl gyakran jelez; összehasonlításhoz, nem pontozáshoz.';
-
-  @override
-  String get calibrationTitle => 'Cél kalibrálása';
 
   @override
   String get calibrationManual => 'Kézi';

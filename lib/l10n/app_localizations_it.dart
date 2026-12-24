@@ -22,9 +22,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sourceCodeTitle => 'Codice sorgente';
 
   @override
-  String get recognitionEngineTitle => 'Motore di riconoscimento';
-
-  @override
   String get engineDescription =>
       'Peak: corrispondenza con disco-campione (predefinito, il migliore sulle foto reali). Dart e OpenCV: i motori a blob, mantenuti per confronto.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Appreso: il motore neurale — altamente sperimentale, addestrato solo su facce sintetiche. Oggi sulle foto reali recupera circa il 29% dei candidati del motore Peak e genera rilevamenti in eccesso; per confronto, non per assegnare punteggi.';
-
-  @override
-  String get calibrationTitle => 'Calibrazione della faccia';
 
   @override
   String get calibrationManual => 'Manuale';

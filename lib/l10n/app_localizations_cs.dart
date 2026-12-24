@@ -22,9 +22,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get sourceCodeTitle => 'Zdrojový kód';
 
   @override
-  String get recognitionEngineTitle => 'Rozpoznávací engine';
-
-  @override
   String get engineDescription =>
       'Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.';
 
@@ -38,9 +35,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get engineLearnedDescription =>
       'Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.';
-
-  @override
-  String get calibrationTitle => 'Kalibrace terče';
 
   @override
   String get calibrationManual => 'Ruční';
