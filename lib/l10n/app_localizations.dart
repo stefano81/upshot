@@ -185,6 +185,12 @@ abstract class AppLocalizations {
   /// **'Manual'**
   String get calibrationManual;
 
+  /// No description provided for @calibrationAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get calibrationAuto;
+
   /// No description provided for @calibrationContour.
   ///
   /// In en, this message translates to:
@@ -200,7 +206,7 @@ abstract class AppLocalizations {
   /// No description provided for @calibrationDescription.
   ///
   /// In en, this message translates to:
-  /// **'Manual: tap the outer ring\'s four extremes. Contour: find the rings by their edges. Neural: a trained network places the rim points. Both automatic modes refine the same way and fall back to manual taps when not confident.'**
+  /// **'Manual: tap the outer ring\'s four extremes. Auto: run both detectors and keep the verified best. Contour: find the rings by their edges. Neural: a trained network places the rim points. Automatic modes refine the same way and fall back to manual taps when not confident.'**
   String get calibrationDescription;
 
   /// No description provided for @calibrationNeuralNote.

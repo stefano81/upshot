@@ -139,6 +139,10 @@ class SettingsScreen extends ConsumerWidget {
                             label: Text(l10n.calibrationManual),
                           ),
                           ButtonSegment(
+                            value: CalibrationMode.auto,
+                            label: Text(l10n.calibrationAuto),
+                          ),
+                          ButtonSegment(
                             value: CalibrationMode.contour,
                             label: Text(l10n.calibrationContour),
                           ),

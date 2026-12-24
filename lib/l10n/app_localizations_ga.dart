@@ -46,6 +46,9 @@ class AppLocalizationsGa extends AppLocalizations {
   String get calibrationManual => 'Lámhleabhar';
 
   @override
+  String get calibrationAuto => 'Auto';
+
+  @override
   String get calibrationContour => 'Uathoibríoch';
 
   @override

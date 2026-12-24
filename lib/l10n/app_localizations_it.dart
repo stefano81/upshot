@@ -46,6 +46,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get calibrationManual => 'Manuale';
 
   @override
+  String get calibrationAuto => 'Auto';
+
+  @override
   String get calibrationContour => 'Automatica';
 
   @override

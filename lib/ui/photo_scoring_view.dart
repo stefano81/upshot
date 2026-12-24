@@ -374,32 +374,58 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         unawaited(_startRecognition());
         return;
       }
-      final result = await widget.runWork(
-        faceCalibrationWork(bytes, face, learned: widget.learnedRim),
-      );
+      // Auto runs both proposers and arbitrates them through the
+      // verify/refine gate; the forced modes keep the single chain.
+      final arbitrated = widget.calibrationMode == CalibrationMode.auto;
+      final single = arbitrated
+          ? null
+          : await widget.runWork(
+              faceCalibrationWork(bytes, face, learned: widget.learnedRim),
+            );
+      final dual = arbitrated
+          ? await widget.runWork(
+              arbitratedCalibrationWork(
+                bytes,
+                face,
+                learned: widget.learnedRim,
+              ),
+            )
+          : null;
       if (!mounted) return;
+      final selection = arbitrated ? dual?.selection : single?.selection;
+      final homography = arbitrated ? dual?.homography : single?.homography;
+      final stage = arbitrated ? dual?.stage : single?.stage;
+      final failureReason = arbitrated
+          ? dual?.failureReason
+          : single?.failureReason;
+      if (dual != null && widget.developerMode) {
+        for (final candidate in dual.candidates) {
+          debugPrint(
+            'calibration candidate ${candidate.stage.name}: '
+            '${candidate.verdict?.name ?? candidate.failureReason ?? 'no calibration'}'
+            '${candidate.accepted ? ' (accepted)' : ''}',
+          );
+        }
+      }
       // The selection ran regardless of the chain's outcome — a
       // failed attempt's selection is exactly the interesting
       // telemetry (#63), so it is captured before the branch.
       setState(() {
         _autoCalibrating = false;
-        _runSelection = _recordSelection(result?.selection);
+        _runSelection = _recordSelection(selection);
         // The exception path: an ambiguous selection pauses the
         // chain and asks — one tap on the numbered circles, the
         // answer aims the calibration. The relaxed lock the seam
         // produced is not accepted; the run is not calibrated yet.
-        _pendingQuestion =
-            result?.selection != null && result!.selection!.ambiguous
-            ? result.selection
+        _pendingQuestion = selection != null && selection.ambiguous
+            ? selection
             : null;
       });
       if (_pendingQuestion != null) return;
-      final homography = result?.homography;
-      if (result == null || homography == null) {
-        final reason = result?.failureReason;
+      if (homography == null) {
         _noteAutoFailure(
-          widget.developerMode && reason != null
-              ? l10n.autoCalibrationFailedReason(reason.toString())
+          widget.developerMode && failureReason != null
+              ? l10n.autoCalibrationFailedReason(failureReason)
               : l10n.autoCalibrationFailed,
         );
         return;
@@ -407,7 +433,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       setState(() {
         _spotHomographies = [homography];
         _calibrationFromAuto = true;
-        _autoEstimator = result.stage.name;
+        _autoEstimator = stage?.name ?? 'auto';
         _autoFailed = false;
         _autoFailureReason = null;
       });

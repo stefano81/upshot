@@ -46,6 +46,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get calibrationManual => 'Ruční';
 
   @override
+  String get calibrationAuto => 'Auto';
+
+  @override
   String get calibrationContour => 'Automatická';
 
   @override

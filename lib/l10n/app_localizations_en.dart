@@ -46,6 +46,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationManual => 'Manual';
 
   @override
+  String get calibrationAuto => 'Auto';
+
+  @override
   String get calibrationContour => 'Contour';
 
   @override
@@ -53,7 +56,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calibrationDescription =>
-      'Manual: tap the outer ring\'s four extremes. Contour: find the rings by their edges. Neural: a trained network places the rim points. Both automatic modes refine the same way and fall back to manual taps when not confident.';
+      'Manual: tap the outer ring\'s four extremes. Auto: run both detectors and keep the verified best. Contour: find the rings by their edges. Neural: a trained network places the rim points. Automatic modes refine the same way and fall back to manual taps when not confident.';
 
   @override
   String get calibrationNeuralNote =>

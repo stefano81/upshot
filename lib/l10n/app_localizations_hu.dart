@@ -46,6 +46,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get calibrationManual => 'Kézi';
 
   @override
+  String get calibrationAuto => 'Auto';
+
+  @override
   String get calibrationContour => 'Automatikus';
 
   @override

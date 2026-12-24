@@ -96,8 +96,8 @@ void main() {
     expect(newer.version, AppSettings.consentTextVersion + 1);
   });
 
-  test('calibration defaults to contour and survives copies', () {
-    expect(const AppSettings().calibration, CalibrationMode.contour);
+  test('calibration defaults to auto and survives copies', () {
+    expect(const AppSettings().calibration, CalibrationMode.auto);
     const neural = AppSettings(calibration: CalibrationMode.neural);
     expect(neural.copyWith().calibration, CalibrationMode.neural);
     expect(neural.withLanguageCode('it').calibration, CalibrationMode.neural);

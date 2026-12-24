@@ -60,13 +60,17 @@ enum RecognitionEngineChoice {
   learned,
 }
 
-/// How the photo's perspective calibration is obtained. The two
+/// How the photo's perspective calibration is obtained. The
 /// automatic modes differ in what proposes the rim — the classical
-/// contour chain or the learned neural head — then share the same
-/// refinement and fall back to manual taps when unconvinced.
+/// contour chain, the learned neural head, or both — then share the
+/// same refinement and fall back to manual taps when unconvinced.
 enum CalibrationMode {
   /// The four-point tap calibration (the correction UI).
   manual,
+
+  /// Both proposers run and the verify/refine gate arbitrates: the
+  /// candidate needing less correction wins. The default.
+  auto,
 
   /// Automatic ring estimation by the classical chain: contour →
   /// gradient vote → zone profile.
@@ -92,7 +96,7 @@ class AppSettings {
   /// setting's constructor default and the view-layer's
   /// loading-time fallback both read this, so they cannot drift
   /// (#110 — they did once: automatic here, manual there).
-  static const CalibrationMode defaultCalibration = CalibrationMode.contour;
+  static const CalibrationMode defaultCalibration = CalibrationMode.auto;
 
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
@@ -368,10 +372,13 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     final mode = CalibrationMode.values.asNameMap()[stored];
     if (mode != null) return mode;
     // 'automatic' no longer names a mode — it splits by the old
-    // pipeline key. Absent or corrupt values land on the default.
-    if (stored == 'automatic' &&
-        prefs.getString(_taskBPipelineKey) == 'learned') {
-      return CalibrationMode.neural;
+    // pipeline key: learned stays neural, everything else becomes
+    // the arbitrated default (what the old automatic now means).
+    // Absent or corrupt values land on the default.
+    if (stored == 'automatic') {
+      return prefs.getString(_taskBPipelineKey) == 'learned'
+          ? CalibrationMode.neural
+          : CalibrationMode.auto;
     }
     return AppSettings.defaultCalibration;
   }
@@ -638,12 +645,15 @@ final rimModelBytesProvider = FutureProvider<Uint8List>(
   (ref) => loadLearnedRimModelAsset(),
 );
 
-/// The learned single-face estimator when the neural calibration is
-/// selected and its asset is ready. Null means the contour chain
-/// runs — the default, and the loading/error fallback.
+/// The learned single-face estimator when the neural or arbitrated
+/// calibration is selected and its asset is ready. Null means the
+/// contour chain runs alone — the forced-contour mode, and the
+/// loading/error fallback.
 final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
   final settings = ref.watch(settingsProvider).value;
-  if (settings?.calibration != CalibrationMode.neural) {
+  final calibration = settings?.calibration;
+  if (calibration != CalibrationMode.neural &&
+      calibration != CalibrationMode.auto) {
     return null;
   }
   final model = ref.watch(rimModelBytesProvider);

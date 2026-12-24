@@ -250,7 +250,7 @@ void main() {
 
     expect(find.text('Recognition engine'), findsOneWidget);
     expect(find.text('Face calibration'), findsOneWidget);
-    // Defaults: peak engine, contour calibration, imperial
+    // Defaults: peak engine, auto calibration, imperial
     // units, system theme.
     final engineButton = tester
         .widget<SegmentedButton<RecognitionEngineChoice>>(
@@ -260,9 +260,10 @@ void main() {
     final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
       find.byKey(const ValueKey('calibration-choice')),
     );
-    expect(calibrationButton.selected, {CalibrationMode.contour});
+    expect(calibrationButton.selected, {CalibrationMode.auto});
     expect(calibrationButton.segments.map((segment) => segment.value), [
       CalibrationMode.manual,
+      CalibrationMode.auto,
       CalibrationMode.contour,
       CalibrationMode.neural,
     ]);
@@ -362,6 +363,22 @@ void main() {
     expect(calibrationButton.selected, {CalibrationMode.neural});
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('recognition.taskBPipeline'), isFalse);
+  });
+
+  testWidgets('the pre-split automatic default migrates to auto', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'recognition.calibration': 'automatic',
+      'recognition.taskBPipeline': 'classical',
+    });
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
+      find.byKey(const ValueKey('calibration-choice')),
+    );
+    expect(calibrationButton.selected, {CalibrationMode.auto});
   });
 
   testWidgets('the About screen names the build and links the repo', (
