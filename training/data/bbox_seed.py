@@ -67,13 +67,15 @@ class BboxRecord:
 
 
 def load_target_boxes(
-    root: str | Path, category: str = "target"
+    root: str | Path, category: str = "target", dedup: bool = True
 ) -> tuple[list[BboxRecord], dict[str, int]]:
     """Parses the train/valid/test splits; keeps single-``category``
-    images with a non-degenerate box, deduplicated by source stem
-    (first occurrence wins). Returns the records in walk order and
-    the drop histogram keyed by 'zero-target', 'multi-target',
-    'degenerate' and 'duplicate-stem'."""
+    images with a non-degenerate box. With ``dedup`` (the default),
+    augmented variants collapse to one record per source stem (first
+    occurrence wins); ``dedup=False`` keeps every variant for
+    training. Returns the records in walk order and the drop
+    histogram keyed by 'zero-target', 'multi-target', 'degenerate'
+    and 'duplicate-stem'."""
     root = Path(root)
     records: list[BboxRecord] = []
     dropped: dict[str, int] = {}
@@ -98,10 +100,13 @@ def load_target_boxes(
             by_image.setdefault(ann["image_id"], []).append(ann)
         for image in coco["images"]:
             stem = _source_name(image["file_name"])
-            if stem in seen:
-                dropped["duplicate-stem"] = dropped.get("duplicate-stem", 0) + 1
-                continue
-            seen.add(stem)
+            if dedup:
+                if stem in seen:
+                    dropped["duplicate-stem"] = (
+                        dropped.get("duplicate-stem", 0) + 1
+                    )
+                    continue
+                seen.add(stem)
             boxes = [
                 ann["bbox"]
                 for ann in by_image.get(image["id"], [])
@@ -135,14 +140,20 @@ class BboxSeedRim(Dataset):
     letterboxed photo, the target box's edge midpoints as rim
     keypoints, provenance ``"bbox"``. The tuple shape matches
     ``ZoneSeedRim`` and ``RimExternal``, so ``collate_rim`` applies;
-    ``dropped_by_reason`` surfaces every drop."""
+    ``dropped_by_reason`` surfaces every drop. ``dedup=False`` keeps
+    every augmented variant for training; the default collapses them
+    to one record per source scene."""
 
     def __init__(
-        self, root: str | Path, size: int = 512, category: str = "target"
+        self,
+        root: str | Path,
+        size: int = 512,
+        category: str = "target",
+        dedup: bool = True,
     ):
         self.size = size
         self.records, self.dropped_by_reason = load_target_boxes(
-            root, category
+            root, category, dedup=dedup
         )
 
     def __len__(self) -> int:

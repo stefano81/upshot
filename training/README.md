@@ -47,6 +47,28 @@ UPSHOT_ZONE_COCO=/path/to/v2-coco uv run python -m pytest tests/test_zone_seed.p
 UPSHOT_BBOX_COCO=/path/to/bbox-coco uv run python -m pytest tests/test_bbox_seed.py -q
 ```
 
+## The readout experiment (#127)
+
+`experiments/readout_comparison.py` compares the production windowed
+head, a global-window control, SimCC-style coordinate classification
+and direct regression on one source-disjoint split. Dataset paths are
+arguments; nothing dataset-specific is committed. With no paths it
+runs synthetic-only, so the harness is smoke-testable anywhere:
+
+```
+uv run python -m experiments.readout_comparison --epochs 2
+uv run python -m experiments.readout_comparison \
+    --zone-coco /path/to/zone-coco \
+    --bbox-coco arrows=/path/to/arrow-coco \
+    --bbox-coco targets=/path/to/target-coco \
+    --epochs 10 --device mps --workers 4
+```
+
+Each head reports mean/median/p90 keypoint error and the within-10 px
+share per provenance, plus a synthetic validation column. The split
+is by source stem: training uses every usable variant, validation
+and test use one image per source scene.
+
 Training itself runs on the developer's machine, never on GitHub
 Actions — [training-ci.yml](../.github/workflows/training-ci.yml)
 runs the tests only. The repo's compute stays free, and the corpus
@@ -61,6 +83,7 @@ training/
   data/           the synthetic scene generators + pool ingestion
   common/         shared training code: the TinyFpn backbone,
                   augmentation, the trainer loop
+  experiments/    path-driven comparisons (the #127 readout study)
   tests/          pytest — the same suite CI runs
 ```
 
