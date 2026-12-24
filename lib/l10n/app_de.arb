@@ -5,10 +5,9 @@
   "versionTitle": "Version",
   "sourceCodeTitle": "Quellcode",
   "engineDescription": "Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.",
-  "engineOpenCvUnavailable": "OpenCV ist auf diesem Gerät nicht verfügbar — stattdessen wird die Dart-Engine verwendet.",
-  "engineLearnedLabel": "Gelernt (experimentell)",
+  "engineLearnedLabel": "Gelernt",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Gelernt: die neuronale Engine — hochexperimentell, nur auf synthetischen Auflagen trainiert. Auf echten Fotos findet sie heute rund 29 % der Kandidaten der Peak-Engine wieder und meldet zu viel; zum Vergleichen, nicht zum Bewerten.",
   "calibrationManual": "Manuell",
@@ -925,5 +924,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

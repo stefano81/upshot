@@ -5,10 +5,9 @@
   "versionTitle": "Wersja",
   "sourceCodeTitle": "Kod źródłowy",
   "engineDescription": "Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.",
-  "engineOpenCvUnavailable": "OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.",
-  "engineLearnedLabel": "Uczony (eksperymentalny)",
+  "engineLearnedLabel": "Uczony",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Uczony: silnik neuronowy — wysoce eksperymentalny, trenowany tylko na syntetycznych tarczach. Na dzisiejszych prawdziwych zdjęciach odzyskuje około 29 % kandydatów silnika Peak i zbyt często wykrywa; do porównywania, nie do punktacji.",
   "calibrationManual": "Ręczna",
@@ -901,5 +900,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

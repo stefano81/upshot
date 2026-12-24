@@ -26,11 +26,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Peak: schijfsjabloon-matching (standaard, de beste op echte foto\'s). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.';
-
-  @override
-  String get engineLearnedLabel => 'Geleerd (experimenteel)';
+  String get engineLearnedLabel => 'Geleerd';
 
   @override
   String get engineLearnedDescription =>
@@ -1339,6 +1335,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Auteurs';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licentie';

@@ -5,10 +5,9 @@
   "versionTitle": "Version",
   "sourceCodeTitle": "Code source",
   "engineDescription": "Peak : correspondance par gabarit de disque (par défaut, le meilleur sur les photos réelles). Dart et OpenCV : les moteurs à blobs, gardés pour comparaison.",
-  "engineOpenCvUnavailable": "OpenCV n'est pas disponible sur cet appareil — le moteur Dart est utilisé à la place.",
-  "engineLearnedLabel": "Appris (expérimental)",
+  "engineLearnedLabel": "Appris",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Appris : le moteur neuronal — hautement expérimental, entraîné uniquement sur des blasons synthétiques. Sur les vraies photos aujourd'hui, il retrouve environ 29 % des candidats du moteur Peak et sur-détecte ; pour comparer, pas pour noter.",
   "calibrationManual": "Manuel",
@@ -963,5 +962,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

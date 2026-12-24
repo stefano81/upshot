@@ -26,11 +26,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Peak: dopasowanie szablonu dysku (domyślny, najlepszy na prawdziwych zdjęciach). Dart i OpenCV: silniki blob, zostawione do porównania.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV nie jest dostępne na tym urządzeniu — w zamian używany jest silnik Dart.';
-
-  @override
-  String get engineLearnedLabel => 'Uczony (eksperymentalny)';
+  String get engineLearnedLabel => 'Uczony';
 
   @override
   String get engineLearnedDescription =>
@@ -1344,6 +1340,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Autorzy';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licencja';

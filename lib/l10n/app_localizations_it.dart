@@ -26,11 +26,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Peak: corrispondenza con disco-campione (predefinito, il migliore sulle foto reali). Dart e OpenCV: i motori a blob, mantenuti per confronto.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV non è disponibile su questo dispositivo — viene usato il motore Dart.';
-
-  @override
-  String get engineLearnedLabel => 'Appreso (sperimentale)';
+  String get engineLearnedLabel => 'Appreso';
 
   @override
   String get engineLearnedDescription =>
@@ -1340,6 +1336,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Autori';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licenza';

@@ -26,11 +26,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Peak: lemezsablon-egyeztetés (alapértelmezett, valós fotókon a legjobb). Dart és OpenCV: a blob-motorok, összehasonlítás miatt megtartva.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'Az OpenCV nem érhető el ezen az eszközön — helyette a Dart motor van használva.';
-
-  @override
-  String get engineLearnedLabel => 'Tanult (kísérleti)';
+  String get engineLearnedLabel => 'Tanult';
 
   @override
   String get engineLearnedDescription =>
@@ -1338,6 +1334,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Szerzők';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licenc';

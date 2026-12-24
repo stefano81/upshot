@@ -5,10 +5,9 @@
   "versionTitle": "Sürüm",
   "sourceCodeTitle": "Kaynak kod",
   "engineDescription": "Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.",
-  "engineOpenCvUnavailable": "OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.",
-  "engineLearnedLabel": "Öğrenilmiş (deneysel)",
+  "engineLearnedLabel": "Öğrenilmiş",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Öğrenilmiş: sinir ağı motoru — son derece deneysel, yalnızca sentetik hedeflerle eğitildi. Bugünün gerçek fotoğraflarında Peak motorunun adaylarının yaklaşık %29'unu bulur ve fazla tetiklenir; karşılaştırma içindir, puanlama için değil.",
   "calibrationManual": "Manuel",
@@ -901,5 +900,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

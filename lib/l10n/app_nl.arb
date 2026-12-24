@@ -5,10 +5,9 @@
   "versionTitle": "Versie",
   "sourceCodeTitle": "Broncode",
   "engineDescription": "Peak: schijfsjabloon-matching (standaard, de beste op echte foto's). Dart en OpenCV: de blob-engines, gehouden voor vergelijking.",
-  "engineOpenCvUnavailable": "OpenCV is niet beschikbaar op dit apparaat — de Dart-engine wordt gebruikt.",
-  "engineLearnedLabel": "Geleerd (experimenteel)",
+  "engineLearnedLabel": "Geleerd",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Geleerd: de neurale engine — zeer experimenteel, alleen getraind op synthetische blazoenen. Op de echte foto's van vandaag vindt hij ongeveer 29 % van de kandidaten van de Peak-engine terug en vuurt hij te vaak; om te vergelijken, niet om te scoren.",
   "calibrationManual": "Handmatig",
@@ -901,5 +900,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

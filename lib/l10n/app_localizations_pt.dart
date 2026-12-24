@@ -26,11 +26,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.';
-
-  @override
-  String get engineLearnedLabel => 'Aprendido (experimental)';
+  String get engineLearnedLabel => 'Aprendido';
 
   @override
   String get engineLearnedDescription =>
@@ -1340,6 +1336,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aboutAuthorsTitle => 'Autores';
 
   @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+
+  @override
   String get aboutLicenseTitle => 'Licença';
 
   @override
@@ -1546,11 +1545,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.';
-
-  @override
-  String get engineLearnedLabel => 'Aprendido (experimental)';
+  String get engineLearnedLabel => 'Aprendido';
 
   @override
   String get engineLearnedDescription =>
@@ -2858,6 +2853,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get aboutAuthorsTitle => 'Autores';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licença';

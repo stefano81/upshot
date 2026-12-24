@@ -5,10 +5,9 @@
   "versionTitle": "Verze",
   "sourceCodeTitle": "Zdrojový kód",
   "engineDescription": "Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.",
-  "engineOpenCvUnavailable": "OpenCV není na tomto zařízení k dispozici — použije se Dart engine.",
-  "engineLearnedLabel": "Naučený (experimentální)",
+  "engineLearnedLabel": "Naučený",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Naučený: neuronový engine — vysoce experimentální, trénovaný jen na syntetických terčích. Na dnešních skutečných fotách najde asi 29 % kandidátů enginu Peak a často falešně detekuje; pro porovnávání, ne pro bodování.",
   "calibrationManual": "Ruční",
@@ -901,5 +900,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

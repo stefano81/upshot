@@ -26,11 +26,7 @@ class AppLocalizationsGa extends AppLocalizations {
       'Peak: meaitseáil teimpléid diosca (réamhshocrú, an ceann is fearr ar fíorfhotos). Dart agus OpenCV: na hinneall blob, coinnithe le haghaidh comparáide.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'Níl OpenCV ar fáil ar an ngléas seo — úsáidfear an t-inneall Dart ina áit.';
-
-  @override
-  String get engineLearnedLabel => 'Foghlamtha (turgnamhach)';
+  String get engineLearnedLabel => 'Foghlamtha';
 
   @override
   String get engineLearnedDescription =>
@@ -1350,6 +1346,9 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Údair';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Ceadúnas';

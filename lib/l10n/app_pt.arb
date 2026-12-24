@@ -5,10 +5,9 @@
   "versionTitle": "Versão",
   "sourceCodeTitle": "Código-fonte",
   "engineDescription": "Peak: correspondência por modelo de disco (padrão, o melhor em fotos reais). Dart e OpenCV: os motores de blob, mantidos para comparação.",
-  "engineOpenCvUnavailable": "OpenCV não está disponível neste aparelho — o motor Dart é usado no lugar.",
-  "engineLearnedLabel": "Aprendido (experimental)",
+  "engineLearnedLabel": "Aprendido",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Aprendido: o motor neuronal — altamente experimental, treinado apenas em alvos sintéticos. Nas fotos reais de hoje recupera cerca de 29 % dos candidatos do motor Peak e deteta em excesso; para comparar, não para pontuar.",
   "calibrationManual": "Manual",
@@ -901,5 +900,6 @@
   "calibrationNeural": "Neural",
   "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskBSectionTitle": "Face alignment",
+  "aboutAcknowledgement": "With the support of Millennium Archers"
 }

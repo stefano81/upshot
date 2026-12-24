@@ -4,11 +4,10 @@
   "aboutTitle": "About",
   "versionTitle": "Version",
   "sourceCodeTitle": "Source code",
-  "engineDescription": "Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.",
-  "engineOpenCvUnavailable": "OpenCV is unavailable on this device — the Dart engine is used instead.",
-  "engineLearnedLabel": "Learned (experimental)",
+  "engineDescription": "Peak: disk-template matching (default, best on real photos). Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.",
+  "engineLearnedLabel": "Learned",
   "@engineLearnedLabel": {
-    "description": "Developer-mode-only engine segment label; the experimental marker must stay part of it."
+    "description": "Developer-mode-only engine segment label; the warning icon carries the experimental marker."
   },
   "engineLearnedDescription": "Learned: the neural engine — highly experimental, trained on synthetic faces only. On real photos today it recovers about 29% of the peak engine's candidates and over-fires; for comparison, not scoring.",
   "calibrationManual": "Manual",
@@ -857,6 +856,7 @@
   "consentNot": "No analytics, advertising or tracking. Nothing else leaves your phone.",
   "consentClosing": "By enabling this setting, you consent to both uses described above.",
   "aboutAuthorsTitle": "Authors",
+  "aboutAcknowledgement": "With the support of Millennium Archers",
   "aboutLicenseTitle": "License",
   "aboutSupportTitle": "Support the project",
   "enrollmentTitle": "Enrollment",

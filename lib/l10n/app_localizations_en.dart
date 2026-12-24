@@ -23,14 +23,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.';
+      'Peak: disk-template matching (default, best on real photos). Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV is unavailable on this device — the Dart engine is used instead.';
-
-  @override
-  String get engineLearnedLabel => 'Learned (experimental)';
+  String get engineLearnedLabel => 'Learned';
 
   @override
   String get engineLearnedDescription =>
@@ -1330,6 +1326,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Authors';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'License';

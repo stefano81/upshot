@@ -146,19 +146,13 @@ abstract class AppLocalizations {
   /// No description provided for @engineDescription.
   ///
   /// In en, this message translates to:
-  /// **'Peak: disk-template matching (default, best on real photos). Dart and OpenCV: the blob engines, kept for comparison.'**
+  /// **'Peak: disk-template matching (default, best on real photos). Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.'**
   String get engineDescription;
 
-  /// No description provided for @engineOpenCvUnavailable.
+  /// Developer-mode-only engine segment label; the warning icon carries the experimental marker.
   ///
   /// In en, this message translates to:
-  /// **'OpenCV is unavailable on this device — the Dart engine is used instead.'**
-  String get engineOpenCvUnavailable;
-
-  /// Developer-mode-only engine segment label; the experimental marker must stay part of it.
-  ///
-  /// In en, this message translates to:
-  /// **'Learned (experimental)'**
+  /// **'Learned'**
   String get engineLearnedLabel;
 
   /// No description provided for @engineLearnedDescription.
@@ -2140,6 +2134,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Authors'**
   String get aboutAuthorsTitle;
+
+  /// No description provided for @aboutAcknowledgement.
+  ///
+  /// In en, this message translates to:
+  /// **'With the support of Millennium Archers'**
+  String get aboutAcknowledgement;
 
   /// No description provided for @aboutLicenseTitle.
   ///

@@ -26,11 +26,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Peak: porovnávání podle diskové šablony (výchozí, nejlepší na skutečných fotkách). Dart a OpenCV: blob enginy, ponechané pro porovnání.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV není na tomto zařízení k dispozici — použije se Dart engine.';
-
-  @override
-  String get engineLearnedLabel => 'Naučený (experimentální)';
+  String get engineLearnedLabel => 'Naučený';
 
   @override
   String get engineLearnedDescription =>
@@ -1341,6 +1337,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Autoři';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licence';

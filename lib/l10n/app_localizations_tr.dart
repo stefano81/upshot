@@ -26,11 +26,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Peak: disk şablonu eşleştirme (varsayılan, gerçek fotoğraflarda en iyisi). Dart ve OpenCV: leke motorları, karşılaştırma için tutuluyor.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV bu cihazda yok — bunun yerine Dart motoru kullanılıyor.';
-
-  @override
-  String get engineLearnedLabel => 'Öğrenilmiş (deneysel)';
+  String get engineLearnedLabel => 'Öğrenilmiş';
 
   @override
   String get engineLearnedDescription =>
@@ -1335,6 +1331,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Yazarlar';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Lisans';

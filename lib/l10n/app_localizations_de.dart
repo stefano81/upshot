@@ -26,11 +26,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Peak: Scheibenschablonen-Matching (Standard, am besten bei echten Fotos). Dart und OpenCV: die Blob-Engines, zum Vergleich behalten.';
 
   @override
-  String get engineOpenCvUnavailable =>
-      'OpenCV ist auf diesem Gerät nicht verfügbar — stattdessen wird die Dart-Engine verwendet.';
-
-  @override
-  String get engineLearnedLabel => 'Gelernt (experimentell)';
+  String get engineLearnedLabel => 'Gelernt';
 
   @override
   String get engineLearnedDescription =>
@@ -1341,6 +1337,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutAuthorsTitle => 'Autoren';
+
+  @override
+  String get aboutAcknowledgement => 'With the support of Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Lizenz';
