@@ -19,6 +19,7 @@ import 'package:image/image.dart' as img;
 import '../domain/target_face.dart';
 import '../photos/homography.dart';
 import 'gradient_voting.dart';
+import 'rim_estimator.dart';
 import 'ring_homography.dart';
 import 'target_selection.dart';
 import 'zone_profile.dart';
@@ -33,6 +34,10 @@ enum AutoCalibrationStage {
 
   /// `ZoneProfileEstimator` — inner zone boundaries, pure Dart.
   zoneProfile,
+
+  /// The learned single-face coordinate head — the alternative
+  /// pipeline's proposal, before classical refinement.
+  learnedRim,
 }
 
 /// The chain's outcome.
@@ -66,11 +71,18 @@ class AutoCalibration {
     this.contour = const RingHomographyEstimator(),
     this.voting = const GradientVotingEstimator(),
     this.zoneProfile = const ZoneProfileEstimator(),
+    this.learned,
   });
 
   final RingHomographyEstimator contour;
   final GradientVotingEstimator voting;
   final ZoneProfileEstimator zoneProfile;
+
+  /// The alternative pipeline's learned single-face front-end. Null
+  /// (the default) keeps the chain exactly classical. A decline falls
+  /// through to the classical stages; multi-spot faces never use it
+  /// (the sheet fit owns their geometry).
+  final RimEstimator? learned;
 
   /// Runs the chain on [photo]. The zone-profile stage derives its
   /// ink-run geometry from [face]; the contour and voting stages
@@ -101,6 +113,17 @@ class AutoCalibration {
         homography: contour.estimate(photo, selectionIndex: pickPoolIndex),
         stage: AutoCalibrationStage.rimContour,
       );
+    }
+    String? learnedFailure;
+    if (face.spotCount == 1 && learned != null) {
+      final proposal = learned!.estimate(photo);
+      if (proposal.homography != null) {
+        return AutoCalibrationResult(
+          homography: proposal.homography,
+          stage: AutoCalibrationStage.learnedRim,
+        );
+      }
+      learnedFailure = proposal.failureReason;
     }
     SelectionResult? selection;
     List<RimCandidate>? pool;
@@ -140,7 +163,7 @@ class AutoCalibration {
     return AutoCalibrationResult(
       homography: fromZones.homography,
       stage: AutoCalibrationStage.zoneProfile,
-      failureReason: fromZones.rejection,
+      failureReason: fromZones.rejection ?? learnedFailure,
       selection: selection,
     );
   }

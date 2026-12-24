@@ -398,6 +398,7 @@ Widget _targetSection(
             engine: ref.watch(recognitionEngineProvider),
             calibrationMode:
                 settings?.calibration ?? AppSettings.defaultCalibration,
+            learnedRim: ref.watch(learnedRimEstimatorProvider),
             developerMode: settings?.developerMode ?? false,
             lensSize: lensSize,
             // Recording follows consent alone (#44): the M0 record

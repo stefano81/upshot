@@ -19,6 +19,7 @@ import '../recognition/engine.dart';
 import '../recognition/isolate_work.dart';
 import '../recognition/layout_check.dart';
 import '../recognition/open_cv_engine.dart';
+import '../recognition/rim_estimator.dart';
 import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
 import 'magnifier_lens.dart';
@@ -97,6 +98,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     required this.calibrationMode,
+    this.learnedRim,
     this.developerMode = false,
     this.recordRuns = false,
     this.runWork = _runInIsolate,
@@ -148,6 +150,11 @@ class PhotoScoringView extends StatefulWidget {
   /// first (falling back to manual taps when it fails), or manual
   /// four-point taps only.
   final CalibrationMode calibrationMode;
+
+  /// The alternative single-face learned aligner, when the
+  /// developer-only Task-B pipeline is selected. Null keeps the
+  /// classical chain; multi-spot faces ignore it.
+  final RimEstimator? learnedRim;
 
   /// The long-press lens's size — the user's setting, defaulting
   /// to large.
@@ -367,7 +374,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         unawaited(_startRecognition());
         return;
       }
-      final result = await widget.runWork(faceCalibrationWork(bytes, face));
+      final result = await widget.runWork(
+        faceCalibrationWork(bytes, face, learned: widget.learnedRim),
+      );
       if (!mounted) return;
       // The selection ran regardless of the chain's outcome — a
       // failed attempt's selection is exactly the interesting

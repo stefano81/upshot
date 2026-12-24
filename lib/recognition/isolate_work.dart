@@ -28,6 +28,7 @@ import 'auto_calibration.dart';
 import 'boundary_refine.dart';
 import 'engine.dart';
 import 'layout_check.dart';
+import 'rim_estimator.dart';
 import 'sheet_calibration.dart';
 
 /// Multi-spot calibration: the sheet-level joint fit — every rim
@@ -58,15 +59,13 @@ FutureOr<AutoCalibrationResult?> Function() faceCalibrationWork(
   Uint8List bytes,
   TargetFace face, {
   int? pickPoolIndex,
+  RimEstimator? learned,
 }) => () {
   final photo = decodePhotoBytes(bytes);
   return photo == null
       ? null
-      : const AutoCalibration().estimate(
-          photo,
-          face,
-          pickPoolIndex: pickPoolIndex,
-        );
+      : AutoCalibration(learned: learned)
+            .estimate(photo, face, pickPoolIndex: pickPoolIndex);
 };
 
 /// Recognition's work result: the candidates the engines found,
