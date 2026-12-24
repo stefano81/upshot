@@ -48,13 +48,17 @@ readout experiment replaced the hard-window 2-D heatmap with
 coordinate heads: direct regression and SimCC both beat the
 windowed head on the real pools, and the regression head is now the
 Neural mode of Settings → Face calibration, beside the classical
-Contour mode (2026-12-24: one three-way selector — Manual / Contour
-/ Neural — replaced the developer-only pipeline switch). It proposes
-the four rim points; the classical refinement and layout
-verification remain the accept gate, and a decline falls through to
-the classical chain. Multi-spot faces stay on the sheet fit. The
-learned pipeline is experimental and off by default; the settings
-selector is the A/B seam for the field measurement.
+Contour mode. The default Auto mode runs both proposers and
+arbitrates them through the same verify/refine gate: both accepted →
+the stronger verdict (pass > can't-verify), then the one needing
+less refinement (ties to the classical incumbent); one accepted →
+it; neither → the classical candidate and the existing failure
+path. The learned head proposes the four rim
+points; the classical refinement and layout verification remain the
+accept gate, and a decline falls through to the classical chain.
+Multi-spot faces stay on the sheet fit. The learned pipeline is
+experimental; the forced Contour/Neural modes are the A/B seam for
+the field measurement.
 
 ## The pipeline the tasks live in (2026-12-20; stages 3 and 5 landed 2026-12-21/22)
 

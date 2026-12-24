@@ -298,6 +298,74 @@ measured against the same scenario.
 
 ## Decided
 
+- **Task B calibration → arbitrated dual pipeline, Auto default**
+  (2026-12-24, #127/#128 follow-up). The learned single-face head
+  and the classical contour chain are complementary: the net covers
+  what contours cannot see (dim rim, glare, busy background), the
+  chain keeps pixel precision. Running both per photo and *averaging*
+  their homographies was rejected — the failure modes are not
+  independent noise: one estimator is usually right while the other
+  is confidently wrong (a second face, a logo, a rim that is not
+  there), so a weighted blend produces a plausible third answer that
+  is wrong, and there is no calibrated confidence to weight with
+  (the regression head returns four points, no confidence scalar).
+  Instead Auto runs both proposers and arbitrates them through the
+  existing verify/refine gate: both accepted → the stronger verdict
+  (pass > can't-verify), then the one needing less refinement, ties
+  to the classical incumbent; one accepted → it; neither → the
+  classical candidate and today's failure path. Two independent
+  shots become a higher success rate rather than one blended
+  failure. Cost is per photo, not per frame: the ~400k-param int8
+  head is small and decode/rectify/verify are shared, but the old
+  short-circuit (a neural success skipped the classical chain) is
+  gone, so calibration CPU per photo roughly doubles; true
+  parallelism was rejected for now — a second isolate would
+  duplicate the photo decode or copy a full-resolution image for a
+  once-per-photo stage. No latency numbers are measured yet. The
+  forced Contour/Neural modes remain as the A/B seam; both
+  candidates' verdicts log in developer mode. Run-record A/B
+  telemetry waits on a schema v2 (v1 is strict and the Worker pins
+  `schemaVersion: 1`).
+
+  ```
+                                    photo
+                                      │
+                       ┌──────────────┴───────────────┐
+                       │ single face                  │ multi-spot
+                       ▼                              ▼
+        ┌─────────────────────────┐     ┌─────────────────────────┐
+        │ Contour (classical)     │     │ Neural (learned)        │
+        │ contour → gradient vote │     │ LiteRT regression head  │
+        │ → zone profile          │     │ → 4 rim points          │
+        └────────────┬────────────┘     └────────────┬────────────┘
+                     │                               │
+                     └───────────────┬───────────────┘
+                                     ▼
+        ┌────────────────────────────────────────────────────────┐
+        │ verify / refine — each candidate independently         │
+        │ rectify → layout check → refine → re-check             │
+        │ (keep the correction only if the verdict improves)     │
+        └───────────────────────────┬────────────────────────────┘
+                                    ▼
+        ┌────────────────────────────────────────────────────────┐
+        │ arbitrate                                              │
+        │ both accepted → pass > can't-verify, then less         │
+        │   refinement, tie → Contour                            │
+        │ one accepted → it · neither → Contour + failure path   │
+        └───────────────────────────┬────────────────────────────┘
+                                    │ winner
+                                    ▼
+        ┌────────────────────────────────────────────────────────┐
+        │ recognition: rectify → layout gate → Task A hole       │
+        │ detection → scoring                                    │
+        └────────────────────────────────────────────────────────┘
+
+        Multi-spot faces skip the proposers: the sheet fit's
+        homography joins at recognition. Forced Contour / Neural
+        modes skip arbitration and feed one proposer into the same
+        verify/refine gate.
+  ```
+
 - **Free-practice ends → a choice: count or unlimited**
   (2026-12-22, #106). The setup's arrows-per-end slider gains a
   0 position (∞): a chosen count (1–12) keeps the count
