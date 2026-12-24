@@ -10,7 +10,7 @@ back-of-the-envelope numbers carry ±2× uncertainty — the shipping
 decision is always the held-out eval against the incumbent, never a
 corpus size.
 
-## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20; task A distilled student added as developer option 2026-12-24)
+## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20; task A hybrid default 2026-12-24)
 
 Revised after the model-vs-classical discussion: the classical
 auto-calibration port (zone colors + robust circle fitting + radial
@@ -20,17 +20,20 @@ measurement stalls. The corpus collects regardless — M0 sidecars
 plus the collection service — so no path wastes work and no
 decision waits on data.
 
-B-before-A did not survive contact with the data: task A's engine
-(hole detection on the rectified face) is **an experimental
-developer-mode option** since 2026-12-24 — the AnyUp-distilled
-student (`assets/models/taska-distilled.litert`), short-named **AI**
-in the picker. The full DINOv2-S + AnyUp teacher is reproducible in
-`training/` but is not bundled (353 MB / ~305 GFLOPs); the student
-is 1.6 MB / ~2.4 GFLOPs. On the synthetic scale-aware benchmark the
-teacher reached 0.613 ± 0.007 F1 over two seeds and the distilled
-student 0.431 on the first comparison, so the student does not
-inherit the teacher's full advantage and the real-photo gate remains
-open; Peak stays the default. Task B (alignment)
+B-before-A did not survive contact with the data: task A's default
+is **the hybrid** since 2026-12-24 — the classical `PeakEngine` and
+the AnyUp-distilled student (`assets/models/taska-distilled.litert`,
+short-named **AI**) run concurrently and merge candidates, with
+Peak, Holes and AI still selectable for comparison. The full
+DINOv2-S + AnyUp teacher is reproducible in `training/` but is not
+bundled (353 MB / ~305 GFLOPs); the student is 1.6 MB / ~2.4 GFLOPs.
+On the synthetic scale-aware benchmark the teacher reached
+0.613 ± 0.007 F1 over two seeds and the distilled student 0.431 on
+the first comparison, so the student does not inherit the teacher's
+full advantage. A proxy fusion check (GT-trained student + distilled,
+not the production Peak engine) measured union F1 0.488 and
+consensus F1 0.519; the production hybrid's gate remains the clean
+real-photo benchmark. Task B (alignment)
 remains contingency: its step-1 transfer test measured the
 label-convention bug (fixed — synthetic rotation error 0.28 px)
 and then the real bars: domain shift plus a too-small corpus
@@ -102,7 +105,7 @@ On-device, per photo:
    classical refinement stage 4 → verification stage 5, each
    catching what the previous could not.
 6. **Rectification → hole detection → confirmation → scoring** —
-   unchanged: `PeakEngine` default, proposals and corrections with
+   unchanged: the hybrid default, proposals and corrections with
    the ring overlay, per-spot zone lookup.
 
 The data exhaust: run-record v1 already captures the essentials
@@ -122,7 +125,7 @@ label from derived calibrations. Corrections become labels
 (accepted/moved → positives, missed → false negatives, dismissed →
 hard negatives). Training runs off GH (#64's synthetic scenes and
 #65's cold-start set feeding it), and the exported engine returns
-through the stage-3 seam, `PeakEngine` staying default until the
+through the stage-3 seam, the hybrid staying default until the
 field gate passes.
 
 The property that makes this coherent: every new stage records
@@ -371,18 +374,18 @@ harness (tool/recognition_debug_test.dart) doubles as the
 qualitative eval rig — the learned engine slots in as another
 `ENGINE=` choice, with overlay PNGs and per-candidate tables.
 
-Deployment is ROADMAP Phase 3(d): `LearnedArrowEngine` via
-`flutter_litert`, engine id `learned`, exposed as the short-named
-**AI** choice in the developer-mode impact-detection settings. The
-bundled artifact is the AnyUp-distilled student
-(`assets/models/taska-distilled.litert`); the full teacher exporter
-(`training/experiments/task_a_anyup_export.py`) and the student
-trainer (`task_a_distillation.py`) are both reproducible, but only
-the student ships. `PeakEngine` remains the default and the Holes
-engines remain selectable, and every AI proposal still goes through
-the confirmation UI. The real-photo gate is not passed: AI is a
-developer option for gathering corrections, not a claim of state of
-the art.
+Deployment is ROADMAP Phase 3(d): the default is `HybridArrowEngine`
+— `PeakEngine` and `LearnedArrowEngine` run concurrently, their
+candidates are merged with a consensus boost, and single-engine
+candidates are kept for confirmation. The bundled artifact is the
+AnyUp-distilled student (`assets/models/taska-distilled.litert`); the
+full teacher exporter (`training/experiments/task_a_anyup_export.py`)
+and the student trainer (`task_a_distillation.py`) are both
+reproducible, but only the student ships. Peak, Holes and AI remain
+selectable in the impact-detection settings, and every proposal
+still goes through the confirmation UI. The hybrid's real-photo
+gate is not passed: it is a coverage-oriented default, not a claim
+of state of the art.
 
 ## Parked — task C: face-type detection
 

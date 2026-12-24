@@ -320,9 +320,11 @@ void main() {
 
     // Engines with no recorded arrows show as empty rows, not
     // NaN — the comparison the section exists for.
+    expect(find.text('Hybrid'), findsOneWidget);
+    expect(find.text('AI'), findsOneWidget);
     expect(find.text('Dart'), findsOneWidget);
     expect(find.text('OpenCV'), findsOneWidget);
-    expect(find.text('no arrows yet'), findsNWidgets(2));
+    expect(find.text('no arrows yet'), findsNWidgets(4));
   });
 
   testWidgets('recognition section counts practice-only sessions', (

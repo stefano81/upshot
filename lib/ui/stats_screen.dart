@@ -431,7 +431,13 @@ String _faceLabel(AppLocalizations l10n, TargetFace face) {
 /// Display names for the recognition engines, matching the settings
 /// panel's segmented button; the keys are `RecognitionEngineId.name`
 /// values as recorded per arrow.
-const _engineNames = {'peak': 'Peak', 'dartCv': 'Dart', 'openCv': 'OpenCV'};
+const _engineNames = {
+  'hybrid': 'Hybrid',
+  'peak': 'Peak',
+  'dartCv': 'Dart',
+  'openCv': 'OpenCV',
+  'learned': 'AI',
+};
 
 /// Display names of engines with no arrows in [rows].
 List<String> _unusedEngineNames(List<EngineAccuracy> rows) => [

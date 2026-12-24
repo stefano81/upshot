@@ -69,9 +69,13 @@ enum RecognitionEngineId {
   peak,
 
   /// The AI heatmap engine (`LearnedArrowEngine`): task A's
-  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. Experimental,
-  /// developer-mode only.
+  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. Experimental.
   learned,
+
+  /// Hybrid: the classical peak engine and the AI engine run
+  /// concurrently, their duplicate candidates are merged, and
+  /// consensus detections get a confidence boost. The default.
+  hybrid,
 }
 
 /// A hole-detection engine. See the library docs for the full

@@ -430,6 +430,49 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             SettingsSection(
+              label: l10n.taskASectionTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<RecognitionEngineChoice>(
+                        key: const ValueKey('engine-choice'),
+                        segments: [
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.hybrid,
+                            label: const Text('Hybrid'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.peak,
+                            label: const Text('Peak'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.holes,
+                            label: const Text('Holes'),
+                          ),
+                          ButtonSegment(
+                            value: RecognitionEngineChoice.ai,
+                            label: Text(l10n.engineAiLabel),
+                          ),
+                        ],
+                        selected: {settings.engine},
+                        onSelectionChanged: (selection) => ref
+                            .read(settingsProvider.notifier)
+                            .setEngine(selection.first),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _engineDescription(l10n),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
               label: l10n.developerModeTitle,
               children: [
                 SwitchListTile(
@@ -442,47 +485,6 @@ class SettingsScreen extends ConsumerWidget {
                       .setDeveloperMode(value),
                 ),
                 if (settings.developerMode) ...[
-                  // Task A's experimental AI engine.
-                  Padding(
-                    padding: SettingsSection.blockPadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.taskASectionTitle,
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        SegmentedButton<RecognitionEngineChoice>(
-                          key: const ValueKey('engine-choice'),
-                          segments: [
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.peak,
-                              label: const Text('Peak'),
-                            ),
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.holes,
-                              label: const Text('Holes'),
-                            ),
-                            ButtonSegment(
-                              value: RecognitionEngineChoice.ai,
-                              label: Text(l10n.engineAiLabel),
-                            ),
-                          ],
-                          selected: {settings.engine},
-                          onSelectionChanged: (selection) => ref
-                              .read(settingsProvider.notifier)
-                              .setEngine(selection.first),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _engineDescription(l10n),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                    ),
-                  ),
                   // Task B's calibration controls.
                   Padding(
                     padding: SettingsSection.blockPadding,
@@ -679,9 +681,9 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// The engine section's description line: both the classical
-  /// choices and the learned engine's honest line. Engine names are
-  /// proper nouns and stay as-is.
+  /// The engine section's description line: the hybrid and the
+  /// individual engines' honest lines. Engine names are proper nouns
+  /// and stay as-is.
   String _engineDescription(AppLocalizations l10n) =>
       '${l10n.engineDescription} ${l10n.engineAiDescription}';
 

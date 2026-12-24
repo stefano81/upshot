@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @engineDescription.
   ///
   /// In en, this message translates to:
-  /// **'Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.'**
+  /// **'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.'**
   String get engineDescription;
 
   /// Impact-detection engine segment label; the description carries the experimental marker.
@@ -158,7 +158,7 @@ abstract class AppLocalizations {
   /// No description provided for @engineAiDescription.
   ///
   /// In en, this message translates to:
-  /// **'AI: the compact AnyUp-taught neural engine — experimental, developer-only. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.'**
+  /// **'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.'**
   String get engineAiDescription;
 
   /// No description provided for @calibrationManual.

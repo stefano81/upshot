@@ -194,7 +194,9 @@ student on the same split, exports both, and writes their metrics
 side by side. Copy the chosen `student.litert` and its `.json`
 sidecar to `assets/models/` as `taska-distilled.litert` /
 `taska-distilled.json` and update the sha256 in
-`assets/models/README.md`.
+`assets/models/README.md`. In the app the default is the **hybrid**:
+`PeakEngine` and this student run concurrently and their candidates
+are merged; Peak, Holes and AI remain selectable for comparison.
 
 ## Rules
 

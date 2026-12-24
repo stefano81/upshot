@@ -4,12 +4,12 @@
   "aboutTitle": "About",
   "versionTitle": "Version",
   "sourceCodeTitle": "Source code",
-  "engineDescription": "Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere — one algorithm, two implementations.",
+  "engineDescription": "Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.",
   "engineAiLabel": "AI",
   "@engineAiLabel": {
     "description": "Impact-detection engine segment label; the description carries the experimental marker."
   },
-  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental, developer-only. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.",
+  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.",
   "calibrationManual": "Manual",
   "calibrationAuto": "Auto",
   "calibrationContour": "Contour",

@@ -6,8 +6,8 @@
 /// side by side so their real-world accuracy can be compared (the
 /// per-arrow engine id makes that measurable), and the automatic
 /// calibration chain sits next to the manual four-point one. The
-/// default engine is the best performer on real photos (peak
-/// detection, validated 2026-12-16); calibration defaults to
+/// default engine is the hybrid (classical peaks + the distilled
+/// AI, fused at candidate level); calibration defaults to
 /// automatic — the chain falls back to the manual taps when every
 /// stage refuses, so the worst case is the old best case.
 ///
@@ -27,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../photos/run_record.dart';
 import '../recognition/dart_cv_engine.dart';
 import '../recognition/engine.dart';
+import '../recognition/hybrid_engine.dart';
 import '../recognition/learned_engine.dart';
 import '../recognition/learned_inference.dart';
 import '../recognition/learned_rim.dart';
@@ -38,6 +39,10 @@ import 'magnifier_lens.dart';
 
 /// Which hole-detection engine proposes arrows.
 enum RecognitionEngineChoice {
+  /// `HybridArrowEngine` — classical peaks + the AnyUp-distilled AI,
+  /// candidates merged with a consensus boost. The default.
+  hybrid,
+
   /// `PeakEngine` — disk-template peak detection.
   peak,
 
@@ -48,9 +53,8 @@ enum RecognitionEngineChoice {
   holes,
 
   /// `LearnedArrowEngine` — task A's AnyUp-distilled neural heatmap
-  /// engine via LiteRT. Developer-mode only while its real-photo
-  /// evidence is weaker than the incumbent. The full AnyUp teacher
-  /// is a research artifact and is never bundled.
+  /// engine via LiteRT. Experimental; the full AnyUp teacher is a
+  /// research artifact and is never bundled.
   ai,
 }
 
@@ -96,7 +100,7 @@ class AppSettings {
   /// [defaultCalibration]: the constructor and the load-time fallback
   /// both read it, so a fresh install and a corrupted preference agree.
   static const RecognitionEngineChoice defaultEngine =
-      RecognitionEngineChoice.peak;
+      RecognitionEngineChoice.hybrid;
 
   const AppSettings({
     this.engine = defaultEngine,
@@ -614,19 +618,19 @@ final learnedModelBytesProvider = FutureProvider<Uint8List>(
 /// and the pure-Dart engine elsewhere — one algorithm, two
 /// implementations, picked per device.
 ///
-/// The learned engine joins only while developer mode is on — the
-/// same gate that shows its settings segment. With the gate closed
-/// a stored learned choice runs the default peak engine (the stored
-/// choice itself is kept and returns when the gate reopens). While
-/// the model asset loads — and when it cannot be loaded — the learned
-/// engine declines per run with the reason, so recognition fails
-/// visibly instead of arrows being recorded under an engine that did
-/// not actually score them.
+/// The hybrid (the default) runs the peak engine and the AI engine
+/// concurrently and fuses their candidates; the AI choice runs the
+/// learned engine alone for comparison. While the model asset loads
+/// — and when it cannot be loaded — the learned engine declines per
+/// run with the reason, so recognition fails visibly instead of
+/// arrows being recorded under an engine that did not actually score
+/// them.
 final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
   final settings = ref.watch(settingsProvider).value;
   final contrast = settings?.contrastThreshold ?? 24;
-  if (settings?.engine == RecognitionEngineChoice.ai &&
-      (settings?.developerMode ?? false)) {
+  final choice = settings?.engine;
+
+  LearnedArrowEngine learnedEngine() {
     final model = ref.watch(learnedModelBytesProvider);
     return LearnedArrowEngine(
       inference: model.maybeWhen(
@@ -638,15 +642,22 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
       ),
     );
   }
-  return switch (settings?.engine) {
+
+  PeakEngine peakEngine() => PeakEngine(
+    contrastThreshold: contrast,
+    scoreThreshold: settings?.scoreThreshold ?? 0.45,
+  );
+
+  if (choice == RecognitionEngineChoice.hybrid) {
+    return HybridArrowEngine(primary: peakEngine(), secondary: learnedEngine());
+  }
+  if (choice == RecognitionEngineChoice.ai) return learnedEngine();
+  return switch (choice) {
     RecognitionEngineChoice.holes =>
       OpenCvEngine.isAvailable
           ? OpenCvEngine(contrastThreshold: contrast)
           : DartCvEngine(contrastThreshold: contrast),
-    _ => PeakEngine(
-      contrastThreshold: contrast,
-      scoreThreshold: settings?.scoreThreshold ?? 0.45,
-    ),
+    _ => peakEngine(),
   };
 });
 

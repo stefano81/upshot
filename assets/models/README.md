@@ -1,12 +1,15 @@
 # Learned-engine artifacts
 
-`taska-distilled.litert` — task A's experimental developer-mode
-impact-detection model (the short-named **AI** choice)
-(`ArrowHeatmapNet`, width 1.0, 398,707 parameters), the LiteRT export
-of the AnyUp-distilled student produced by
+`taska-distilled.litert` — task A's AnyUp-distilled impact-detection
+model (the short-named **AI** choice) (`ArrowHeatmapNet`, width 1.0,
+398,707 parameters), the LiteRT export of the student produced by
 `training/experiments/task_a_distillation.py`. The app serves it
 through the flutter_litert adapter
-(`lib/recognition/learned_inference.dart`) as the default engine.
+(`lib/recognition/learned_inference.dart`). The default engine is the
+**hybrid**: `PeakEngine` and this AI run concurrently, their
+candidate lists are merged with a consensus boost, and single-engine
+candidates are kept for confirmation. AI remains selectable on its
+own for comparison.
 
 - Input: NHWC float32 `[1, 512, 512, 3]`, RGB bytes / 255.
 - Outputs: heatmap `[1, 1, 256, 256]` (sigmoid) and offset
@@ -26,12 +29,13 @@ reproducible through `training/experiments/task_a_anyup_export.py`,
 but deliberately not bundled: that graph exports to 353 MB /
 ~305 GFLOPs, while this student is 1.6 MB / ~2.4 GFLOPs.
 
-Peak remains the default because AI is not a measured accuracy win:
-on the first synthetic split at the shipped threshold it is
-essentially tied with the GT-only student (0.445 vs 0.450 F1), and
-on the real proxy-label split it trails the incumbent (0.043 vs
-0.156 F1). AI stays a developer-mode option for gathering
-corrections; every proposal remains confirm-before-score.
+The hybrid is the default by product decision, not a measured
+accuracy win: on the first synthetic split at the shipped threshold
+AI is essentially tied with the GT-only student (0.445 vs 0.450 F1),
+and on the real proxy-label split it trails the incumbent (0.043 vs
+0.156 F1). The hybrid is coverage-oriented — union keeps
+single-engine candidates, consensus raises confidence — and every
+proposal remains confirm-before-score.
 
 `taska2.litert` — the previous synthetic-only Task A artifact, kept
 for provenance. It is no longer loaded by the app.

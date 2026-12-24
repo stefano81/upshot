@@ -213,15 +213,13 @@ Entities:
   geometrically; if a face mixes picker-scored and photo-scored ends,
   the user can mark a fresh face to reset tracking.
 
-  Implementations: `PeakEngine` (disk-template peak detection — the
-  default: blob merging loses whole hole clusters, which peaks
-  survive; a line cannot correlate with a disk), the Holes choice —
-  `DartCvEngine` (pure Dart, no native code) and `OpenCvEngine`
-  (on-device OpenCV via `opencv_dart`) share one hole-detection
-  algorithm, so the settings panel offers them as one choice — and
-  `LearnedArrowEngine` (the AnyUp-distilled `ArrowHeatmapNet` via
-  LiteRT), the experimental AI option inside developer mode. The
-  runtime engine id records which implementation actually ran,
+  Implementations: `HybridArrowEngine` (the default — classical
+  `PeakEngine` disk-template peaks plus the AnyUp-distilled
+  `LearnedArrowEngine`, run concurrently and fused at candidate
+  level), `PeakEngine` alone, the Holes choice (`DartCvEngine` pure
+  Dart and `OpenCvEngine` on-device OpenCV share one hole-detection
+  algorithm), and the distilled **AI** engine alone for comparison.
+  The runtime engine id records which implementation actually ran,
   keeping per-engine accuracy measurable from real sessions. The
   settings panel selects the provider deliberately, and every
   non-manual arrow records the engine id alongside its provenance.
@@ -301,7 +299,7 @@ measured against the same scenario.
 
 ## Decided
 
-- **Task A impact detection → AnyUp-distilled student, developer option**
+- **Task A impact detection → hybrid Peak + distilled AI, default**
   (2026-12-24, #130). The production question is best proposal per
   byte and per joule, not the largest model. The research teacher —
   frozen DINOv2-S/14, AnyUp guided upsampling, and a small head —
@@ -318,12 +316,18 @@ measured against the same scenario.
   guard) the first synthetic comparison is effectively a tie: 0.445
   F1 for the distilled student against 0.450 for the GT-only student.
   The real proxy-label run is worse: 0.043 F1 against the current
-  engine's 0.156. The decision is therefore to keep **Peak as the
-  default** and expose the distilled model as the short-named **AI**
-  option inside developer mode, where it can gather real corrections
-  without silently changing scoring for everyone. Every proposal
-  still requires confirmation, and a clean pulled-arrow benchmark is
-  the gate for any future change of default.
+  engine's 0.156. The production choice is therefore a **hybrid**:
+  run Peak and the distilled AI concurrently, merge duplicate
+  candidates, boost consensus, and keep single-engine candidates for
+  confirmation. This preserves the union's coverage while letting
+  agreement raise confidence. A proxy fusion check on the synthetic
+  split (GT-trained student + distilled, not the production Peak
+  engine) measured union F1 0.488 and consensus F1 0.519 against
+  0.427/0.445 for the individual models; it is a design signal, not a
+  production benchmark. The hybrid is the default; Peak, Holes and
+  AI stay selectable for comparison, every proposal still requires
+  confirmation, and a clean pulled-arrow benchmark is the gate for
+  any future change of default.
 
   ```
   Offline (training only)                 On device (per photo)
@@ -331,16 +335,19 @@ measured against the same scenario.
   │ DINOv2-S + AnyUp teacher │            │ rectified face           │
   │ (353 MB, ~305 GFLOPs)    │            │ 512 × 512 RGB            │
   └────────────┬─────────────┘            └────────────┬─────────────┘
-               │ soft heatmap + offset                 ▼
-               ▼                             ┌──────────────────────────┐
-  ┌──────────────────────────┐              │ distilled ArrowHeatmapNet│
-  │ ground truth + teacher   │──train──────▶│ 399k params, 1.6 MB      │
-  │ targets, scale-aware     │              │ heatmap + offset heads   │
-  └──────────────────────────┘              └────────────┬─────────────┘
-                                                         ▼
-                                              peaks → offset → confirmation
-                                                         ▼
-                                                       scoring
+               │ soft heatmap + offset                 │
+               ▼                                       ├───────────────┐
+  ┌──────────────────────────┐                         ▼               ▼
+  │ ground truth + teacher   │            ┌─────────────────┐ ┌─────────────────┐
+  │ targets, scale-aware     │──train────▶│ PeakEngine      │ │ distilled AI    │
+  └──────────────────────────┘            │ disk-template   │ │ 399k, 1.6 MB    │
+                                          │ peaks           │ │ heatmap+offset  │
+                                          └────────┬────────┘ └────────┬────────┘
+                                                   └─────────┬─────────┘
+                                                             ▼
+                                              merge duplicates + consensus boost
+                                                             ▼
+                                                       confirmation → scoring
   ```
 
   The full teacher exporter (`task_a_anyup_export.py`) and the
