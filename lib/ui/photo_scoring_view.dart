@@ -1800,8 +1800,17 @@ class _DismissChip extends StatelessWidget {
   }
 }
 
+/// One stroke of a calibration ring: the warped circle's path and
+/// the paint that draws it. The halo and the core share a path.
+class _RingStroke {
+  const _RingStroke(this.path, this.paint);
+
+  final Path path;
+  final Paint paint;
+}
+
 class _PhotoOverlayPainter extends CustomPainter {
-  const _PhotoOverlayPainter({
+  _PhotoOverlayPainter({
     required this.calibrationPoints,
     required this.display,
     required this.spotHomographies,
@@ -1829,6 +1838,57 @@ class _PhotoOverlayPainter extends CustomPainter {
   final List<ArrowCandidate> promotable;
   final Color proposalColor;
 
+  // -- Per-painter caches -------------------------------------------------
+  // The lens reuses one painter instance across a drag (the
+  // surface's content widget is built once, and the focal notifier
+  // rebuilds only the lens), so the ring geometry — 72 homography-
+  // mapped segments per zone per spot, plus the inverse transforms —
+  // is built once and replayed, not rebuilt every frame. Same
+  // pixels, less UI-isolate work on low-end devices.
+  List<_RingStroke>? _rings;
+  List<Homography>? _toPhoto;
+
+  List<Homography> get _toPhotoCache =>
+      _toPhoto ??= [for (final h in spotHomographies!) h.inverse];
+
+  Paint? _haloRim;
+  Paint? _haloZone;
+  Paint? _coreRim;
+  Paint? _coreZone;
+
+  Paint _halo({required bool rim}) {
+    if (rim) {
+      return _haloRim ??= Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..color = const Color(0x99000000);
+    }
+    return _haloZone ??= Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..color = const Color(0x99000000);
+  }
+
+  Paint _core({required bool rim}) {
+    if (rim) {
+      return _coreRim ??= Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..color = const Color(0xFFFFFFFF);
+    }
+    return _coreZone ??= Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = const Color(0xE6FFFFFF);
+  }
+
+  Paint? _fillDimmed;
+  Paint? _fillBright;
+  Paint? _strokeDimmed;
+  Paint? _strokeBright;
+  Paint? _proposalPaint;
+  Paint? _crossPaint;
+
   @override
   void paint(Canvas canvas, Size size) {
     final spotHomographies = this.spotHomographies;
@@ -1847,33 +1907,16 @@ class _PhotoOverlayPainter extends CustomPainter {
     // the rim runs). The hierarchy is weight: the rim is the
     // calibration's ground truth and carries the heaviest stroke;
     // inner zone boundaries stay light.
-    void paintRing(Homography toPhoto, double radius, {required bool rim}) {
-      final halo = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = rim ? 3.5 : 2.5
-        ..color = const Color(0x99000000);
-      final core = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = rim ? 2.0 : 1.0
-        ..color = rim ? const Color(0xFFFFFFFF) : const Color(0xE6FFFFFF);
-      _paintWarpedCircle(canvas, toPhoto, display, radius, halo);
-      _paintWarpedCircle(canvas, toPhoto, display, radius, core);
-    }
-
-    for (var spot = 0; spot < spotHomographies.length; spot++) {
-      final toPhoto = spotHomographies[spot].inverse;
-      for (var zone = 1; zone <= face.zoneCount; zone++) {
-        paintRing(toPhoto, zone / face.zoneCount, rim: zone == face.zoneCount);
-      }
-      if (face.hasXRing) {
-        paintRing(toPhoto, face.xRingZoneFraction / face.zoneCount, rim: false);
-      }
+    final toPhoto = _toPhotoCache;
+    final rings = _rings ??= _buildRings(toPhoto, display);
+    for (final ring in rings) {
+      canvas.drawPath(ring.path, ring.paint);
     }
 
     for (final hole in knownHoles) {
       _paintMarker(
         canvas,
-        spotHomographies[hole.spot].inverse,
+        toPhoto[hole.spot],
         display,
         hole.x,
         hole.y,
@@ -1883,7 +1926,7 @@ class _PhotoOverlayPainter extends CustomPainter {
     for (final candidate in promotable) {
       _paintMarker(
         canvas,
-        spotHomographies[candidate.spot].inverse,
+        toPhoto[candidate.spot],
         display,
         candidate.x,
         candidate.y,
@@ -1894,7 +1937,7 @@ class _PhotoOverlayPainter extends CustomPainter {
       if (arrow.hasPosition) {
         _paintMarker(
           canvas,
-          spotHomographies[arrow.spot].inverse,
+          toPhoto[arrow.spot],
           display,
           arrow.x!,
           arrow.y!,
@@ -1903,21 +1946,48 @@ class _PhotoOverlayPainter extends CustomPainter {
       }
     }
     for (final candidate in pending) {
-      _paintProposal(
-        canvas,
-        spotHomographies[candidate.spot].inverse,
-        display,
-        candidate,
-      );
+      _paintProposal(canvas, toPhoto[candidate.spot], display, candidate);
     }
   }
 
-  void _paintWarpedCircle(
-    Canvas canvas,
+  /// The rings' geometry and paints, built once per painter. The
+  /// path is shared by the halo and the core — same curve, two
+  /// strokes.
+  List<_RingStroke> _buildRings(
+    List<Homography> toPhoto,
+    _PhotoDisplayTransform display,
+  ) {
+    final rings = <_RingStroke>[];
+    void addRing(Homography toPhoto, double radius, {required bool rim}) {
+      final path = _warpedCirclePath(toPhoto, display, radius);
+      rings
+        ..add(_RingStroke(path, _halo(rim: rim)))
+        ..add(_RingStroke(path, _core(rim: rim)));
+    }
+
+    for (var spot = 0; spot < toPhoto.length; spot++) {
+      for (var zone = 1; zone <= face.zoneCount; zone++) {
+        addRing(
+          toPhoto[spot],
+          zone / face.zoneCount,
+          rim: zone == face.zoneCount,
+        );
+      }
+      if (face.hasXRing) {
+        addRing(
+          toPhoto[spot],
+          face.xRingZoneFraction / face.zoneCount,
+          rim: false,
+        );
+      }
+    }
+    return rings;
+  }
+
+  Path _warpedCirclePath(
     Homography toPhoto,
     _PhotoDisplayTransform display,
     double radius,
-    Paint paint,
   ) {
     const segments = 72;
     (double, double) map(double fx, double fy) {
@@ -1933,14 +2003,14 @@ class _PhotoOverlayPainter extends CustomPainter {
       final mapped = map(radius * math.sin(angle), -radius * math.cos(angle));
       path.lineTo(mapped.$1, mapped.$2);
     }
-    canvas.drawPath(path, paint);
+    return path;
   }
 
   void _paintCalibrationCrosses(
     Canvas canvas,
     _PhotoDisplayTransform? display,
   ) {
-    final paint = Paint()
+    final paint = _crossPaint ??= Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = const Color(0xEEFFFFFF);
@@ -1972,20 +2042,21 @@ class _PhotoOverlayPainter extends CustomPainter {
   }) {
     final (px, py) = toPhoto.apply(x, y);
     final center = display.toWidget(Offset(px, py));
-    canvas.drawCircle(
-      center,
-      5,
-      Paint()
-        ..color = dimmed ? const Color(0x55212121) : const Color(0xEEFAFAFA),
-    );
-    canvas.drawCircle(
-      center,
-      5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = dimmed ? const Color(0x55212121) : const Color(0xEE212121),
-    );
+    final fill = dimmed
+        ? (_fillDimmed ??= Paint()..color = const Color(0x55212121))
+        : (_fillBright ??= Paint()..color = const Color(0xEEFAFAFA));
+    final stroke = dimmed
+        ? (_strokeDimmed ??= Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = const Color(0x55212121))
+        : (_strokeBright ??= Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = const Color(0xEE212121));
+    canvas
+      ..drawCircle(center, 5, fill)
+      ..drawCircle(center, 5, stroke);
   }
 
   /// A pending proposal: an outlined circle the size of a hole, in
@@ -1998,14 +2069,11 @@ class _PhotoOverlayPainter extends CustomPainter {
   ) {
     final (px, py) = toPhoto.apply(candidate.x, candidate.y);
     final center = display.toWidget(Offset(px, py));
-    canvas.drawCircle(
-      center,
-      9,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = proposalColor,
-    );
+    final paint = _proposalPaint ??= Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = proposalColor;
+    canvas.drawCircle(center, 9, paint);
   }
 
   @override
