@@ -95,4 +95,15 @@ void main() {
     ).consentReceipt!;
     expect(newer.version, AppSettings.consentTextVersion + 1);
   });
+
+  test('taskBPipeline defaults to classical and survives copies', () {
+    expect(const AppSettings().taskBPipeline, TaskBPipeline.classical);
+    const learned = AppSettings(taskBPipeline: TaskBPipeline.learned);
+    expect(learned.copyWith().taskBPipeline, TaskBPipeline.learned);
+    expect(learned.withLanguageCode('it').taskBPipeline, TaskBPipeline.learned);
+    expect(
+      learned.copyWith(taskBPipeline: TaskBPipeline.classical).taskBPipeline,
+      TaskBPipeline.classical,
+    );
+  });
 }

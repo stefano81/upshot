@@ -963,5 +963,11 @@
         "format": "decimalPattern"
       }
     }
-  }
+  },
+  "taskASectionTitle": "Task A — hole detection",
+  "taskBSectionTitle": "Task B — face alignment",
+  "taskBPipelineClassical": "Classical chain",
+  "taskBPipelineLearned": "Learned alignment",
+  "taskBPipelineDescription": "Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.",
+  "taskBExperimentalNote": "Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable."
 }

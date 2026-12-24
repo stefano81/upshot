@@ -2404,6 +2404,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} spot placed from the sheet layout} other{{count} spots placed from the sheet layout}}'**
   String spotsFromLayout(int count);
+
+  /// No description provided for @taskASectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task A — hole detection'**
+  String get taskASectionTitle;
+
+  /// No description provided for @taskBSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task B — face alignment'**
+  String get taskBSectionTitle;
+
+  /// No description provided for @taskBPipelineClassical.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical chain'**
+  String get taskBPipelineClassical;
+
+  /// No description provided for @taskBPipelineLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned alignment'**
+  String get taskBPipelineLearned;
+
+  /// No description provided for @taskBPipelineDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical: contour → gradient vote → zone profile. Learned: the coordinate head proposes the four rim points, then the same refinement and layout checks run. Single faces only; 3-spot uses the sheet fit.'**
+  String get taskBPipelineDescription;
+
+  /// No description provided for @taskBExperimentalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer mode only. The learned pipeline is experimental and falls back to the classical chain when its model is unavailable.'**
+  String get taskBExperimentalNote;
 }
 
 class _AppLocalizationsDelegate

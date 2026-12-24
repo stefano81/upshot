@@ -124,6 +124,11 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        l10n.taskASectionTitle,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
                       SegmentedButton<RecognitionEngineChoice>(
                         key: const ValueKey('engine-choice'),
                         segments: [
@@ -173,6 +178,11 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        l10n.taskBSectionTitle,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
                       SegmentedButton<CalibrationMode>(
                         key: const ValueKey('calibration-choice'),
                         segments: [
@@ -195,6 +205,38 @@ class SettingsScreen extends ConsumerWidget {
                         l10n.calibrationDescription,
                         style: theme.textTheme.bodySmall,
                       ),
+                      if (settings.developerMode &&
+                          settings.calibration ==
+                              CalibrationMode.automatic) ...[
+                        const SizedBox(height: 12),
+                        SegmentedButton<TaskBPipeline>(
+                          key: const ValueKey('task-b-pipeline-choice'),
+                          segments: [
+                            ButtonSegment(
+                              value: TaskBPipeline.classical,
+                              label: Text(l10n.taskBPipelineClassical),
+                            ),
+                            ButtonSegment(
+                              value: TaskBPipeline.learned,
+                              label: Text(l10n.taskBPipelineLearned),
+                            ),
+                          ],
+                          selected: {_taskBPipelineShown(settings)},
+                          onSelectionChanged: (selection) => ref
+                              .read(settingsProvider.notifier)
+                              .setTaskBPipeline(selection.first),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.taskBPipelineDescription,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.taskBExperimentalNote,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -550,6 +592,16 @@ class SettingsScreen extends ConsumerWidget {
       return RecognitionEngineChoice.peak;
     }
     return settings.engine;
+  }
+
+  /// What the Task-B pipeline picker shows selected: a stored learned
+  /// choice with the developer gate closed runs the classical chain.
+  TaskBPipeline _taskBPipelineShown(AppSettings settings) {
+    if (settings.taskBPipeline == TaskBPipeline.learned &&
+        !settings.developerMode) {
+      return TaskBPipeline.classical;
+    }
+    return settings.taskBPipeline;
   }
 
   /// The engine section's description line: the OpenCV note when

@@ -29,8 +29,10 @@ import '../recognition/dart_cv_engine.dart';
 import '../recognition/engine.dart';
 import '../recognition/learned_engine.dart';
 import '../recognition/learned_inference.dart';
+import '../recognition/learned_rim.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/peak_engine.dart';
+import '../recognition/rim_estimator.dart';
 
 import 'magnifier_lens.dart';
 
@@ -68,6 +70,19 @@ enum CalibrationMode {
   automatic,
 }
 
+/// Which single-face alignment pipeline proposes the calibration.
+/// Multi-spot faces always use the sheet fit.
+enum TaskBPipeline {
+  /// The classical contour → gradient-vote → zone-profile chain.
+  classical,
+
+  /// The learned coordinate head, then the same refinement and
+  /// verification. Developer mode only: the settings screen shows
+  /// the segment and the provider constructs it just while that gate
+  /// is open (a stored choice with the gate closed runs classical).
+  learned,
+}
+
 /// How measurements are *displayed*. Equipment specs always store
 /// in canonical imperial units (lb, inch, grains — how gear is
 /// marked); this preference only converts for display, so
@@ -82,9 +97,13 @@ class AppSettings {
   /// (#110 — they did once: automatic here, manual there).
   static const CalibrationMode defaultCalibration = CalibrationMode.automatic;
 
+  /// The Task-B pipeline default: the classical chain.
+  static const TaskBPipeline defaultTaskBPipeline = TaskBPipeline.classical;
+
   const AppSettings({
     this.engine = RecognitionEngineChoice.peak,
     this.calibration = defaultCalibration,
+    this.taskBPipeline = defaultTaskBPipeline,
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
     this.languageCode,
@@ -111,6 +130,10 @@ class AppSettings {
 
   final RecognitionEngineChoice engine;
   final CalibrationMode calibration;
+
+  /// The single-face alignment pipeline. Multi-spot faces ignore it
+  /// (the sheet fit is their only automatic path).
+  final TaskBPipeline taskBPipeline;
 
   /// Display units for measurements (equipment specs today).
   final UnitSystem unitSystem;
@@ -226,6 +249,7 @@ class AppSettings {
   AppSettings copyWith({
     RecognitionEngineChoice? engine,
     CalibrationMode? calibration,
+    TaskBPipeline? taskBPipeline,
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
@@ -243,6 +267,7 @@ class AppSettings {
   }) => AppSettings(
     engine: engine ?? this.engine,
     calibration: calibration ?? this.calibration,
+    taskBPipeline: taskBPipeline ?? this.taskBPipeline,
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
     lensSize: lensSize ?? this.lensSize,
@@ -267,6 +292,7 @@ class AppSettings {
   AppSettings withLanguageCode(String? code) => AppSettings(
     engine: engine,
     calibration: calibration,
+    taskBPipeline: taskBPipeline,
     unitSystem: unitSystem,
     themeMode: themeMode,
     languageCode: code,
@@ -330,6 +356,7 @@ final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
 class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
+  static const _taskBPipelineKey = 'recognition.taskBPipeline';
   static const _unitsKey = 'units.system';
   static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
@@ -362,6 +389,11 @@ class SettingsController extends AsyncNotifier<AppSettings> {
             _calibrationKey,
           )] ??
           CalibrationMode.automatic,
+      taskBPipeline:
+          TaskBPipeline.values.asNameMap()[prefs.getString(
+            _taskBPipelineKey,
+          )] ??
+          TaskBPipeline.classical,
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,
@@ -399,6 +431,11 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setCalibration(CalibrationMode calibration) => _mutate(
     (settings) => settings.copyWith(calibration: calibration),
     (prefs) => prefs.setString(_calibrationKey, calibration.name),
+  );
+
+  Future<void> setTaskBPipeline(TaskBPipeline pipeline) => _mutate(
+    (settings) => settings.copyWith(taskBPipeline: pipeline),
+    (prefs) => prefs.setString(_taskBPipelineKey, pipeline.name),
   );
 
   Future<void> setUnitSystem(UnitSystem unitSystem) => _mutate(
@@ -599,4 +636,27 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
       scoreThreshold: settings?.scoreThreshold ?? 0.45,
     ),
   };
+});
+
+/// Task B's learned aligner artifact, loaded on the main isolate
+/// (background isolates cannot read assets).
+final rimModelBytesProvider = FutureProvider<Uint8List>(
+  (ref) => loadLearnedRimModelAsset(),
+);
+
+/// The learned single-face estimator when the developer-only
+/// pipeline is selected and its asset is ready. Null means the
+/// classical chain runs — the default, the gate-closed fallback,
+/// and the loading/error fallback.
+final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  if (settings?.taskBPipeline != TaskBPipeline.learned ||
+      !(settings?.developerMode ?? false)) {
+    return null;
+  }
+  final model = ref.watch(rimModelBytesProvider);
+  return model.maybeWhen(
+    data: (bytes) => LearnedRimEstimator(inference: learnedRimInference(bytes)),
+    orElse: () => null,
+  );
 });
