@@ -456,18 +456,27 @@ class _ActionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style:
-                          (primary
-                                  ? theme.textTheme.titleLarge
-                                  : theme.textTheme.titleMedium)
-                              ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: primary
-                                    ? theme.colorScheme.onPrimaryContainer
-                                    : theme.colorScheme.onSurface,
-                              ),
+                    // The non-primary cards are half-width; a single long
+                    // word ("Equipment") must scale down rather
+                    // than break mid-word.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        softWrap: false,
+                        style:
+                            (primary
+                                    ? theme.textTheme.titleLarge
+                                    : theme.textTheme.titleMedium)
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: primary
+                                      ? theme.colorScheme.onPrimaryContainer
+                                      : theme.colorScheme.onSurface,
+                                ),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(

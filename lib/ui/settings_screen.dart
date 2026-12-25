@@ -276,6 +276,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<UnitSystem>(
                         key: const ValueKey('unit-system-choice'),
+                        showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: UnitSystem.imperial,
@@ -311,6 +312,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<ThemeMode>(
                         key: const ValueKey('theme-choice'),
+                        showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: ThemeMode.system,
@@ -439,6 +441,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<RecognitionEngineChoice>(
                         key: const ValueKey('engine-choice'),
+                        showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: RecognitionEngineChoice.hybrid,
@@ -497,6 +500,7 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         SegmentedButton<CalibrationMode>(
+                          showSelectedIcon: false,
                           key: const ValueKey('calibration-choice'),
                           segments: [
                             ButtonSegment(
