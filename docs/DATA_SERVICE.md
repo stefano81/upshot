@@ -561,8 +561,9 @@ live here.
 
 The one-command surface (#120, 2026-12-25): `npm run admin --
 <command>` dispatches every operator command — `pending`,
-`approve`, `reject`, `promote`, `enroll-qr`, `review`, `export` —
-plus `status` and `verify`; the standalone npm aliases remain as
+`approve`, `reject`, `promote`, `purge-enrollments`, `enroll-qr`,
+`review`, `export` — plus `status` and `verify`; the standalone
+npm aliases remain as
 shortcuts to the same implementations. `status` is the one-glance
 view: pending enrollments, the exportable corpus, what a previous
 export's manifest is missing (`--out <dir>`), the budget fuse, and
@@ -600,8 +601,10 @@ throwaway work.
   deletion. Typed codes normalize (case, Crockford illegible
   letters, separators); every attempt counts against the per-IP
   daily cap — except a redeemed code, which refunds its attempt.
-  Malformed base64 `publicKey` is a 422, not an unhandled 500
-  (#119).
+  The request door also has a global ceiling: past 500 pending
+  rows it answers 429 until the operator decides or runs
+  `purge-enrollments`. Malformed base64 `publicKey` is a 422, not
+  an unhandled 500 (#119).
 - `GET /v1/enrollment/status` — bearer auth + the pending key's
   Ed25519 signature (the same header scheme as `/v1/runs`, verified
   against `enrollments`): the request door's polling endpoint. The
@@ -670,6 +673,9 @@ throwaway work.
   `POST /v1/admin/enrollments/{deviceId}/approve|reject`
   (rejecting an approved/expired row returns 409 `already_decided`;
   re-rejecting a rejected row stays idempotent, #119);
+  `POST /v1/admin/enrollments/purge` (operator-only: deletes
+  expired pending rows, decided rows past 30 days, and rate
+  counters past 7 days; audited);
   `POST /v1/admin/admins` (token, or promote-and-mint for a
   device: 201 `{adminId, secret}` fresh, 200 upgrading a secretless
   legacy row, 409 when a secret already holds; **operator-only**,

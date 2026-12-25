@@ -65,6 +65,16 @@ export const DEFAULT_MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024;
 export const ENROLLMENT_ATTEMPTS_PER_IP = 50;
 /** Global successful enrollments (approvals, both doors) per UTC day. */
 export const APPROVALS_PER_DAY = 100;
+/** Global pending-request ceiling (#119 SEC-119-10): distributed
+ *  IPs can each create pending rows, and only the operator's view
+ *  consumes them. Past this, the request door answers 429 until
+ *  the operator decides or purges. */
+export const MAX_PENDING_ENROLLMENTS = 500;
+/** Decided (rejected/expired) enrollment rows are kept this long
+ *  for the operator's context, then purged (#119 SEC-119-10). */
+export const DECIDED_ENROLLMENT_RETENTION_SECONDS = 30 * 24 * 3600;
+/** Rate-counter rows older than this are purged (#119 SEC-119-10). */
+export const RATE_COUNTER_RETENTION_DAYS = 7;
 /** Default TTL for enrollment codes and pending enrollments (~14 days). */
 export const ENROLLMENT_TTL_SECONDS = 14 * 24 * 3600;
 /** Enrollment codes per generate call (10 chars ≈ 50 bits each). */

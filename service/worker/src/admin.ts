@@ -23,6 +23,7 @@
 /// the register door).
 
 import { z } from 'zod';
+import { recordAudit } from './audit';
 import {
   parseDeviceAuthHeaders,
   sha256Hex,
@@ -38,6 +39,7 @@ import {
   generateEnrollmentCode,
   getEnrollmentByDevice,
   markEnrollment,
+  purgeEnrollmentState,
 } from './enrollment';
 import type { Env } from './env';
 import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
@@ -204,6 +206,16 @@ export async function handleAdmin(
   if (path === '/v1/admin/enrollments') {
     if (method !== 'GET') return methodNotAllowed();
     return listEnrollments(env, new URL(request.url).searchParams.get('status') ?? 'pending');
+  }
+
+  if (path === '/v1/admin/enrollments/purge') {
+    if (method !== 'POST') return methodNotAllowed();
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'enrollment purge is operator-only');
+    }
+    const counts = await purgeEnrollmentState(env);
+    await recordAudit(env, actorLabel, 'enrollments.purge', null, { ...counts });
+    return jsonResponse(counts);
   }
 
   // Image review (#122): the corpus boundary. Operator-only for the

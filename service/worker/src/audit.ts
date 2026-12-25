@@ -15,7 +15,8 @@ export type AuditAction =
   | 'review.list'
   | 'review.object'
   | 'review.history'
-  | 'device.purge';
+  | 'device.purge'
+  | 'enrollments.purge';
 
 /** Appends one audit event. `target` is the key, store, source, or
  *  deviceId the action touched; `detail` is small JSON metadata

@@ -56,6 +56,7 @@ npm run admin -- pending
 npm run admin -- approve <deviceId-prefix>
 npm run admin -- reject <deviceId-prefix>
 npm run admin -- promote <deviceId>
+npm run admin -- purge-enrollments
 npm run admin -- enroll-qr 5 --png ./qrs
 
 # corpus: verified export, offline re-verify, image review

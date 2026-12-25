@@ -25,12 +25,13 @@ import {
   codeHash,
   consumeApproval,
   consumeAttempt,
+  getEnrollmentByDevice,
   normalizeEnrollmentCode,
   refundAttempt,
   upsertPendingEnrollment,
 } from './enrollment';
 import type { Env } from './env';
-import { ENROLLMENT_TTL_SECONDS, MAX_REGISTER_BYTES } from './env';
+import { ENROLLMENT_TTL_SECONDS, MAX_PENDING_ENROLLMENTS, MAX_REGISTER_BYTES } from './env';
 import {
   enrollmentCapReached,
   errorResponse,
@@ -120,7 +121,24 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
 
   if (data.enrollmentCode === undefined) {
     // The request door: born pending, decided by an operator later.
-    // Rejection is not sticky — a re-attempt re-arms the row.
+    // Rejection is not sticky — a re-attempt re-arms the row. A new
+    // pending row is bounded globally (#119 SEC-119-10); an existing
+    // pending row is an update, not a new row, so it stays allowed.
+    const existing = await getEnrollmentByDevice(env.DB, reg.deviceId);
+    if (existing?.status !== 'pending') {
+      const pending = await env.DB.prepare(
+        `SELECT COUNT(*) AS count FROM enrollments WHERE status = 'pending'`,
+      ).first<{ count: number }>();
+      if ((pending?.count ?? 0) >= MAX_PENDING_ENROLLMENTS) {
+        return errorResponse(
+          429,
+          'enrollment_cap_reached',
+          'too many pending enrollment requests; try again later',
+          {},
+          { 'retry-after': '3600' },
+        );
+      }
+    }
     await upsertPendingEnrollment(
       env.DB,
       {

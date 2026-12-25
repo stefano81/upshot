@@ -19,7 +19,12 @@ import {
 } from './auth';
 import { getDevice } from './devices';
 import type { Env } from './env';
-import { APPROVALS_PER_DAY, ENROLLMENT_ATTEMPTS_PER_IP } from './env';
+import {
+  APPROVALS_PER_DAY,
+  DECIDED_ENROLLMENT_RETENTION_SECONDS,
+  ENROLLMENT_ATTEMPTS_PER_IP,
+  RATE_COUNTER_RETENTION_DAYS,
+} from './env';
 import { jsonResponse, notFound, unauthorized } from './http';
 import { secondsUntilUtcMidnight, utcDay } from './quotas';
 
@@ -215,6 +220,45 @@ export async function refundAttempt(env: Env, ip: string, now: Date = new Date()
  * how it learns whether it now has one. Pending rows past their
  * expires_at report (and become) 'expired', lazily.
  */
+export interface EnrollmentPurgeCounts {
+  expiredPending: number;
+  decided: number;
+  rateCounters: number;
+}
+
+/** Deletes expired pending rows, old decided rows, and old rate
+ *  counters (#119 SEC-119-10) — the request door has no natural
+ *  reaper, so the operator runs one. */
+export async function purgeEnrollmentState(
+  env: Env,
+  now: Date = new Date(),
+): Promise<EnrollmentPurgeCounts> {
+  const nowSeconds = Math.floor(now.getTime() / 1000);
+  const decidedCutoff = nowSeconds - DECIDED_ENROLLMENT_RETENTION_SECONDS;
+  const dayCutoff = utcDay(new Date(now.getTime() - RATE_COUNTER_RETENTION_DAYS * 86400_000));
+
+  const expired = await env.DB.prepare(
+    `DELETE FROM enrollments WHERE status = 'pending' AND expires_at <= ?`,
+  )
+    .bind(nowSeconds)
+    .run();
+  const decided = await env.DB.prepare(
+    `DELETE FROM enrollments
+     WHERE status IN ('rejected', 'expired') AND decided_at IS NOT NULL AND decided_at <= ?`,
+  )
+    .bind(decidedCutoff)
+    .run();
+  const counters = await env.DB.prepare(`DELETE FROM rate_counters WHERE day < ?`)
+    .bind(dayCutoff)
+    .run();
+
+  return {
+    expiredPending: expired.meta.rows_written,
+    decided: decided.meta.rows_written,
+    rateCounters: counters.meta.rows_written,
+  };
+}
+
 export async function handleEnrollmentStatus(request: Request, env: Env): Promise<Response> {
   const headers = parseDeviceAuthHeaders(request);
   if (headers === null) return unauthorized();

@@ -17,6 +17,7 @@ import { run as enrollQr } from './enroll-qr';
 import { run as exportCorpus } from './export';
 import { run as pending } from './pending';
 import { run as promote } from './promote-admin';
+import { run as purgeEnrollments } from './purge-enrollments';
 import { run as review } from './review';
 import { type Cli, fail, isMainModule, terminalSafe } from './shared';
 import { run as status } from './status';
@@ -42,6 +43,11 @@ const commands: Command[] = [
     run: (args, cli) => decide('reject', args, cli),
   },
   { name: 'promote', summary: 'promote a registered device to admin', run: promote },
+  {
+    name: 'purge-enrollments',
+    summary: 'delete expired/old enrollment rows and rate counters',
+    run: purgeEnrollments,
+  },
   { name: 'enroll-qr', summary: 'mint enrollment codes and render their QRs', run: enrollQr },
   {
     name: 'review',

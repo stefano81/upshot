@@ -13,6 +13,7 @@
     "admin": "tsx scripts/admin.ts",
     "status": "tsx scripts/status.ts",
     "verify": "tsx scripts/verify.ts",
+    "purge-enrollments": "tsx scripts/purge-enrollments.ts",
     "promote": "tsx scripts/promote-admin.ts",
     "enroll-qr": "tsx scripts/enroll-qr.ts",
     "pending": "tsx scripts/pending.ts",
