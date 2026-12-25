@@ -174,10 +174,20 @@ class LocalPhotoStore implements PhotoStore {
     if (decoded is! List) {
       throw const FormatException('run-record sidecar is not a list');
     }
-    return [
-      for (final record in decoded)
-        RunRecord.fromJson(Map<String, Object?>.from(record as Map)),
-    ];
+    try {
+      return [
+        for (final record in decoded)
+          RunRecord.fromJson(Map<String, Object?>.from(record as Map)),
+      ];
+    } on FormatException {
+      rethrow;
+    } on Object {
+      // The queue's corrupt-sidecar path catches FormatException.
+      // JSON type mismatches (a non-map element, a wrong-typed
+      // field) arrive here as TypeError; normalize them so one bad
+      // sidecar cannot abort the whole pass.
+      throw const FormatException('run-record sidecar has an invalid record');
+    }
   }
 
   /// Writes [records] atomically (temp file + rename): a crash

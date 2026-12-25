@@ -9,6 +9,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -27,6 +28,7 @@ import 'package:upshot/service/upload_queue.dart';
 class _FakePhotoStore implements PhotoStore {
   final stored = <String, Uint8List>{};
   final runRecordsByHash = <String, List<RunRecord>>{};
+  final runRecordsErrors = <String, Exception>{};
 
   @override
   Future<String> put(Uint8List bytes) async {
@@ -48,6 +50,7 @@ class _FakePhotoStore implements PhotoStore {
   Future<void> clear() async {
     stored.clear();
     runRecordsByHash.clear();
+    runRecordsErrors.clear();
   }
 
   @override
@@ -65,8 +68,11 @@ class _FakePhotoStore implements PhotoStore {
   ) async => runRecordsByHash[contentHash] = List.of(records);
 
   @override
-  Future<List<RunRecord>> runRecords(String contentHash) async =>
-      List.of(runRecordsByHash[contentHash] ?? const []);
+  Future<List<RunRecord>> runRecords(String contentHash) async {
+    final error = runRecordsErrors[contentHash];
+    if (error != null) throw error;
+    return List.of(runRecordsByHash[contentHash] ?? const []);
+  }
 
   @override
   Future<List<String>> photoHashesWithRunRecords() async =>
@@ -702,6 +708,61 @@ void main() {
     expect(stored.single.uploadNotBefore, isNotNull);
     expect(stored.single.uploadedAt, isNull);
   });
+
+  test('a corrupt sidecar is skipped without stalling later entries', () async {
+    final badHash = await photos.put(Uint8List(64));
+    final good = _record('00000000-0000-4000-8000-000000000002');
+    photos.runRecordsByHash.clear();
+    photos.runRecordsByHash[badHash] = [
+      atPhoto(_record('00000000-0000-4000-8000-000000000001'), hash: badHash),
+    ];
+    photos.runRecordsByHash[photoHash] = [atPhoto(good)];
+    photos.runRecordsErrors[badHash] = const FormatException('bad shape');
+
+    await queue.process();
+
+    expect(client.uploadRunBodies, hasLength(1));
+    expect(
+      (jsonDecode(client.uploadRunBodies.single) as Map)['runId'],
+      good.runId,
+    );
+  });
+
+  test(
+    'wrong-shaped sidecar files do not abort process or dropPending',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('queue_bad_sidecar');
+      addTearDown(() async {
+        if (await temp.exists()) await temp.delete(recursive: true);
+      });
+      final real = LocalPhotoStore(() async => temp);
+      final wrongTyped = _record(
+        '00000000-0000-4000-8000-000000000003',
+      ).toJson()..['runId'] = 1;
+      final shapes = [
+        '[1]',
+        jsonEncode([wrongTyped]),
+      ];
+      for (var i = 0; i < shapes.length; i++) {
+        final hash = await real.put(Uint8List.fromList([i + 1]));
+        await File('${temp.path}/photos/$hash.runs.json')
+            .writeAsString(shapes[i]);
+      }
+      final realQueue = UploadQueue(
+        photos: real,
+        client: client,
+        identities: identities,
+        credentials: _FakeCredentials(appToken: 'app-token'),
+        consent: () async => receipt,
+        appVersion: () async => '1.2.3+42',
+      );
+
+      await realQueue.process();
+      await realQueue.dropPending();
+
+      expect(client.uploadRunBodies, isEmpty);
+    },
+  );
 
   test('the queue logs only through the developer-mode gate (#72)', () async {
     final logs = <String>[];

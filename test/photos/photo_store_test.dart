@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -128,6 +129,21 @@ void main() {
     await File('${tempDir.path}/photos/$hash.runs.json')
         .writeAsString('not json at all');
     expect(() => store.runRecords(hash), throwsFormatException);
+  });
+
+  test('wrong-shaped records fail as FormatException', () async {
+    final hash = await store.put(bytesOf('wrong shapes'));
+    final sidecar = File('${tempDir.path}/photos/$hash.runs.json');
+
+    // Valid JSON, but the list element is not a record map.
+    await sidecar.writeAsString('[1]');
+    await expectLater(store.runRecords(hash), throwsFormatException);
+
+    // A record map with a wrong-typed field must fail the same way,
+    // not leak a TypeError through the queue's FormatException catch.
+    final valid = record('run-1').toJson()..['runId'] = 1;
+    await sidecar.writeAsString(jsonEncode([valid]));
+    await expectLater(store.runRecords(hash), throwsFormatException);
   });
 
   group('TransientPhotoStore', () {
