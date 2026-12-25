@@ -11,6 +11,7 @@
 /// refuses dead identities — a fresh keypair is the only way back
 /// in.
 
+import { recordAudit } from './audit';
 import { parseDeviceAuthHeaders, timestampWithinSkew, verifyDeviceSignature } from './auth';
 import { getDevice } from './devices';
 import type { Env } from './env';
@@ -99,7 +100,19 @@ export async function wipeDeviceData(env: Env, deviceId: string): Promise<number
 /// delete-my-data, without the device signature — the operator is
 /// responding to abuse, not exercising the contributor's GDPR right.
 /// Revocation is a separate, deliberately explicit step.
-export async function handleOperatorPurge(env: Env, deviceId: string): Promise<Response> {
+export async function handleOperatorPurge(
+  env: Env,
+  deviceId: string,
+  actor: string,
+): Promise<Response> {
+  // Tombstone first: even a purge that fails mid-sweep leaves the
+  // record that it was attempted, distinct from the image_reviews
+  // rows the wipe removes (#119 SEC-119-05).
+  await recordAudit(env, actor, 'device.purge', deviceId, { phase: 'started' });
   const objectsDeleted = await wipeDeviceData(env, deviceId);
+  await recordAudit(env, actor, 'device.purge', deviceId, {
+    phase: 'completed',
+    objectsDeleted,
+  });
   return jsonResponse({ objectsDeleted });
 }

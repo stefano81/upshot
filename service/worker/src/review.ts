@@ -14,6 +14,7 @@
 /// enrollment-bounded admin remit.
 
 import { z } from 'zod';
+import { recordAudit } from './audit';
 import { sha256Hex } from './auth';
 import type { Env } from './env';
 import { badRequest, errorResponse, jsonResponse, notFound, unprocessable } from './http';
@@ -59,7 +60,11 @@ function pageLimit(raw: string | null): number | null {
  *  one page of artifacts awaiting review. `quarantine` is the normal
  *  queue; `legacy` exposes pre-quarantine `imgs/` objects so the
  *  existing corpus can be reviewed rather than silently trusted. */
-export async function handleReviewList(request: Request, env: Env): Promise<Response> {
+export async function handleReviewList(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const source = params.get('source') ?? 'quarantine';
   if (source !== 'quarantine' && source !== 'legacy') {
@@ -79,6 +84,10 @@ export async function handleReviewList(request: Request, env: Env): Promise<Resp
     return badRequest('invalid cursor');
   }
 
+  await recordAudit(env, actor, 'review.list', source, {
+    objects: listed.objects.length,
+    truncated: listed.truncated,
+  });
   return jsonResponse({
     objects: listed.objects.map((object) => {
       const parts = parseReviewKey(object.key);
@@ -98,7 +107,11 @@ export async function handleReviewList(request: Request, env: Env): Promise<Resp
 /** GET /v1/admin/review/object?key=… — the bytes awaiting review.
  *  Shape-validated to the three image prefixes; the operator-only
  *  route is the authorization boundary. */
-export async function handleReviewObject(request: Request, env: Env): Promise<Response> {
+export async function handleReviewObject(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const key = new URL(request.url).searchParams.get('key');
   const parts = key === null ? null : parseReviewKey(key);
   if (parts === null) {
@@ -109,6 +122,7 @@ export async function handleReviewObject(request: Request, env: Env): Promise<Re
   const object = await env.BUCKET.get(parts.key);
   if (object === null) return notFound();
 
+  await recordAudit(env, actor, 'review.object', parts.key);
   const metadata = object.customMetadata ?? {};
   const headers = new Headers({
     'content-type': 'image/jpeg',
@@ -279,7 +293,11 @@ async function recordDecision(
 
 /** GET /v1/admin/review/history?deviceId=&runId= — the decision audit
  *  trail, newest first. Filters are optional; both are shape-checked. */
-export async function handleReviewHistory(request: Request, env: Env): Promise<Response> {
+export async function handleReviewHistory(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const deviceId = params.get('deviceId');
   const runId = params.get('runId');
@@ -301,6 +319,7 @@ export async function handleReviewHistory(request: Request, env: Env): Promise<R
     bindings.push(runId);
   }
   const where = clauses.length === 0 ? '' : `WHERE ${clauses.join(' AND ')}`;
+  await recordAudit(env, actor, 'review.history', params.toString() || null);
   const { results } = await env.DB.prepare(
     `SELECT device_id, run_id, artifact_sha256, source, decision, decided_at, decided_by, reason
      FROM image_reviews ${where} ORDER BY decided_at DESC, id DESC LIMIT 500`,

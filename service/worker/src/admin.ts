@@ -215,15 +215,15 @@ export async function handleAdmin(
     }
     if (path === '/v1/admin/review/list') {
       if (method !== 'GET') return methodNotAllowed();
-      return handleReviewList(request, env);
+      return handleReviewList(request, env, actorLabel);
     }
     if (path === '/v1/admin/review/object') {
       if (method !== 'GET') return methodNotAllowed();
-      return handleReviewObject(request, env);
+      return handleReviewObject(request, env, actorLabel);
     }
     if (path === '/v1/admin/review/history') {
       if (method !== 'GET') return methodNotAllowed();
-      return handleReviewHistory(request, env);
+      return handleReviewHistory(request, env, actorLabel);
     }
     if (path === '/v1/admin/review/approve') {
       if (method !== 'POST') return methodNotAllowed();
@@ -251,9 +251,9 @@ export async function handleAdmin(
     if (actor.kind !== 'operator') {
       return errorResponse(403, 'forbidden', 'the export surface is operator-only');
     }
-    if (path === '/v1/admin/export/list') return handleExportList(request, env);
-    if (path === '/v1/admin/export/head') return handleExportHead(request, env);
-    return handleExportObject(request, env);
+    if (path === '/v1/admin/export/list') return handleExportList(request, env, actorLabel);
+    if (path === '/v1/admin/export/head') return handleExportHead(request, env, actorLabel);
+    return handleExportObject(request, env, actorLabel);
   }
 
   const enrollmentMatch = ENROLLMENT_ACTION_PATH.exec(path);
@@ -284,7 +284,7 @@ export async function handleAdmin(
     if (actor.kind !== 'operator') {
       return errorResponse(403, 'forbidden', 'device data purge is operator-only');
     }
-    return handleOperatorPurge(env, deviceDataMatch[1]);
+    return handleOperatorPurge(env, deviceDataMatch[1], actorLabel);
   }
 
   const deviceMatch = DEVICE_REVOKE_PATH.exec(path);

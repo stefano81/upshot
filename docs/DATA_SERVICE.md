@@ -693,7 +693,9 @@ throwaway work.
   local corpus (TRAINING.md "Data" documents the layout). `npm run
   admin -- status` reads the same index for the export-cadence
   view, and `npm run admin -- verify --out <dir>` re-checks the
-  local corpus against its manifest offline. Plane
+  local corpus against its manifest offline. Every list/head/object
+  read appends to `admin_audit` (actor, action, key, timestamp), so
+  a corpus pull is reconstructable after the fact (#119). Plane
   note: bulk egress through the Worker is the M4 shape — one
   credential, the tested contract; storage-direct export (R2's S3
   API, a dashboard-minted read-scoped key) is the documented
@@ -711,7 +713,8 @@ throwaway work.
   source; rejection deletes the source; rejecting a `corpus/` key
   is the takedown path. Decisions append to `image_reviews` with
   actor, timestamp, source, and optional reason — no image-derived
-  personal data. The operator CLI is `npm run review -- list`,
+  personal data. Reads (list/object/history) also append to
+  `admin_audit` (#119). The operator CLI is `npm run review -- list`,
   `pull --out <dir>`, `approve --key …`, `reject --key …`, and
   `history`.
 - `DELETE /v1/admin/devices/{deviceId}/data` (#123,
@@ -720,7 +723,10 @@ throwaway work.
   `image_reviews` rows — without the device signature, for abuse
   response. Revocation is a separate explicit step; purge does not
   stamp `deleted_at`. The CLI is `npm run review -- purge --device
-  <id> --yes` (`--yes` is required).
+  <id> --yes` (`--yes` is required). A `device.purge` tombstone is
+  written to `admin_audit` before the wipe and a completion row
+  after; both survive the purge and later user erasure, unlike
+  `image_reviews` (#119).
 
 **Design deviation (adopted 2026-12-17)**: the 2026-12-15
 decision said "presigned R2 URLs"; this design instead streams
@@ -765,6 +771,16 @@ CREATE TABLE image_reviews (      -- operator corpus-admission audit (#122)
   decided_at      INTEGER NOT NULL,
   decided_by      TEXT NOT NULL,  -- operator
   reason          TEXT
+);
+CREATE TABLE admin_audit (        -- admin/data-plane trail (#119)
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor      TEXT NOT NULL,       -- operator | admin:<id>
+  action     TEXT NOT NULL,       -- export.list/head/object,
+                                  -- review.list/object/history,
+                                  -- device.purge
+  target     TEXT,                -- key, store, source, or deviceId
+  detail     TEXT,                -- JSON metadata, no image data
+  created_at INTEGER NOT NULL     -- unix seconds
 );
 ```
 
@@ -861,6 +877,11 @@ images cannot exist (the record is written first).
   writes; the operator purge removes its existing bytes and audit
   rows. Revocation alone does not delete data, and purge alone does
   not block re-upload — the runbook does both.
+- Audit visibility (#119): export reads, review reads, and operator
+  purge append to `admin_audit` (actor, action, target, timestamp).
+  The purge tombstone is written before the wipe and survives user
+  erasure, unlike `image_reviews`, so a purge is never
+  indistinguishable from a device-initiated erasure after the fact.
 
 ## Corpus admission & incident response (#123)
 

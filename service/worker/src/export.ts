@@ -14,6 +14,7 @@
 /// and legacy `imgs/` objects are unreachable here by construction
 /// (#122).
 
+import { recordAudit } from './audit';
 import { parseExportKey } from './export-verify';
 import type { Env } from './env';
 import { badRequest, jsonResponse, notFound } from './http';
@@ -35,9 +36,14 @@ function storePrefix(store: string): string | null {
  *  does NOT return customMetadata (only head/get do) — the listing
  *  is the index; the hashes come from the head/object endpoints.
  *  The cursor is R2's opaque continuation — pass it back verbatim. */
-export async function handleExportList(request: Request, env: Env): Promise<Response> {
+export async function handleExportList(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  const prefix = storePrefix(params.get('store') ?? '');
+  const store = params.get('store') ?? '';
+  const prefix = storePrefix(store);
   if (prefix === null) return badRequest("store must be 'runs' or 'corpus'");
 
   let limit = MAX_PAGE;
@@ -60,6 +66,10 @@ export async function handleExportList(request: Request, env: Env): Promise<Resp
     return badRequest('invalid cursor');
   }
 
+  await recordAudit(env, actor, 'export.list', store, {
+    objects: listed.objects.length,
+    truncated: listed.truncated,
+  });
   return jsonResponse({
     objects: listed.objects.map((object) => ({
       key: object.key,
@@ -74,13 +84,18 @@ export async function handleExportList(request: Request, env: Env): Promise<Resp
  *  JSON: size, uploaded, and the upload-time customMetadata (the
  *  sha256, and `stripped` for sanitized images). The resume check's
  *  source: one request decides whether the bytes need fetching. */
-export async function handleExportHead(request: Request, env: Env): Promise<Response> {
+export async function handleExportHead(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const parts = keyFromRequest(request);
   if (parts === null) {
     return badRequest('key must be runs/<deviceId>/<runId>.json or corpus/<deviceId>/<runId>.jpg');
   }
   const object = await env.BUCKET.head(parts.key);
   if (object === null) return notFound();
+  await recordAudit(env, actor, 'export.head', parts.key);
   const metadata = object.customMetadata ?? {};
   return jsonResponse({
     key: parts.key,
@@ -94,7 +109,11 @@ export async function handleExportHead(request: Request, env: Env): Promise<Resp
  *  its metadata as headers (x-r2-sha256, x-r2-uploaded, and
  *  x-r2-stripped for sanitized images), so one request answers
  *  both "the bytes" and "what the bucket says about them". */
-export async function handleExportObject(request: Request, env: Env): Promise<Response> {
+export async function handleExportObject(
+  request: Request,
+  env: Env,
+  actor: string,
+): Promise<Response> {
   const parts = keyFromRequest(request);
   if (parts === null) {
     return badRequest('key must be runs/<deviceId>/<runId>.json or corpus/<deviceId>/<runId>.jpg');
@@ -102,6 +121,7 @@ export async function handleExportObject(request: Request, env: Env): Promise<Re
   const object = await env.BUCKET.get(parts.key);
   if (object === null) return notFound();
 
+  await recordAudit(env, actor, 'export.object', parts.key);
   const metadata = object.customMetadata ?? {};
   const headers = new Headers({
     'content-type': parts.store === 'runs' ? 'application/json' : 'image/jpeg',
