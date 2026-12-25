@@ -277,6 +277,31 @@ void main() {
       await tester.tap(find.text('End session'));
       await _settle(tester);
 
+      // The longest face name in the scoring app bar.
+      await tester.tap(find.byKey(const ValueKey('home-new-session')));
+      await _settle(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('free-practice-tile')),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+      await _settle(tester);
+      await tester.tap(find.byType(DropdownButton<TargetFace>));
+      await _settle(tester, rounds: 4);
+      await tester.tap(find.text('WA 40 cm triangular 3-spot').last);
+      await _settle(tester, rounds: 4);
+      await tester.ensureVisible(find.text('Start'));
+      await tester.pump();
+      await tester.tap(find.text('Start'));
+      await _settle(tester);
+      scan('scoring-triangular');
+      await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+      await _settle(tester, rounds: 4);
+      await tester.tap(find.text('End session'));
+      await _settle(tester);
+
       // Seeded session: grouping stats and replay.
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('history-seed-tri')),

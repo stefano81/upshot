@@ -223,7 +223,17 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(sessionTitleFor(l10n, _session))),
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            sessionAppBarTitleFor(l10n, _session),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [

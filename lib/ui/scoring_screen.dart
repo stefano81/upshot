@@ -249,7 +249,15 @@ class _ScoringView extends ConsumerWidget {
       appBar: AppBar(
         // Free practice never rounds out, so this is the one app
         // bar a free session ever sees: its composed label (#114).
-        title: Text(sessionTitleFor(l10n, session)),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            sessionAppBarTitleFor(l10n, session),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
         actions: _inputActions(context, ref),
       ),
       body: SafeArea(
