@@ -600,9 +600,14 @@ throwaway work.
   deletion. Typed codes normalize (case, Crockford illegible
   letters, separators); every attempt counts against the per-IP
   daily cap — except a redeemed code, which refunds its attempt.
+  Malformed base64 `publicKey` is a 422, not an unhandled 500
+  (#119).
 - `GET /v1/enrollment/status` — bearer auth + the pending key's
   Ed25519 signature (the same header scheme as `/v1/runs`, verified
-  against `enrollments`): the request door's polling endpoint.
+  against `enrollments`): the request door's polling endpoint. The
+  reported status is the effective device state: `revoked` or
+  `deleted` when the devices row says so, even though the
+  enrollment row stays `approved` (#119).
 - `POST /v1/runs` — bearer + device signature. Body: the run
   record (above), ≤ 64 KB. Worker: validate against the zod
   schema (~sub-ms), check revoked flag, check+increment quotas,
@@ -662,7 +667,9 @@ throwaway work.
   codes, visible exactly once), `GET /v1/admin/codes` (hashes and
   status, never the codes), `DELETE /v1/admin/codes/{codeHash}`
   (unused codes only); `GET /v1/admin/enrollments?status=…` and
-  `POST /v1/admin/enrollments/{deviceId}/approve|reject`;
+  `POST /v1/admin/enrollments/{deviceId}/approve|reject`
+  (rejecting an approved/expired row returns 409 `already_decided`;
+  re-rejecting a rejected row stays idempotent, #119);
   `POST /v1/admin/admins` (token, or promote-and-mint for a
   device: 201 `{adminId, secret}` fresh, 200 upgrading a secretless
   legacy row, 409 when a secret already holds; **operator-only**,
@@ -714,7 +721,11 @@ throwaway work.
   is the takedown path. Decisions append to `image_reviews` with
   actor, timestamp, source, and optional reason — no image-derived
   personal data. Reads (list/object/history) also append to
-  `admin_audit` (#119). The operator CLI is `npm run review -- list`,
+  `admin_audit` (#119). Legacy approval sanitizes JPEG metadata
+  before the bytes become corpus, and a rejection whose source
+  metadata hash disagrees with the record returns 409 and leaves
+  the artifact in place (#119). The operator CLI is
+  `npm run review -- list`,
   `pull --out <dir>`, `approve --key …`, `reject --key …`, and
   `history`.
 - `DELETE /v1/admin/devices/{deviceId}/data` (#123,
@@ -871,6 +882,9 @@ images cannot exist (the record is written first).
   read.
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
   server-derived.
+- Body buffering → a Content-Length over the route cap is rejected
+  before the body is read; chunked or unknown-length bodies still
+  hit the post-read cap (#119).
 - Incident response (#123): the image-only `IMAGE_UPLOADS_DISABLED`
   switch stops new image bytes without taking down records,
   review, export, or deletion; revocation blocks a device's future

@@ -411,14 +411,21 @@ async function decideEnrollment(
   const enrollment = await getEnrollmentByDevice(env.DB, deviceId);
   if (enrollment === null) return notFound();
 
+  if (enrollment.status !== 'pending') {
+    // Re-rejecting a rejected row stays idempotent; every other
+    // non-pending state is a false success waiting to happen — an
+    // approved enrollment is a live device, and reject does not
+    // revoke it (#119 SEC-119-15).
+    if (action === 'reject' && enrollment.status === 'rejected') {
+      return new Response(null, { status: 204 });
+    }
+    return errorResponse(409, 'already_decided', `enrollment is ${enrollment.status}, not pending`);
+  }
+
   if (action === 'reject') {
     const now = Math.floor(Date.now() / 1000);
     await markEnrollment(env.DB, enrollment.public_key, 'pending', 'rejected', now);
-    return new Response(null, { status: 204 }); // re-reject is idempotent
-  }
-
-  if (enrollment.status !== 'pending') {
-    return errorResponse(409, 'already_decided', `enrollment is ${enrollment.status}, not pending`);
+    return new Response(null, { status: 204 });
   }
 
   // Sticky deletion: approving a dead identity would revive it.

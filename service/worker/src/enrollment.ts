@@ -17,6 +17,7 @@ import {
   timestampWithinSkew,
   verifyDeviceSignature,
 } from './auth';
+import { getDevice } from './devices';
 import type { Env } from './env';
 import { APPROVALS_PER_DAY, ENROLLMENT_ATTEMPTS_PER_IP } from './env';
 import { jsonResponse, notFound, unauthorized } from './http';
@@ -233,8 +234,17 @@ export async function handleEnrollmentStatus(request: Request, env: Env): Promis
   });
   if (!validSignature) return unauthorized();
 
-  let status = enrollment.status;
-  if (status === 'pending' && enrollment.expires_at <= Math.floor(Date.now() / 1000)) {
+  let status: string = enrollment.status;
+  // The enrollment row outlives the device's access: revocation and
+  // delete-my-data stamp `devices`, not `enrollments`. Report the
+  // effective state so the app does not show a dead identity as
+  // enrolled (#119 SEC-119-18).
+  const device = await getDevice(env.DB, enrollment.device_id);
+  if (device !== null && device.deleted_at !== null) {
+    status = 'deleted';
+  } else if (device !== null && device.revoked === 1) {
+    status = 'revoked';
+  } else if (status === 'pending' && enrollment.expires_at <= Math.floor(Date.now() / 1000)) {
     const now = Math.floor(Date.now() / 1000);
     if (await markEnrollment(env.DB, enrollment.public_key, 'pending', 'expired', now)) {
       status = 'expired';

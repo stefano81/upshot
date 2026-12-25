@@ -96,6 +96,32 @@ test('status polling: pending → approved, signed with the pending key', async 
   expect(row).not.toBeNull();
 });
 
+test('status polling reports revoked and deleted device states', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device); // code path: approved + devices row
+
+  const approved = await pollStatus(device);
+  expect(await approved.json()).toEqual({ status: 'approved', deviceId: device.deviceId });
+
+  const revoke = await SELF.fetch(
+    `https://example.com/v1/admin/devices/${device.deviceId}/revoke`,
+    { method: 'POST', headers: OPERATOR_AUTH },
+  );
+  expect(revoke.status).toBe(204);
+  const revoked = await pollStatus(device);
+  expect(await revoked.json()).toEqual({ status: 'revoked', deviceId: device.deviceId });
+
+  // Dead identities may still erase; the stamp then reads deleted.
+  const headers = await deviceHeaders(device, 'DELETE', '/v1/data', new Uint8Array());
+  const erased = await SELF.fetch('https://example.com/v1/data', {
+    method: 'DELETE',
+    headers: { ...APP_AUTH, ...headers },
+  });
+  expect(erased.status).toBe(200);
+  const deleted = await pollStatus(device);
+  expect(await deleted.json()).toEqual({ status: 'deleted', deviceId: device.deviceId });
+});
+
 test('status polling rejects a wrong key and a stale timestamp', async () => {
   const device = await newTestDevice();
   await register(device);

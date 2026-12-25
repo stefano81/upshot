@@ -613,6 +613,23 @@ test('reject: pending → rejected, no devices row, idempotent', async () => {
   expect(again.status).toBe(204); // re-reject is idempotent
 });
 
+test('reject: an approved enrollment is 409, not a false success', async () => {
+  const device = await newTestDevice();
+  await seedPending(device);
+  expect((await decide(device.deviceId, 'approve')).status).toBe(204);
+
+  const reject = await decide(device.deviceId, 'reject');
+  expect(reject.status).toBe(409);
+  const body = (await reject.json()) as { error: { code: string } };
+  expect(body.error.code).toBe('already_decided');
+
+  // The device is still live — reject did not revoke it.
+  const row = await env.DB.prepare('SELECT revoked FROM devices WHERE device_id = ?')
+    .bind(device.deviceId)
+    .first<{ revoked: number }>();
+  expect(row?.revoked).toBe(0);
+});
+
 test('approving a dead identity is refused — sticky deletion', async () => {
   const device = await newTestDevice();
   await registerDevice(device);

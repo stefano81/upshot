@@ -34,6 +34,7 @@ import { stripJpegMetadata } from './jpeg';
 import {
   badRequest,
   budgetExceeded,
+  contentLengthExceeds,
   forbidden,
   imageUploadsDisabled,
   quotaExceeded,
@@ -51,6 +52,7 @@ export function runKey(deviceId: string, runId: string): string {
 }
 
 export async function handleRuns(request: Request, env: Env): Promise<Response> {
+  if (contentLengthExceeds(request, MAX_RUN_BYTES)) return tooLarge(MAX_RUN_BYTES);
   const body = new Uint8Array(await request.arrayBuffer());
   if (body.byteLength > MAX_RUN_BYTES) return tooLarge(MAX_RUN_BYTES);
 
@@ -146,6 +148,7 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
     return imageUploadsDisabled();
   }
 
+  if (contentLengthExceeds(request, MAX_IMAGE_BYTES)) return tooLarge(MAX_IMAGE_BYTES);
   const body = new Uint8Array(await request.arrayBuffer());
   if (body.byteLength > MAX_IMAGE_BYTES) return tooLarge(MAX_IMAGE_BYTES);
 

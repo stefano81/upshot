@@ -15,6 +15,7 @@ import { handleRegister } from './register';
 import { handleImagePut, handleRuns } from './runs';
 import { handleStats } from './stats';
 import {
+  contentLengthExceeds,
   errorResponse,
   jsonResponse,
   methodNotAllowed,
@@ -129,7 +130,10 @@ export default {
 
       if (path.startsWith('/v1/admin/')) {
         // Bodies are read once here and threaded through: requireAdmin
-        // verifies device signatures over exactly these bytes.
+        // verifies device signatures over exactly these bytes. The
+        // Content-Length pre-check rejects an over-cap body before it
+        // is buffered (#119 SEC-119-25).
+        if (contentLengthExceeds(request, MAX_ADMIN_BYTES)) return tooLarge(MAX_ADMIN_BYTES);
         const body = new Uint8Array(await request.arrayBuffer());
         if (body.byteLength > MAX_ADMIN_BYTES) return tooLarge(MAX_ADMIN_BYTES);
         const actor = await requireAdmin(request, env, body);

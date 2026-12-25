@@ -12,7 +12,9 @@ import {
   APP_AUTH,
   badJson,
   cleanJpeg,
+  containsMarker,
   deviceHeaders,
+  exifJpeg,
   newTestDevice,
   OPERATOR_AUTH,
   postRun,
@@ -204,6 +206,54 @@ test('rejection deletes the pending artifact and records the reason', async () =
     source: 'quarantine',
     reason: 'not a target',
   });
+});
+
+test('rejection refuses a source whose metadata hash disagrees with the record', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = '44444444-5555-6666-7777-888888888888';
+  await seedUpload(device, runId);
+
+  // The record is replaced after the image upload; the source bytes
+  // are still the artifact the original record described.
+  const record = recordWith({
+    runId,
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash: 'f'.repeat(64) },
+  });
+  expect((await postRun(record, device)).status).toBe(201);
+
+  const key = quarantineKey(device.deviceId, runId);
+  const response = await decide('reject', key, 'mismatch');
+  expect(response.status).toBe(409);
+  expect(await env.BUCKET.head(key)).not.toBeNull(); // not deleted
+  expect(await reviewRows(device.deviceId, runId)).toHaveLength(0);
+});
+
+test('legacy approval sanitizes JPEG metadata before it becomes corpus', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = '55555555-6666-7777-8888-999999999999';
+  const bytes = exifJpeg();
+  expect(containsMarker(bytes, 0xe1)).toBe(true); // the fixture carries APP1
+  const artifactHash = await sha256Hex(bytes);
+  const record = recordWith({
+    runId,
+    deviceId: device.deviceId,
+    photo: { ...contractRecord.photo, artifactHash },
+  });
+  expect((await postRun(record, device)).status).toBe(201);
+
+  const legacy = legacyImageKey(device.deviceId, runId);
+  await env.BUCKET.put(legacy, bytes, { customMetadata: { sha256: artifactHash } });
+  expect((await decide('approve', legacy)).status).toBe(204);
+
+  const corpus = await env.BUCKET.get(corpusKey(device.deviceId, runId));
+  expect(corpus).not.toBeNull();
+  const stored = new Uint8Array(await (corpus as R2ObjectBody).arrayBuffer());
+  expect(containsMarker(stored, 0xe1)).toBe(false); // EXIF/GPS gone
+  expect(corpus?.customMetadata?.stripped).toBe('true');
+  expect(corpus?.customMetadata?.sha256).toBe(artifactHash); // join intact
 });
 
 test('rejecting the corpus key is the takedown path', async () => {

@@ -80,7 +80,14 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
   }
   const data = parsed.data;
 
-  const spki = base64Decode(data.publicKey);
+  let spki: Uint8Array;
+  try {
+    spki = base64Decode(data.publicKey);
+  } catch {
+    // atob throws on malformed base64; that is a client error, not
+    // an unhandled 500 (#119 SEC-119-30).
+    return unprocessable('publicKey must be base64 of a 44-byte Ed25519 SPKI');
+  }
   const looksLikeEd25519Spki =
     spki.byteLength === 44 && ED25519_SPKI_PREFIX.every((b, i) => spki[i] === b);
   if (!looksLikeEd25519Spki) {

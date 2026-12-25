@@ -18,6 +18,7 @@ import { recordAudit } from './audit';
 import { sha256Hex } from './auth';
 import type { Env } from './env';
 import { badRequest, errorResponse, jsonResponse, notFound, unprocessable } from './http';
+import { stripJpegMetadata } from './jpeg';
 import { deviceIdSchema, runIdSchema, runRecordSchema } from './record';
 import { corpusKey, legacyImageKey, quarantineKey, runKey } from './runs';
 
@@ -199,7 +200,7 @@ async function approve(env: Env, source: ReviewKeyParts, artifactHash: string): 
     return notFound();
   }
 
-  const metadata = object.customMetadata ?? {};
+  let metadata = object.customMetadata ?? {};
   if (metadata.sha256 !== artifactHash) {
     return errorResponse(
       409,
@@ -207,9 +208,25 @@ async function approve(env: Env, source: ReviewKeyParts, artifactHash: string): 
       'image customMetadata sha256 does not match the run record artifactHash',
     );
   }
-  const bytes = new Uint8Array(await object.arrayBuffer());
+  let bytes: Uint8Array = new Uint8Array(await object.arrayBuffer());
   if (metadata.stripped !== 'true' && (await sha256Hex(bytes)) !== artifactHash) {
     return errorResponse(409, 'artifact_mismatch', 'image bytes do not hash to artifactHash');
+  }
+
+  // Legacy `imgs/` objects predate ingress sanitization (#122), so
+  // approval is their one chance to drop APP1/EXIF/GPS before the
+  // bytes become corpus (#119 SEC-119-12). The received-bytes hash
+  // stays in customMetadata — it is the record's artifactHash — and
+  // `stripped` records that stored bytes intentionally differ.
+  if (source.source === 'legacy' && metadata.stripped !== 'true') {
+    const sanitized = stripJpegMetadata(bytes);
+    if (!sanitized.ok) {
+      return unprocessable('legacy image is not a parseable JPEG');
+    }
+    if (sanitized.stripped) {
+      bytes = sanitized.bytes;
+      metadata = { ...metadata, stripped: 'true' };
+    }
   }
 
   if (source.source !== 'corpus') {
@@ -240,6 +257,21 @@ async function reject(
     }
   }
 
+  // The audit must name the artifact actually reviewed, not whatever
+  // the record says now: a device can overwrite its run record after
+  // uploading image A, and rejecting A must not be attributed to the
+  // record's new hash B (#119 SEC-119-13).
+  const sourceObject = await env.BUCKET.head(source.key);
+  const sourceHash = sourceObject?.customMetadata?.sha256;
+  if (sourceHash !== undefined && sourceHash !== artifactHash) {
+    return errorResponse(
+      409,
+      'artifact_mismatch',
+      'source object customMetadata sha256 does not match the run record artifactHash',
+    );
+  }
+  const auditHash = sourceHash ?? artifactHash;
+
   if (source.source === 'corpus') {
     // Takedown: remove the approved bytes and any pending duplicates
     // so the same artifact cannot be re-promoted by a stale queue.
@@ -251,7 +283,7 @@ async function reject(
   } else {
     await env.BUCKET.delete(source.key);
   }
-  await recordDecision(env, source, artifactHash, 'rejected', reason);
+  await recordDecision(env, source, auditHash, 'rejected', reason);
   return new Response(null, { status: 204 });
 }
 

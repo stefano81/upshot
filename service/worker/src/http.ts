@@ -85,10 +85,22 @@ export const codeAlreadyUsed = () =>
   errorResponse(409, 'code_already_used', 'enrollment code has been redeemed; cannot revoke');
 
 /** Reads and parses a JSON body, bounded by `max` bytes. */
+/// Rejects an over-cap body from its Content-Length before it is
+/// buffered (#119 SEC-119-25). Chunked or unknown-length bodies
+/// still hit the post-read cap below; this closes the common case
+/// without reading the bytes.
+export function contentLengthExceeds(request: Request, max: number): boolean {
+  const raw = request.headers.get('content-length');
+  if (raw === null) return false;
+  const length = Number(raw);
+  return Number.isFinite(length) && length > max;
+}
+
 export async function readJsonBody(
   request: Request,
   max: number,
 ): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
+  if (contentLengthExceeds(request, max)) return { ok: false, status: 413 };
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.byteLength > max) return { ok: false, status: 413 };
   try {

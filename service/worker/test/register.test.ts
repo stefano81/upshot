@@ -85,6 +85,18 @@ test('rejects a mismatched deviceId/publicKey pairing', async () => {
   expect(response.status).toBe(422);
 });
 
+test('rejects malformed base64 publicKey with 422, not 500', async () => {
+  const response = await SELF.fetch('https://example.com/v1/register', {
+    method: 'POST',
+    headers: APP_AUTH,
+    body: JSON.stringify({
+      deviceId: '0123456789abcdef0123456789abcdef',
+      publicKey: '!!!not-base64!!!',
+    }),
+  });
+  expect(response.status).toBe(422);
+});
+
 test('rejects a public key that is not an Ed25519 SPKI', async () => {
   const junk = new Uint8Array(44).fill(0x41); // 'A' * 44 — right size, wrong bytes
   const response = await SELF.fetch('https://example.com/v1/register', {
