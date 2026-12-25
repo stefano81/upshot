@@ -559,6 +559,20 @@ decision: `/v1/admin/me` carries `pendingEnrollments`, the
 settings admin tile shows the number, the list and the decision
 live here.
 
+The one-command surface (#120, 2026-12-25): `npm run admin --
+<command>` dispatches every operator command — `pending`,
+`approve`, `reject`, `promote`, `enroll-qr`, `review`, `export` —
+plus `status` and `verify`; the standalone npm aliases remain as
+shortcuts to the same implementations. `status` is the one-glance
+view: pending enrollments, the exportable corpus, what a previous
+export's manifest is missing (`--out <dir>`), the budget fuse, and
+the export cadence — how many `corpus/` images expire records-only
+if no export runs by a date (`--by YYYY-MM-DD`, or `Nd`).
+`verify --out <dir>` re-checks a local corpus against its manifest with no
+service and no credential: it re-hashes every record and image,
+re-runs the join, and recomputes each run's status from
+`src/export-verify.ts`, the same module the worker suite executes.
+
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
 force RP-ID domain binding (which breaks on any platform move —
@@ -615,8 +629,13 @@ throwaway work.
   `corpus/<deviceId>/`, and legacy `imgs/<deviceId>/`, deletes the
   device's `image_reviews` audit rows, and stamps
   `devices.deleted_at`. 200 `{objectsDeleted}`.
-- `GET /v1/stats` — `OPERATOR_TOKEN` bearer. Device count,
-  runs/day, total bytes — the budget-fuse readout. D1 reads only.
+- `GET /v1/stats` — `OPERATOR_TOKEN` bearer (operator-only; token
+  admins and promoted devices get 403). Device count, today's
+  runs/bytes, and the budget-fuse readout — `chargedBytes` (the
+  lifetime counter, not bucket occupancy), `maxBytes`,
+  `remainingBytes` — plus the kill-switch states. D1 reads only.
+  Implemented for #120's `status` command; the route was documented
+  before it existed (#119 SEC-119-27).
 - `GET /v1/health` — unauthenticated `{version}`.
 - `GET /v1/operator` — unauthenticated `{contactUrl}` (the
   `OPERATOR_CONTACT_URL` var, null when unset): where a waiting
@@ -664,7 +683,10 @@ throwaway work.
   `imgs/` objects are unreachable through export, and the client
   cannot name an arbitrary bucket key. The operator CLI consumes
   the triple: `npm run export -- --out <dir>` builds the verified
-  local corpus (TRAINING.md "Data" documents the layout). Plane
+  local corpus (TRAINING.md "Data" documents the layout). `npm run
+  admin -- status` reads the same index for the export-cadence
+  view, and `npm run admin -- verify --out <dir>` re-checks the
+  local corpus against its manifest offline. Plane
   note: bulk egress through the Worker is the M4 shape — one
   credential, the tested contract; storage-direct export (R2's S3
   API, a dashboard-minted read-scoped key) is the documented
@@ -769,7 +791,11 @@ days, and legacy `imgs/` keeps its original 90-day rule; `runs/`
 lifecycle set … --file lifecycle.json --force` — deploy does not
 apply lifecycle rules); note `maxAge` is SECONDS in the raw API —
 contract tests pin the durations. Deletion wipes every prefix for
-the device plus its `image_reviews` rows.
+the device plus its `image_reviews` rows. `npm run admin -- status`
+turns the `corpus/` upload timestamps into the cadence decision:
+it counts the images that expire records-only if no export runs by
+a given date (`--by`), and the `--out <dir>` diff counts only what
+the local export is missing.
 
 Pairing record and image under one `runId` (rather than
 content-addressing images by hash) trades cross-run dedup —
@@ -942,9 +968,11 @@ service/
       record.ts              # zod schema for the run record
     migrations/*.sql         # wrangler d1 migrations
     test/*.test.ts           # @cloudflare/vitest-pool-workers
-    scripts/                 # operator utilities (shared.ts + the
-                             # promote/enroll-qr/pending/approve/
-                             # export/review CLIs)
+    scripts/                 # operator utilities: admin.ts (the
+                             # one-command dispatcher) + shared.ts
+                             # and the per-command implementations
+                             # (pending/decide/promote/enroll-qr/
+                             # export/review/status/verify)
   schema/
     run-record.v1.json       # generated from zod; the shared contract
   scripts/                   # dev seeds, later the M4 export
@@ -1056,8 +1084,13 @@ health on every merge touching `service/`).
       reviewable but never exported directly. Incident controls landed
       2026-12-23 (#123): the image-only kill switch, the
       operator-only device purge, and the admission/runbook policy.
-      The train → eval half stays trigger-gated, paced by what the
-      corpus actually holds.
+      The operator CLI consolidated 2026-12-25 (#120): `npm run
+      admin -- <command>` dispatches every operator command,
+      `status` adds the one-glance view (pending, corpus, fuse,
+      export cadence), and `verify` re-checks a local corpus
+      offline; the standalone npm aliases remain. The train → eval
+      half stays trigger-gated, paced by what the corpus actually
+      holds.
 - [ ] **M5 — publication, conditional.** Not a promised step:
       publication earns itself only if the consented corpus grows
       large enough to be worth sharing — a dataset others could

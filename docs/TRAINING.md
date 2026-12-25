@@ -317,10 +317,11 @@ FLOPs, absorbed by the width dial.
 
 ### Data
 
-- **Getting the corpus out (#108):** `npm run export -- --out <dir>`
-  from `service/worker` (the operator CLI, the same
-  OPERATOR_TOKEN as promote/pending) produces the verified local
-  corpus — `records/<deviceId>/<runId>.json`,
+- **Getting the corpus out (#108):** `npm run admin -- export
+  --out <dir>` from `service/worker` (or the standalone `npm run
+  export` alias; the same OPERATOR_TOKEN as promote/pending)
+  produces the verified local corpus —
+  `records/<deviceId>/<runId>.json`,
   `images/<deviceId>/<runId>.jpg`, `manifest.json`. Every object is
   hash-verified on the way out (stored ≠ artifactHash only for
   EXIF-stripped images — the manifest's `imageStripped` says
@@ -338,7 +339,11 @@ FLOPs, absorbed by the width dial.
   straight from them; adapters take corpus paths as arguments.
   Re-runs resume (a local file that already hashes right is not
   refetched), so an export cadence beating the 90-day lifecycle is
-  cheap. Task B consumes the same corpus.
+  cheap. `npm run admin -- verify --out <dir>` re-checks the
+  exported corpus against its manifest offline (hashes, joins,
+  statuses), and `npm run admin -- status` shows what is still
+  unexported and when the 90-day lifecycle will take it. Task B
+  consumes the same corpus.
 - **Labels from the flywheel — the point of the whole corpus**
   (outcome semantics in DATA_SERVICE.md): `known`, `accepted`, and
   `moved`-at-final-position candidates → positive boxes; `missed`
