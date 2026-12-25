@@ -8,11 +8,14 @@ import { expect, test } from 'vitest';
 import { sha256Hex } from '../src/auth';
 import {
   buildManifest,
+  corpusExpiry,
+  expiringBy,
   joinKey,
   parseExportKey,
   parseRecordForJoin,
   runStatus,
   verifyImageJoin,
+  verifyLocalRun,
   verifyStoredBytes,
   type ManifestEntry,
   type ObjectMetadata,
@@ -198,4 +201,136 @@ test('buildManifest: deterministic ordering, stable for diffs', () => {
 
   // joinKey is the pair the manifest sorts by.
   expect(joinKey(DEVICE, RUN)).toBe(`${DEVICE}/${RUN}`);
+});
+
+test('corpusExpiry/expiringBy: the 90-day corpus lifecycle clock', () => {
+  expect(corpusExpiry('2026-01-01T00:00:00.000Z').toISOString()).toBe('2026-04-01T00:00:00.000Z');
+  const images = [
+    { uploaded: '2026-01-01T00:00:00.000Z' },
+    { uploaded: '2026-02-01T00:00:00.000Z' },
+  ];
+  // The boundary is inclusive: an export on the expiry date races
+  // the lifecycle sweep and counts as too late.
+  expect(expiringBy(images, new Date('2026-04-01T00:00:00.000Z'))).toBe(1);
+  expect(expiringBy(images, new Date('2026-03-31T23:59:59.000Z'))).toBe(0);
+  expect(expiringBy(images, new Date('2026-05-02T00:00:00.000Z'))).toBe(2);
+  // A malformed timestamp is skipped, never silently expired.
+  expect(expiringBy([{ uploaded: 'not-a-date' }], new Date('2027-01-01T00:00:00Z'))).toBe(0);
+});
+
+async function localRun(overrides: Partial<ManifestEntry> = {}) {
+  const imageBytes = new TextEncoder().encode('stored image bytes');
+  const imageSha256 = await sha256Hex(imageBytes);
+  const recordBytes = new TextEncoder().encode(
+    JSON.stringify({ runId: RUN, deviceId: DEVICE, photo: { artifactHash: imageSha256 } }),
+  );
+  const entry: ManifestEntry = {
+    deviceId: DEVICE,
+    runId: RUN,
+    status: 'complete',
+    record: `records/${DEVICE}/${RUN}.json`,
+    recordSha256: await sha256Hex(recordBytes),
+    recordUploaded: '2026-12-20T10:00:00Z',
+    image: `images/${DEVICE}/${RUN}.jpg`,
+    imageSha256,
+    imageStoredSha256: imageSha256,
+    imageStripped: false,
+    imageUploaded: '2026-12-20T10:00:01Z',
+    ...overrides,
+  };
+  return { entry, recordBytes, imageBytes };
+}
+
+test('verifyLocalRun: a complete run re-verifies from local bytes alone', async () => {
+  const { entry, recordBytes, imageBytes } = await localRun();
+  const check = await verifyLocalRun(entry, recordBytes, imageBytes);
+  expect(check).toMatchObject({
+    recordPresent: true,
+    recordHashOk: true,
+    recordJoinOk: true,
+    imageExpected: true,
+    imagePresent: true,
+    imageHashOk: true,
+    imageBytesVerified: true,
+    joinVerified: true,
+    status: 'complete',
+    statusMatches: true,
+  });
+});
+
+test('verifyLocalRun: altered record bytes are caught', async () => {
+  const { entry, imageBytes } = await localRun();
+  const tampered = new TextEncoder().encode('{"runId":"tampered"}');
+  const check = await verifyLocalRun(entry, tampered, imageBytes);
+  expect(check.recordHashOk).toBe(false);
+  expect(check.status).toBe('quarantined');
+  expect(check.statusMatches).toBe(false);
+});
+
+test('verifyLocalRun: a missing image is caught', async () => {
+  const { entry, recordBytes } = await localRun();
+  const check = await verifyLocalRun(entry, recordBytes, null);
+  expect(check.imageExpected).toBe(true);
+  expect(check.imagePresent).toBe(false);
+  expect(check.imageHashOk).toBe(false);
+  expect(check.status).toBe('quarantined');
+  expect(check.statusMatches).toBe(false);
+});
+
+test('verifyLocalRun: non-stripped image bytes must hash to their record', async () => {
+  const { entry, recordBytes } = await localRun();
+  const tampered = new TextEncoder().encode('different image bytes');
+  const check = await verifyLocalRun(entry, recordBytes, tampered);
+  expect(check.imageHashOk).toBe(false);
+  expect(check.imageBytesVerified).toBe(false);
+  expect(check.status).toBe('quarantined');
+  expect(check.statusMatches).toBe(false);
+});
+
+test('verifyLocalRun: a stripped image verifies by join, not stored bytes', async () => {
+  // The stored bytes were rewritten server-side, so their hash is
+  // not the received-bytes hash the record describes — expected.
+  const stored = new TextEncoder().encode('stripped image bytes');
+  const receivedHash = 'e'.repeat(64);
+  const recordBytes = new TextEncoder().encode(
+    JSON.stringify({ runId: RUN, deviceId: DEVICE, photo: { artifactHash: receivedHash } }),
+  );
+  const { entry } = await localRun({
+    recordSha256: await sha256Hex(recordBytes),
+    imageSha256: receivedHash,
+    imageStoredSha256: await sha256Hex(stored),
+    imageStripped: true,
+  });
+  const check = await verifyLocalRun(entry, recordBytes, stored);
+  expect(check.imageBytesVerified).toBe(true);
+  expect(check.joinVerified).toBe(true);
+  expect(check.imageHashOk).toBe(true);
+  expect(check.status).toBe('complete');
+  expect(check.statusMatches).toBe(true);
+});
+
+test('verifyLocalRun: an image that does not join its record is caught', async () => {
+  const { entry, recordBytes, imageBytes } = await localRun({
+    imageSha256: 'f'.repeat(64),
+  });
+  const check = await verifyLocalRun(entry, recordBytes, imageBytes);
+  expect(check.joinVerified).toBe(false);
+  expect(check.status).toBe('quarantined');
+  expect(check.statusMatches).toBe(false);
+});
+
+test('verifyLocalRun: a records-only entry re-verifies with no image file', async () => {
+  const recordBytes = new TextEncoder().encode(JSON.stringify({ runId: RUN, deviceId: DEVICE }));
+  const { entry } = await localRun({
+    status: 'records-only',
+    recordSha256: await sha256Hex(recordBytes),
+    image: null,
+    imageSha256: null,
+    imageStoredSha256: null,
+    imageUploaded: null,
+  });
+  const check = await verifyLocalRun(entry, recordBytes, null);
+  expect(check.imageExpected).toBe(false);
+  expect(check.status).toBe('records-only');
+  expect(check.statusMatches).toBe(true);
 });

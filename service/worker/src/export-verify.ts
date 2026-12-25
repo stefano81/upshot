@@ -228,3 +228,136 @@ export function buildManifest(
     orphanedImages: [...orphanedImages].sort((a, b) => a.key.localeCompare(b.key)),
   };
 }
+
+// ---- Lifecycle / export cadence ------------------------------------------
+
+/** R2 lifecycle maxAge for corpus/ (lifecycle.json): 90 days, seconds. */
+export const CORPUS_MAX_AGE_SECONDS = 90 * 24 * 3600;
+
+/** When an object uploaded at `uploaded` (ISO 8601) ages out of
+ *  corpus/. The lifecycle rule is age-based, so the upload time is
+ *  the whole clock. */
+export function corpusExpiry(
+  uploaded: string,
+  maxAgeSeconds: number = CORPUS_MAX_AGE_SECONDS,
+): Date {
+  return new Date(new Date(uploaded).getTime() + maxAgeSeconds * 1000);
+}
+
+/** How many objects expire — records-only in any later export — if
+ *  no export runs by `by`. Invalid timestamps are skipped: R2 always
+ *  writes ISO, and a bad one must not silently count as expired. */
+export function expiringBy(
+  objects: readonly Pick<ListedObject, 'uploaded'>[],
+  by: Date,
+  maxAgeSeconds: number = CORPUS_MAX_AGE_SECONDS,
+): number {
+  const deadline = by.getTime();
+  return objects.filter((object) => {
+    const expiry = corpusExpiry(object.uploaded, maxAgeSeconds).getTime();
+    return !Number.isNaN(expiry) && expiry <= deadline;
+  }).length;
+}
+
+// ---- Offline re-verification ---------------------------------------------
+
+/** What re-checking one manifest entry against the local corpus
+ *  established. The verdicts are the export's own, re-run on the
+ *  local bytes — no service, no credential. */
+export interface LocalRunVerification {
+  /** The record file named by the manifest exists locally. */
+  recordPresent: boolean;
+  /** Its bytes hash to the manifest's recordSha256. */
+  recordHashOk: boolean;
+  /** It parses and joins its (deviceId, runId) key. */
+  recordJoinOk: boolean;
+  /** The manifest records an image for this run. */
+  imageExpected: boolean;
+  /** The image file named by the manifest exists locally. */
+  imagePresent: boolean;
+  /** Its bytes hash to the manifest's imageStoredSha256 — the local
+   *  integrity anchor, and the only one a stripped image has. */
+  imageHashOk: boolean;
+  /** Non-stripped images: the stored bytes hash to imageSha256.
+   *  Stripped images pass vacuously — the join below is their
+   *  verification, exactly as at export. */
+  imageBytesVerified: boolean;
+  /** The image's customMetadata hash is the record's artifactHash. */
+  joinVerified: boolean;
+  /** The status the local bytes actually earn. */
+  status: RunStatus;
+  /** Whether that status is the one the manifest recorded. */
+  statusMatches: boolean;
+}
+
+/** Re-runs the export's verdicts on local bytes: the record's hash
+ *  and join, the image's stored-bytes hash, the image/record join,
+ *  and the resulting status. `recordBytes`/`imageBytes` are null
+ *  when the file the manifest names is absent. */
+export async function verifyLocalRun(
+  entry: ManifestEntry,
+  recordBytes: Uint8Array | null,
+  imageBytes: Uint8Array | null,
+): Promise<LocalRunVerification> {
+  const recordPresent = recordBytes !== null;
+  let recordHashOk = false;
+  let recordJoinOk = false;
+  let parsed: ParsedRecord | null = null;
+  if (recordBytes !== null) {
+    recordHashOk = (await sha256Hex(recordBytes)) === entry.recordSha256;
+    let value: unknown;
+    try {
+      value = JSON.parse(new TextDecoder().decode(recordBytes));
+    } catch {
+      value = null;
+    }
+    const shape = parseRecordForJoin(value, {
+      store: 'runs',
+      deviceId: entry.deviceId,
+      runId: entry.runId,
+    });
+    recordJoinOk = shape.ok;
+    parsed = shape.ok ? shape.record : null;
+  }
+
+  const imageExpected = entry.image !== null;
+  const imagePresent = imageBytes !== null;
+  let imageHashOk = true;
+  let imageBytesVerified = true;
+  let joinVerified = true;
+  if (imageExpected) {
+    if (imageBytes === null) {
+      imageHashOk = false;
+      imageBytesVerified = false;
+      joinVerified = false;
+    } else {
+      const storedHash = await sha256Hex(imageBytes);
+      imageHashOk = entry.imageStoredSha256 !== null && storedHash === entry.imageStoredSha256;
+      imageBytesVerified = entry.imageStripped || storedHash === entry.imageSha256;
+      joinVerified =
+        parsed !== null &&
+        entry.imageSha256 !== null &&
+        verifyImageJoin({ size: 0, uploaded: '', sha256: entry.imageSha256 }, parsed);
+    }
+  }
+
+  const status = runStatus({
+    recordVerified: recordPresent && recordHashOk && recordJoinOk,
+    imagePresent: imageExpected,
+    imageBytesVerified,
+    joinVerified,
+  });
+
+  return {
+    recordPresent,
+    recordHashOk,
+    recordJoinOk,
+    imageExpected,
+    imagePresent,
+    imageHashOk,
+    imageBytesVerified,
+    joinVerified,
+    status,
+    statusMatches: status === entry.status,
+  };
+}
