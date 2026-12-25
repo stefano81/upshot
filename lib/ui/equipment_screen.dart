@@ -253,11 +253,6 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   static bool _isSighted(EquipmentType type) =>
       type == EquipmentType.recurve || type == EquipmentType.compound;
 
-  static bool _isTraditionalFamily(EquipmentType type) =>
-      type == EquipmentType.traditional ||
-      type == EquipmentType.longbow ||
-      type == EquipmentType.historical;
-
   /// Fills the controllers from the loaded profile (or empties
   /// them), pre-converting canonical units for display.
   void _loadFields() {
@@ -287,8 +282,9 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       'fletching': text(specs?.arrow.fletching) ?? '',
       'nocks': text(specs?.arrow.nocks) ?? '',
       'notes': text(specs?.notes) ?? '',
-      // The family sections of the loaded profile — only the one
-      // matching the loaded type pre-fills.
+      // Every family section pre-fills its own controllers, whatever
+      // the loaded type: the codec keeps whichever sections are
+      // present, so switching type must round-trip all of them (#148).
       'riser': text(specs?.recurve?.riser) ?? '',
       'limbs': text(specs?.recurve?.limbs) ?? '',
       'tillerIn': length(specs?.recurve?.tillerIn) ?? '',
@@ -296,14 +292,15 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       'stabilizers': text(specs?.recurve?.stabilizers) ?? '',
       'clicker': text(specs?.recurve?.clicker) ?? '',
       'plunger': text(specs?.recurve?.plunger) ?? '',
-      'arrowRest':
-          text(specs?.recurve?.arrowRest ?? specs?.compound?.arrowRest) ?? '',
-      'make': text(specs?.compound?.make ?? specs?.traditional?.make) ?? '',
+      'recurveArrowRest': text(specs?.recurve?.arrowRest) ?? '',
+      'compoundMake': text(specs?.compound?.make) ?? '',
       'camType': text(specs?.compound?.camType) ?? '',
       'letOffPct': text(specs?.compound?.letOffPct) ?? '',
       'scope': text(specs?.compound?.scope) ?? '',
       'peepSight': text(specs?.compound?.peepSight) ?? '',
       'releaseAid': text(specs?.compound?.releaseAid) ?? '',
+      'compoundArrowRest': text(specs?.compound?.arrowRest) ?? '',
+      'traditionalMake': text(specs?.traditional?.make) ?? '',
       'construction': text(specs?.traditional?.construction) ?? '',
       'material': text(specs?.traditional?.material) ?? '',
     };
@@ -436,7 +433,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         _textField('limbs', l10n.fieldLimbs),
       ],
       EquipmentType.compound => [
-        _textField('make', l10n.fieldBow),
+        _textField('compoundMake', l10n.fieldBow),
         _row(
           _textField('camType', l10n.fieldCamType),
           _numberField('letOffPct', l10n.fieldLetOff, '%'),
@@ -445,7 +442,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       EquipmentType.traditional ||
       EquipmentType.longbow ||
       EquipmentType.historical => [
-        _textField('make', l10n.fieldBow),
+        _textField('traditionalMake', l10n.fieldBow),
         _row(
           _textField('construction', l10n.fieldConstruction),
           _textField('material', l10n.fieldMaterial),
@@ -489,13 +486,13 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         _textField('clicker', l10n.fieldClicker),
         _row(
           _textField('plunger', l10n.fieldPlunger),
-          _textField('arrowRest', l10n.fieldArrowRest),
+          _textField('recurveArrowRest', l10n.fieldArrowRest),
         ),
       ],
       EquipmentType.barebow => [
         _row(
           _textField('plunger', l10n.fieldPlunger),
-          _textField('arrowRest', l10n.fieldArrowRest),
+          _textField('recurveArrowRest', l10n.fieldArrowRest),
         ),
       ],
       EquipmentType.compound => [
@@ -504,7 +501,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           _textField('peepSight', l10n.fieldPeepSight),
           _textField('releaseAid', l10n.fieldReleaseAid),
         ),
-        _textField('arrowRest', l10n.fieldArrowRest),
+        _textField('compoundArrowRest', l10n.fieldArrowRest),
       ],
       _ => const <Widget>[],
     };
@@ -679,36 +676,35 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
 
     int? storedInt(String key) => parse(key)?.round();
 
-    final recurve = _isRecurveFamily(_type)
-        ? RecurveSpecs(
-            riser: _text('riser'),
-            limbs: _text('limbs'),
-            tillerIn: lengthField('tillerIn'),
-            sight: _text('sight'),
-            stabilizers: _text('stabilizers'),
-            clicker: _text('clicker'),
-            plunger: _text('plunger'),
-            arrowRest: _text('arrowRest'),
-          )
-        : null;
-    final compound = _type == EquipmentType.compound
-        ? CompoundSpecs(
-            make: _text('make'),
-            camType: _text('camType'),
-            letOffPct: parse('letOffPct'),
-            scope: _text('scope'),
-            peepSight: _text('peepSight'),
-            releaseAid: _text('releaseAid'),
-            arrowRest: _text('arrowRest'),
-          )
-        : null;
-    final traditional = _isTraditionalFamily(_type)
-        ? TraditionalSpecs(
-            make: _text('make'),
-            construction: _text('construction'),
-            material: _text('material'),
-          )
-        : null;
+    // Every family section is rebuilt from its own controllers on
+    // every save, whatever the type: the codec persists whichever
+    // sections are present, so switching type must not drop the
+    // others — and in-session edits in a hidden family survive (#148).
+    // Empty sections are stripped by the codec.
+    final recurve = RecurveSpecs(
+      riser: _text('riser'),
+      limbs: _text('limbs'),
+      tillerIn: lengthField('tillerIn'),
+      sight: _text('sight'),
+      stabilizers: _text('stabilizers'),
+      clicker: _text('clicker'),
+      plunger: _text('plunger'),
+      arrowRest: _text('recurveArrowRest'),
+    );
+    final compound = CompoundSpecs(
+      make: _text('compoundMake'),
+      camType: _text('camType'),
+      letOffPct: parse('letOffPct'),
+      scope: _text('scope'),
+      peepSight: _text('peepSight'),
+      releaseAid: _text('releaseAid'),
+      arrowRest: _text('compoundArrowRest'),
+    );
+    final traditional = TraditionalSpecs(
+      make: _text('traditionalMake'),
+      construction: _text('construction'),
+      material: _text('material'),
+    );
 
     // A sight mark needs a distance and an elevation; incomplete
     // rows are dropped.

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upshot/domain/equipment.dart';
+import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/l10n/delegates.dart';
@@ -208,6 +209,99 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('sight-mark-add')), findsNothing);
+  });
+
+  testWidgets('switching type keeps the other family\'s specs (#148)', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Two-family bow',
+          type: EquipmentType.recurve,
+          specs: EquipmentSpecs(
+            recurve: RecurveSpecs(riser: 'Riser A', arrowRest: 'Rest A'),
+            compound: CompoundSpecs(make: 'Bow B', arrowRest: 'Rest B'),
+          ),
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // The compound fields show the compound section's own values, not
+    // the recurve section's — the shared controller used to collide.
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compound'));
+    await tester.pumpAndSettle();
+    String textOf(String key) => tester
+        .widget<TextField>(find.byKey(ValueKey('equipment-editor-$key')))
+        .controller!
+        .text;
+    expect(textOf('compoundMake'), 'Bow B');
+    expect(textOf('compoundArrowRest'), 'Rest B');
+
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.type, EquipmentType.compound);
+    expect(saved.specs!.recurve!.riser, 'Riser A');
+    expect(saved.specs!.recurve!.arrowRest, 'Rest A');
+    expect(saved.specs!.compound!.make, 'Bow B');
+    expect(saved.specs!.compound!.arrowRest, 'Rest B');
+  });
+
+  testWidgets('in-session edits in a hidden family survive save (#148)', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Switch bow',
+          type: EquipmentType.recurve,
+          specs: EquipmentSpecs(recurve: RecurveSpecs(riser: 'Riser A')),
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // Fill a compound-only field, then switch back to recurve.
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compound'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-camType')),
+      'binary',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recurve'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.type, EquipmentType.recurve);
+    expect(saved.specs!.recurve!.riser, 'Riser A');
+    expect(saved.specs!.compound!.camType, 'binary');
   });
 
   testWidgets('sight marks edit, persist and reload', (tester) async {
