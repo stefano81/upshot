@@ -40,19 +40,42 @@ shape. Local dev and tests never touch the deployed account.
 
 ## Operator scripts
 
-The enrollment door's CLIs (pending/approve/promote) and the corpus
-export (#108) — all authenticated as the operator, all run from
-`service/worker`:
+All operator commands run from `service/worker` and authenticate
+with the OPERATOR_TOKEN (environment, or the local `.dev.vars`).
+The one entry point is `npm run admin -- <command>`; the standalone
+npm aliases (`npm run pending`, `npm run export`, …) remain as
+shortcuts to the same implementations.
 
 ```sh
-npm run pending                       # pending enrollment requests
-npm run export -- --out <dir>         # the verified local corpus
+# one-glance service state: pending, corpus, fuse, export cadence
+npm run admin -- status
+npm run admin -- status --out ~/corpus --by 30d
+
+# enrollment: list, decide, promote, mint codes
+npm run admin -- pending
+npm run admin -- approve <deviceId-prefix>
+npm run admin -- reject <deviceId-prefix>
+npm run admin -- promote <deviceId>
+npm run admin -- enroll-qr 5 --png ./qrs
+
+# corpus: verified export, offline re-verify, image review
+npm run admin -- export --out ~/corpus
+npm run admin -- verify --out ~/corpus
+npm run admin -- review list
+npm run admin -- review approve --key <key>
+npm run admin -- review history
 ```
 
-The export lists `runs/` and `imgs/`, joins on (deviceId, runId),
-verifies every object against its customMetadata hash, and writes
-records, images, quarantines, and a manifest — the layout and its
-training-side meaning live in [docs/TRAINING.md](../docs/TRAINING.md).
+`status` reads the same export index: it counts what a previous
+export's manifest is missing and how many `corpus/` images expire
+records-only if no export runs by a date (the 90-day lifecycle).
+`verify` re-checks a local corpus against its manifest with no
+service and no credential. The export lists `runs/` and `corpus/`,
+joins on (deviceId, runId), verifies every object against its
+customMetadata hash, and writes records, images, quarantines, and a
+manifest — the layout and its training-side meaning live in
+[docs/TRAINING.md](../docs/TRAINING.md). The full command reference
+is [docs/DATA_SERVICE.md](../docs/DATA_SERVICE.md).
 
 ## Deploying
 
