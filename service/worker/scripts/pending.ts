@@ -4,17 +4,27 @@
 /// decision, live here. Run from service/worker:
 ///
 ///   npm run pending [--endpoint <url>]
+///   npm run admin -- pending [--endpoint <url>]
 ///
 /// The credential is the OPERATOR_TOKEN (see shared.ts). The ID
 /// column shows the 8-char prefix `npm run approve` accepts.
 
 import { argv, exit } from 'node:process';
-import { api, defaultEndpoint, fail, operatorCredential } from './shared';
+import {
+  api,
+  type Cli,
+  defaultEndpoint,
+  fail,
+  formatSpan,
+  isMainModule,
+  operatorCredential,
+  standaloneCli,
+} from './shared';
 
-function usage(): never {
+function usage(cli: Cli): never {
   console.error(
     [
-      'usage: npm run pending [--endpoint <url>]',
+      `usage: ${cli.prog} [--endpoint <url>]`,
       '',
       '  --endpoint  service base URL; default the official instance,',
       '             http://localhost:8787 against a local `npm run dev`',
@@ -31,22 +41,14 @@ type PendingRow = {
   expires_at: number;
 };
 
-/// Compact human span: "3d", "5h", "2m".
-function span(seconds: number): string {
-  if (seconds >= 86400) return `${Math.floor(seconds / 86400)}d`;
-  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}h`;
-  return `${Math.max(1, Math.floor(seconds / 60))}m`;
-}
-
-async function main(): Promise<void> {
+export async function run(args: string[], cli: Cli = standaloneCli('pending')): Promise<void> {
   let endpoint = defaultEndpoint;
-  const args = argv.slice(2);
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--endpoint') {
-      if (i + 1 >= args.length) usage();
+      if (i + 1 >= args.length) usage(cli);
       endpoint = args[++i];
     } else {
-      usage();
+      usage(cli);
     }
   }
   const { token } = operatorCredential(endpoint);
@@ -66,13 +68,15 @@ async function main(): Promise<void> {
     const id = row.device_id.slice(0, 8);
     const platform = (row.platform ?? '?').slice(0, 9).padEnd(9);
     const app = (row.app_version ?? '?').slice(0, 10).padEnd(10);
-    const age = span(now - row.created_at)
+    const age = formatSpan(now - row.created_at)
       .padStart(4)
       .padEnd(5);
-    const left = row.expires_at > now ? `${span(row.expires_at - now)} left` : 'expired';
+    const left = row.expires_at > now ? `${formatSpan(row.expires_at - now)} left` : 'expired';
     console.log(`${id}  ${platform} ${app} ${age} ${left}`);
   }
-  console.log('\napprove with: npm run approve -- <ID prefix>');
+  console.log(`\napprove with: ${cli.sibling('approve')} <ID prefix>`);
 }
 
-main().catch(fail);
+if (isMainModule(import.meta.url)) {
+  run(argv.slice(2)).catch(fail);
+}

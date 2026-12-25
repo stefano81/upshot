@@ -7,12 +7,46 @@
 /// construction, and gets warned about before the 401, not after.
 
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { env, exit } from 'node:process';
+import { dirname, join, resolve } from 'node:path';
+import { argv, env, exit } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 export const defaultEndpoint = 'https://archery-scorer-collect.stefanob.workers.dev';
 const loopbackHosts = ['localhost', '127.0.0.1', '[::1]'];
+
+/// How a command was invoked, so its usage lines and sibling hints
+/// match the entry point — a standalone npm alias or the `admin`
+/// umbrella. `prog` is this command's full invocation ("npm run
+/// pending --" / "npm run admin -- pending"); `sibling` names
+/// another command the same way ("npm run approve --" / "npm run
+/// admin -- approve").
+export interface Cli {
+  prog: string;
+  sibling: (command: string) => string;
+}
+
+export function standaloneCli(command: string): Cli {
+  return {
+    prog: `npm run ${command} --`,
+    sibling: (sibling) => `npm run ${sibling} --`,
+  };
+}
+
+/// True when `metaUrl` is the module Node was started with — the
+/// standalone-script guard that lets `admin.ts` import these
+/// command modules without executing them.
+export function isMainModule(metaUrl: string): boolean {
+  const entry = argv[1];
+  if (entry === undefined) return false;
+  return fileURLToPath(metaUrl) === resolve(entry);
+}
+
+/// Compact human span: "3d", "5h", "2m".
+export function formatSpan(seconds: number): string {
+  if (seconds >= 86400) return `${Math.floor(seconds / 86400)}d`;
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}h`;
+  return `${Math.max(1, Math.floor(seconds / 60))}m`;
+}
 
 /// OPERATOR_TOKEN from the environment, else the first assignment
 /// in the gitignored .dev.vars beside this script's worker — the

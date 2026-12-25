@@ -5,6 +5,7 @@
 /// service/worker:
 ///
 ///   npm run promote -- <deviceId> [--endpoint <url>]
+///   npm run admin -- promote <deviceId> [--endpoint <url>]
 ///
 /// The credential is the OPERATOR_TOKEN (see shared.ts for its
 /// resolution and the local-dev warning). The worker's
@@ -17,14 +18,23 @@
 /// device's signature plus this secret open the admin surface.
 
 import { argv, exit } from 'node:process';
-import { api, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
+import {
+  api,
+  type Cli,
+  defaultEndpoint,
+  fail,
+  HttpError,
+  isMainModule,
+  operatorCredential,
+  standaloneCli,
+} from './shared';
 
 const deviceIdPattern = /^[0-9a-f]{32}$/;
 
-function usage(): never {
+function usage(cli: Cli): never {
   console.error(
     [
-      'usage: npm run promote -- <deviceId> [--endpoint <url>]',
+      `usage: ${cli.prog} <deviceId> [--endpoint <url>]`,
       '',
       '  deviceId   hex(sha256(pubkey))[0:32] — the enrollment screen shows it',
       '  --endpoint service base URL; default the official instance,',
@@ -34,20 +44,20 @@ function usage(): never {
   exit(2);
 }
 
-function parseArgs(args: string[]): { deviceId: string; endpoint: string } {
+function parseArgs(args: string[], cli: Cli): { deviceId: string; endpoint: string } {
   let endpoint = defaultEndpoint;
   const positional: string[] = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--endpoint') {
-      if (i + 1 >= args.length) usage();
+      if (i + 1 >= args.length) usage(cli);
       endpoint = args[++i];
     } else if (args[i].startsWith('--')) {
-      usage();
+      usage(cli);
     } else {
       positional.push(args[i]);
     }
   }
-  if (positional.length !== 1) usage();
+  if (positional.length !== 1) usage(cli);
   if (!/^https?:\/\/.+/.test(endpoint)) {
     console.error('endpoint must be an absolute http(s) URL');
     exit(2);
@@ -55,8 +65,8 @@ function parseArgs(args: string[]): { deviceId: string; endpoint: string } {
   return { deviceId: positional[0], endpoint };
 }
 
-async function main(): Promise<void> {
-  const { deviceId, endpoint } = parseArgs(argv.slice(2));
+export async function run(args: string[], cli: Cli = standaloneCli('promote')): Promise<void> {
+  const { deviceId, endpoint } = parseArgs(args, cli);
   if (!deviceIdPattern.test(deviceId)) {
     console.error('deviceId must be hex(sha256(pubkey))[0:32] — 32 lowercase hex chars');
     exit(2);
@@ -89,17 +99,16 @@ async function main(): Promise<void> {
       console.log('already promoted, secret set — nothing to do');
       return;
     }
+    if (error instanceof HttpError && error.message.includes('not a live registered device')) {
+      console.error(
+        'the device must be a live enrollment first: approve a pending one\n' +
+          `(${cli.sibling('approve')} <deviceId>) or re-register the device`,
+      );
+    }
     throw error;
   }
 }
 
-main().catch((error: unknown) => {
-  // The promote-specific hint ahead of the shared failure exit.
-  if (error instanceof HttpError && error.message.includes('not a live registered device')) {
-    console.error(
-      'the device must be a live enrollment first: approve a pending one\n' +
-        '(POST /v1/admin/enrollments/<deviceId>/approve) or re-register the device',
-    );
-  }
-  fail(error);
-});
+if (isMainModule(import.meta.url)) {
+  run(argv.slice(2)).catch(fail);
+}

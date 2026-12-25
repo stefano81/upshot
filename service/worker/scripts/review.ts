@@ -7,6 +7,8 @@
 ///   npm run review -- history [--device <id>] [--run <uuid>]
 ///   npm run review -- purge --device <id> --yes
 ///
+/// or through the umbrella: `npm run admin -- review <same args>`.
+///
 /// All commands accept [--endpoint <url>]. `list` shows both the
 /// quarantine queue and the legacy `imgs/` prefix; `pull` downloads
 /// each pending image with its run record for local inspection. Only
@@ -15,7 +17,17 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { argv, exit } from 'node:process';
-import { api, apiDelete, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
+import {
+  api,
+  apiDelete,
+  type Cli,
+  defaultEndpoint,
+  fail,
+  HttpError,
+  isMainModule,
+  operatorCredential,
+  standaloneCli,
+} from './shared';
 
 interface ReviewObject {
   key: string;
@@ -26,16 +38,16 @@ interface ReviewObject {
   uploaded: string;
 }
 
-function usage(): never {
+function usage(cli: Cli): never {
   console.error(
     [
       'usage:',
-      '  npm run review -- list [--endpoint <url>]',
-      '  npm run review -- pull --out <dir> [--endpoint <url>]',
-      '  npm run review -- approve --key <key> [--endpoint <url>]',
-      '  npm run review -- reject --key <key> [--reason <text>] [--endpoint <url>]',
-      '  npm run review -- history [--device <id>] [--run <uuid>] [--endpoint <url>]',
-      '  npm run review -- purge --device <id> --yes [--endpoint <url>]',
+      `  ${cli.prog} list [--endpoint <url>]`,
+      `  ${cli.prog} pull --out <dir> [--endpoint <url>]`,
+      `  ${cli.prog} approve --key <key> [--endpoint <url>]`,
+      `  ${cli.prog} reject --key <key> [--reason <text>] [--endpoint <url>]`,
+      `  ${cli.prog} history [--device <id>] [--run <uuid>] [--endpoint <url>]`,
+      `  ${cli.prog} purge --device <id> --yes [--endpoint <url>]`,
     ].join('\n'),
   );
   exit(2);
@@ -84,24 +96,23 @@ function objectPath(route: string, key: string): string {
   return `/v1/admin/${route}?key=${encodeURIComponent(key)}`;
 }
 
-async function main(): Promise<void> {
+export async function run(argvRest: string[], cli: Cli = standaloneCli('review')): Promise<void> {
   let endpoint = defaultEndpoint;
   const args: string[] = [];
-  const argvRest = argv.slice(2);
   for (let i = 0; i < argvRest.length; i++) {
     if (argvRest[i] === '--endpoint') {
-      if (i + 1 >= argvRest.length) usage();
+      if (i + 1 >= argvRest.length) usage(cli);
       endpoint = argvRest[++i];
     } else {
       args.push(argvRest[i]);
     }
   }
   const [command, ...rest] = args;
-  if (command === undefined) usage();
+  if (command === undefined) usage(cli);
   const { token } = operatorCredential(endpoint);
 
   if (command === 'list') {
-    if (rest.length > 0) usage();
+    if (rest.length > 0) usage(cli);
     for (const source of ['quarantine', 'legacy'] as const) {
       const objects = await listSource(endpoint, token, source);
       for (const object of objects) {
@@ -116,9 +127,9 @@ async function main(): Promise<void> {
     let out: string | null = null;
     for (let i = 0; i < rest.length; i++) {
       if (rest[i] === '--out' && i + 1 < rest.length) out = rest[++i];
-      else usage();
+      else usage(cli);
     }
-    if (out === null) usage();
+    if (out === null) usage(cli);
     let count = 0;
     for (const source of ['quarantine', 'legacy'] as const) {
       for (const object of await listSource(endpoint, token, source)) {
@@ -147,9 +158,9 @@ async function main(): Promise<void> {
       if (rest[i] === '--key' && i + 1 < rest.length) key = rest[++i];
       else if (command === 'reject' && rest[i] === '--reason' && i + 1 < rest.length) {
         reason = rest[++i];
-      } else usage();
+      } else usage(cli);
     }
-    if (key === null) usage();
+    if (key === null) usage(cli);
     await api(endpoint, token, `/v1/admin/review/${command}`, {
       key,
       ...(reason === undefined ? {} : { reason }),
@@ -164,11 +175,11 @@ async function main(): Promise<void> {
     for (let i = 0; i < rest.length; i++) {
       if (rest[i] === '--device' && i + 1 < rest.length) deviceId = rest[++i];
       else if (rest[i] === '--yes') confirmed = true;
-      else usage();
+      else usage(cli);
     }
     if (deviceId === null || !confirmed) {
       console.error('purge erases every object the device contributed; pass --yes to confirm');
-      usage();
+      usage(cli);
     }
     const result = await apiDelete(endpoint, token, `/v1/admin/devices/${deviceId}/data`);
     console.log(JSON.stringify(result));
@@ -180,7 +191,7 @@ async function main(): Promise<void> {
     for (let i = 0; i < rest.length; i++) {
       if (rest[i] === '--device' && i + 1 < rest.length) query.set('deviceId', rest[++i]);
       else if (rest[i] === '--run' && i + 1 < rest.length) query.set('runId', rest[++i]);
-      else usage();
+      else usage(cli);
     }
     const suffix = query.toString();
     const history = await api(
@@ -192,11 +203,13 @@ async function main(): Promise<void> {
     return;
   }
 
-  usage();
+  usage(cli);
 }
 
-try {
-  await main();
-} catch (error) {
-  fail(error);
+if (isMainModule(import.meta.url)) {
+  try {
+    await run(argv.slice(2));
+  } catch (error) {
+    fail(error);
+  }
 }

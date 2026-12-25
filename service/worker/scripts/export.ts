@@ -2,6 +2,7 @@
 /// half). Run from service/worker:
 ///
 ///   npm run export -- --out <dir> [--endpoint <url>]
+///   npm run admin -- export --out <dir> [--endpoint <url>]
 ///
 /// Lists runs/ and corpus/ through the admin surface, joins them on
 /// (deviceId, runId), downloads, and verifies every object against
@@ -49,12 +50,21 @@ import {
   type OrphanedImage,
   type Store,
 } from '../src/export-verify';
-import { api, defaultEndpoint, fail, HttpError, operatorCredential } from './shared';
+import {
+  api,
+  type Cli,
+  defaultEndpoint,
+  fail,
+  HttpError,
+  isMainModule,
+  operatorCredential,
+  standaloneCli,
+} from './shared';
 
-function usage(): never {
+function usage(cli: Cli): never {
   console.error(
     [
-      'usage: npm run export -- --out <dir> [--endpoint <url>]',
+      `usage: ${cli.prog} --out <dir> [--endpoint <url>]`,
       '',
       '  --out       corpus directory (created; re-runs resume into it)',
       '  --endpoint  service base URL; default the official instance,',
@@ -64,8 +74,13 @@ function usage(): never {
   exit(2);
 }
 
-/** All objects of one store, every page followed. */
-async function listAll(endpoint: string, token: string, store: Store): Promise<ListedObject[]> {
+/** All objects of one store, every page followed. Exported for
+ *  `status`, which reads the same index for its cadence view. */
+export async function listAll(
+  endpoint: string,
+  token: string,
+  store: Store,
+): Promise<ListedObject[]> {
   const all: ListedObject[] = [];
   let cursor: string | null = null;
   do {
@@ -151,22 +166,21 @@ function writeBytes(absPath: string, bytes: Uint8Array): void {
   writeFileSync(absPath, bytes);
 }
 
-async function main(): Promise<void> {
+export async function run(args: string[], cli: Cli = standaloneCli('export')): Promise<void> {
   let outDir: string | null = null;
   let endpoint = defaultEndpoint;
-  const args = argv.slice(2);
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out') {
-      if (i + 1 >= args.length) usage();
+      if (i + 1 >= args.length) usage(cli);
       outDir = args[++i];
     } else if (args[i] === '--endpoint') {
-      if (i + 1 >= args.length) usage();
+      if (i + 1 >= args.length) usage(cli);
       endpoint = args[++i];
     } else {
-      usage();
+      usage(cli);
     }
   }
-  if (outDir === null) usage();
+  if (outDir === null) usage(cli);
   const { token } = operatorCredential(endpoint);
 
   const records = await listAll(endpoint, token, 'runs');
@@ -368,8 +382,10 @@ async function main(): Promise<void> {
   }
 }
 
-try {
-  await main();
-} catch (error) {
-  fail(error);
+if (isMainModule(import.meta.url)) {
+  try {
+    await run(argv.slice(2));
+  } catch (error) {
+    fail(error);
+  }
 }
