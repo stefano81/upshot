@@ -631,15 +631,23 @@ class _BarRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        // Label and caption share a line when they fit, but the
+        // caption wraps to its own run instead of squeezing the
+        // label into a mid-word break.
+        Wrap(
+          spacing: 8,
+          runSpacing: 2,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-            Text(
-              caption,
-              style: theme.textTheme.bodySmall?.apply(
-                color: theme.colorScheme.outline,
+            Text(label, style: theme.textTheme.bodyLarge),
+            if (caption.isNotEmpty)
+              Text(
+                caption,
+                style: theme.textTheme.bodySmall?.apply(
+                  color: theme.colorScheme.outline,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 4),
