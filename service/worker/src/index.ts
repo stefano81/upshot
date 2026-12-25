@@ -13,7 +13,9 @@ import { MAX_ADMIN_BYTES, SERVICE_VERSION } from './env';
 import { handleDeleteData } from './delete';
 import { handleRegister } from './register';
 import { handleImagePut, handleRuns } from './runs';
+import { handleStats } from './stats';
 import {
+  errorResponse,
   jsonResponse,
   methodNotAllowed,
   notFound,
@@ -99,6 +101,19 @@ export default {
       if (missing.length > 0) return secretsMissing(missing);
       const misconfigured = misconfiguredSecrets(env);
       if (misconfigured.length > 0) return secretsMisconfigured(misconfigured);
+
+      // The operator's budget-fuse readout (#120). Operator-only:
+      // it is the same control-plane credential as the admin
+      // surface, but it is not a device/admin read.
+      if (path === '/v1/stats') {
+        if (request.method !== 'GET') return methodNotAllowed();
+        const actor = await requireAdmin(request, env, new Uint8Array());
+        if (actor === null) return unauthorized();
+        if (actor.kind !== 'operator') {
+          return errorResponse(403, 'forbidden', 'the stats surface is operator-only');
+        }
+        return handleStats(env);
+      }
 
       if (path === '/v1/register') {
         if (request.method !== 'POST') return methodNotAllowed();
