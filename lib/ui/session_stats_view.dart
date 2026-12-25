@@ -65,7 +65,17 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(sessionTitleFor(l10n, session))),
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            sessionAppBarTitleFor(l10n, session),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

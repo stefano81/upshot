@@ -38,3 +38,17 @@ String sessionTitleFor(AppLocalizations l10n, ScoringSession session) =>
       freeDistanceM: session.freeSpec?.distanceM,
       freeFaceName: session.freeSpec?.face.name,
     );
+
+/// The app-bar label for a live session.
+///
+/// Free practice drops the locale's "Free practice · " prefix: the
+/// distance and face are the parts that distinguish two sessions, and
+/// they are what has to survive a narrow app bar. History keeps the
+/// full title. A locale whose freePracticeTitle does not start with
+/// its freePractice label falls back to the full title.
+String sessionAppBarTitleFor(AppLocalizations l10n, ScoringSession session) {
+  final full = sessionTitleFor(l10n, session);
+  if (session.freeSpec == null) return full;
+  final prefix = '${l10n.freePractice} · ';
+  return full.startsWith(prefix) ? full.substring(prefix.length) : full;
+}
