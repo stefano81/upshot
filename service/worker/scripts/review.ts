@@ -14,8 +14,7 @@
 /// each pending image with its run record for local inspection. Only
 /// the operator credential opens the review surface.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { argv, exit } from 'node:process';
 import {
   api,
@@ -24,9 +23,14 @@ import {
   defaultEndpoint,
   fail,
   HttpError,
+  isDeviceId,
   isMainModule,
+  isRunId,
   operatorCredential,
+  outputRoot,
   standaloneCli,
+  terminalSafe,
+  writeFileSafe,
 } from './shared';
 
 interface ReviewObject {
@@ -87,9 +91,10 @@ async function fetchBytes(endpoint: string, token: string, path: string): Promis
   return new Uint8Array(await response.arrayBuffer());
 }
 
-function writeBytes(path: string, bytes: Uint8Array): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, bytes);
+function writeBytes(root: string, rel: string, bytes: Uint8Array): void {
+  // 0700 dirs / 0600 files, confined to the output root and
+  // symlink-refusing below it (#119 SEC-119-21).
+  writeFileSafe(root, rel, bytes);
 }
 
 function objectPath(route: string, key: string): string {
@@ -116,7 +121,10 @@ export async function run(argvRest: string[], cli: Cli = standaloneCli('review')
     for (const source of ['quarantine', 'legacy'] as const) {
       const objects = await listSource(endpoint, token, source);
       for (const object of objects) {
-        console.log(`${source}\t${object.key}\t${object.uploaded}\t${object.size}`);
+        console.log(
+          `${source}\t${terminalSafe(String(object.key))}\t` +
+            `${terminalSafe(String(object.uploaded))}\t${object.size}`,
+        );
       }
       console.log(`${source}: ${objects.length} awaiting review`);
     }
@@ -130,20 +138,23 @@ export async function run(argvRest: string[], cli: Cli = standaloneCli('review')
       else usage(cli);
     }
     if (out === null) usage(cli);
+    const root = outputRoot(out);
     let count = 0;
     for (const source of ['quarantine', 'legacy'] as const) {
       for (const object of await listSource(endpoint, token, source)) {
-        if (object.deviceId === undefined || object.runId === undefined) {
-          console.error(`skipping unparseable key: ${object.key}`);
+        // Server-supplied ids become local paths below; they must be
+        // the exact shapes the service writes (#119 SEC-119-04).
+        if (!isDeviceId(object.deviceId) || !isRunId(object.runId)) {
+          console.error(`skipping unparseable key: ${terminalSafe(String(object.key))}`);
           continue;
         }
-        const stem = join(out, source, object.deviceId, object.runId);
+        const stem = `${source}/${object.deviceId}/${object.runId}`;
         const image = await fetchBytes(endpoint, token, objectPath('review/object', object.key));
         const recordKey = `runs/${object.deviceId}/${object.runId}.json`;
         const record = await fetchBytes(endpoint, token, objectPath('export/object', recordKey));
-        writeBytes(`${stem}.jpg`, image);
-        writeBytes(`${stem}.json`, record);
-        console.log(`${stem}.jpg`);
+        writeBytes(root, `${stem}.jpg`, image);
+        writeBytes(root, `${stem}.json`, record);
+        console.log(terminalSafe(join(root, `${stem}.jpg`)));
         count++;
       }
     }
@@ -165,7 +176,7 @@ export async function run(argvRest: string[], cli: Cli = standaloneCli('review')
       key,
       ...(reason === undefined ? {} : { reason }),
     });
-    console.log(`${command}d ${key}`);
+    console.log(`${command}d ${terminalSafe(key)}`);
     return;
   }
 
@@ -181,17 +192,33 @@ export async function run(argvRest: string[], cli: Cli = standaloneCli('review')
       console.error('purge erases every object the device contributed; pass --yes to confirm');
       usage(cli);
     }
+    if (!isDeviceId(deviceId)) {
+      console.error('deviceId must be 32 lowercase hex chars');
+      usage(cli);
+    }
     const result = await apiDelete(endpoint, token, `/v1/admin/devices/${deviceId}/data`);
-    console.log(JSON.stringify(result));
+    console.log(terminalSafe(JSON.stringify(result)));
     return;
   }
 
   if (command === 'history') {
     const query = new URLSearchParams();
     for (let i = 0; i < rest.length; i++) {
-      if (rest[i] === '--device' && i + 1 < rest.length) query.set('deviceId', rest[++i]);
-      else if (rest[i] === '--run' && i + 1 < rest.length) query.set('runId', rest[++i]);
-      else usage(cli);
+      if (rest[i] === '--device' && i + 1 < rest.length) {
+        const value = rest[++i];
+        if (!isDeviceId(value)) {
+          console.error('deviceId must be 32 lowercase hex chars');
+          usage(cli);
+        }
+        query.set('deviceId', value);
+      } else if (rest[i] === '--run' && i + 1 < rest.length) {
+        const value = rest[++i];
+        if (!isRunId(value)) {
+          console.error('runId must be a UUID');
+          usage(cli);
+        }
+        query.set('runId', value);
+      } else usage(cli);
     }
     const suffix = query.toString();
     const history = await api(
@@ -199,7 +226,7 @@ export async function run(argvRest: string[], cli: Cli = standaloneCli('review')
       token,
       `/v1/admin/review/history${suffix === '' ? '' : `?${suffix}`}`,
     );
-    console.log(JSON.stringify(history, null, 2));
+    console.log(terminalSafe(JSON.stringify(history, null, 2)));
     return;
   }
 

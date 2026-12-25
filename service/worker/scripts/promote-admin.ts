@@ -27,6 +27,7 @@ import {
   isMainModule,
   operatorCredential,
   standaloneCli,
+  terminalSafe,
 } from './shared';
 
 const deviceIdPattern = /^[0-9a-f]{32}$/;
@@ -81,13 +82,13 @@ export async function run(args: string[], cli: Cli = standaloneCli('promote')): 
     // 201 (a fresh row) and 200 (a secretless legacy row upgraded in
     // place) both land here — either way this print is the one time
     // the secret exists in the clear.
-    console.log(`promoted: adminId ${promoted.adminId ?? 'unknown'}`);
+    console.log(`promoted: adminId ${terminalSafe(String(promoted.adminId ?? 'unknown'))}`);
     if (promoted.secret === undefined) {
       console.error('the service minted no secret — is it older than 2026-12-21?');
       exit(1);
     }
     console.log('\nthe promotion secret (shown exactly once):');
-    console.log(`  ${promoted.secret}`);
+    console.log(`  ${terminalSafe(String(promoted.secret))}`);
     console.log(
       '\ntype it into the device\'s admin screen — the "Promotion secret" field;\n' +
         "the device's signature plus this secret open the admin surface. It never\n" +

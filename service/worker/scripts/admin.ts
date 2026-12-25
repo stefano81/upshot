@@ -18,7 +18,7 @@ import { run as exportCorpus } from './export';
 import { run as pending } from './pending';
 import { run as promote } from './promote-admin';
 import { run as review } from './review';
-import { type Cli, fail, isMainModule } from './shared';
+import { type Cli, fail, isMainModule, terminalSafe } from './shared';
 import { run as status } from './status';
 import { run as verify } from './verify';
 
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   }
   const command = commands.find((candidate) => candidate.name === commandName);
   if (command === undefined) {
-    console.error(`unknown command: ${commandName}\n`);
+    console.error(`unknown command: ${terminalSafe(commandName)}\n`);
     usage();
   }
   const cli: Cli = {

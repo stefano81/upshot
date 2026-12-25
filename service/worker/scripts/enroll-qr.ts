@@ -18,7 +18,6 @@
 /// credential is the OPERATOR_TOKEN — environment (production
 /// secret) or the local .dev.vars.
 
-import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv, exit } from 'node:process';
 import * as QRCode from 'qrcode';
@@ -27,9 +26,13 @@ import {
   type Cli,
   defaultEndpoint,
   fail,
+  isEnrollmentCode,
   isMainModule,
   operatorCredential,
+  outputRoot,
   standaloneCli,
+  terminalSafe,
+  writeFileSafe,
 } from './shared';
 
 /// The worker's own bounds (src/admin.ts createCodesSchema) —
@@ -117,19 +120,24 @@ export async function run(args: string[], cli: Cli = standaloneCli('enroll-qr'))
   })) as { codes?: { code: string; expiresAt: number }[] };
   const codes = minted.codes ?? [];
   if (codes.length === 0) throw new Error('the service minted no codes');
-  if (pngDir !== null) mkdirSync(pngDir, { recursive: true });
+  const pngRoot = pngDir === null ? null : outputRoot(pngDir);
 
   for (const { code, expiresAt } of codes) {
+    // The code becomes a filename below, so the server's value must
+    // be the exact Crockford shape (#119 SEC-119-04).
+    if (!isEnrollmentCode(code) || typeof expiresAt !== 'number' || !Number.isFinite(expiresAt)) {
+      throw new Error('the service returned a malformed enrollment code');
+    }
     // The v1 envelope, same shape as the app's
     // EnrollmentQrPayload.encode(): v, code, url — nothing else.
     const envelope = JSON.stringify({ v: 1, code, url: endpoint });
     console.log(`\ncode ${code} — expires ${new Date(expiresAt * 1000).toISOString()}`);
-    console.log(`envelope ${envelope}`);
+    console.log(`envelope ${terminalSafe(envelope)}`);
     console.log(await QRCode.toString(envelope, { type: 'terminal', small: true }));
-    if (pngDir !== null) {
-      const path = join(pngDir, `enrollment-${code}.png`);
-      await QRCode.toFile(path, envelope);
-      console.log(`png ${path}`);
+    if (pngRoot !== null) {
+      const name = `enrollment-${code}.png`;
+      writeFileSafe(pngRoot, name, new Uint8Array(await QRCode.toBuffer(envelope)));
+      console.log(`png ${terminalSafe(join(pngRoot, name))}`);
     }
   }
   console.log('the app scans the QR from the enrollment screen; the bare code also types in');

@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { argv, exit } from 'node:process';
 import { type Manifest, type ManifestEntry, verifyLocalRun } from '../src/export-verify';
-import { type Cli, fail, isMainModule, standaloneCli } from './shared';
+import { type Cli, fail, isMainModule, standaloneCli, terminalSafe } from './shared';
 
 function usage(cli: Cli): never {
   console.error(
@@ -102,16 +102,16 @@ export async function run(args: string[], cli: Cli = standaloneCli('verify')): P
       continue;
     }
     const entry = value;
-    const label = `${entry.deviceId}/${entry.runId}`;
+    const label = `${terminalSafe(entry.deviceId)}/${terminalSafe(entry.runId)}`;
 
     if (entry.status === 'quarantined') {
       // The manifest already records the verdict; only check that
       // the quarantined bytes are where it says.
       const path = corpusPath(outDir, entry.record);
       if (path === null) {
-        problems.push(`${label}: record path escapes the corpus (${entry.record})`);
+        problems.push(`${label}: record path escapes the corpus (${terminalSafe(entry.record)})`);
       } else if (!existsSync(path)) {
-        problems.push(`${label}: quarantined record missing (${entry.record})`);
+        problems.push(`${label}: quarantined record missing (${terminalSafe(entry.record)})`);
       } else {
         quarantined++;
       }
@@ -120,19 +120,19 @@ export async function run(args: string[], cli: Cli = standaloneCli('verify')): P
 
     const recordPath = corpusPath(outDir, entry.record);
     if (recordPath === null) {
-      problems.push(`${label}: record path escapes the corpus (${entry.record})`);
+      problems.push(`${label}: record path escapes the corpus (${terminalSafe(entry.record)})`);
       continue;
     }
     const imagePath = entry.image === null ? null : corpusPath(outDir, entry.image);
     if (entry.image !== null && imagePath === null) {
-      problems.push(`${label}: image path escapes the corpus (${entry.image})`);
+      problems.push(`${label}: image path escapes the corpus (${terminalSafe(entry.image)})`);
       continue;
     }
 
     const check = await verifyLocalRun(entry, readBytes(recordPath), readBytes(imagePath));
     let entryOk = true;
     if (!check.recordPresent) {
-      problems.push(`${label}: record missing (${entry.record})`);
+      problems.push(`${label}: record missing (${terminalSafe(entry.record)})`);
       entryOk = false;
     } else if (!check.recordHashOk) {
       problems.push(`${label}: record bytes do not hash to the manifest`);
@@ -142,7 +142,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('verify')): P
       entryOk = false;
     }
     if (check.imageExpected && !check.imagePresent) {
-      problems.push(`${label}: image missing (${entry.image})`);
+      problems.push(`${label}: image missing (${terminalSafe(entry.image ?? '')})`);
       entryOk = false;
     } else if (check.imageExpected && !check.imageHashOk) {
       problems.push(`${label}: image bytes do not match the manifest`);
@@ -166,7 +166,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('verify')): P
 
   const orphans = Array.isArray(manifest.orphanedImages) ? manifest.orphanedImages.length : 0;
   const exportedAt = typeof manifest.exportedAt === 'string' ? manifest.exportedAt : 'unknown';
-  console.log(`manifest ${manifestPath} (exported ${exportedAt})`);
+  console.log(`manifest ${terminalSafe(manifestPath)} (exported ${terminalSafe(exportedAt)})`);
   console.log(
     `  runs: ${manifest.runs.length} — complete ${complete}, ` +
       `records-only ${recordsOnly}, quarantined ${quarantined}`,

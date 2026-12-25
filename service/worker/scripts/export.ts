@@ -31,8 +31,8 @@
 /// The verification verdicts and status rules live in
 /// src/export-verify.ts, shared with the worker's tests.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { argv, exit } from 'node:process';
 
 import { sha256Hex } from '../src/auth';
@@ -58,7 +58,10 @@ import {
   HttpError,
   isMainModule,
   operatorCredential,
+  outputRoot,
   standaloneCli,
+  terminalSafe,
+  writeFileSafe,
 } from './shared';
 
 function usage(cli: Cli): never {
@@ -161,9 +164,10 @@ async function getVerifiedObject(
   return fetchObject(endpoint, token, listed.key);
 }
 
-function writeBytes(absPath: string, bytes: Uint8Array): void {
-  mkdirSync(dirname(absPath), { recursive: true });
-  writeFileSync(absPath, bytes);
+function writeBytes(root: string, rel: string, bytes: Uint8Array): void {
+  // 0700 dirs / 0600 files, confined to the output root and
+  // symlink-refusing below it (#119 SEC-119-21).
+  writeFileSafe(root, rel, bytes);
 }
 
 export async function run(args: string[], cli: Cli = standaloneCli('export')): Promise<void> {
@@ -181,6 +185,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
     }
   }
   if (outDir === null) usage(cli);
+  const root = outputRoot(outDir);
   const { token } = operatorCredential(endpoint);
 
   const records = await listAll(endpoint, token, 'runs');
@@ -214,7 +219,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
   for (const listed of [...records].sort((a, b) => a.key.localeCompare(b.key))) {
     const parts = parseExportKey(listed.key);
     if (parts === null) {
-      console.error(`skipping unparseable record key: ${listed.key}`);
+      console.error(`skipping unparseable record key: ${terminalSafe(listed.key)}`);
       continue;
     }
     recordJoins.add(joinKey(parts.deviceId, parts.runId));
@@ -223,7 +228,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
       endpoint,
       token,
       listed,
-      join(outDir, relPath),
+      join(root, relPath),
     );
 
     // Untrusted data: parse, never execute.
@@ -257,14 +262,14 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
     if (recordVerified) {
       // The verified record lands in the corpus (getVerifiedObject
       // reads or fetches; it does not write).
-      writeBytes(join(outDir, relPath), bytes);
+      writeBytes(root, relPath, bytes);
       if (image === null) {
         // Records-only: the image object is gone (lifecycle) or was
         // never uploaded — the consumer tells which from the
         // record's uploaded date against the 90-day corpus/ expiry.
       } else {
         const imageRel = `images/${parts.deviceId}/${parts.runId}.jpg`;
-        const fetched = await getVerifiedObject(endpoint, token, image, join(outDir, imageRel));
+        const fetched = await getVerifiedObject(endpoint, token, image, join(root, imageRel));
         const imageBytes = fetched.bytes;
         const imageMetadata = fetched.metadata;
         imageSha256 = imageMetadata.sha256 ?? null;
@@ -279,12 +284,12 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
         joinVerified = parsed !== null && verifyImageJoin(imageMetadata, parsed);
         if (imageBytesVerified && joinVerified) {
           imagePath = imageRel;
-          writeBytes(join(outDir, imageRel), imageBytes);
+          writeBytes(root, imageRel, imageBytes);
         } else {
           const reason = !imageBytesVerified
             ? 'image bytes do not hash to customMetadata sha256'
             : 'image customMetadata sha256 does not match the record artifactHash';
-          writeBytes(join(outDir, 'quarantine', imageRel), imageBytes);
+          writeBytes(root, `quarantine/${imageRel}`, imageBytes);
           note = `image quarantined: ${reason}`;
         }
       }
@@ -297,7 +302,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
       } else {
         reason = 'unreachable — recordVerified would be true';
       }
-      writeBytes(join(outDir, 'quarantine', relPath), bytes);
+      writeBytes(root, `quarantine/${relPath}`, bytes);
       note = `record quarantined: ${reason}`;
       if (image !== null) {
         // The image's join is unverifiable without its record; it
@@ -354,7 +359,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
       } else {
         reason = 'no record object; bytes do not hash to customMetadata sha256';
       }
-      writeBytes(join(outDir, 'quarantine', imageRel), bytes);
+      writeBytes(root, `quarantine/${imageRel}`, bytes);
       orphans.push({ key: image.key, uploaded: metadata.uploaded, note: reason });
     } catch (error) {
       orphans.push({
@@ -366,10 +371,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('export')): P
   }
 
   const manifest = buildManifest(new Date().toISOString(), endpoint, entries, orphans);
-  writeBytes(
-    join(outDir, 'manifest.json'),
-    new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
-  );
+  writeBytes(root, 'manifest.json', new TextEncoder().encode(JSON.stringify(manifest, null, 2)));
 
   console.log(`corpus at ${outDir}: ${entries.length} runs`);
   console.log(`  complete: ${complete}  records-only: ${recordsOnly}  quarantined: ${quarantined}`);

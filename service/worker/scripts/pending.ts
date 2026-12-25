@@ -19,6 +19,7 @@ import {
   isMainModule,
   operatorCredential,
   standaloneCli,
+  terminalSafe,
 } from './shared';
 
 function usage(cli: Cli): never {
@@ -65,9 +66,15 @@ export async function run(args: string[], cli: Cli = standaloneCli('pending')): 
   const now = Math.floor(Date.now() / 1000);
   console.log('ID         PLATFORM  APP        AGE   EXPIRES');
   for (const row of rows) {
-    const id = row.device_id.slice(0, 8);
-    const platform = (row.platform ?? '?').slice(0, 9).padEnd(9);
-    const app = (row.app_version ?? '?').slice(0, 10).padEnd(10);
+    // Server-supplied fields are untrusted: strip control characters
+    // before they reach the terminal (#119 SEC-119-22).
+    const id = terminalSafe(String(row.device_id)).slice(0, 8);
+    const platform = terminalSafe(String(row.platform ?? '?'))
+      .slice(0, 9)
+      .padEnd(9);
+    const app = terminalSafe(String(row.app_version ?? '?'))
+      .slice(0, 10)
+      .padEnd(10);
     const age = formatSpan(now - row.created_at)
       .padStart(4)
       .padEnd(5);

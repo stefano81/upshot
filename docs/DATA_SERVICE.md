@@ -572,6 +572,13 @@ if no export runs by a date (`--by YYYY-MM-DD`, or `Nd`).
 service and no credential: it re-hashes every record and image,
 re-runs the join, and recomputes each run's status from
 `src/export-verify.ts`, the same module the worker suite executes.
+The CLI is a trust boundary (#119): `shared.ts` refuses cleartext
+http to any non-loopback endpoint before reading the credential;
+server-supplied deviceIds, runIds, and enrollment codes are
+shape-validated before they reach local paths or request paths;
+output trees are created 0700/0600 with symlink components refused
+below the output root; and untrusted fields are stripped of control
+characters before terminal output.
 
 **Deferred with trigger** (2026-12-18): passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
@@ -843,7 +850,9 @@ images cannot exist (the record is written first).
 - Cleartext channel → plain http refused client-side beyond
   loopback hosts (#57); the official endpoint is TLS-by-default
   `workers.dev` anyway, and signatures protect integrity, not
-  confidentiality.
+  confidentiality. The operator CLI applies the same rule (#119):
+  a non-loopback http endpoint is refused before the credential is
+  read.
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
   server-derived.
 - Incident response (#123): the image-only `IMAGE_UPLOADS_DISABLED`

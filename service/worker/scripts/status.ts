@@ -34,6 +34,7 @@ import {
   isMainModule,
   operatorCredential,
   standaloneCli,
+  terminalSafe,
 } from './shared';
 
 const dayMs = 86400_000;
@@ -288,7 +289,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('status')): P
     const diff = diffAgainstExport(outDir, runs, images);
     const since =
       diff.manifestFound && diff.exportedAt !== null
-        ? ` (exported ${diff.exportedAt.slice(0, 10)})`
+        ? ` (exported ${terminalSafe(diff.exportedAt.slice(0, 10))})`
         : '';
     const where = diff.manifestFound ? `${outDir} manifest${since}` : `${outDir} (no manifest yet)`;
     console.log(
@@ -296,7 +297,7 @@ export async function run(args: string[], cli: Cli = standaloneCli('status')): P
         `${diff.images} images (${formatBytes(diff.imageBytes)}) — not in ${where}`,
     );
     if (diff.endpoint !== null && diff.endpoint !== endpoint) {
-      console.log(`             warning: that manifest is from ${diff.endpoint}`);
+      console.log(`             warning: that manifest is from ${terminalSafe(diff.endpoint)}`);
     }
     const nextUnexported = nextExpiryOf(diff.imageObjects);
     if (nextUnexported !== null) {

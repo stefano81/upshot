@@ -20,9 +20,11 @@ import {
   type Cli,
   defaultEndpoint,
   fail,
+  isDeviceId,
   isMainModule,
   operatorCredential,
   standaloneCli,
+  terminalSafe,
 } from './shared';
 
 function usage(cli: Cli): never {
@@ -66,14 +68,18 @@ export async function run(
   const listed = (await api(endpoint, token, '/v1/admin/enrollments?status=pending')) as {
     enrollments?: PendingRow[];
   };
-  const matches = (listed.enrollments ?? []).filter((row) => row.device_id.startsWith(wanted));
+  const matches = (listed.enrollments ?? []).filter(
+    (row) => isDeviceId(row.device_id) && row.device_id.startsWith(wanted),
+  );
   if (matches.length === 0) {
-    console.error(`no pending request matches ${wanted} — see ${cli.sibling('pending')}`);
+    console.error(
+      `no pending request matches ${terminalSafe(wanted)} — see ${cli.sibling('pending')}`,
+    );
     exit(1);
   }
   if (matches.length > 1) {
-    console.error(`${wanted} is ambiguous — pending matches:`);
-    for (const row of matches) console.error(`  ${row.device_id.slice(0, 8)}`);
+    console.error(`${terminalSafe(wanted)} is ambiguous — pending matches:`);
+    for (const row of matches) console.error(`  ${terminalSafe(row.device_id).slice(0, 8)}`);
     exit(1);
   }
   const deviceId = matches[0].device_id;
