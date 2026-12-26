@@ -330,6 +330,42 @@ void main() {
     expect(RunRecord.fromJson(Map<String, Object?>.from(json)).toJson(), json);
   });
 
+  test('upload-screen state round-trips and stays optional', () {
+    final json = _minimalJson()
+      ..['uploadScreen'] = {
+        'schemaVersion': 1,
+        'screenerVersion': 'test-v1',
+        'artifactHash': 'artifact-hash',
+        'verdict': 'block',
+        'reasons': ['personDetected'],
+        'screenedAt': '2026-12-26T10:00:00.000Z',
+        'personScore': 0.91,
+      };
+    final record = RunRecord.fromJson(json);
+    expect(record.uploadScreen?.verdict, RunUploadScreenVerdict.block);
+    expect(record.uploadScreen?.reasons, [
+      RunUploadScreenReason.personDetected,
+    ]);
+    expect(record.toJson()['uploadScreen'], json['uploadScreen']);
+
+    // Pre-#121 sidecars have no such field and stay valid.
+    final old = RunRecord.fromJson(_minimalJson());
+    expect(old.uploadScreen, isNull);
+  });
+
+  test('rejects an unknown upload-screen schema', () {
+    final json = _minimalJson()
+      ..['uploadScreen'] = {
+        'schemaVersion': 99,
+        'screenerVersion': 'test-v1',
+        'artifactHash': 'artifact-hash',
+        'verdict': 'pass',
+        'reasons': [],
+        'screenedAt': '2026-12-26T10:00:00.000Z',
+      };
+    expect(() => RunRecord.fromJson(json), throwsFormatException);
+  });
+
   test('rejects unknown schema versions', () {
     final minimal = _minimalJson()..['schemaVersion'] = 2;
     expect(() => RunRecord.fromJson(minimal), throwsFormatException);

@@ -594,12 +594,92 @@ class RunConsentReceipt {
       );
 }
 
+/// Queue-local screening outcome for one record's exact upload
+/// artifact (#121). It is deliberately part of the sidecar, not the
+/// uploaded contract: the Worker must never trust a client-asserted
+/// safety field.
+enum RunUploadScreenVerdict { pass, block, uncertain }
+
+/// Why a non-pass screening verdict was reached. The queue needs
+/// only the verdict; developer diagnostics may show the score.
+enum RunUploadScreenReason {
+  personDetected,
+  personUncertain,
+  targetMismatch,
+  targetEvidenceMissing,
+  screenerError,
+}
+
+/// The result of screening the exact 1024-px artifact before either
+/// `uploadRun` or `uploadImage`. [screenerVersion] changes when the
+/// detector, thresholds, or target-evidence rules change, so an
+/// upgrade can re-assess old records instead of trusting stale
+/// verdicts.
+class RunUploadScreen {
+  const RunUploadScreen({
+    required this.schemaVersion,
+    required this.screenerVersion,
+    required this.artifactHash,
+    required this.verdict,
+    required this.reasons,
+    required this.screenedAt,
+    this.personScore,
+  });
+
+  static const currentSchemaVersion = 1;
+
+  final int schemaVersion;
+  final String screenerVersion;
+  final String artifactHash;
+  final RunUploadScreenVerdict verdict;
+  final List<RunUploadScreenReason> reasons;
+  final DateTime screenedAt;
+
+  /// The detector's highest person score, when inference completed.
+  /// Queue-local only — a diagnostic, never an uploaded assertion.
+  final double? personScore;
+
+  bool get isPass => verdict == RunUploadScreenVerdict.pass;
+
+  Map<String, Object?> toJson() => {
+    'schemaVersion': schemaVersion,
+    'screenerVersion': screenerVersion,
+    'artifactHash': artifactHash,
+    'verdict': verdict.name,
+    'reasons': [for (final reason in reasons) reason.name],
+    'screenedAt': screenedAt.toIso8601String(),
+    if (personScore != null) 'personScore': personScore,
+  };
+
+  factory RunUploadScreen.fromJson(Map<String, Object?> json) {
+    final version = _required<num>(json, 'schemaVersion').toInt();
+    if (version != currentSchemaVersion) {
+      throw FormatException('unsupported upload-screen schema $version');
+    }
+    return RunUploadScreen(
+      schemaVersion: version,
+      screenerVersion: _required<String>(json, 'screenerVersion'),
+      artifactHash: _required<String>(json, 'artifactHash'),
+      verdict: _enum(
+        RunUploadScreenVerdict.values,
+        _required<String>(json, 'verdict'),
+      ),
+      reasons: [
+        for (final reason in _required<List>(json, 'reasons'))
+          _enum(RunUploadScreenReason.values, reason as String),
+      ],
+      screenedAt: DateTime.parse(_required<String>(json, 'screenedAt')),
+      personScore: (json['personScore'] as num?)?.toDouble(),
+    );
+  }
+}
+
 /// One recognition run on one photo. The M0 sidecar stores a list
 /// of these; the M2 upload sends them verbatim — minus the
-/// queue-local [uploadedAt]/[uploadAttempts]/[uploadNotBefore],
-/// which never leave the device (the queue builds the upload copy
-/// without them so retries are byte-identical and idempotency
-/// holds).
+/// queue-local [uploadedAt]/[uploadAttempts]/[uploadNotBefore]/
+/// [uploadScreen], which never leave the device (the queue builds
+/// the upload copy without them so retries are byte-identical and
+/// idempotency holds).
 class RunRecord {
   const RunRecord({
     required this.runId,
@@ -619,6 +699,7 @@ class RunRecord {
     this.uploadAttempts = 0,
     this.uploadNotBefore,
     this.uploadFailedPermanently = false,
+    this.uploadScreen,
   });
 
   static const schemaVersion = 1;
@@ -655,6 +736,11 @@ class RunRecord {
   /// device.
   final bool uploadFailedPermanently;
 
+  /// Queue-local (#121): the verdict for this record's exact 1024-px
+  /// artifact. Null means unassessed — the queue must screen before
+  /// any upload. Never leaves the device.
+  final RunUploadScreen? uploadScreen;
+
   final RunEngine engine;
   final RunPhoto photo;
   final RunCalibration calibration;
@@ -686,6 +772,7 @@ class RunRecord {
     if (uploadNotBefore != null)
       'uploadNotBefore': uploadNotBefore!.toIso8601String(),
     if (uploadFailedPermanently) 'uploadFailedPermanently': true,
+    if (uploadScreen != null) 'uploadScreen': uploadScreen!.toJson(),
     'engine': engine.toJson(),
     'photo': photo.toJson(),
     'calibration': calibration.toJson(),
@@ -721,6 +808,9 @@ class RunRecord {
           : DateTime.parse(json['uploadNotBefore']! as String),
       uploadFailedPermanently:
           json['uploadFailedPermanently'] as bool? ?? false,
+      uploadScreen: json['uploadScreen'] == null
+          ? null
+          : RunUploadScreen.fromJson(_requiredMap(json, 'uploadScreen')),
       engine: RunEngine.fromJson(_requiredMap(json, 'engine')),
       photo: RunPhoto.fromJson(_requiredMap(json, 'photo')),
       calibration: RunCalibration.fromJson(_requiredMap(json, 'calibration')),
