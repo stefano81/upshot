@@ -14,14 +14,20 @@ There is no Play upload: the Android artifacts and the Play step
 were retired on 2026-12-24. The keystore and Play Console setup
 below remains for manual store uploads; CI no longer uses it.
 
-The version name comes from the tag (`v1.2.0` → `1.2.0`); the
-build number is the workflow run + 100 (`1.2.0+104` = run 4). The
-offset keeps CI builds above the one-time manual console upload
-(build number 1) and above this counter should the workflow file
-ever be renamed. The About section in the app's
-settings shows the same `version+build` string, so a tester's
-report names the exact build — and the run-record envelope's
-`appVersion` (M2) will carry the same string from
+The version name and build number come from the tag and the commit
+graph ([tool/version.sh](../tool/version.sh)): a release builds as
+`0.0.2+494` — the tag (`v0.0.2` → `0.0.2`) plus the commit count,
+a monotonic integer both stores accept as versionCode and
+CFBundleVersion, and already above the one-time manual console
+upload (build number 1), so no offset is needed. A build made
+between tags carries its distance: `0.0.2+27 (521)` — twenty-seven
+commits past v0.0.2, at commit count 521. pubspec.yaml's `version`
+is stamped at release time by
+[tool/set_version.sh](../tool/set_version.sh); CI builds override
+it, and a guard step fails a tag whose name disagrees with pubspec.
+The About section in the app's settings shows the same string, so
+a tester's report names the exact build — and the run-record
+envelope's `appVersion` (M2) will carry the same string from
 [lib/app_info.dart](../lib/app_info.dart).
 
 ## One-time setup
@@ -154,12 +160,17 @@ Notes for whoever transcribes:
 
 ## Every release
 
+    tool/set_version.sh vX.Y.Z
+    git commit -am "chore(release): vX.Y.Z"
     git tag vX.Y.Z
-    git push origin vX.Y.Z
+    git push origin main vX.Y.Z
 
-CI tests, builds the unsigned iOS IPA, and attaches it to the
-GitHub release. Nothing else to do — sign the IPA with your own
-Apple ID (or a development certificate) before installing.
+The stamp must ride in the tagged commit — that is what makes the
+build number the count the tag will have — so commit, then tag,
+and push both. CI tests, builds the unsigned iOS IPA, and attaches
+it to the GitHub release. Nothing else to do — sign the IPA with
+your own Apple ID (or a development certificate) before
+installing.
 
 ## The collection Worker
 
@@ -279,7 +290,10 @@ deploy" sequence is the manual equivalent of what CI now runs.
   `UPSHOT_*` variables before `flutter build apk --release` or
   `flutter build appbundle --release` (gradle reads them at
   configuration time; without them it falls back to debug signing
-  so `flutter run --release` keeps working).
+  so `flutter run --release` keeps working). Run
+  `source <(tool/version.sh)` first for the same
+  `--build-name`/`--build-number` CI uses — on a checkout between
+  tags that is the `0.0.2+27 (521)` dev identity.
 - **Play later**: CI no longer uploads to Play. If the Android
   channel resumes, the keystore and Play setup above is the path,
   and the upload step returns to the workflow then.
