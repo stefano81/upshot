@@ -20,13 +20,17 @@ if not results:
     print("No USABILITY_RESULT lines found.")
     sys.exit(1)
 
-print(f"Buckets completed: {len(results)}")
+def label(r):
+    return f"{r['bucket']} @{r.get('textScale', 1.0)}"
+
+
+print(f"Runs completed: {len(results)}")
 for r in results:
     issues = r["issues"]
     by_kind = Counter(i["kind"] for i in issues)
     kinds = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items())) or "none"
     print(
-        f"\n=== {r['bucket']} (reported {r['reportedLogicalSize']}) "
+        f"\n=== {label(r)} (reported {r['reportedLogicalSize']}) "
         f"errors={len(r['errors'])} issues={len(issues)} [{kinds}]"
     )
     for err in r["errors"]:
@@ -49,11 +53,11 @@ for kind, count in by_kind.most_common():
 presence = defaultdict(set)
 for r in results:
     for i in r["issues"]:
-        presence[(i["kind"], i["text"], i["detail"])].add(r["bucket"])
-print("\nDefects by bucket coverage:")
-for (kind, text, detail), buckets in sorted(
+        presence[(i["kind"], i["text"], i["detail"])].add(label(r))
+print("\nDefects by run coverage:")
+for (kind, text, detail), runs in sorted(
     presence.items(), key=lambda kv: (-len(kv[1]), kv[0])
 ):
     short = text if len(text) < 60 else text[:57] + "..."
-    print(f"  {len(buckets)}/{len(results)} buckets {kind}: {short!r} ({detail})")
-    print(f"      {', '.join(sorted(buckets))}")
+    print(f"  {len(runs)}/{len(results)} runs {kind}: {short!r} ({detail})")
+    print(f"      {', '.join(sorted(runs))}")

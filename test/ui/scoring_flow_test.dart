@@ -103,6 +103,68 @@ Future<void> startRound(
   await tester.pumpAndSettle();
 }
 
+/// The #132 matrix buckets. Kept here so coordinate-mapping tests can
+/// run at the same logical sizes as the emulator probe.
+const _matrixBuckets = <String, Size>{
+  '360x640': Size(360, 640),
+  '360x760': Size(360, 760),
+  '360x800': Size(360, 800),
+  '360x780': Size(360, 780),
+  '384x832': Size(384, 832),
+  '393x873': Size(393, 873),
+  '408x900': Size(408, 900),
+  '411x914': Size(411, 914),
+};
+
+/// #61's contract: a lens release at the crosshair persists exactly
+/// what a plain tap at that point persists, down to the stored
+/// face-space coordinates. Parameterized over the #132 buckets.
+Future<void> _expectLensEquivalence(WidgetTester tester) async {
+  final repo = await pumpApp(tester);
+  await startRound(tester);
+  await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+  await tester.pumpAndSettle();
+  final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+  // A point off-center — the movement is the point of the test.
+  final point = rect.center + const Offset(4, 42);
+
+  // Session 1: the plain tap.
+  await tester.tapAt(point);
+  await tester.pumpAndSettle();
+  final tapped = repo.sessions.values.single.currentEndArrows.single;
+
+  // Between sessions: end through the menu (a second pumpApp
+  // would reuse the container and its live session). The input
+  // mode is an app preference — it survives the switch, no
+  // second toggle.
+  await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('End session'));
+  await tester.pumpAndSettle();
+  await startRound(tester);
+  await tester.pumpAndSettle();
+
+  // Session 2: press-and-hold away from the point, drag the
+  // crosshair onto it, release.
+  final gesture = await tester.startGesture(rect.center);
+  await tester.pump(const Duration(milliseconds: 600));
+  expect(find.byType(MagnifierLens), findsOneWidget);
+  await gesture.moveBy(point - rect.center);
+  await tester.pump();
+  await gesture.up();
+  await tester.pumpAndSettle();
+  final lensed = repo.sessions.values.last.currentEndArrows.single;
+
+  expect(lensed.value, tapped.value);
+  expect(lensed.isX, tapped.isX);
+  expect(lensed.spot, tapped.spot);
+  // Target-mode arrows are always positioned; a null here is a
+  // test failure by construction.
+  expect(lensed.x, closeTo(tapped.x!, 1e-9));
+  expect(lensed.y, closeTo(tapped.y!, 1e-9));
+  expect(lensed.source, ArrowSource.manual);
+}
+
 void main() {
   testWidgets('home shows the action cards; setup lists rounds', (
     tester,
@@ -630,50 +692,21 @@ void main() {
   testWidgets('the lens places exactly where the crosshair lands', (
     tester,
   ) async {
-    final repo = await pumpApp(tester);
-    await startRound(tester);
-    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
-    await tester.pumpAndSettle();
-    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
-    // A point off-center — the movement is the point of the test.
-    final point = rect.center + const Offset(4, 42);
-
-    // Session 1: the plain tap.
-    await tester.tapAt(point);
-    await tester.pumpAndSettle();
-    final tapped = repo.sessions.values.single.currentEndArrows.single;
-
-    // Between sessions: end through the menu (a second pumpApp
-    // would reuse the container and its live session). The input
-    // mode is an app preference — it survives the switch, no
-    // second toggle.
-    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('End session'));
-    await tester.pumpAndSettle();
-    await startRound(tester);
-    await tester.pumpAndSettle();
-
-    // Session 2: press-and-hold away from the point, drag the
-    // crosshair onto it, release.
-    final gesture = await tester.startGesture(rect.center);
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(MagnifierLens), findsOneWidget);
-    await gesture.moveBy(point - rect.center);
-    await tester.pump();
-    await gesture.up();
-    await tester.pumpAndSettle();
-    final lensed = repo.sessions.values.last.currentEndArrows.single;
-
-    expect(lensed.value, tapped.value);
-    expect(lensed.isX, tapped.isX);
-    expect(lensed.spot, tapped.spot);
-    // Target-mode arrows are always positioned; a null here is a
-    // test failure by construction.
-    expect(lensed.x, closeTo(tapped.x!, 1e-9));
-    expect(lensed.y, closeTo(tapped.y!, 1e-9));
-    expect(lensed.source, ArrowSource.manual);
+    await _expectLensEquivalence(tester);
   });
+
+  // #132: the same coordinate contract at every matrix bucket. The
+  // target view lays out at the bucket's logical size, so this is
+  // the check that the lens and tap share one coordinate mapping
+  // across the supported range.
+  for (final entry in _matrixBuckets.entries) {
+    testWidgets('lens coordinate equivalence at ${entry.key}', (tester) async {
+      tester.view.physicalSize = entry.value;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await _expectLensEquivalence(tester);
+    });
+  }
 
   // Device feedback on #61: the framework's 500ms long-press
   // deadline read as lag before the lens appeared. The detector

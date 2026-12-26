@@ -110,238 +110,244 @@ Future<void> _settle(
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final bucket in _buckets) {
-    testWidgets('usability ${bucket.name}', (tester) async {
-      final errors = <String>[];
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = (details) {
-        final message = details.exceptionAsString();
-        errors.add(message.split('\n').first);
-        // Layout overflows are probe findings; let the run continue.
-        // Anything else (including test failures) must stay visible.
-        if (!message.contains('overflowed')) {
-          previousOnError?.call(details);
-        }
-      };
-      addTearDown(() => FlutterError.onError = previousOnError);
+  for (final textScale in const [1.0, 1.3]) {
+    for (final bucket in _buckets) {
+      testWidgets('usability ${bucket.name} @$textScale', (tester) async {
+        final errors = <String>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = (details) {
+          final message = details.exceptionAsString();
+          errors.add(message.split('\n').first);
+          // Layout overflows are probe findings; let the run continue.
+          // Anything else (including test failures) must stay visible.
+          if (!message.contains('overflowed')) {
+            previousOnError?.call(details);
+          }
+        };
+        addTearDown(() => FlutterError.onError = previousOnError);
 
-      tester.view.devicePixelRatio = bucket.dpr;
-      tester.view.physicalSize = Size(
-        bucket.width * bucket.dpr,
-        bucket.height * bucket.dpr,
-      );
-      tester.view.padding = FakeViewPadding(top: 24 * bucket.dpr);
-      tester.view.viewPadding = FakeViewPadding(top: 24 * bucket.dpr);
-      addTearDown(tester.view.reset);
+        tester.view.devicePixelRatio = bucket.dpr;
+        tester.view.physicalSize = Size(
+          bucket.width * bucket.dpr,
+          bucket.height * bucket.dpr,
+        );
+        tester.view.padding = FakeViewPadding(top: 24 * bucket.dpr);
+        tester.view.viewPadding = FakeViewPadding(top: 24 * bucket.dpr);
+        tester.binding.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.view.reset);
+        addTearDown(
+          tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+        );
 
-      final repository = FakeSessionRepository();
-      unawaited(repository.upsertEquipment(_recurve));
-      repository.sessions['seed-tri'] = _seedSession();
+        final repository = FakeSessionRepository();
+        unawaited(repository.upsertEquipment(_recurve));
+        repository.sessions['seed-tri'] = _seedSession();
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [repositoryProvider.overrideWithValue(repository)],
-          child: const ArcheryScorerApp(),
-        ),
-      );
-      // The splash floor is a real wall-clock timer; let it fire.
-      await Future<void>.delayed(const Duration(milliseconds: 1600));
-      await tester.pump();
-      await _settle(tester, rounds: 60);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [repositoryProvider.overrideWithValue(repository)],
+            child: const ArcheryScorerApp(),
+          ),
+        );
+        // The splash floor is a real wall-clock timer; let it fire.
+        await Future<void>.delayed(const Duration(milliseconds: 1600));
+        await tester.pump();
+        await _settle(tester, rounds: 60);
 
-      final issues = <String, Map<String, String>>{};
+        final issues = <String, Map<String, String>>{};
 
-      void scan(String screen) {
-        for (final issue in scanVisibleText(tester.binding.rootElement!)) {
-          final key = '$screen|${issue.kind}|${issue.text}|${issue.detail}';
-          issues[key] = {'screen': screen, ...issue.toJson()};
-        }
-      }
-
-      Future<void> scanWithScroll(String screen) async {
-        scan(screen);
-        ScrollableState? primary;
-        for (final element in find.byType(Scrollable).evaluate()) {
-          final state = element is StatefulElement ? element.state : null;
-          if (state is ScrollableState &&
-              state.axisDirection == AxisDirection.down &&
-              state.position.hasPixels &&
-              state.position.maxScrollExtent > 0 &&
-              (primary == null ||
-                  state.position.maxScrollExtent >
-                      primary.position.maxScrollExtent)) {
-            primary = state;
+        void scan(String screen) {
+          for (final issue in scanVisibleText(tester.binding.rootElement!)) {
+            final key = '$screen|${issue.kind}|${issue.text}|${issue.detail}';
+            issues[key] = {'screen': screen, ...issue.toJson()};
           }
         }
-        if (primary != null) {
-          primary.position.jumpTo(primary.position.maxScrollExtent);
-          await tester.pump();
-          scan('$screen [bottom]');
-          primary.position.jumpTo(0);
-          await tester.pump();
+
+        Future<void> scanWithScroll(String screen) async {
+          scan(screen);
+          ScrollableState? primary;
+          for (final element in find.byType(Scrollable).evaluate()) {
+            final state = element is StatefulElement ? element.state : null;
+            if (state is ScrollableState &&
+                state.axisDirection == AxisDirection.down &&
+                state.position.hasPixels &&
+                state.position.maxScrollExtent > 0 &&
+                (primary == null ||
+                    state.position.maxScrollExtent >
+                        primary.position.maxScrollExtent)) {
+              primary = state;
+            }
+          }
+          if (primary != null) {
+            primary.position.jumpTo(primary.position.maxScrollExtent);
+            await tester.pump();
+            scan('$screen [bottom]');
+            primary.position.jumpTo(0);
+            await tester.pump();
+          }
         }
-      }
 
-      final media = MediaQuery.of(
-        tester.element(find.byType(MaterialApp).first),
-      );
-      final reportedSize =
-          '${media.size.width.toStringAsFixed(1)}x'
-          '${media.size.height.toStringAsFixed(1)}';
+        final media = MediaQuery.of(
+          tester.element(find.byType(MaterialApp).first),
+        );
+        final reportedSize =
+            '${media.size.width.toStringAsFixed(1)}x'
+            '${media.size.height.toStringAsFixed(1)}';
 
-      // Home with a seeded history entry.
-      await scanWithScroll('home');
+        // Home with a seeded history entry.
+        await scanWithScroll('home');
 
-      // New-session sheet, top and bottom.
-      await tester.tap(find.byKey(const ValueKey('home-new-session')));
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      await tester.pump();
-      await _settle(tester);
-      await scanWithScroll('new-session');
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('free-practice-tile')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      scan('new-session [free-practice]');
-      await tester.pageBack();
-      await _settle(tester);
+        // New-session sheet, top and bottom.
+        await tester.tap(find.byKey(const ValueKey('home-new-session')));
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await tester.pump();
+        await _settle(tester);
+        await scanWithScroll('new-session');
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('free-practice-tile')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        scan('new-session [free-practice]');
+        await tester.pageBack();
+        await _settle(tester);
 
-      // Equipment manager.
-      await tester.tap(find.byKey(const ValueKey('home-manage-equipment')));
-      await _settle(tester);
-      await scanWithScroll('equipment');
-      await tester.pageBack();
-      await _settle(tester);
+        // Equipment manager.
+        await tester.tap(find.byKey(const ValueKey('home-manage-equipment')));
+        await _settle(tester);
+        await scanWithScroll('equipment');
+        await tester.pageBack();
+        await _settle(tester);
 
-      // Stats.
-      await tester.tap(find.byKey(const ValueKey('home-stats')));
-      await _settle(tester);
-      await scanWithScroll('stats');
-      await tester.pageBack();
-      await _settle(tester);
+        // Stats.
+        await tester.tap(find.byKey(const ValueKey('home-stats')));
+        await _settle(tester);
+        await scanWithScroll('stats');
+        await tester.pageBack();
+        await _settle(tester);
 
-      // Settings, top and bottom.
-      await tester.tap(find.byKey(const ValueKey('open-settings')));
-      await _settle(tester);
-      await scanWithScroll('settings');
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('developer-mode-toggle')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      scan('settings [developer]');
-      await tester.pageBack();
-      await _settle(tester);
+        // Settings, top and bottom.
+        await tester.tap(find.byKey(const ValueKey('open-settings')));
+        await _settle(tester);
+        await scanWithScroll('settings');
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('developer-mode-toggle')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        scan('settings [developer]');
+        await tester.pageBack();
+        await _settle(tester);
 
-      // Start a free-practice session and exercise pad, face and lens.
-      await tester.tap(find.byKey(const ValueKey('home-new-session')));
-      await _settle(tester);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('free-practice-tile')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
-      await _settle(tester);
-      await tester.tap(find.byType(DropdownButton<TargetFace>));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('WA 40 cm (10-zone)').last);
-      await _settle(tester, rounds: 4);
-      await tester.ensureVisible(find.text('Start'));
-      await tester.pump();
-      await tester.tap(find.text('Start'));
-      await _settle(tester);
-      await scanWithScroll('scoring-pad');
+        // Start a free-practice session and exercise pad, face and lens.
+        await tester.tap(find.byKey(const ValueKey('home-new-session')));
+        await _settle(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('free-practice-tile')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+        await _settle(tester);
+        await tester.tap(find.byType(DropdownButton<TargetFace>));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('WA 40 cm (10-zone)').last);
+        await _settle(tester, rounds: 4);
+        await tester.ensureVisible(find.text('Start'));
+        await tester.pump();
+        await tester.tap(find.text('Start'));
+        await _settle(tester);
+        await scanWithScroll('scoring-pad');
 
-      await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
-      await _settle(tester, rounds: 4);
-      if (find.byKey(const ValueKey('target-view')).evaluate().isEmpty) {
         await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
         await _settle(tester, rounds: 4);
-      }
-      await scanWithScroll('scoring-face');
+        if (find.byKey(const ValueKey('target-view')).evaluate().isEmpty) {
+          await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+          await _settle(tester, rounds: 4);
+        }
+        await scanWithScroll('scoring-face');
 
-      final face = tester.getRect(find.byKey(const ValueKey('target-view')));
-      final gesture = await tester.startGesture(face.center);
-      await tester.pump(const Duration(milliseconds: 700));
-      scan('scoring-lens');
-      await gesture.up();
-      await _settle(tester, rounds: 4);
+        final face = tester.getRect(find.byKey(const ValueKey('target-view')));
+        final gesture = await tester.startGesture(face.center);
+        await tester.pump(const Duration(milliseconds: 700));
+        scan('scoring-lens');
+        await gesture.up();
+        await _settle(tester, rounds: 4);
 
-      await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('End session'));
-      await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('End session'));
+        await _settle(tester);
 
-      // The longest face name in the scoring app bar.
-      await tester.tap(find.byKey(const ValueKey('home-new-session')));
-      await _settle(tester);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('free-practice-tile')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
-      await _settle(tester);
-      await tester.tap(find.byType(DropdownButton<TargetFace>));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('WA 40 cm triangular 3-spot').last);
-      await _settle(tester, rounds: 4);
-      await tester.ensureVisible(find.text('Start'));
-      await tester.pump();
-      await tester.tap(find.text('Start'));
-      await _settle(tester);
-      scan('scoring-triangular');
-      await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('End session'));
-      await _settle(tester);
+        // The longest face name in the scoring app bar.
+        await tester.tap(find.byKey(const ValueKey('home-new-session')));
+        await _settle(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('free-practice-tile')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+        await _settle(tester);
+        await tester.tap(find.byType(DropdownButton<TargetFace>));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('WA 40 cm triangular 3-spot').last);
+        await _settle(tester, rounds: 4);
+        await tester.ensureVisible(find.text('Start'));
+        await tester.pump();
+        await tester.tap(find.text('Start'));
+        await _settle(tester);
+        scan('scoring-triangular');
+        await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('End session'));
+        await _settle(tester);
 
-      // Seeded session: grouping stats and replay.
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('history-seed-tri')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('history-seed-tri')));
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('Grouping stats').last);
-      await _settle(tester);
-      await scanWithScroll('grouping-stats');
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('open-replay')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('open-replay')));
-      await _settle(tester);
-      await scanWithScroll('replay');
-      await tester.pageBack();
-      await _settle(tester);
-      await tester.pageBack();
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-      await _settle(tester, rounds: 4);
-      await tester.tap(find.text('End session'));
-      await _settle(tester);
+        // Seeded session: grouping stats and replay.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('history-seed-tri')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('history-seed-tri')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('Grouping stats').last);
+        await _settle(tester);
+        await scanWithScroll('grouping-stats');
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('open-replay')),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('open-replay')));
+        await _settle(tester);
+        await scanWithScroll('replay');
+        await tester.pageBack();
+        await _settle(tester);
+        await tester.pageBack();
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.text('End session'));
+        await _settle(tester);
 
-      // Restore before the binding's end-of-test check; the
-      // addTearDown above only covers failure paths.
-      FlutterError.onError = previousOnError;
+        // Restore before the binding's end-of-test check; the
+        // addTearDown above only covers failure paths.
+        FlutterError.onError = previousOnError;
 
-      // ignore: avoid_print
-      print(
-        'USABILITY_RESULT ${jsonEncode({'bucket': bucket.name, 'reportedLogicalSize': reportedSize, 'errors': errors, 'issues': issues.values.toList()})}',
-      );
-    });
+        // ignore: avoid_print
+        print(
+          'USABILITY_RESULT ${jsonEncode({'bucket': bucket.name, 'textScale': textScale, 'reportedLogicalSize': reportedSize, 'errors': errors, 'issues': issues.values.toList()})}',
+        );
+      });
+    }
   }
 }
