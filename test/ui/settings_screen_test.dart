@@ -1219,6 +1219,39 @@ void main() {
     });
   }
 
+  testWidgets('photo-scoring help is reachable from both sections', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('impact-help')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('impact-help')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('impact-help')));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(find.text('Photo scoring help'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('alignment-help')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('alignment-help')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('alignment-help')));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo scoring help'), findsOneWidget);
+  });
+
   testWidgets('the theme choice persists and reloads', (tester) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();

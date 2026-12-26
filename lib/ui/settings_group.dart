@@ -15,11 +15,23 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 class SettingsSection extends StatelessWidget {
-  const SettingsSection({super.key, this.label, required this.children});
+  const SettingsSection({
+    super.key,
+    this.label,
+    this.onHelp,
+    this.helpKey,
+    this.helpTooltip,
+    required this.children,
+  });
 
   /// The label above the card; null for a bare group (the label is
   /// the app bar's job, e.g. About).
   final String? label;
+
+  /// Optional help action shown beside the label (#139).
+  final VoidCallback? onHelp;
+  final Key? helpKey;
+  final String? helpTooltip;
 
   final List<Widget> children;
 
@@ -37,8 +49,21 @@ class SettingsSection extends StatelessWidget {
       children: [
         if (label != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-            child: Text(label!, style: theme.textTheme.titleSmall),
+            padding: EdgeInsets.fromLTRB(16, 24, onHelp != null ? 8 : 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(label!, style: theme.textTheme.titleSmall),
+                ),
+                if (onHelp != null)
+                  IconButton(
+                    key: helpKey,
+                    tooltip: helpTooltip,
+                    icon: const Icon(Icons.help_outline),
+                    onPressed: onHelp,
+                  ),
+              ],
+            ),
           )
         else
           const SizedBox(height: 16),

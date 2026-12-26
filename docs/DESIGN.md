@@ -165,6 +165,14 @@ Entities:
   Concise localized explanations are keyed by stable round ID in the
   UI layer; no database migration. The picker shows the structural
   line, and the setup sheet adds the explanation.
+- **Photo-scoring help → concepts first, algorithm names second**
+  (2026-12-26, #139). A `?` beside Impact detection and Face
+  alignment in Settings, and in the photo-scoring view, opens one
+  plain-language dialog: what each stage does, that manual scoring
+  is unaffected, and how fallback/manual correction works. Hybrid,
+  Peak, Holes, AI, Contour and Neural are described in a collapsed
+  technical section. Manual scoring, calibration, and proposal
+  correction are presented as supported paths, not error states.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
   a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
   (the stored rows are made to match the domain object after every

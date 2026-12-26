@@ -106,6 +106,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.onArrow,
     this.onRunSnapshot,
     this.onScoreWithoutPhoto,
+    this.onHelp,
     this.endDeclares = 0,
     this.onEndDeclared,
   });
@@ -185,6 +186,10 @@ class PhotoScoringView extends StatefulWidget {
   /// the rejected calibration. The scoring screen wires this to
   /// disabling photo scoring for the end.
   final VoidCallback? onScoreWithoutPhoto;
+
+  /// Opens the plain-language photo-scoring help (#139) from the
+  /// calibration flow. Null hides the help affordance.
+  final VoidCallback? onHelp;
 
   /// Same contract as [TargetFaceView.onArrow], plus the
   /// provenance: confirming a proposal is `recognized`, promoting a
@@ -1300,6 +1305,19 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 // expected; the rings stay readable.
                 child: photoContent(),
               ),
+              if (widget.onHelp != null)
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: IconButton(
+                      key: const ValueKey('photo-help'),
+                      tooltip: AppLocalizations.of(context)!.photoHelpTitle,
+                      icon: const Icon(Icons.help_outline),
+                      onPressed: widget.onHelp,
+                    ),
+                  ),
+                ),
               if (_calibrating)
                 Align(
                   alignment: Alignment.topCenter,

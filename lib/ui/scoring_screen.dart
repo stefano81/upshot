@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import '../photos/run_record.dart';
 import 'capture_screen.dart';
 import 'magnifier_lens.dart';
+import 'photo_scoring_help.dart';
 import 'photo_scoring_view.dart';
 import 'session_controller.dart';
 import 'session_stats_view.dart';
@@ -426,6 +427,7 @@ Widget _targetSection(
             // the check measured as contradicted.
             onScoreWithoutPhoto: () =>
                 ref.read(photoScoringProvider.notifier).setEnabled(false),
+            onHelp: () => showPhotoScoringHelp(context),
             onArrow: onArrow,
           ),
     orElse: faceView,

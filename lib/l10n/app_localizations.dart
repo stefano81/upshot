@@ -197,6 +197,66 @@ abstract class AppLocalizations {
   /// **'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.'**
   String get calibrationNeuralNote;
 
+  /// No description provided for @photoHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo scoring help'**
+  String get photoHelpTitle;
+
+  /// No description provided for @photoHelpIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.'**
+  String get photoHelpIntro;
+
+  /// No description provided for @photoHelpAlignmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Face alignment'**
+  String get photoHelpAlignmentTitle;
+
+  /// No description provided for @photoHelpAlignmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.'**
+  String get photoHelpAlignmentBody;
+
+  /// No description provided for @photoHelpImpactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Impact detection'**
+  String get photoHelpImpactTitle;
+
+  /// No description provided for @photoHelpImpactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.'**
+  String get photoHelpImpactBody;
+
+  /// No description provided for @photoHelpManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual paths'**
+  String get photoHelpManualTitle;
+
+  /// No description provided for @photoHelpManualBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.'**
+  String get photoHelpManualBody;
+
+  /// No description provided for @photoHelpTechnicalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engines and alignment modes'**
+  String get photoHelpTechnicalTitle;
+
+  /// No description provided for @helpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get helpTooltip;
+
   /// No description provided for @unitsTitle.
   ///
   /// In en, this message translates to:

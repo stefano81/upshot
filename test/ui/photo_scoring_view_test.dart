@@ -68,6 +68,7 @@ PhotoScoringView _view(
   VoidCallback? onEndDeclared,
   bool recordRuns = false,
   void Function(RunSnapshot)? onRunSnapshot,
+  VoidCallback? onHelp,
 }) => PhotoScoringView(
   photoBytes: photo ?? photoBytes,
   face: face,
@@ -79,6 +80,7 @@ PhotoScoringView _view(
   onEndDeclared: onEndDeclared,
   recordRuns: recordRuns,
   onRunSnapshot: onRunSnapshot,
+  onHelp: onHelp,
   engine: engine,
   calibrationMode: CalibrationMode.manual,
   runWork: _runInline,
@@ -136,6 +138,15 @@ class _FixedCandidateEngine implements ArrowRecognitionEngine {
 }
 
 void main() {
+  testWidgets('the photo-calibration flow exposes help', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      _harness(_view((_, _, _, _, _, _) {}, onHelp: () => opened++)),
+    );
+    await tester.tap(find.byKey(const ValueKey('photo-help')));
+    expect(opened, 1);
+  });
+
   testWidgets('calibration then a center tap scores an X', (tester) async {
     final capture = _ArrowCapture();
     await tester.pumpWidget(

@@ -18,6 +18,7 @@ import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'enrollment_screen.dart';
 import 'magnifier_lens.dart';
+import 'photo_scoring_help.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
@@ -441,6 +442,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
             SettingsSection(
               label: l10n.taskASectionTitle,
+              onHelp: () => showPhotoScoringHelp(context),
+              helpKey: const ValueKey('impact-help'),
+              helpTooltip: l10n.helpTooltip,
               children: [
                 Padding(
                   padding: SettingsSection.blockPadding,
@@ -503,9 +507,21 @@ class SettingsScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.taskBSectionTitle,
-                          style: theme.textTheme.labelLarge,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.taskBSectionTitle,
+                                style: theme.textTheme.labelLarge,
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('alignment-help'),
+                              tooltip: l10n.helpTooltip,
+                              icon: const Icon(Icons.help_outline),
+                              onPressed: () => showPhotoScoringHelp(context),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         SegmentedButton<CalibrationMode>(

@@ -53,6 +53,40 @@ class AppLocalizationsGa extends AppLocalizations {
       'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
 
   @override
+  String get photoHelpTitle => 'Photo scoring help';
+
+  @override
+  String get photoHelpIntro =>
+      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+
+  @override
+  String get photoHelpAlignmentTitle => 'Face alignment';
+
+  @override
+  String get photoHelpAlignmentBody =>
+      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+
+  @override
+  String get photoHelpImpactTitle => 'Impact detection';
+
+  @override
+  String get photoHelpImpactBody =>
+      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+
+  @override
+  String get photoHelpManualTitle => 'Manual paths';
+
+  @override
+  String get photoHelpManualBody =>
+      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+
+  @override
+  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+
+  @override
+  String get helpTooltip => 'Help';
+
+  @override
   String get unitsTitle => 'Aonaid';
 
   @override
