@@ -1,6 +1,6 @@
 # Upshot — privacy policy
 
-Effective date: 2026-12-22.
+Effective date: 2026-12-25.
 
 Upshot is a personal archery scoring and training app, developed by
 Stefano Braghin (the data controller for everything below). It is
@@ -49,9 +49,9 @@ history, which cannot be recovered.
 
 If — and only if — you explicitly opt in, Upshot can contribute
 recognition runs to improve arrow detection. The consent screen
-names the full purpose before anything is sent: improving the
-recognition engines, and publishing **de-identified** training
-datasets built from this data.
+names the full purpose before anything is sent: training and
+evaluating the recognition engines. Contributed images and records
+are not published or redistributed as a dataset.
 
 A contributed run consists of:
 
@@ -91,12 +91,10 @@ sent along, so records can be interpreted correctly.
   device-to-device transfer (Android 12+) carries everything,
   photos included — you moving your own data between your own
   devices.
-- A dataset is published only if enough consented contributions
-  accumulate to make one worth sharing — it is not a promised
-  step. If one ever is published, it contains only rectified
-  crops of the target face — the geometric warp removes
-  background and bystanders, so the data is de-identified by
-  construction, not just by promise.
+- Contributed images and recognition records are not published
+  or redistributed as a dataset. Training and evaluation happen
+  on the developer's own machines; the service is operator-
+  controlled.
 
 ## Retention and deletion
 
@@ -111,7 +109,7 @@ sent along, so records can be interpreted correctly.
   entire stored data in one operation (the private email address
   above reaches the developer for anything else). Deletion is
   permanent
-  — rejoining later starts a fresh, empty identity.
+  — rejoining later uses a new service identity.
 - Data on your device is yours: uninstalling removes it entirely.
 
 ## Third parties

@@ -300,6 +300,18 @@ measured against the same scenario.
 
 ## Decided
 
+- **No public dataset publication** (2026-12-25, #142).
+  Contributed images and recognition records are used only for
+  operator-controlled recognition training and evaluation. They are
+  not published or redistributed as a dataset. This supersedes the
+  publication clauses of the 2026-12-16 flywheel decision and the
+  2026-12-21 conditional-publication refinement: no Hugging Face
+  dataset, no CC BY dataset licence, no public dataset release
+  pipeline.
+  The quarantine/review boundary remains for the private training
+  corpus, and local training export plus model-weight releases
+  continue under M4/periodic refinement. Consent v3 removes the
+  publication purpose and re-prompts existing participants.
 - **Task A impact detection → hybrid Peak + distilled AI, default**
   (2026-12-24, #130). The production question is best proposal per
   byte and per joule, not the largest model. The research teacher —
@@ -510,8 +522,8 @@ measured against the same scenario.
   collects *labels*: the app's agreement/disagreement with its own
   proposals (accepted / moved / dismissed / missed, plus calibration
   taps and failure flags). Participation is a setting, off by
-  default, with consent covering training and the publication of
-  de-identified rectified crops. No accounts: identity is a
+  default, with consent covering private training and evaluation
+  only (publication removed 2026-12-25, #142). No accounts: identity is a
   device-generated keypair; deletion is a signed request wiping the
   device's R2 prefix; raw artifacts auto-expire; EXIF is stripped at
   capture and again server-side. Roboflow drops out entirely
@@ -524,12 +536,10 @@ measured against the same scenario.
   the GDPR story; Kaggle/Colab is the escape hatch. The upload
   policy (interesting runs plus a ~10% subsample of clean ones, as
   1024-px re-encodes) keeps free tiers permanent at club scale.
-  Publication — conditional (2026-12-21), not a promised step:
-  only if the consented corpus grows large enough to be worth
-  sharing. Rectified face crops only (the warp removes
-  background and bystanders) on HF Datasets, CC BY 4.0 leaning;
-  weights on GitHub Releases. Full plan, provider inventory, and
-  milestones: [DATA_SERVICE.md](DATA_SERVICE.md).
+  The corpus stays operator-controlled: no public dataset is
+  published. Local training export and model-weight releases
+  continue under M4/periodic refinement. Full plan, provider
+  inventory, and milestones: [DATA_SERVICE.md](DATA_SERVICE.md).
 
 - **Equipment specs storage → one versioned-JSON column** (2026-12-16,
   #7). `EquipmentProfiles.specs` holds a single nullable text column
@@ -594,7 +604,7 @@ measured against the same scenario.
   without one does nothing until it enrolls.
 - **Uploads are quarantined until operator review** (2026-12-23,
   #122). The hard requirement is that non-target images never reach
-  training or publication, not that the service never receives one.
+  private training or evaluation, not that the service never receives one.
   A modified client can bypass any on-device check, so the corpus
   boundary is server-side: image PUTs land in `quarantine/`, export
   reads only `corpus/`, and only the operator can promote an

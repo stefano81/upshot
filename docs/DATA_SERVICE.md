@@ -252,16 +252,14 @@ labeling or eval-only, never raw into training.
 
 ## Consent & privacy
 
-- Opt-in setting, off by default; the consent text names training
-  *and* the publication of de-identified crops. The wording is
-  decided — the operator's 2026-12-18 text (#43). All thirteen
-  locales carry it since the 2026-12-19 completion pass (it/fr/ga
-  from the start, the other nine best-effort machine translations),
-  every one pending native review before its locale sees consented
-  traffic — an unreviewed translation of a binding consent statement
-  is a compliance risk, not a convenience; the contribution call is
-  #58. Material changes bump `AppSettings.consentTextVersion` and
-  re-prompt.
+- Opt-in setting, off by default; the consent text names private
+  training and evaluation only — no public dataset publication.
+  The v3 wording (2026-12-25, #142) supersedes the operator's
+  2026-12-18 text (#43). All non-English locales fall back to the
+  English consent until a native review lands; an unreviewed
+  translation of a binding consent statement is a compliance risk,
+  not a convenience (#51/#58). Material changes bump
+  `AppSettings.consentTextVersion` and re-prompt.
 - Photos already lose EXIF at capture; the telemetry artifact is a
   1024-px re-encode, and the server strips EXIF/XMP markers again
   before storage (see Endpoints).
@@ -281,11 +279,9 @@ labeling or eval-only, never raw into training.
   30 days and approved corpus artifacts after 90 days (the
   original 2026-12-18 rule, now on `corpus/`); label JSON (KBs) is
   kept.
-- A published dataset — conditional (M5): only if the consented
-  corpus grows large enough to be worth sharing — is built from
-  rectified face crops only: the warp removes background and
-  bystanders, so the data is de-identified by construction, not by
-  policy alone.
+- No public dataset: contributed images and records stay in the
+  operator-controlled private corpus for training and evaluation;
+  local export is a training operation, not a publication pipeline.
 - No raw IP addresses are stored; the service keeps only salted
   hashes for abuse limiting.
 - **Self-hosters are their own controller.** The Worker being
@@ -712,8 +708,8 @@ throwaway work.
   note: bulk egress through the Worker is the M4 shape — one
   credential, the tested contract; storage-direct export (R2's S3
   API, a dashboard-minted read-scoped key) is the documented
-  escalation when the corpus outgrows it or publication (#75)
-  fires — the verification core is transport-agnostic by design.
+  escalation when the corpus outgrows it — the verification core
+  is transport-agnostic by design.
 - The image-review surface (#122, **operator-only**, like export):
   `GET /v1/admin/review/list?source=quarantine|legacy` (the pending
   queue; `legacy` exposes pre-quarantine `imgs/` objects for
@@ -809,7 +805,7 @@ Two writes per run upload (device counter + cumulative bytes) —
 ```
 runs/<deviceId>/<runId>.json       -- label record
 quarantine/<deviceId>/<runId>.jpg  -- uploaded, awaiting operator review
-corpus/<deviceId>/<runId>.jpg      -- approved training/publication input
+corpus/<deviceId>/<runId>.jpg      -- approved private-training input
 imgs/<deviceId>/<runId>.jpg        -- legacy pre-quarantine objects
 ```
 
@@ -817,7 +813,7 @@ Four prefixes, each with a distinct trust meaning. New uploads
 land in `quarantine/`; only the operator review path writes
 `corpus/`; export lists `runs/` and joins `corpus/` on
 `(deviceId, runId)`, so unreviewed and rejected artifacts cannot
-reach training or publication. Legacy `imgs/` objects predate the
+reach training. Legacy `imgs/` objects predate the
 quarantine: they are not exported, and the review surface lists
 them as `source=legacy` so the existing corpus can be approved
 (promoted into `corpus/`) or rejected rather than silently
@@ -906,10 +902,10 @@ images cannot exist (the record is written first).
 ## Corpus admission & incident response (#123)
 
 **Admission policy.** The hard requirement is preventing non-target
-images from reaching training or publication, not preventing
+images from reaching private training or evaluation, not preventing
 receipt into quarantine. Every direct upload is untrusted and
-lands in `quarantine/`; no unreviewed artifact may enter export,
-training, or publication. Only an operator promotes an artifact
+lands in `quarantine/`; no unreviewed artifact may enter export or
+training. Only an operator promotes an artifact
 into `corpus/`, and export reads only that prefix. A client-side
 screening verdict is an accident filter, never an admission
 credential.
@@ -967,8 +963,8 @@ npx wrangler secret delete IMAGE_UPLOADS_DISABLED  # resume
 | Registry + counters | Cloudflare D1 | 5 GB, 100k writes/day | thousands of devices |
 | Training compute | the developer's laptop | — | YOLO11n on a 1–5k-image corpus ≈ an hour or less on Apple Silicon |
 | Assisted labeling (club faces only) | CVAT or Label Studio, self-hosted | open source, local Docker | pre-annotations from the app's own engines |
-| Model + dataset hosting | GitHub Releases / HF Hub | Releases 2 GB/file; HF public repos free | MBs of TFLite; GBs of crops |
-| Pipeline automation | GitHub Actions | free on public repos | dataset build, TFLite export, eval smoke |
+| Model hosting | GitHub Releases | 2 GB/file | MBs of TFLite |
+| Pipeline automation | GitHub Actions | free on public repos | training export, TFLite export, eval smoke |
 
 Escape hatch, not in the default path: Kaggle's free GPU (~30
 GPU-h/week, T4×2/P100) if the model or input resolution scales past
@@ -1141,20 +1137,9 @@ health on every merge touching `service/`).
       offline; the standalone npm aliases remain. The train → eval
       half stays trigger-gated, paced by what the corpus actually
       holds.
-- [ ] **M5 — publication, conditional.** Not a promised step:
-      publication earns itself only if the consented corpus grows
-      large enough to be worth sharing — a dataset others could
-      train from, not a few hundred crops. If that scale never
-      arrives, the flywheel has already paid its way (M4's
-      refinement trains the local engines on the same labels, and
-      nothing ever ships publicly). When it fires: HF dataset
-      (rectified crops, CC BY 4.0 leaning), weights on Releases,
-      training script + pinned environment in-repo — behind
-      #75's release gate.
 
 ## Open decisions
 
-- Dataset license — leaning CC BY 4.0.
 - Configurable endpoint / club self-hosting — deliberately
   deferred; the Worker being in-repo keeps it possible later.
 - Assisted labeling for low-coverage club faces: CVAT/Label Studio

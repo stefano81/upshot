@@ -146,9 +146,6 @@ Notes for whoever transcribes:
 - Cloudflare hosting is processing under instruction, not
   "sharing" — the form's definition excludes processors acting on
   the developer's behalf.
-- If the conditional dataset publication (M5) ever happens,
-  revisit this declaration alongside it — PRIVACY.md's
-  publication section is the cross-reference.
 - The Android-OS backup of sessions, scores, and settings
   (PRIVACY.md, "How the data is handled") is Google's own
   processing at the operating-system level, not app collection —

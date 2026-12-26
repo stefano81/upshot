@@ -447,7 +447,7 @@ live in `training/`):
 
 - **Pinned environment:** done (2026-12-20) — `training/` pins
   PyTorch via `uv.lock` (Python ≥3.12), pulled ahead of DATA_SERVICE
-  M5 because the lock was cheap once the skeletons existed.
+  M4 because the lock was cheap once the skeletons existed.
 - **Untrusted-data hygiene:** training artifacts come from R2 and
   are untrusted by the DATA_SERVICE threat model — parse in
   sandboxes, never execute.

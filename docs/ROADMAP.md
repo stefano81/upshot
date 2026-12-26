@@ -6,7 +6,7 @@ the `track/*` labels name the workstreams:
 
 | label | workstream |
 | --- | --- |
-| `track/flywheel` | the data flywheel — corpus, uploads, labeling, publication |
+| `track/flywheel` | the data flywheel — corpus, uploads, labeling, training |
 | `track/photo-quality` | recognition and calibration quality on real photos |
 | `track/scoring-ux` | the scoring experience — failure recovery, overlays, calibration pointers, session flow |
 | `track/convergence` | seasonal and convergence work — field faces, round features, continuity, platforms |
@@ -35,7 +35,7 @@ beyond them is paced by photo availability, convergence items by
 season.
 
 Deliberately unfiled as issues: the train → eval half of M4, the
-LearnedLocalEngine → M5 chain (the export half is #108),
+LearnedLocalEngine → model-release chain (the export half is #108),
 `RemoteRecognitionEngine`, face-type detection, and the store
 listing — trigger-gated contingencies whose designs live in
 TRAINING.md and DATA_SERVICE.md, not scheduled work. Also parked,
@@ -50,6 +50,6 @@ the aggregate faces; build it if someone asks, not before.
   plugging into the new-paper seam.
 - **Sync backend design** — the schema is already sync-friendly;
   #31 rides the Worker.
-- Service open decisions (consent wording, dataset license, image
-  retention, self-hosted endpoints, labeling tooling) live in
-  DATA_SERVICE.md; training open questions in TRAINING.md.
+- Service open decisions (consent wording, image retention,
+  self-hosted endpoints, labeling tooling) live in DATA_SERVICE.md;
+  training open questions in TRAINING.md.
