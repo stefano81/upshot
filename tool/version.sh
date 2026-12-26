@@ -22,11 +22,26 @@
 
 set -euo pipefail
 
+release_tag_re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+
 ref=${1:-HEAD}
+# A tag argument is a release identity; reject malformed ones before
+# git can resolve them. HEAD may be a dev build, but its nearest tag
+# must still be a valid release tag.
+if [[ "$ref" == v* || "$ref" =~ ^[0-9] ]]; then
+  if [[ ! "$ref" =~ $release_tag_re ]]; then
+    echo "version.sh: release tag must be vX.Y.Z (got '$ref')" >&2
+    exit 1
+  fi
+fi
 tag=$(git describe --tags --abbrev=0 "$ref" 2>/dev/null) || {
   echo "version.sh: no tag reachable from $ref" >&2
   exit 1
 }
+if [[ ! "$tag" =~ $release_tag_re ]]; then
+  echo "version.sh: nearest tag is not a vX.Y.Z release tag (got '$tag')" >&2
+  exit 1
+fi
 distance=$(git rev-list --count "$tag".."$ref")
 name=${tag#v}
 if [ "$distance" -gt 0 ]; then name="$name+$distance"; fi

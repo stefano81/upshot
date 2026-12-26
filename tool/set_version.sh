@@ -19,6 +19,11 @@
 set -euo pipefail
 
 tag=${1:?usage: tool/set_version.sh vX.Y.Z}
+release_tag_re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+if [[ ! "$tag" =~ $release_tag_re ]]; then
+  echo "set_version.sh: release tag must be vX.Y.Z (got '$tag')" >&2
+  exit 1
+fi
 name=${tag#v}
 
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then

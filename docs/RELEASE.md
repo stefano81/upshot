@@ -24,8 +24,10 @@ between tags carries its distance: `0.0.2+27 (521)` — twenty-seven
 commits past v0.0.2, at commit count 521. pubspec.yaml's `version`
 is stamped at release time by
 [tool/set_version.sh](../tool/set_version.sh); CI builds override
-it, and a guard step fails a tag whose name disagrees with pubspec.
-The About section in the app's settings shows the same string, so
+it. The release guard rejects malformed tags (anything other than
+`vX.Y.Z`) and fails when either the version name or build number
+disagrees with the tag/commit graph. The About section in the
+app's settings shows the same string, so
 a tester's report names the exact build — and the run-record
 envelope's `appVersion` (M2) will carry the same string from
 [lib/app_info.dart](../lib/app_info.dart).

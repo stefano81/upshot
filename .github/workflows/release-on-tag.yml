@@ -60,11 +60,15 @@ jobs:
 
       # The release ritual stamps pubspec.yaml in the release commit
       # (tool/set_version.sh); a tag that disagrees means the stamp
-      # was skipped or landed in a different commit. The name is the
-      # release identity — fail. The +build half is cosmetic (builds
-      # override it) — warn.
+      # was skipped or landed in a different commit. Both the name
+      # and the build number must agree with the tag/commit graph:
+      # pubspec, platform metadata, and About are one identity.
       - name: The tag must match pubspec's version
         run: |
+          if ! bash tool/version.sh "$GITHUB_REF_NAME" >/dev/null; then
+            echo "::error::malformed release tag '$GITHUB_REF_NAME' — expected vX.Y.Z"
+            exit 1
+          fi
           tag="${GITHUB_REF_NAME#v}"
           pub_name=$(sed -n 's/^version: \([^ +]*\).*/\1/p' pubspec.yaml)
           pub_number=$(sed -n 's/^version: [^ +]*+\([0-9]*\).*/\1/p' pubspec.yaml)
@@ -74,7 +78,8 @@ jobs:
             exit 1
           fi
           if [ "$pub_number" != "$count" ]; then
-            echo "::warning::pubspec build number $pub_number ≠ commit count $count — the stamp did not land in the tagged commit"
+            echo "::error::pubspec build number $pub_number ≠ commit count $count — the stamp did not land in the tagged commit"
+            exit 1
           fi
 
       - name: Set up Flutter and dependencies
