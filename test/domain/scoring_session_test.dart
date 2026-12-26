@@ -612,4 +612,62 @@ void main() {
       );
     });
   });
+
+  group('field practice (#26)', () {
+    test('a 20 cm end scores only the lowest arrow', () {
+      var session = ScoringSession.forFreePractice(
+        const FreePracticeSpec(distanceM: 20, face: fieldFace20),
+        id: 'field-20',
+      );
+      session = session.addArrow(const ScoredArrow(value: 6, x: 0.05, y: 0));
+      session = session.addArrow(const ScoredArrow(value: 5, x: 0.15, y: 0));
+      session = session.addArrow(const ScoredArrow(value: 4, x: 0.25, y: 0));
+      session = session.declareEnd();
+
+      expect(session.completedEnds, hasLength(1));
+      final end = session.completedEnds.single;
+      expect(end.sameFaceLowestOnly, isTrue);
+      expect(end.total, 4);
+      // Scorecard order reads high-to-low; the two higher arrows M.
+      expect(
+        [for (final arrow in end.effectiveArrows) arrow.notation],
+        ['M', 'M', '4'],
+      );
+      expect(session.stats.total, 4);
+    });
+
+    test('field 80 cm practice scores 6..1 end-to-end', () {
+      var session = ScoringSession.forFreePractice(
+        const FreePracticeSpec(
+          distanceM: 40,
+          face: fieldFace80,
+          arrowsPerEnd: 3,
+        ),
+        id: 'field-80',
+      );
+      for (final value in [6, 4, 1]) {
+        session = session.addArrow(ScoredArrow(value: value));
+      }
+      expect(session.completedEnds, hasLength(1));
+      expect(session.stats.total, 11);
+      expect(session.completedEnds.single.sameFaceLowestOnly, isFalse);
+      expect(session.currentEndIndex, 1);
+    });
+
+    test('restored field sessions keep the face rule', () {
+      final session = ScoringSession.restore(
+        id: 'field-restore',
+        startedAt: DateTime(2026, 12, 26),
+        freeSpec: const FreePracticeSpec(distanceM: 20, face: fieldFace20),
+        scoringStarted: true,
+        arrows: const [
+          ScoredArrow(value: 6, x: 0.05, y: 0),
+          ScoredArrow(value: 2, x: 0.65, y: 0),
+        ],
+        freeEndLengths: const [2],
+      );
+      expect(session.completedEnds.single.total, 2);
+      expect(session.completedEnds.single.sameFaceLowestOnly, isTrue);
+    });
+  });
 }

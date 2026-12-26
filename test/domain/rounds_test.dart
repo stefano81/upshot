@@ -50,6 +50,57 @@ void main() {
       expect(standardFaces.contains(face40TripleTriangle), isTrue);
     });
 
+    test('field faces pin Book 4 zone geometry (6..1, no X)', () {
+      const geometry = {
+        'wa-field-80': [4.0, 8.0, 16.0, 24.0, 32.0, 40.0],
+        'wa-field-60': [3.0, 6.0, 12.0, 18.0, 24.0, 30.0],
+        'wa-field-40': [2.0, 4.0, 8.0, 12.0, 16.0, 20.0],
+        'wa-field-20': [1.0, 2.0, 4.0, 6.0, 8.0, 10.0],
+      };
+      for (final face in [fieldFace80, fieldFace60, fieldFace40, fieldFace20]) {
+        final radii = geometry[face.id]!;
+        expect(face.zoneOuterRadiiCm, radii, reason: face.id);
+        expect(face.zoneCount, 6, reason: face.id);
+        expect(face.maxValue, 6, reason: face.id);
+        expect(face.minHitValue, 1, reason: face.id);
+        expect(face.hasXRing, isFalse, reason: face.id);
+        expect(
+          [for (var i = 0; i < face.zoneCount; i++) face.zoneValue(i)],
+          [6, 5, 4, 3, 2, 1],
+          reason: face.id,
+        );
+        // The yellow 6+5 area ends at a fifth of the radius.
+        expect(face.inkRunEndRadius, closeTo(0.2, 1e-9), reason: face.id);
+        // Explicit radii are radius fractions 0.1/0.2/0.4/0.6/0.8/1.0.
+        for (var i = 0; i < radii.length; i++) {
+          expect(
+            face.zoneIndexForRadiusMm(radii[i] * 10 - 0.01),
+            i,
+            reason: '${face.id} zone $i',
+          );
+          expect(
+            face.zoneIndexForRadiusMm(radii[i] * 10),
+            i + 1,
+            reason: '${face.id} boundary $i',
+          );
+        }
+      }
+    });
+
+    test('only the 20 cm field face applies the same-face rule', () {
+      expect(fieldFace20.sameFaceLowestOnly, isTrue);
+      for (final face in [fieldFace80, fieldFace60, fieldFace40]) {
+        expect(face.sameFaceLowestOnly, isFalse, reason: face.id);
+      }
+    });
+
+    test('field faces are standard and resolve by id', () {
+      for (final face in [fieldFace80, fieldFace60, fieldFace40, fieldFace20]) {
+        expect(standardFaces, contains(face), reason: face.id);
+        expect(faceById(face.id), same(face), reason: face.id);
+      }
+    });
+
     test('line breaker is on by default (WA rules)', () {
       expect(metricFace122.lineBreaker, isTrue);
     });

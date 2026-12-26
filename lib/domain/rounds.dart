@@ -210,8 +210,63 @@ const TargetFace koaFace40Single = TargetFace(
   hasXRing: true,
 );
 
-// TODO(domain): field faces (6..1, no X ring, spot variants) once the
-// field discipline is implemented; 3D faces are out of scope for now.
+/// WA field face, 80 cm (Book 4 §9.6): six scoring zones, 6..1, no
+/// X ring. Unlike the metric family the zones are not equal-width —
+/// the two yellow zones are half as wide as the four black bands —
+/// so the geometry is pinned by explicit outer radii. The first
+/// 20% of the radius is yellow ink (zones 6 and 5).
+const TargetFace fieldFace80 = TargetFace(
+  id: 'wa-field-80',
+  name: 'WA field 80 cm',
+  diameterCm: 80,
+  zoneCount: 6,
+  maxValue: 6,
+  hasXRing: false,
+  zoneOuterRadiiCm: [4, 8, 16, 24, 32, 40],
+  inkRunEndRadiusOverride: 0.2,
+);
+
+/// WA field face, 60 cm — the 80 cm geometry scaled by 0.75.
+const TargetFace fieldFace60 = TargetFace(
+  id: 'wa-field-60',
+  name: 'WA field 60 cm',
+  diameterCm: 60,
+  zoneCount: 6,
+  maxValue: 6,
+  hasXRing: false,
+  zoneOuterRadiiCm: [3, 6, 12, 18, 24, 30],
+  inkRunEndRadiusOverride: 0.2,
+);
+
+/// WA field face, 40 cm — the 80 cm geometry scaled by 0.5.
+const TargetFace fieldFace40 = TargetFace(
+  id: 'wa-field-40',
+  name: 'WA field 40 cm',
+  diameterCm: 40,
+  zoneCount: 6,
+  maxValue: 6,
+  hasXRing: false,
+  zoneOuterRadiiCm: [2, 4, 8, 12, 16, 20],
+  inkRunEndRadiusOverride: 0.2,
+);
+
+/// WA field face, 20 cm — one face may take several arrows and
+/// Book 4 §9.6.2.2 scores only the lowest of them (the others are
+/// misses). Single-spot, so the duplicate-spot machinery runs in
+/// its same-face mode.
+const TargetFace fieldFace20 = TargetFace(
+  id: 'wa-field-20',
+  name: 'WA field 20 cm',
+  diameterCm: 20,
+  zoneCount: 6,
+  maxValue: 6,
+  hasXRing: false,
+  zoneOuterRadiiCm: [1, 2, 4, 6, 8, 10],
+  sameFaceLowestOnly: true,
+  inkRunEndRadiusOverride: 0.2,
+);
+
+// 3D faces are out of scope for now.
 
 // ---------------------------------------------------------------------------
 // Standard rounds
@@ -350,6 +405,10 @@ const List<TargetFace> standardFaces = [
   koaFace3SpotCompound,
   koaFace3SpotRecurve,
   koaFace40Single,
+  fieldFace80,
+  fieldFace60,
+  fieldFace40,
+  fieldFace20,
 ];
 
 /// Round lookup by stable id (persistence restore path).

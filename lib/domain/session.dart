@@ -63,6 +63,9 @@ class ScoredArrow {
 /// never trigger the rule and pass through unchanged, as does
 /// every arrow on a spot no other positioned arrow shares; a
 /// single-spot face (`spotCount` <= 1) returns [arrows] as is.
+/// [sameFace] switches to the Book 4 20 cm rule: all scoring arrows
+/// share one face, so only the lowest scores. Misses are not in
+/// the face and pass through untouched.
 ///
 /// The input is never mutated and penalized copies keep position,
 /// spot and provenance — hole tracking and the recognition
@@ -72,22 +75,33 @@ class ScoredArrow {
 List<ScoredArrow> applyDuplicateSpotRule(
   List<ScoredArrow> arrows, {
   required int spotCount,
+  bool sameFace = false,
 }) {
-  if (spotCount <= 1) return arrows;
-  // Index of the arrow that keeps its score, per spot: the lowest
-  // rank wins, ties keep the earliest arrow.
+  if (spotCount <= 1 && !sameFace) return arrows;
+  // Index of the arrow that keeps its score, per spot (or for the
+  // whole face when [sameFace] is set): the lowest rank wins, ties
+  // keep the earliest arrow.
   final keeperPerSpot = <int, int>{};
   for (var i = 0; i < arrows.length; i++) {
     final arrow = arrows[i];
-    if (!arrow.hasPosition) continue;
-    final keeper = keeperPerSpot[arrow.spot];
+    if (sameFace) {
+      // A miss is not "in the face" and must not drag a hit down
+      // with it; only scoring arrows compete.
+      if (arrow.value == 0) continue;
+    } else if (!arrow.hasPosition) {
+      continue;
+    }
+    final key = sameFace ? 0 : arrow.spot;
+    final keeper = keeperPerSpot[key];
     if (keeper == null || _scoreRank(arrow) < _scoreRank(arrows[keeper])) {
-      keeperPerSpot[arrow.spot] = i;
+      keeperPerSpot[key] = i;
     }
   }
   return [
     for (var i = 0; i < arrows.length; i++)
-      if (!arrows[i].hasPosition || keeperPerSpot[arrows[i].spot] == i)
+      if ((sameFace && arrows[i].value == 0) ||
+          (!sameFace && !arrows[i].hasPosition) ||
+          keeperPerSpot[sameFace ? 0 : arrows[i].spot] == i)
         arrows[i]
       else
         ScoredArrow(
@@ -139,6 +153,7 @@ class ShootingEnd {
     required this.arrows,
     this.isNewFace = false,
     this.spotCount = 1,
+    this.sameFaceLowestOnly = false,
   });
 
   /// Zero-based position within the session.
@@ -156,13 +171,21 @@ class ShootingEnd {
   /// are built with the default so the rule cannot touch them.
   final int spotCount;
 
+  /// Whether this end was shot on a single 20 cm field face, where
+  /// Book 4 §9.6.2.2 lets only the lowest-scoring arrow count; the
+  /// other arrows score M.
+  final bool sameFaceLowestOnly;
+
   /// The end's arrows with the duplicate-spot rule applied —
   /// same length and order as [arrows], so the UI can pair them
   /// slot by slot. Penalized arrows carry `value: 0` (notation M)
   /// with position, spot and provenance intact; [arrows] stays
   /// raw.
-  List<ScoredArrow> get effectiveArrows =>
-      applyDuplicateSpotRule(arrows, spotCount: spotCount);
+  List<ScoredArrow> get effectiveArrows => applyDuplicateSpotRule(
+    arrows,
+    spotCount: spotCount,
+    sameFace: sameFaceLowestOnly,
+  );
 
   int get total => effectiveArrows.fold(0, (sum, arrow) => sum + arrow.value);
 

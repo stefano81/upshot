@@ -40,6 +40,55 @@ void main() {
       expect(end.effectiveArrows[1].notation, '9');
     });
 
+    test('20 cm field face: only the lowest of several arrows scores', () {
+      final end = ShootingEnd(
+        index: 0,
+        sameFaceLowestOnly: true,
+        arrows: [spotArrow(6, 0), spotArrow(4, 0), spotArrow(5, 0)],
+      );
+      expect(end.total, 4);
+      expect(
+        [for (final arrow in end.effectiveArrows) arrow.notation],
+        ['M', '4', 'M'],
+      );
+    });
+
+    test('20 cm field face: misses do not drag hits down', () {
+      final end = ShootingEnd(
+        index: 0,
+        sameFaceLowestOnly: true,
+        arrows: [spotArrow(6, 0), arrow(0), spotArrow(5, 0)],
+      );
+      expect(end.total, 5);
+      expect(
+        [for (final arrow in end.effectiveArrows) arrow.notation],
+        ['M', 'M', '5'],
+      );
+    });
+
+    test('20 cm field face: value-only arrows obey the rule too', () {
+      // No positions: the face itself is the shared spot.
+      final end = ShootingEnd(
+        index: 0,
+        sameFaceLowestOnly: true,
+        arrows: [arrow(6), arrow(3), arrow(5)],
+      );
+      expect(end.total, 3);
+      expect(
+        [for (final arrow in end.effectiveArrows) arrow.notation],
+        ['M', '3', 'M'],
+      );
+    });
+
+    test('same-face mode does not leak onto other ends', () {
+      final end = ShootingEnd(
+        index: 0,
+        sameFaceLowestOnly: false,
+        arrows: [spotArrow(6, 0), spotArrow(5, 0)],
+      );
+      expect(end.total, 11);
+    });
+
     test('two positioned arrows on one spot keep only the lower', () {
       final end = ShootingEnd(
         index: 0,

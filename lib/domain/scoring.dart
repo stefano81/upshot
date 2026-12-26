@@ -35,8 +35,7 @@ class ArrowScore {
 /// linear `maxValue − zoneIndex`.
 ArrowScore scoreArrow(TargetFace face, double x, double y) {
   final radiusMm = _effectiveRadiusMm(face, x, y);
-  final zoneWidthMm = face.zoneWidthCm * 10;
-  final zoneIndex = (radiusMm / zoneWidthMm).floor();
+  final zoneIndex = face.zoneIndexForRadiusMm(radiusMm);
 
   // Outside the last zone is a miss.
   if (zoneIndex >= face.zoneCount) {

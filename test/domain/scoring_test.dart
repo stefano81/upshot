@@ -241,6 +241,35 @@ void main() {
     });
   });
 
+  group('WA field faces (Book 4)', () {
+    test('centre scores 6 and never X', () {
+      final score = scoreArrow(fieldFace80, 0, 0);
+      expect(score.value, 6);
+      expect(score.isX, isFalse);
+    });
+
+    test('the explicit zone radii drive 6..1 scoring', () {
+      // 80 cm face: radius 40 cm, so these fractions map to
+      // 100/200/280/360 mm physical radius (shaft allowance keeps
+      // them inside the intended band).
+      expect(scoreArrow(fieldFace80, 0.25, 0).value, 4);
+      expect(scoreArrow(fieldFace80, 0.50, 0).value, 3);
+      expect(scoreArrow(fieldFace80, 0.70, 0).value, 2);
+      expect(scoreArrow(fieldFace80, 0.90, 0).value, 1);
+    });
+
+    test('outside the 1-ring is a miss', () {
+      expect(scoreArrow(fieldFace80, 1.02, 0).value, 0);
+    });
+
+    test('20 cm face scores by its own radii', () {
+      // Radius 10 cm: the 6-zone ends at 1 cm.
+      expect(scoreArrow(fieldFace20, 0.05, 0).value, 6);
+      expect(scoreArrow(fieldFace20, 0.25, 0).value, 4);
+      expect(scoreArrow(fieldFace20, 0.95, 0).value, 1);
+    });
+  });
+
   group('notation', () {
     test('X, M and plain numbers', () {
       expect(const ArrowScore(value: 10, isX: true).notation, 'X');

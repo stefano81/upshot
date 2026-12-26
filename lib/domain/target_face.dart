@@ -27,7 +27,9 @@ enum SpotArrangement {
 /// - the compound outdoor face has 6 zones scoring 10..5,
 /// - 3-spot faces have 5 zones per spot scoring 10..6 (Book 3
 ///   §12.2.2.2 — an arrow outside the 6-ring is a miss),
-/// - WA field faces (6..1, no X ring) will use [maxValue] 6.
+/// - WA field faces use [maxValue] 6 with explicit
+///   [zoneOuterRadiiCm], because their yellow bands are half the
+///   width of the black ones.
 ///
 /// ## Coordinates
 ///
@@ -52,6 +54,9 @@ class TargetFace {
     this.spotArrangement = SpotArrangement.vertical,
     this.lineBreaker = true,
     this.shaftRadiusMm = 4.65,
+    this.zoneOuterRadiiCm,
+    this.sameFaceLowestOnly = false,
+    this.inkRunEndRadiusOverride,
   }) : assert(zoneCount >= 1, 'a face needs at least one scoring zone'),
        assert(maxValue >= 1, 'maxValue must be positive'),
        assert(
@@ -128,7 +133,26 @@ class TargetFace {
   /// Default is the maximum legal shaft radius (9.3 mm diameter).
   final double shaftRadiusMm;
 
-  /// Radial width of one scoring zone, in centimeters.
+  /// Optional explicit outer radii of the scoring zones, innermost
+  /// first, in centimeters. Null means equal-width zones (the WA
+  /// metric family). Field faces need this: their yellow centre and
+  /// inner yellow are half the width of the four black bands, so the
+  /// six scoring zones are not equal.
+  final List<double>? zoneOuterRadiiCm;
+
+  /// Book 4's 20 cm rule: when several arrows are shot into the same
+  /// face, only the lowest scores; the others are misses. The
+  /// duplicate-spot machinery generalizes to this single-face case.
+  final bool sameFaceLowestOnly;
+
+  /// Overrides the colored-ink run geometry for faces whose ink
+  /// does not follow the metric family (field faces pin 0.2 — the
+  /// yellow centre spot).
+  final double? inkRunEndRadiusOverride;
+
+  /// Radial width of one scoring zone, in centimeters — only the
+  /// equal-width family's real width. Faces with explicit
+  /// [zoneOuterRadiiCm] (field) use those radii instead.
   double get zoneWidthCm => diameterCm / (2 * zoneCount);
 
   /// The score of zone [zoneIndex] (0 = innermost): the explicit
@@ -148,7 +172,33 @@ class TargetFace {
   /// Radius of the inner-10 (X) region in centimeters —
   /// [xRingZoneFraction] of the innermost zone's width (half of it,
   /// the printed WA ring, by default).
-  double get xRingRadiusCm => zoneWidthCm * xRingZoneFraction;
+  double get xRingRadiusCm =>
+      (zoneOuterRadiiCm?.first ?? zoneWidthCm) * xRingZoneFraction;
+
+  /// Outer radius of [zoneIndex] (0 = innermost) as a fraction of
+  /// the face radius — the drawing primitive for faces whose zones
+  /// are not equal-width. Equal-width faces return `(index + 1) /
+  /// zoneCount`; field faces use their explicit outer radii.
+  double zoneOuterRadiusFraction(int zoneIndex) {
+    final radii = zoneOuterRadiiCm;
+    if (radii == null) return (zoneIndex + 1) / zoneCount;
+    return radii[zoneIndex] / radiusCm;
+  }
+
+  /// The zone index containing [radiusMm] from the spot center.
+  /// Equal-width faces use the linear walk; field faces use their
+  /// explicit outer radii. At an exact boundary the outer zone wins,
+  /// matching the existing `floor` convention.
+  int zoneIndexForRadiusMm(double radiusMm) {
+    final radii = zoneOuterRadiiCm;
+    if (radii == null) {
+      return (radiusMm / (zoneWidthCm * 10)).floor();
+    }
+    for (var i = 0; i < radii.length; i++) {
+      if (radiusMm < radii[i] * 10) return i;
+    }
+    return zoneCount;
+  }
 
   /// Face radius in centimeters.
   double get radiusCm => diameterCm / 2;
@@ -252,10 +302,10 @@ class TargetFace {
   /// geometry. The WA metric family paints two zones per color with
   /// gold+red+blue innermost: 0.6 on 10-zone faces, 1.0 on the
   /// 5-ring 3-spot and 6-ring compound faces whose ink tiles the
-  /// full radius. Field faces (#26) pin their own value when they
-  /// land.
+  /// full radius. Field faces pin 0.2 — the yellow 6 and 5 zones.
   double get inkRunEndRadius =>
-      maxValue == 10 ? math.min(zoneCount, 6) / zoneCount : 1.0;
+      inkRunEndRadiusOverride ??
+      (maxValue == 10 ? math.min(zoneCount, 6) / zoneCount : 1.0);
 
   /// Copy with overridden fields — used for input-time tweaks such as
   /// toggling the line-breaker rule.
@@ -273,6 +323,9 @@ class TargetFace {
     SpotArrangement? spotArrangement,
     bool? lineBreaker,
     double? shaftRadiusMm,
+    List<double>? zoneOuterRadiiCm,
+    bool? sameFaceLowestOnly,
+    double? inkRunEndRadiusOverride,
   }) => TargetFace(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -287,5 +340,9 @@ class TargetFace {
     spotArrangement: spotArrangement ?? this.spotArrangement,
     lineBreaker: lineBreaker ?? this.lineBreaker,
     shaftRadiusMm: shaftRadiusMm ?? this.shaftRadiusMm,
+    zoneOuterRadiiCm: zoneOuterRadiiCm ?? this.zoneOuterRadiiCm,
+    sameFaceLowestOnly: sameFaceLowestOnly ?? this.sameFaceLowestOnly,
+    inkRunEndRadiusOverride:
+        inkRunEndRadiusOverride ?? this.inkRunEndRadiusOverride,
   );
 }

@@ -173,6 +173,18 @@ Entities:
   Peak, Holes, AI, Contour and Neural are described in a collapsed
   technical section. Manual scoring, calibration, and proposal
   correction are presented as supported paths, not error states.
+- **Field faces → explicit zone radii + one same-face rule**
+  (2026-12-26, #26). The Book 4 80/60/40/20 cm faces score 6..1
+  with no X ring. Their yellow centre and inner yellow are half the
+  width of the four black bands, so equal-width metric geometry
+  does not apply: `TargetFace.zoneOuterRadiiCm` pins the radii
+  fractions (0.1/0.2/0.4/0.6/0.8/1.0) and renderers draw through
+  `zoneOuterRadiusFraction`. The 20 cm face's "only the lowest of
+  several arrows scores" rule reuses the duplicate-spot helper in
+  a single-face mode (`sameFaceLowestOnly`) and rides on every
+  scoring end, including restore. Field faces are available to
+  free practice; full field rounds can build on multi-segment
+  rounds.
 - **Multi-segment rounds → a derived segment cursor** (2026-12-26,
   #27). `ScoringSession` no longer rejects `segments.length > 1`.
   The scoring arrow count selects the current segment; end indices

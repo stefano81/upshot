@@ -322,6 +322,11 @@ class ScoringSession {
       ? freeSpec!.face
       : roundSegmentForEnd(round!, endIndex).face;
 
+  /// Whether [endIndex] was shot on a 20 cm field face applying the
+  /// Book 4 same-face lowest-arrow rule.
+  bool sameFaceLowestOnlyForEnd(int endIndex) =>
+      faceForEnd(endIndex).sameFaceLowestOnly;
+
   /// The distance a global scoring-end index was shot at.
   double distanceForEnd(int endIndex) => round == null
       ? freeSpec!.distanceM
@@ -361,6 +366,7 @@ class ScoringSession {
           index: global,
           arrows: scorecardOrder(_endSlice(global)),
           spotCount: segment.face.spotCount,
+          sameFaceLowestOnly: segment.face.sameFaceLowestOnly,
         ),
       );
     }
@@ -372,6 +378,7 @@ class ScoringSession {
             index: startEnd + ends.length,
             arrows: partial,
             spotCount: segment.face.spotCount,
+            sameFaceLowestOnly: segment.face.sameFaceLowestOnly,
           ),
         );
       }
@@ -523,6 +530,7 @@ class ScoringSession {
       index: i,
       arrows: scorecardOrder(_endSlice(i)),
       spotCount: faceForEnd(i).spotCount,
+      sameFaceLowestOnly: sameFaceLowestOnlyForEnd(i),
     ),
   );
 
@@ -581,6 +589,7 @@ class ScoringSession {
           index: ends.length,
           arrows: partial,
           spotCount: faceForEnd(completedEndCount).spotCount,
+          sameFaceLowestOnly: sameFaceLowestOnlyForEnd(completedEndCount),
         ),
       );
     }
@@ -634,6 +643,7 @@ class ScoringSession {
             arrows: scorecardOrder(_endSlice(i)),
             isNewFace: isNewFace,
             spotCount: faceForEnd(i).spotCount,
+            sameFaceLowestOnly: sameFaceLowestOnlyForEnd(i),
           ),
           isPractice: false,
           isNewFace: isNewFace,
@@ -650,6 +660,7 @@ class ScoringSession {
             arrows: partialScoring,
             isNewFace: isNewFace,
             spotCount: faceForEnd(completedEndCount).spotCount,
+            sameFaceLowestOnly: sameFaceLowestOnlyForEnd(completedEndCount),
           ),
           isPractice: false,
           isNewFace: isNewFace,
