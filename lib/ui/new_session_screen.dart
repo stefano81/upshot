@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import 'equipment_icon.dart';
 import 'equipment_screen.dart';
 import 'equipment_type_label.dart';
+import 'round_format.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -220,10 +221,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
           contentPadding: EdgeInsets.zero,
           title: Text(round.name),
           subtitle: Text(
-            AppLocalizations.of(context)!.roundSubtitle(
-              round.arrowCount,
-              round.segments.single.distanceM.toInt(),
-            ),
+            roundStructureSummary(AppLocalizations.of(context)!, round),
           ),
           onTap: () => showModalBottomSheet<void>(
             context: context,
@@ -273,11 +271,15 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
           children: [
             Text(widget.round.name, style: theme.textTheme.titleLarge),
             Text(
-              l10n.roundSubtitle(
-                widget.round.arrowCount,
-                widget.round.segments.single.distanceM.toInt(),
-              ),
+              roundFormatExplanation(l10n, widget.round),
               style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              roundStructureSummary(l10n, widget.round),
+              style: theme.textTheme.bodySmall?.apply(
+                color: theme.colorScheme.outline,
+              ),
             ),
             const SizedBox(height: 16),
             Align(

@@ -158,6 +158,13 @@ Entities:
   semantic header; Outdoor/Indoor are quieter `labelMedium` groups.
   The free-practice tile keeps the same `ListTile` shape and stable
   key as the round tiles. Verified at 360×640.
+- **Round formats are explained in the picker and setup** (2026-12-26,
+  #138). The structural summary (`ends × arrows = total`, distance,
+  face, scoring family) is derived from the language-neutral
+  `RoundDefinition`, so it cannot drift from the seeded values.
+  Concise localized explanations are keyed by stable round ID in the
+  UI layer; no database migration. The picker shows the structural
+  line, and the setup sheet adds the explanation.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
   a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
   (the stored rows are made to match the domain object after every

@@ -1301,6 +1301,108 @@ abstract class AppLocalizations {
   /// **'{arrows} arrows · {distance} m'**
   String roundSubtitle(int arrows, int distance);
 
+  /// No description provided for @roundStructureSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'{ends} × {arrowsPerEnd} = {total} arrows · {distance} m · {face}'**
+  String roundStructureSegment(
+    int ends,
+    int arrowsPerEnd,
+    int total,
+    String distance,
+    String face,
+  );
+
+  /// No description provided for @roundScoringTenZone.
+  ///
+  /// In en, this message translates to:
+  /// **'10-zone'**
+  String get roundScoringTenZone;
+
+  /// No description provided for @roundScoringX.
+  ///
+  /// In en, this message translates to:
+  /// **'X ring'**
+  String get roundScoringX;
+
+  /// No description provided for @roundScoringSixRing.
+  ///
+  /// In en, this message translates to:
+  /// **'6-ring, X'**
+  String get roundScoringSixRing;
+
+  /// No description provided for @roundScoringThreeSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'3-spot, 10–6'**
+  String get roundScoringThreeSpot;
+
+  /// No description provided for @roundScoringInnerTen.
+  ///
+  /// In en, this message translates to:
+  /// **'inner 10 = 10, outer gold 9'**
+  String get roundScoringInnerTen;
+
+  /// No description provided for @roundScoringKoaRecurve.
+  ///
+  /// In en, this message translates to:
+  /// **'X10-X10-10'**
+  String get roundScoringKoaRecurve;
+
+  /// No description provided for @roundScoringKoaCompound.
+  ///
+  /// In en, this message translates to:
+  /// **'X10-10-9'**
+  String get roundScoringKoaCompound;
+
+  /// No description provided for @roundFormatWa720Recurve.
+  ///
+  /// In en, this message translates to:
+  /// **'The international outdoor 720: recurve\'s long-distance qualification round.'**
+  String get roundFormatWa720Recurve;
+
+  /// No description provided for @roundFormatWa720Compound.
+  ///
+  /// In en, this message translates to:
+  /// **'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.'**
+  String get roundFormatWa720Compound;
+
+  /// No description provided for @roundFormatWa720Barebow.
+  ///
+  /// In en, this message translates to:
+  /// **'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.'**
+  String get roundFormatWa720Barebow;
+
+  /// No description provided for @roundFormatWa18mRecurve.
+  ///
+  /// In en, this message translates to:
+  /// **'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.'**
+  String get roundFormatWa18mRecurve;
+
+  /// No description provided for @roundFormatWa18mCompound.
+  ///
+  /// In en, this message translates to:
+  /// **'The indoor compound round: the inner ten scores 10, the rest of the gold 9.'**
+  String get roundFormatWa18mCompound;
+
+  /// No description provided for @roundFormatKoa30Recurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.'**
+  String get roundFormatKoa30Recurve;
+
+  /// No description provided for @roundFormatKoa30Barebow.
+  ///
+  /// In en, this message translates to:
+  /// **'Kings of Archery qualification for barebow, using the recurve ruleset.'**
+  String get roundFormatKoa30Barebow;
+
+  /// No description provided for @roundFormatKoa30Compound.
+  ///
+  /// In en, this message translates to:
+  /// **'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.'**
+  String get roundFormatKoa30Compound;
+
   /// No description provided for @freePractice.
   ///
   /// In en, this message translates to:

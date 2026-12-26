@@ -497,6 +497,41 @@
   "outdoorGroup": "Outdoor",
   "indoorGroup": "Indoor",
   "roundSubtitle": "{arrows} arrows · {distance} m",
+  "roundStructureSegment": "{ends} × {arrowsPerEnd} = {total} arrows · {distance} m · {face}",
+  "@roundStructureSegment": {
+    "placeholders": {
+      "ends": {
+        "type": "int"
+      },
+      "arrowsPerEnd": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
+  "roundScoringTenZone": "10-zone",
+  "roundScoringX": "X ring",
+  "roundScoringSixRing": "6-ring, X",
+  "roundScoringThreeSpot": "3-spot, 10–6",
+  "roundScoringInnerTen": "inner 10 = 10, outer gold 9",
+  "roundScoringKoaRecurve": "X10-X10-10",
+  "roundScoringKoaCompound": "X10-10-9",
+  "roundFormatWa720Recurve": "The international outdoor 720: recurve's long-distance qualification round.",
+  "roundFormatWa720Compound": "The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.",
+  "roundFormatWa720Barebow": "The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.",
+  "roundFormatWa18mRecurve": "The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.",
+  "roundFormatWa18mCompound": "The indoor compound round: the inner ten scores 10, the rest of the gold 9.",
+  "roundFormatKoa30Recurve": "Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.",
+  "roundFormatKoa30Barebow": "Kings of Archery qualification for barebow, using the recurve ruleset.",
+  "roundFormatKoa30Compound": "Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.",
   "freePractice": "Free practice",
   "freePracticeHint": "Any face, any distance — ends of any size",
   "nextEnd": "Next end",

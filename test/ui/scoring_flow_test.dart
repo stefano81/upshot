@@ -53,6 +53,21 @@ Future<FakeSessionRepository> pumpApp(
   return repo;
 }
 
+/// Opens a round from the New Session picker. The structural
+/// summaries (#138) make tiles taller, so on the small test surface
+/// the requested round may be below the fold.
+Future<void> openRound(WidgetTester tester, String name) async {
+  final round = find.text(name);
+  await tester.scrollUntilVisible(
+    round,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(round);
+  await tester.pumpAndSettle();
+}
+
 /// Opens a round from the home screen, optionally with practice
 /// ends and the auto-transition armed (#77).
 Future<void> startRound(
@@ -62,8 +77,7 @@ Future<void> startRound(
 }) async {
   await tester.tap(find.byKey(const ValueKey('home-new-session')));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('WA Indoor 18 m — Recurve'));
-  await tester.pumpAndSettle();
+  await openRound(tester, 'WA Indoor 18 m — Recurve');
   if (!withPractice) {
     await tester.tap(
       find.descendant(
@@ -136,6 +150,24 @@ void main() {
     final rounds = find.text('Rounds');
     expect(rounds, findsOneWidget);
     expect(freeRect.top, lessThan(tester.getTopLeft(rounds).dy));
+  });
+
+  testWidgets('round picker and setup explain the format', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+
+    // The picker carries the structural summary.
+    expect(
+      find.textContaining('12 × 6 = 72 arrows · 70 m · WA 122 cm'),
+      findsOneWidget,
+    );
+
+    await openRound(tester, 'WA 720 — Recurve 70 m');
+
+    // The setup sheet adds the plain-language explanation.
+    expect(find.textContaining('international outdoor 720'), findsOneWidget);
   });
 
   testWidgets(
@@ -1133,8 +1165,7 @@ void main() {
     // Start a strict-scoring round.
     await tester.tap(find.byKey(const ValueKey('home-new-session')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
-    await tester.pumpAndSettle();
+    await openRound(tester, 'WA Indoor 18 m — Recurve');
     await tester.ensureVisible(
       find.byKey(const ValueKey('line-breaker-switch')),
     );
@@ -1197,8 +1228,7 @@ void main() {
     // gives no ring (#17).
     await tester.tap(find.byKey(const ValueKey('home-new-session')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
-    await tester.pumpAndSettle();
+    await openRound(tester, 'WA Indoor 18 m — Recurve');
     // No practice ends: straight to the scoring pad.
     await tester.tap(
       find.descendant(
@@ -1541,7 +1571,7 @@ void main() {
     expect(find.text('1/60 arrows'), findsOneWidget);
 
     // One tap on the history row resumes exactly where it parked.
-    await tester.tap(find.text('WA Indoor 18 m — Recurve'));
+    await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.text('End 1/20'), findsOneWidget);
 

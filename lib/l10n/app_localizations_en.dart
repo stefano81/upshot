@@ -783,6 +783,70 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String roundStructureSegment(
+    int ends,
+    int arrowsPerEnd,
+    int total,
+    String distance,
+    String face,
+  ) {
+    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+  }
+
+  @override
+  String get roundScoringTenZone => '10-zone';
+
+  @override
+  String get roundScoringX => 'X ring';
+
+  @override
+  String get roundScoringSixRing => '6-ring, X';
+
+  @override
+  String get roundScoringThreeSpot => '3-spot, 10–6';
+
+  @override
+  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+
+  @override
+  String get roundScoringKoaRecurve => 'X10-X10-10';
+
+  @override
+  String get roundScoringKoaCompound => 'X10-10-9';
+
+  @override
+  String get roundFormatWa720Recurve =>
+      'The international outdoor 720: recurve\'s long-distance qualification round.';
+
+  @override
+  String get roundFormatWa720Compound =>
+      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+
+  @override
+  String get roundFormatWa720Barebow =>
+      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+
+  @override
+  String get roundFormatWa18mRecurve =>
+      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+
+  @override
+  String get roundFormatWa18mCompound =>
+      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+
+  @override
+  String get roundFormatKoa30Recurve =>
+      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+
+  @override
+  String get roundFormatKoa30Barebow =>
+      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+
+  @override
+  String get roundFormatKoa30Compound =>
+      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+
+  @override
   String get freePractice => 'Free practice';
 
   @override
