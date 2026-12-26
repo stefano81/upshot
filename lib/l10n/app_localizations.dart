@@ -1391,6 +1391,12 @@ abstract class AppLocalizations {
   /// **'6-ring, X'**
   String get roundScoringSixRing;
 
+  /// No description provided for @roundScoringField.
+  ///
+  /// In en, this message translates to:
+  /// **'6–1, no X'**
+  String get roundScoringField;
+
   /// No description provided for @roundScoringThreeSpot.
   ///
   /// In en, this message translates to:

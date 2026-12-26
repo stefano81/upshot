@@ -1260,6 +1260,7 @@ class _EndsStrip extends StatelessWidget {
     required ScoredArrow effective,
   }) {
     final theme = Theme.of(context);
+    final face = this.face;
     final miss = effective.value == 0;
     final penalized = effective.value != arrow.value;
     final Border? border;
@@ -1270,10 +1271,22 @@ class _EndsStrip extends StatelessWidget {
     } else {
       border = null;
     }
+    final Color? chipColor;
+    final Color onChipColor;
+    if (miss) {
+      chipColor = null;
+      onChipColor = theme.colorScheme.onSurface;
+    } else if (face == null) {
+      chipColor = waRingColor(effective.value);
+      onChipColor = waOnRingColor(effective.value);
+    } else {
+      chipColor = faceRingColor(face, effective.value);
+      onChipColor = faceOnRingColor(face, effective.value);
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: miss ? null : waRingColor(effective.value),
+        color: chipColor,
         border: border,
         borderRadius: BorderRadius.circular(8),
       ),
@@ -1300,9 +1313,7 @@ class _EndsStrip extends StatelessWidget {
               effective.notation,
               style: miss
                   ? null
-                  : theme.textTheme.bodySmall?.apply(
-                      color: waOnRingColor(effective.value),
-                    ),
+                  : theme.textTheme.bodySmall?.apply(color: onChipColor),
             ),
     );
   }
@@ -1372,8 +1383,8 @@ class _ValuePad extends StatelessWidget {
       foreground = theme.colorScheme.onSurfaceVariant;
       side = BorderSide(color: theme.colorScheme.outlineVariant);
     } else {
-      background = waRingColor(key.value);
-      foreground = waOnRingColor(key.value);
+      background = faceRingColor(face, key.value);
+      foreground = faceOnRingColor(face, key.value);
       // The white ring would vanish on light surfaces and the
       // black one on dark; both get a hairline.
       side = key.value <= 4

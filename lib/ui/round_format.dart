@@ -48,6 +48,9 @@ String _scoringForFace(AppLocalizations l10n, TargetFace face) {
   if (face.id == 'wa-40-3spot' || face.id == 'wa-40-3spot-triangular') {
     return l10n.roundScoringThreeSpot;
   }
+  if (face.id.startsWith('wa-field-')) {
+    return l10n.roundScoringField;
+  }
   if (face.hasXRing) return l10n.roundScoringX;
   return l10n.roundScoringTenZone;
 }

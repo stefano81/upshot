@@ -249,7 +249,7 @@ class _HexDensityPainter extends CustomPainter {
         ..color = outline,
     );
     for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
-      final outer = radius * (zone + 1) / face.zoneCount;
+      final outer = radius * face.zoneOuterRadiusFraction(zone);
       canvas.drawCircle(
         center,
         outer,
@@ -262,7 +262,7 @@ class _HexDensityPainter extends CustomPainter {
     if (face.hasXRing) {
       canvas.drawCircle(
         center,
-        radius * face.xRingZoneFraction / face.zoneCount,
+        radius * face.xRingRadiusCm / face.radiusCm,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1

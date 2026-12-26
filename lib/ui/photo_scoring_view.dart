@@ -2022,16 +2022,12 @@ class _PhotoOverlayPainter extends CustomPainter {
       for (var zone = 1; zone <= face.zoneCount; zone++) {
         addRing(
           toPhoto[spot],
-          zone / face.zoneCount,
+          face.zoneOuterRadiusFraction(zone - 1),
           rim: zone == face.zoneCount,
         );
       }
       if (face.hasXRing) {
-        addRing(
-          toPhoto[spot],
-          face.xRingZoneFraction / face.zoneCount,
-          rim: false,
-        );
+        addRing(toPhoto[spot], face.xRingRadiusCm / face.radiusCm, rim: false);
       }
     }
     return rings;

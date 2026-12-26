@@ -530,6 +530,7 @@
   "roundScoringTenZone": "10-zone",
   "roundScoringX": "X ring",
   "roundScoringSixRing": "6-ring, X",
+  "roundScoringField": "6–1, no X",
   "roundScoringThreeSpot": "3-spot, 10–6",
   "roundScoringInnerTen": "inner 10 = 10, outer gold 9",
   "roundScoringKoaRecurve": "X10-X10-10",

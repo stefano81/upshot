@@ -1303,7 +1303,21 @@ void main() {
     // Shoot a different setup: the 122 cm face.
     await tester.tap(find.text('WA 40 cm triangular 3-spot'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('WA 122 cm (10-zone)'));
+    // The face list grew with the field faces; the 122 cm item may
+    // sit above the menu's scroll window.
+    final menuScrollable = find.byType(Scrollable).last;
+    final faceItem = find.descendant(
+      of: menuScrollable,
+      matching: find.text('WA 122 cm (10-zone)', skipOffstage: false),
+    );
+    await tester.scrollUntilVisible(faceItem, -100, scrollable: menuScrollable);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: menuScrollable,
+        matching: find.text('WA 122 cm (10-zone)'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Start'));
     await tester.pump();
@@ -1317,6 +1331,67 @@ void main() {
     await tester.pumpAndSettle();
     await openSheet();
     expect(find.text('WA 122 cm (10-zone)'), findsOneWidget);
+  });
+
+  testWidgets('20 cm field practice scores only the lowest arrow', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('free-practice-tile')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+    await tester.pumpAndSettle();
+
+    // Pick the 20 cm field face from the face dropdown.
+    await tester.tap(find.text('WA 40 cm triangular 3-spot'));
+    await tester.pumpAndSettle();
+    final menuScrollable = find.byType(Scrollable).last;
+    final fieldItem = find.descendant(
+      of: menuScrollable,
+      matching: find.text('WA field 20 cm', skipOffstage: false),
+    );
+    await tester.scrollUntilVisible(fieldItem, 100, scrollable: menuScrollable);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: menuScrollable,
+        matching: find.text('WA field 20 cm'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    // Three arrows on one 20 cm face: Book 4 §9.6.2.2 scores only
+    // the lowest (4); the 6 and the 5 are misses.
+    for (final key in ['pad-6', 'pad-5', 'pad-4']) {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    final session = repo.sessions.values.single;
+    expect(session.freeSpec?.face.id, 'wa-field-20');
+    expect(session.completedEndCount, 1);
+    expect(session.completedEnds.single.sameFaceLowestOnly, isTrue);
+    expect(session.completedEnds.single.total, 4);
+    expect(
+      [
+        for (final arrow in session.completedEnds.single.effectiveArrows)
+          arrow.notation,
+      ],
+      ['M', 'M', '4'],
+    );
   });
 
   testWidgets('free practice ends close on the Next button, at any size', (

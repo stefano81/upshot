@@ -68,4 +68,24 @@ void main() {
       contains('recurve ruleset'),
     );
   });
+
+  test('field faces read as 6–1 with no X', () {
+    const fieldRound = RoundDefinition(
+      id: 'field-test',
+      name: 'Field test',
+      segments: [
+        RoundSegment(
+          distanceM: 20,
+          face: fieldFace20,
+          ends: 1,
+          arrowsPerEnd: 3,
+        ),
+      ],
+    );
+    expect(roundScoringVariant(l10n, fieldRound), '6–1, no X');
+    expect(
+      roundStructureSummary(l10n, fieldRound),
+      '1 × 3 = 3 arrows · 20 m · WA field 20 cm · 6–1, no X',
+    );
+  });
 }

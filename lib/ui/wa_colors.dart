@@ -7,6 +7,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/target_face.dart';
+
 /// The face color of the ring [value] scores on (X and 10 are both
 /// gold; 0 — miss — has no ring).
 Color waRingColor(int value) {
@@ -24,4 +26,22 @@ Color waOnRingColor(int value) {
   if (value >= 5) return const Color(0xFF212121); // on blue
   if (value >= 3) return const Color(0xFFFFFFFF); // on black
   return const Color(0xFF212121); // on white
+}
+
+/// [waRingColor] for the face being shot. Field faces (Book 4) paint
+/// their two yellow zones (6, 5) and four black bands (4..1), not
+/// the metric blue/red/white palette.
+Color faceRingColor(TargetFace face, int value) {
+  if (face.zoneOuterRadiiCm != null) {
+    return value >= 5 ? const Color(0xFFFFD54F) : const Color(0xFF212121);
+  }
+  return waRingColor(value);
+}
+
+/// Legible text on [faceRingColor].
+Color faceOnRingColor(TargetFace face, int value) {
+  if (face.zoneOuterRadiiCm != null) {
+    return value >= 5 ? const Color(0xFF212121) : const Color(0xFFFFFFFF);
+  }
+  return waOnRingColor(value);
 }

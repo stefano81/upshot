@@ -838,6 +838,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get roundScoringSixRing => '6-ring, X';
 
   @override
+  String get roundScoringField => '6–1, no X';
+
+  @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
