@@ -7,7 +7,7 @@
 ///
 /// `chargedBytes` is the fuse counter, not bucket occupancy: it
 /// grows by every accepted byte and is not decremented on delete or
-/// lifecycle expiry (#119 SEC-119-16). The label says so.
+/// lifecycle expiry (#119 SEC-119-16). `recompute-fuse` rebases it.
 
 import type { Env } from './env';
 import { SERVICE_VERSION } from './env';

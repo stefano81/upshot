@@ -57,6 +57,7 @@ npm run admin -- approve <deviceId-prefix>
 npm run admin -- reject <deviceId-prefix>
 npm run admin -- promote <deviceId>
 npm run admin -- purge-enrollments
+npm run admin -- recompute-fuse
 npm run admin -- enroll-qr 5 --png ./qrs
 
 # corpus: verified export, offline re-verify, image review
@@ -70,6 +71,9 @@ npm run admin -- review history
 `status` reads the same export index: it counts what a previous
 export's manifest is missing and how many `corpus/` images expire
 records-only if no export runs by a date (the 90-day lifecycle).
+`recompute-fuse` rebases the lifetime accepted-bytes counter to
+actual R2 occupancy after deletes/expiry; it is operator-only,
+audited, and preserves concurrent upload increments.
 `verify` re-checks a local corpus against its manifest with no
 service and no credential. The export lists `runs/` and `corpus/`,
 joins on (deviceId, runId), verifies every object against its

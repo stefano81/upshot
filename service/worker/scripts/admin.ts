@@ -1,8 +1,9 @@
 /// The operator's one command for the service (#120). A thin
 /// dispatcher over the command implementations the standalone npm
 /// aliases also run — pending, approve/reject, promote, enroll-qr,
-/// review, export — plus the status view and the offline verify.
-/// One credential-resolution story (shared.ts), one help surface.
+/// review, export, recompute-fuse — plus the status view and the
+/// offline verify. One credential-resolution story (shared.ts), one
+/// help surface.
 ///
 ///   npm run admin -- <command> [options]
 ///
@@ -18,6 +19,7 @@ import { run as exportCorpus } from './export';
 import { run as pending } from './pending';
 import { run as promote } from './promote-admin';
 import { run as purgeEnrollments } from './purge-enrollments';
+import { run as recomputeFuse } from './recompute-fuse';
 import { run as review } from './review';
 import { type Cli, fail, isMainModule, terminalSafe } from './shared';
 import { run as status } from './status';
@@ -47,6 +49,11 @@ const commands: Command[] = [
     name: 'purge-enrollments',
     summary: 'delete expired/old enrollment rows and rate counters',
     run: purgeEnrollments,
+  },
+  {
+    name: 'recompute-fuse',
+    summary: 'rebase the budget fuse to actual R2 occupancy',
+    run: recomputeFuse,
   },
   { name: 'enroll-qr', summary: 'mint enrollment codes and render their QRs', run: enrollQr },
   {

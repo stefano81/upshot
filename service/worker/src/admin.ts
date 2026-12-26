@@ -44,6 +44,7 @@ import {
 import type { Env } from './env';
 import { ENROLLMENT_TTL_SECONDS, MAX_CODES_PER_CALL, MAX_CODE_TTL_SECONDS } from './env';
 import { handleExportHead, handleExportList, handleExportObject } from './export';
+import { recomputeFuseFromBucket } from './quotas';
 import {
   handleReviewDecision,
   handleReviewHistory,
@@ -216,6 +217,26 @@ export async function handleAdmin(
     const counts = await purgeEnrollmentState(env);
     await recordAudit(env, actorLabel, 'enrollments.purge', null, { ...counts });
     return jsonResponse(counts);
+  }
+
+  // Budget-fuse recovery (#150): rebase the lifetime accepted-bytes
+  // counter to actual R2 occupancy after deletes/expiry. Operator-
+  // only — it changes the service's availability guardrail.
+  if (path === '/v1/admin/fuse/recompute') {
+    if (method !== 'POST') return methodNotAllowed();
+    if (actor.kind !== 'operator') {
+      return errorResponse(403, 'forbidden', 'fuse recovery is operator-only');
+    }
+    const result = await recomputeFuseFromBucket(env);
+    if (result === null) {
+      return errorResponse(
+        409,
+        'recompute_in_progress',
+        'another fuse recompute is already running',
+      );
+    }
+    await recordAudit(env, actorLabel, 'fuse.recompute', 'total_bytes', { ...result });
+    return jsonResponse(result);
   }
 
   // Image review (#122): the corpus boundary. Operator-only for the

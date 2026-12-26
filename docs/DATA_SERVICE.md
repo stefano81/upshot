@@ -558,7 +558,7 @@ live here.
 The one-command surface (#120, 2026-12-25): `npm run admin --
 <command>` dispatches every operator command — `pending`,
 `approve`, `reject`, `promote`, `purge-enrollments`, `enroll-qr`,
-`review`, `export` — plus `status` and `verify`; the standalone
+`review`, `export`, `recompute-fuse` — plus `status` and `verify`; the standalone
 npm aliases remain as
 shortcuts to the same implementations. `status` is the one-glance
 view: pending enrollments, the exportable corpus, what a previous
@@ -647,6 +647,14 @@ throwaway work.
   `remainingBytes` — plus the kill-switch states. D1 reads only.
   Implemented for #120's `status` command; the route was documented
   before it existed (#119 SEC-119-27).
+- `POST /v1/admin/fuse/recompute` — `OPERATOR_TOKEN` bearer
+  (operator-only; token admins and promoted devices get 403).
+  Rebases the lifetime counter to actual R2 occupancy after
+  deletes/expiry and returns `{previousChargedBytes, occupancyBytes,
+  chargedBytes}`. The update is an atomic delta, so upload
+  increments that land during the bucket listing are preserved; a
+  short-lived D1 lock serializes recomputes. Audited as
+  `fuse.recompute`; a concurrent recompute gets 409.
 - `GET /v1/health` — unauthenticated `{version}`.
 - `GET /v1/operator` — unauthenticated `{contactUrl}` (the
   `OPERATOR_CONTACT_URL` var, null when unset): where a waiting
@@ -845,13 +853,18 @@ images cannot exist (the record is written first).
 - Per device: 100 runs/day, 50 MB/day (UTC days, matching
   Workers' own reset). Enforced in the same D1 transaction that
   counts the upload. 429 + `Retry-After` to next UTC midnight.
-- **Budget fuse**: cumulative stored bytes tracked in `meta`; if
+- **Budget fuse**: lifetime accepted bytes tracked in `meta`; if
   it exceeds `MAX_TOTAL_BYTES` (default 8 GB — headroom under the
   10 GB free tier), image PUTs return 503 until the operator
   intervenes. This is the "free tier stays free" guarantee: no
   path exists for a leaked token or a rogue client to run up a
   storage bill, because R2 activation requires billing details
-  even though club-scale usage bills $0.
+  even though club-scale usage bills $0. The counter is not live
+  occupancy: deletes and lifecycle expiry do not decrement it.
+  `npm run admin -- recompute-fuse` (operator-only, audited) rebases
+  it to the bucket's actual bytes when the two drift apart; it
+  remains a lifetime-style counter afterwards, so repeat the
+  recovery as needed.
 - Revocation: `devices.revoked = 1` (kills a device key) and the
   `DISABLED` env kill switch (kills everything).
 
@@ -1018,7 +1031,8 @@ service/
                              # one-command dispatcher) + shared.ts
                              # and the per-command implementations
                              # (pending/decide/promote/enroll-qr/
-                             # export/review/status/verify)
+                             # export/review/status/verify/
+                             # recompute-fuse)
   schema/
     run-record.v1.json       # generated from zod; the shared contract
   scripts/                   # dev seeds, later the M4 export

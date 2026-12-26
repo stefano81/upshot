@@ -8,6 +8,10 @@
 /// must not grow the fuse), as a second statement — not worth
 /// contorting one batch for; a crash between the two undercounts
 /// the fuse by kilobytes, which the 8 GiB budget does not feel.
+///
+/// Deletes and lifecycle expiry do not decrement the counter; when
+/// the lifetime total drifts far above the bucket, the operator-only
+/// recompute below rebases it to actual R2 occupancy.
 
 import type { Env } from './env';
 import { BYTES_PER_DAY, DEFAULT_MAX_TOTAL_BYTES, RUNS_PER_DAY } from './env';
@@ -74,6 +78,85 @@ export async function totalBytes(env: Env): Promise<number> {
     value: number;
   }>();
   return row?.value ?? 0;
+}
+
+export interface FuseRecomputeResult {
+  /** The counter before recovery. */
+  previousChargedBytes: number;
+  /** Actual bytes in the collection bucket at the recovery point. */
+  occupancyBytes: number;
+  /** The counter after the atomic rebase (concurrent increments included). */
+  chargedBytes: number;
+}
+
+const FUSE_RECOMPUTE_LOCK = 'fuse_recompute_lock';
+const FUSE_RECOMPUTE_LOCK_TTL_SECONDS = 60;
+
+/** One recompute at a time; a crashed holder's lock expires. */
+async function acquireFuseRecomputeLock(env: Env, now: Date): Promise<number | null> {
+  const nowSeconds = Math.floor(now.getTime() / 1000);
+  const expires = nowSeconds + FUSE_RECOMPUTE_LOCK_TTL_SECONDS;
+  const result = await env.DB.prepare(
+    `INSERT INTO meta (key, value) VALUES (?, ?)
+     ON CONFLICT (key) DO UPDATE SET value = excluded.value
+     WHERE value <= ?`,
+  )
+    .bind(FUSE_RECOMPUTE_LOCK, expires, nowSeconds)
+    .run();
+  return result.meta.rows_written > 0 ? expires : null;
+}
+
+async function releaseFuseRecomputeLock(env: Env, expires: number): Promise<void> {
+  await env.DB.prepare('DELETE FROM meta WHERE key = ? AND value = ?')
+    .bind(FUSE_RECOMPUTE_LOCK, expires)
+    .run();
+}
+
+/** Every object in the collection bucket, paginated. */
+async function bucketOccupancy(env: Env): Promise<number> {
+  let total = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await env.BUCKET.list(cursor === undefined ? {} : { cursor });
+    for (const object of page.objects) total += object.size;
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor !== undefined);
+  return total;
+}
+
+/**
+ * Rebase the fuse to actual R2 occupancy (#150). Deletes and
+ * lifecycle expiry do not decrement the counter, so a lifetime
+ * accepted-bytes total eventually trips the fuse on a nearly empty
+ * bucket. This is the operator's recovery path.
+ *
+ * The update is an atomic delta, not a blind set: concurrent upload
+ * increments that land after the D1 read are preserved, and the
+ * `MAX(occupancy, …)` floor keeps a concurrent rollback from
+ * understating the bucket. Returns null when another recompute
+ * holds the short-lived lock.
+ */
+export async function recomputeFuseFromBucket(
+  env: Env,
+  now: Date = new Date(),
+): Promise<FuseRecomputeResult | null> {
+  const lockExpires = await acquireFuseRecomputeLock(env, now);
+  if (lockExpires === null) return null;
+  try {
+    const previousChargedBytes = await totalBytes(env);
+    const occupancyBytes = await bucketOccupancy(env);
+    const delta = previousChargedBytes - occupancyBytes;
+    await env.DB.prepare(`UPDATE meta SET value = MAX(?, value - ?) WHERE key = 'total_bytes'`)
+      .bind(occupancyBytes, delta)
+      .run();
+    return {
+      previousChargedBytes,
+      occupancyBytes,
+      chargedBytes: await totalBytes(env),
+    };
+  } finally {
+    await releaseFuseRecomputeLock(env, lockExpires);
+  }
 }
 
 /** MAX_TOTAL_BYTES as a number; malformed values fall back to the default. */
