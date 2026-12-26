@@ -57,6 +57,10 @@ jobs:
 
       - name: Set up Flutter and dependencies
         uses: ./.github/actions/setup-flutter
+        with:
+          # This job builds the Linux host (flutter test) and Android
+          # arm64 configs; both land in the same cache archive.
+          native-cache-tag: linux-android
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .

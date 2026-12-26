@@ -10,6 +10,14 @@ inputs:
     description: Flutter SDK version. Keep in sync with the local toolchain.
     required: false
     default: 3.50.1
+  native-cache-tag:
+    description: >-
+      Separates native build configurations that share a pubspec.lock
+      (e.g. linux-android, ios-simulator, ios-device). Each tag gets its
+      own cache entry; a key shared across configurations lets the first
+      workflow to save starve every other one.
+    required: false
+    default: host
 
 runs:
   using: composite
@@ -25,18 +33,26 @@ runs:
       run: flutter pub get
 
     # The opencv_dart native build fetches the ~90 MB OpenCV source
-    # tarball from codeload once per build config, and that fetch is
-    # the chain's flakiest link. Cache each config's whole _deps tree
-    # (sources, fetch stamps, compiled lib): a hit skips the download
-    # and the compile alike. The per-config directory names derive
-    # from the build config, so a restore after an unrelated
-    # dependency bump still hits; the key rides on pubspec.lock
-    # because that pins dartcv4, and with it the OpenCV version. If a
-    # toolchain drift ever invalidates a restored build tree, delete
-    # the cache — the next run rebuilds from source.
+    # tarball from codeload once per build config and compiles it
+    # there; that fetch is the chain's flakiest link. Cache the whole
+    # per-config build tree, not just _deps: Ninja (.ninja_log) and
+    # Xcode keep their incremental build state in the outer build
+    # directory, so a _deps-only restore still recompiles all of
+    # OpenCV. With the build state restored, an unchanged tree is a
+    # no-op build.
+    #
+    # The key must carry the OS, architecture, toolchain, and the
+    # caller's config tag. A cache is immutable once saved, so the old
+    # OS-agnostic key let the Ubuntu job's Linux/Android archive
+    # satisfy the macOS lookup: the iOS config directory was never in
+    # that archive, and the exact-key hit meant macOS never saved its
+    # own — every iOS build recompiled OpenCV from source. No
+    # restore-keys: a pubspec.lock change must start a clean native
+    # tree rather than reuse objects built from the previous
+    # dependency set. If a toolchain drift ever invalidates a restored
+    # build tree, delete the cache — the next run rebuilds from source.
     - name: Cache the opencv_dart native build
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
-        key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
-        restore-keys: dartcv4-deps-
+        path: .dart_tool/hooks_runner/shared/dartcv4/build
+        key: dartcv4-build-${{ runner.os }}-${{ runner.arch }}-${{ inputs.native-cache-tag }}-flutter-${{ inputs.flutter-version }}-${{ hashFiles('pubspec.lock') }}
