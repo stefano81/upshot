@@ -114,7 +114,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'As falhas mostram o motivo técnico na app e registam stack traces na consola, e os limiares do detector abaixo ficam ajustáveis. Ligado por predefinição em builds de debug.';
+      'As falhas mostram o motivo técnico na app e registam stack traces na consola, e os limiares do detector abaixo ficam ajustáveis.';
 
   @override
   String get keepPhotosTitle => 'Guardar fotos no dispositivo';
@@ -1656,7 +1656,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get developerModeDescription =>
-      'As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis. Ligado por padrão em builds de debug.';
+      'As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis.';
 
   @override
   String get keepPhotosTitle => 'Manter fotos no dispositivo';

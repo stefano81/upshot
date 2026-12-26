@@ -26,7 +26,7 @@
   "languageLabel": "Nyelv",
   "languageSystemDefault": "Rendszer alapértelmezése",
   "developerModeTitle": "Fejlesztői mód",
-  "developerModeDescription": "A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak. Debug buildekben alapból bekapcsolva.",
+  "developerModeDescription": "A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak.",
   "keepPhotosTitle": "Fotók megtartása az eszközön",
   "keepPhotosDescription": "A készült fotók lemezre íródnak, hogy meg lehessen őket vizsgálni és le lehessen tölteni a felismerés hibakereséséhez. Ezen kapcsoló nélkül — és adatmegosztási hozzájárulás nélkül — a fotók csak memóriában maradnak, és az app bezárásakor megsemmisülnek.",
   "recordRecognitionTitle": "Felismerési adatok rögzítése",

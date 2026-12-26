@@ -281,6 +281,7 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('Developer mode'), findsWidgets);
+    expect(find.textContaining('On by default in debug builds'), findsNothing);
     expect(
       tester
           .widget<SwitchListTile>(

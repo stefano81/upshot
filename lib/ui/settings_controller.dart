@@ -155,10 +155,8 @@ class AppSettings {
   /// stack traces in the console, and the detector's thresholds are
   /// tunable in the settings panel.
   ///
-  /// On by default while the app is under development — every debug
-  /// build — and off in release builds unless switched on there.
-  /// Before a public release, decide whether release users should
-  /// keep an opt-in path to this.
+  /// Off by default everywhere, debug builds included; diagnostics
+  /// are opt-in.
   final bool developerMode;
 
   /// Keep captured photos on device (the developer switch, 2026-12-19

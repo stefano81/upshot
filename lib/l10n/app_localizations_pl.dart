@@ -114,7 +114,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane. Domyślnie włączony w buildach debug.';
+      'Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane.';
 
   @override
   String get keepPhotosTitle => 'Zachowuj zdjęcia na urządzeniu';

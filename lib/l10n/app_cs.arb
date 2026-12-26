@@ -26,7 +26,7 @@
   "languageLabel": "Jazyk",
   "languageSystemDefault": "Podle systému",
   "developerModeTitle": "Vývojářský režim",
-  "developerModeDescription": "Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.",
+  "developerModeDescription": "Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit.",
   "keepPhotosTitle": "Ponechat fotky v zařízení",
   "keepPhotosDescription": "Pořízené fotky se zapisují na disk, aby je bylo možné prohlédnout a stáhnout pro ladění rozpoznávání. Bez tohoto přepínače — a bez souhlasu se sdílením dat — fotky zůstávají jen v paměti a po zavření aplikace se zahodí.",
   "recordRecognitionTitle": "Zaznamenávat data rozpoznávání",

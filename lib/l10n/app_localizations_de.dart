@@ -114,7 +114,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.';
+      'Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar.';
 
   @override
   String get keepPhotosTitle => 'Fotos auf dem Gerät behalten';

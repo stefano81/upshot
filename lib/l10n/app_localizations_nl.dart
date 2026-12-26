@@ -114,7 +114,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.';
+      'Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar.';
 
   @override
   String get keepPhotosTitle => 'Foto\'s op het apparaat houden';

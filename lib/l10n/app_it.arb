@@ -26,7 +26,7 @@
   "languageLabel": "Lingua",
   "languageSystemDefault": "Predefinita di sistema",
   "developerModeTitle": "Modalità sviluppatore",
-  "developerModeDescription": "Gli errori mostrano la causa tecnica nell'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili. Attiva di default nelle build di debug.",
+  "developerModeDescription": "Gli errori mostrano la causa tecnica nell'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili.",
   "keepPhotosTitle": "Mantieni le foto sul dispositivo",
   "keepPhotosDescription": "Le foto scattate vengono salvate su disco così da poterle esaminare e prelevare per il debug del riconoscimento. Senza questo interruttore — e senza il consenso alla condivisione dei dati — le foto restano solo in memoria e vengono eliminate alla chiusura dell'app.",
   "recordRecognitionTitle": "Registra dati di riconoscimento",

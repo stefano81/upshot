@@ -314,7 +314,7 @@ abstract class AppLocalizations {
   /// No description provided for @developerModeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.'**
+  /// **'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable.'**
   String get developerModeDescription;
 
   /// No description provided for @keepPhotosTitle.

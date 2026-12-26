@@ -114,7 +114,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Gli errori mostrano la causa tecnica nell\'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili. Attiva di default nelle build di debug.';
+      'Gli errori mostrano la causa tecnica nell\'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili.';
 
   @override
   String get keepPhotosTitle => 'Mantieni le foto sul dispositivo';

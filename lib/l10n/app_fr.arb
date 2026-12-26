@@ -26,7 +26,7 @@
   "languageLabel": "Langue",
   "languageSystemDefault": "Langue du système",
   "developerModeTitle": "Mode développeur",
-  "developerModeDescription": "Les échecs affichent leur raison technique dans l'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables. Activé par défaut dans les builds de debug.",
+  "developerModeDescription": "Les échecs affichent leur raison technique dans l'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables.",
   "keepPhotosTitle": "Conserver les photos sur l'appareil",
   "keepPhotosDescription": "Les photos prises sont écrites sur le disque pour pouvoir être inspectées et récupérées pour le débogage de la reconnaissance. Sans ce réglage — et sans le consentement au partage des données — les photos restent en mémoire uniquement et sont supprimées à la fermeture de l'application.",
   "recordRecognitionTitle": "Enregistrer les données de reconnaissance",

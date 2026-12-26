@@ -114,7 +114,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.';
+      'Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur.';
 
   @override
   String get keepPhotosTitle => 'Fotoğrafları cihazda tut';

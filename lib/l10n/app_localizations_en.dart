@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable. On by default in debug builds.';
+      'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable.';
 
   @override
   String get keepPhotosTitle => 'Keep photos on device';

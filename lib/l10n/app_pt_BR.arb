@@ -26,7 +26,7 @@
   "languageLabel": "Idioma",
   "languageSystemDefault": "Padrão do sistema",
   "developerModeTitle": "Modo desenvolvedor",
-  "developerModeDescription": "As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis. Ligado por padrão em builds de debug.",
+  "developerModeDescription": "As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis.",
   "keepPhotosTitle": "Manter fotos no dispositivo",
   "keepPhotosDescription": "As fotos capturadas são gravadas no disco para poderem ser inspecionadas e extraídas para depurar o reconhecimento. Sem esta opção — e sem consentimento para compartilhar dados — as fotos ficam apenas na memória e são descartadas ao fechar o aplicativo.",
   "recordRecognitionTitle": "Registrar dados de reconhecimento",

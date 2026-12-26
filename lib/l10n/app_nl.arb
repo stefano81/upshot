@@ -26,7 +26,7 @@
   "languageLabel": "Taal",
   "languageSystemDefault": "Systeemstandaard",
   "developerModeTitle": "Ontwikkelaarsmodus",
-  "developerModeDescription": "Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar. Standaard aan in debug-builds.",
+  "developerModeDescription": "Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar.",
   "keepPhotosTitle": "Foto's op het apparaat houden",
   "keepPhotosDescription": "Gemaakte foto's worden naar schijf geschreven zodat ze geïnspecteerd en opgehaald kunnen worden om de herkenning te debuggen. Zonder deze schakelaar — en zonder toestemming voor gegevensdeling — blijven foto's alleen in het geheugen en worden ze weggegooid wanneer de app sluit.",
   "recordRecognitionTitle": "Herkenningsgegevens opnemen",

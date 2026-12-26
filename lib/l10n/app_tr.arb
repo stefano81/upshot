@@ -26,7 +26,7 @@
   "languageLabel": "Dil",
   "languageSystemDefault": "Sistem varsayılanı",
   "developerModeTitle": "Geliştirici modu",
-  "developerModeDescription": "Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur. Hata ayıklama sürümlerinde varsayılan olarak açık.",
+  "developerModeDescription": "Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur.",
   "keepPhotosTitle": "Fotoğrafları cihazda tut",
   "keepPhotosDescription": "Çekilen fotoğraflar diske yazılır; böylece incelenebilir ve tanıma hata ayıklaması için çekilebilirler. Bu anahtar kapalıyken — ve veri paylaşımı onayı olmadan — fotoğraflar yalnızca bellekte kalır ve uygulama kapanınca atılır.",
   "recordRecognitionTitle": "Tanıma verilerini kaydet",

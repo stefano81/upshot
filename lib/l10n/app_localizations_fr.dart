@@ -114,7 +114,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Les échecs affichent leur raison technique dans l\'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables. Activé par défaut dans les builds de debug.';
+      'Les échecs affichent leur raison technique dans l\'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables.';
 
   @override
   String get keepPhotosTitle => 'Conserver les photos sur l\'appareil';

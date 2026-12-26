@@ -114,7 +114,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit. Ve výchozím nastavení zapnuto v debug buildech.';
+      'Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit.';
 
   @override
   String get keepPhotosTitle => 'Ponechat fotky v zařízení';

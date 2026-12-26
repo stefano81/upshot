@@ -114,7 +114,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú. Ar siúl de réir réamhshocraithe i dtógáil dífhabhtaithe.';
+      'Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú.';
 
   @override
   String get keepPhotosTitle => 'Coinnigh grianghraif ar an ngléas';

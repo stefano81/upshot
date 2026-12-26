@@ -26,7 +26,7 @@
   "languageLabel": "Idioma",
   "languageSystemDefault": "Predeterminado del sistema",
   "developerModeTitle": "Modo desarrollador",
-  "developerModeDescription": "Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables. Activado por defecto en compilaciones de depuración.",
+  "developerModeDescription": "Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables.",
   "keepPhotosTitle": "Guardar las fotos en el dispositivo",
   "keepPhotosDescription": "Las fotos capturadas se escriben en el disco para poder inspeccionarlas y extraerlas para depurar el reconocimiento. Sin este interruptor — y sin el consentimiento de compartir datos — las fotos permanecen solo en memoria y se descartan al cerrar la aplicación.",
   "recordRecognitionTitle": "Registrar datos de reconocimiento",

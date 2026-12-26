@@ -114,7 +114,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables. Activado por defecto en compilaciones de depuración.';
+      'Los fallos muestran su causa técnica en la app y registran trazas en la consola, y los umbrales del detector de abajo se vuelven ajustables.';
 
   @override
   String get keepPhotosTitle => 'Guardar las fotos en el dispositivo';

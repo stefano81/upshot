@@ -26,7 +26,7 @@
   "languageLabel": "Sprache",
   "languageSystemDefault": "Systemstandard",
   "developerModeTitle": "Entwicklermodus",
-  "developerModeDescription": "Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar. In Debug-Builds standardmäßig an.",
+  "developerModeDescription": "Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar.",
   "keepPhotosTitle": "Fotos auf dem Gerät behalten",
   "keepPhotosDescription": "Aufgenommene Fotos werden auf den Speicher geschrieben, damit sie geprüft und für die Erkennungs-Fehlersuche abgezogen werden können. Ohne diesen Schalter — und ohne Einwilligung zur Datenfreigabe — bleiben Fotos nur im Arbeitsspeicher und werden beim Schließen der App verworfen.",
   "recordRecognitionTitle": "Erkennungsdaten aufzeichnen",

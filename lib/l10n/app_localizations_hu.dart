@@ -114,7 +114,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get developerModeDescription =>
-      'A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak. Debug buildekben alapból bekapcsolva.';
+      'A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak.';
 
   @override
   String get keepPhotosTitle => 'Fotók megtartása az eszközön';

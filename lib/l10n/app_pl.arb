@@ -26,7 +26,7 @@
   "languageLabel": "Język",
   "languageSystemDefault": "Domyślny systemu",
   "developerModeTitle": "Tryb dewelopera",
-  "developerModeDescription": "Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane. Domyślnie włączony w buildach debug.",
+  "developerModeDescription": "Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane.",
   "keepPhotosTitle": "Zachowuj zdjęcia na urządzeniu",
   "keepPhotosDescription": "Zrobione zdjęcia są zapisywane na dysku, żeby można je było obejrzeć i pobrać do debugowania rozpoznawania. Bez tego przełącznika — i bez zgody na udostępnianie danych — zdjęcia pozostają tylko w pamięci i są usuwane po zamknięciu aplikacji.",
   "recordRecognitionTitle": "Zapisuj dane rozpoznawania",
