@@ -14,9 +14,13 @@
 # loudly: a release that cannot talk to the service is worse than
 # no release.
 #
-# The version name comes from the tag (v1.2.0 → 1.2.0). The build
-# number is the workflow run + 100, preserving the monotonic
-# sequence the Android/Play builds used.
+# The version name and build number come from the tag and the
+# commit graph (tool/version.sh): the tag itself on a release
+# (v1.2.0 → 1.2.0), plus the commits past it for a dev build, and
+# the commit count as the build number — a monotonic integer, the
+# shape both stores require. pubspec.yaml's version is stamped at
+# release time by tool/set_version.sh; the guard step below keeps
+# the tag and pubspec from drifting.
 
 name: Release on tag
 
@@ -40,6 +44,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # tool/version.sh derives the build number from the commit
+          # count and the build name from the nearest tag — a shallow
+          # clone (the default) has neither.
+          fetch-depth: 0
 
       # #54: a release build without the service bearer is a
       # silent 401-everywhere build — fail here, loudly, before any
@@ -50,6 +58,25 @@ jobs:
           echo "::error::UPSHOT_APP_TOKEN secret is not set — a release build without it cannot talk to the collection service (#54)."
           exit 1
 
+      # The release ritual stamps pubspec.yaml in the release commit
+      # (tool/set_version.sh); a tag that disagrees means the stamp
+      # was skipped or landed in a different commit. The name is the
+      # release identity — fail. The +build half is cosmetic (builds
+      # override it) — warn.
+      - name: The tag must match pubspec's version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pub_name=$(sed -n 's/^version: \([^ +]*\).*/\1/p' pubspec.yaml)
+          pub_number=$(sed -n 's/^version: [^ +]*+\([0-9]*\).*/\1/p' pubspec.yaml)
+          count=$(git rev-list --count HEAD)
+          if [ "$tag" != "$pub_name" ]; then
+            echo "::error::tag v$tag ≠ pubspec version $pub_name — run tool/set_version.sh v$tag before tagging"
+            exit 1
+          fi
+          if [ "$pub_number" != "$count" ]; then
+            echo "::warning::pubspec build number $pub_number ≠ commit count $count — the stamp did not land in the tagged commit"
+          fi
+
       - name: Set up Flutter and dependencies
         uses: ./.github/actions/setup-flutter
 
@@ -59,11 +86,11 @@ jobs:
       - name: Build the iOS app (unsigned)
         env:
           UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
-        run: >
-          flutter build ios --release --no-codesign
-          --build-name="${GITHUB_REF_NAME#v}"
-          --build-number=$((GITHUB_RUN_NUMBER + 100))
-          --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
+        run: |
+          source <(tool/version.sh)
+          flutter build ios --release --no-codesign \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
+            --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
 
       # An IPA is a zip with the app under Payload/. Unsigned, it
       # installs through a sideloading tool that signs it with the
