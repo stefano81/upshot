@@ -1339,24 +1339,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get consentEnable => 'Activer';
 
   @override
-  String get consentTitle =>
-      'Aidez à améliorer les moteurs de reconnaissance d’Upshot et à publier des jeux de données d’entraînement dé-identifiés.';
+  String get consentTitle => 'Help improve Upshot’s recognition engines.';
 
   @override
   String get consentWhat =>
-      'Si vous acceptez, Upshot enverra les résultats de reconnaissance et vos corrections, les informations sur la cible et l’étalonnage, ainsi qu’une copie réduite à 1024 pixels de la photo (jamais l’original). Ces contributions sont liées uniquement à un identifiant généré par l’appareil : aucun compte, aucune adresse e-mail, aucun nom. Les métadonnées de localisation et d’appareil photo sont supprimées. Les jeux de données publiés ne contiennent que des recadrages de cible déformés géométriquement, sans arrière-plan ni personnes présentes.';
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.';
 
   @override
   String get consentRights =>
-      'La participation est entièrement facultative et reste désactivée tant que vous ne l’activez pas. Vous pouvez la désactiver à tout moment et demander la suppression définitive de tout ce que votre appareil a contribué ; rejoindre le programme repart de zéro. Les images sont conservées 90 jours au maximum, puis supprimées automatiquement.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.';
 
   @override
   String get consentNot =>
-      'Pas d’analytique, de publicité ni de traçage. Rien d’autre ne quitte votre téléphone.';
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
 
   @override
   String get consentClosing =>
-      'En activant ce réglage, vous consentez aux deux usages décrits ci-dessus.';
+      'By enabling this setting, you consent to the collection and use described above.';
 
   @override
   String get aboutAuthorsTitle => 'Auteurs';

@@ -1349,24 +1349,23 @@ class AppLocalizationsGa extends AppLocalizations {
   String get consentEnable => 'Cuir ar siúl';
 
   @override
-  String get consentTitle =>
-      'Cabhraigh innill aithne Upshot a fheabhsú agus sonraí traenála dí-aithnithe a fhoilsiú.';
+  String get consentTitle => 'Help improve Upshot’s recognition engines.';
 
   @override
   String get consentWhat =>
-      'Má thugann tú cead, seolfaidh Upshot torthaí na haithne agus do cheartúcháin, eolas faoin sprioc agus faoin gcalabrú, agus cóip laghdaithe 1024 picteilín den grianghraf (ní sheoltar an bunmhír riamh). Níl na ranníocaíochtaí seo nasctha ach le haitheantóir a ghineann an gléas: níl aon chuntas, seoladh ríomhphoist ná ainm ann. Baintear meiteashonraí na suíomh agus an cheamara. Níl iontu i dtacair fhoilsithe ach barrghearrtha den sprioc atá cuartha go geoiméadrach, gan chúlra ná daoine eile.';
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.';
 
   @override
   String get consentRights =>
-      'Is cúis roghnach í seo go hiomlán agus fanann sí múchta go dtí go gcuirfidh tú ar siúl í. Is féidir í a mhúchadh ag am ar bith agus a iarraidh go scriosfar go buan gach rud a chuir do ghléas leis; tosóidh athpháirt ón tús. Coinnítear íomhánna ar feadh 90 lá ar a mhéad, ansin scriostar iad go huathoibríoch.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.';
 
   @override
   String get consentNot =>
-      'Gan anailísíocht, gan fhógraí, gan rianú. Ní fhágann aon rud eile do ghuthán póca.';
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
 
   @override
   String get consentClosing =>
-      'Trí an socrú seo a chur ar siúl, tugann tú cead don dá úsáid a luadh thuas.';
+      'By enabling this setting, you consent to the collection and use described above.';
 
   @override
   String get aboutAuthorsTitle => 'Údair';

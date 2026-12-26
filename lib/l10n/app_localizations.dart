@@ -2150,19 +2150,19 @@ abstract class AppLocalizations {
   /// No description provided for @consentTitle.
   ///
   /// In en, this message translates to:
-  /// **'Help improve Upshot’s recognition engines and publish de-identified training datasets.'**
+  /// **'Help improve Upshot’s recognition engines.'**
   String get consentTitle;
 
   /// No description provided for @consentWhat.
   ///
   /// In en, this message translates to:
-  /// **'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a reduced 1024-pixel copy of the photo (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Published datasets contain only geometrically warped target-face crops, with backgrounds and bystanders removed.'**
+  /// **'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.'**
   String get consentWhat;
 
   /// No description provided for @consentRights.
   ///
   /// In en, this message translates to:
-  /// **'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining starts fresh. Images are kept for up to 90 days, then deleted automatically.'**
+  /// **'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.'**
   String get consentRights;
 
   /// No description provided for @consentNot.
@@ -2174,7 +2174,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentClosing.
   ///
   /// In en, this message translates to:
-  /// **'By enabling this setting, you consent to both uses described above.'**
+  /// **'By enabling this setting, you consent to the collection and use described above.'**
   String get consentClosing;
 
   /// No description provided for @aboutAuthorsTitle.

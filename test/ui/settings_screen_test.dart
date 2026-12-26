@@ -587,7 +587,7 @@ void main() {
     // mode on — placement only, the consent act is unchanged.
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('recognition.dataConsent'), isTrue);
-    expect(prefs.getInt('recognition.consentTextVersion'), 2);
+    expect(prefs.getInt('recognition.consentTextVersion'), 3);
     expect(prefs.getInt('recognition.consentedAt'), isNotNull);
 
     // Revoking withdraws the enrollment entry and the receipt.
@@ -850,13 +850,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
       await tester.pumpAndSettle();
       expect(
-        find.text(
-          'Help improve Upshot’s recognition engines and publish de-identified training datasets.',
-        ),
+        find.text('Help improve Upshot’s recognition engines.'),
         findsOneWidget,
       );
       expect(find.textContaining('never the original'), findsOneWidget);
-      expect(find.textContaining('up to 90 days'), findsOneWidget);
+      expect(find.textContaining('after 90 days'), findsOneWidget);
 
       // Cancel: no consent.
       await tester.tap(find.byKey(const ValueKey('consent-cancel')));
@@ -885,7 +883,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('recognition.dataConsent'), isTrue);
-      expect(prefs.getInt('recognition.consentTextVersion'), 2);
+      expect(prefs.getInt('recognition.consentTextVersion'), 3);
       expect(prefs.getInt('recognition.consentedAt'), isNotNull);
 
       // Revocation is immediate — no dialog, no friction.
@@ -903,6 +901,36 @@ void main() {
     },
   );
 
+  testWidgets('non-English consent falls back to the English v3 text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    tester.platformDispatcher.localeTestValue = const Locale('de');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('recognition-data-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-data-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Help improve Upshot’s recognition engines.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('not published or redistributed as a dataset'),
+      findsOneWidget,
+    );
+  });
+
   // #67: a consent agreed against an older text version reads as
   // off to the upload path, and the settings screen re-presents
   // the terms — a material text change must reach a consented
@@ -910,12 +938,12 @@ void main() {
   testWidgets('a superseded consent re-prompts on the settings screen', (
     tester,
   ) async {
-    // Consented at version 1 while the app carries 2. No developer
+    // Consented at version 2 while the app carries 3. No developer
     // mode: the re-prompt follows consent itself, not the
     // recognition-data section's placement.
     SharedPreferences.setMockInitialValues({
       'recognition.dataConsent': true,
-      'recognition.consentTextVersion': 1,
+      'recognition.consentTextVersion': 2,
       'recognition.consentedAt': 1700000000,
     });
     await tester.pumpWidget(_harness());
@@ -929,13 +957,13 @@ void main() {
     expect(find.byKey(const ValueKey('consent-agree')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('recognition.dataConsent'), isTrue);
-    expect(prefs.getInt('recognition.consentTextVersion'), 2);
+    expect(prefs.getInt('recognition.consentTextVersion'), 3);
   });
 
   testWidgets('a current consent does not re-prompt', (tester) async {
     SharedPreferences.setMockInitialValues({
       'recognition.dataConsent': true,
-      'recognition.consentTextVersion': 2,
+      'recognition.consentTextVersion': 3,
       'recognition.consentedAt': 1700000000,
     });
     await tester.pumpWidget(_harness());
@@ -996,7 +1024,7 @@ void main() {
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('recognition.dataConsent'), isTrue);
-    expect(prefs.getInt('recognition.consentTextVersion'), 2);
+    expect(prefs.getInt('recognition.consentTextVersion'), 3);
   });
 
   testWidgets('the consent screen links the full privacy policy', (

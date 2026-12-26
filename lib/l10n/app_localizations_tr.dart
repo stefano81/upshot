@@ -1334,24 +1334,23 @@ class AppLocalizationsTr extends AppLocalizations {
   String get consentEnable => 'Etkinleştir';
 
   @override
-  String get consentTitle =>
-      'Upshot\'un tanıma motorlarını geliştirmeye ve kimliği kaldırılmış eğitim veri kümelerini yayımlamaya yardım edin.';
+  String get consentTitle => 'Help improve Upshot’s recognition engines.';
 
   @override
   String get consentWhat =>
-      'İzin verirseniz Upshot, tanıma sonuçlarını ve düzeltmelerinizi, hedef ve kalibrasyon bilgilerini ve fotoğrafın küçültülmüş 1024 piksellik kopyasını (asla orijinalini değil) gönderir. Bu katkılar yalnızca cihaz tarafından üretilen bir tanımlayıcıya bağlıdır: hesap, e-posta adresi veya isim yok. Konum ve kamera üst verileri kaldırılır. Yayımlanan veri kümeleri yalnızca geometrik olarak eğriltilmiş hedef yüzü kesitlerini içerir; arka planlar ve etraftakiler çıkarılmıştır.';
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.';
 
   @override
   String get consentRights =>
-      'Bu tamamen isteğe bağlıdır ve siz açana kadar kapalıdır. İstediğiniz zaman kapatabilir ve cihazınızın katkıda bulunduğu her şeyin kalıcı olarak silinmesini isteyebilirsiniz; yeniden katılım sıfırdan başlar. Görseller en fazla 90 gün saklanır, sonra otomatik olarak silinir.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.';
 
   @override
   String get consentNot =>
-      'Analitik, reklam veya izleme yok. Başka hiçbir şey telefonunuzdan çıkmaz.';
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
 
   @override
   String get consentClosing =>
-      'Bu ayarı etkinleştirerek yukarıda açıklanan her iki kullanıma da onay vermiş olursunuz.';
+      'By enabling this setting, you consent to the collection and use described above.';
 
   @override
   String get aboutAuthorsTitle => 'Yazarlar';

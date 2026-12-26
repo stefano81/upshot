@@ -1337,24 +1337,23 @@ class AppLocalizationsHu extends AppLocalizations {
   String get consentEnable => 'Engedélyezés';
 
   @override
-  String get consentTitle =>
-      'Segíts Upshot felismerő motorjainak fejlesztésében és azonosítatlan tanító adathalmazok közzétételében.';
+  String get consentTitle => 'Help improve Upshot’s recognition engines.';
 
   @override
   String get consentWhat =>
-      'Ha beleegyezel, az Upshot elküldi a felismerés eredményeit és javításaidat, a cél- és kalibrációs adatokat, valamint a fénykép csökkentett, 1024 képpontos másolatát (soha nem az eredetit). Ezek a hozzájárulások csak egy eszköz által generált azonosítóhoz kötődnek: nincs fiók, e-mail-cím vagy név. A hely- és kamerametaadatok eltávolításra kerülnek. A közzétett adathalmazok csak geometriailag torzított lőlapkivágásokat tartalmaznak, háttér és járókelők nélkül.';
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.';
 
   @override
   String get consentRights =>
-      'Ez teljesen opcionális, és addig marad kikapcsolva, amíg be nem kapcsolod. Bármikor kikapcsolhatod, és kérheted az eszközöd által beküldött minden adat végleges törlését; az újracsatlakozás nulláról indul. A képek legfeljebb 90 napig maradnak meg, majd automatikusan törlődnek.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.';
 
   @override
   String get consentNot =>
-      'Nincs analitika, hirdetés vagy követés. Semmi más nem hagyja el a telefonodat.';
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
 
   @override
   String get consentClosing =>
-      'E beállítás engedélyezésével beleegyezel a fent leírt két felhasználásba.';
+      'By enabling this setting, you consent to the collection and use described above.';
 
   @override
   String get aboutAuthorsTitle => 'Szerzők';

@@ -53,6 +53,16 @@ void main() {
     );
   });
 
+  test('v2 consent is stale under private-only v3', () {
+    const settings = AppSettings(
+      recognitionDataConsent: true,
+      agreedConsentTextVersion: 2,
+      consentedAt: 1,
+    );
+    expect(settings.consentStale, isTrue);
+    expect(settings.consentReceipt, isNull);
+  });
+
   test('consentReceipt is null for off, stale, or receiptless consent', () {
     // Off, never granted.
     expect(const AppSettings().consentReceipt, isNull);

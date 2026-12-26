@@ -1337,24 +1337,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get consentEnable => 'Ativar';
 
   @override
-  String get consentTitle =>
-      'Ajude a melhorar os motores de reconhecimento do Upshot e a publicar conjuntos de dados de treino desidentificados.';
+  String get consentTitle => 'Help improve Upshot’s recognition engines.';
 
   @override
   String get consentWhat =>
-      'Se optar por ativar, o Upshot enviará os resultados do reconhecimento e as suas correções, informação do alvo e da calibração, e uma cópia reduzida de 1024 píxeis da foto (nunca o original). Estas contribuições ficam ligadas apenas a um identificador gerado pelo dispositivo: sem conta, email nem nome. Os metadados de localização e de câmara são removidos. Os conjuntos de dados publicados contêm apenas recortes do alvo deformados geometricamente, sem fundos nem transeuntes.';
+      'If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.';
 
   @override
   String get consentRights =>
-      'Isto é totalmente opcional e está desativado até o ativar. Pode desativá-lo a qualquer momento e pedir a eliminação permanente de tudo o que o seu dispositivo contribuiu; voltar a aderir recomeça do zero. As imagens são guardadas até 90 dias e depois eliminadas automaticamente.';
+      'This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.';
 
   @override
   String get consentNot =>
-      'Sem análises, publicidade nem rastreio. Mais nada sai do seu telefone.';
+      'No analytics, advertising or tracking. Nothing else leaves your phone.';
 
   @override
   String get consentClosing =>
-      'Ao ativar esta definição, consente ambas as utilizações descritas acima.';
+      'By enabling this setting, you consent to the collection and use described above.';
 
   @override
   String get aboutAuthorsTitle => 'Autores';
@@ -2854,26 +2853,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get consentEnable => 'Ativar';
-
-  @override
-  String get consentTitle =>
-      'Ajude a melhorar os motores de reconhecimento do Upshot e a publicar conjuntos de dados de treinamento desidentificados.';
-
-  @override
-  String get consentWhat =>
-      'Se você ativar, o Upshot enviará os resultados do reconhecimento e suas correções, informações do alvo e da calibração, e uma cópia reduzida de 1024 pixels da foto (nunca o original). Essas contribuições são vinculadas apenas a um identificador gerado pelo dispositivo: sem conta, e-mail ou nome. Os metadados de localização e de câmera são removidos. Os conjuntos de dados publicados contêm apenas recortes do alvo transformados geometricamente, sem fundos nem pessoas ao fundo.';
-
-  @override
-  String get consentRights =>
-      'Isso é totalmente opcional e fica desativado até você ativá-lo. Você pode desativá-lo a qualquer momento e solicitar a exclusão permanente de tudo o que o seu dispositivo enviou; entrar de novo começa do zero. As imagens ficam guardadas por até 90 dias e depois são excluídas automaticamente.';
-
-  @override
-  String get consentNot =>
-      'Sem análises, publicidade nem rastreamento. Nada mais sai do seu telefone.';
-
-  @override
-  String get consentClosing =>
-      'Ao ativar esta configuração, você concorda com os dois usos descritos acima.';
 
   @override
   String get aboutAuthorsTitle => 'Autores';
