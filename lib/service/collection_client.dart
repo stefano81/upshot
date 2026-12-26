@@ -208,6 +208,7 @@ class CollectionClient {
       method: 'GET',
       path: '/v1/admin/enrollments',
       query: 'status=${Uri.encodeQueryComponent(status)}',
+      maxResponseBytes: maxListResponseBytes,
     );
     return parseEnrollments(body);
   }
@@ -263,6 +264,7 @@ class CollectionClient {
     required String path,
     String? rawBody,
     String? query,
+    int? maxResponseBytes,
   }) async {
     final bodyBytes = rawBody == null ? Uint8List(0) : utf8.encode(rawBody);
     final headers = await _signedHeaders(
@@ -279,6 +281,7 @@ class CollectionClient {
       extraHeaders: {...headers, 'x-admin-secret': ?secret},
       rawBody: rawBody,
       timeout: timeout,
+      maxResponseBytes: maxResponseBytes ?? defaultMaxResponseBytes,
     );
   }
 

@@ -220,6 +220,7 @@ class AdminApi {
       client: _client,
       bearerToken: token,
       timeout: timeout,
+      maxResponseBytes: maxListResponseBytes,
     );
     return parseEnrollments(body);
   }

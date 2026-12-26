@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
+import 'package:upshot/service/transport.dart';
 
 class _FakeStore implements DeviceIdentityStore {
   Uint8List? seed;
@@ -385,6 +386,36 @@ void main() {
       '',
       identity,
     );
+  });
+
+  test('the signed list accepts a response above the default cap', () async {
+    final service = DeviceIdentityService(store: _FakeStore());
+    final identity = await _identity(service);
+    final rows = [
+      for (var i = 0; i < 500; i++)
+        {
+          'device_id': i.toRadixString(16).padLeft(32, '0'),
+          'public_key': identity.publicKeySpkiBase64,
+          'status': 'pending',
+          'platform': 'android',
+          'app_version': null,
+          'created_at': 1767139200,
+          'expires_at': 1768348800,
+        },
+    ];
+    final payload = jsonEncode({'enrollments': rows});
+    expect(utf8.encode(payload).length, greaterThan(defaultMaxResponseBytes));
+    final client = CollectionClient(
+      client: MockClient((request) async => http.Response(payload, 200)),
+    );
+
+    final enrollments = await client.adminListEnrollments(
+      base: Uri.parse('https://svc.example'),
+      identity: identity,
+      secret: 'promo-secret',
+    );
+
+    expect(enrollments, hasLength(500));
   });
 
   test('the signed decision posts an empty body signed as empty', () async {

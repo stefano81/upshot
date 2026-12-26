@@ -7,10 +7,19 @@
 /// that takes a service URL validates through [checkEndpoint].
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+
+/// Default ceiling for a JSON response body. Status and mutation
+/// responses are small; list endpoints opt into [maxListResponseBytes].
+const int defaultMaxResponseBytes = 64 * 1024;
+
+/// Ceiling for list endpoints that can legitimately return hundreds
+/// of rows (the Worker caps these at 500).
+const int maxListResponseBytes = 1024 * 1024;
 
 /// The uniform error the Worker returns, or a transport failure.
 /// The Worker's shape: `{error: {code, message}}` — operator- and
@@ -50,6 +59,7 @@ Future<Map<String, dynamic>> sendJson({
   String? rawBody,
   Uint8List? rawBodyBytes,
   Duration timeout = const Duration(seconds: 15),
+  int maxResponseBytes = defaultMaxResponseBytes,
 }) async {
   // Endpoint without a trailing slash, so `base + path` joins.
   var s = base.toString();
@@ -86,7 +96,15 @@ Future<Map<String, dynamic>> sendJson({
 
   final String text;
   try {
-    text = await response.stream.bytesToString();
+    text = await _readResponseBody(
+      response,
+      method: method,
+      path: path,
+      timeout: timeout,
+      maxBytes: maxResponseBytes,
+    );
+  } on ApiException {
+    rethrow;
   } on Object {
     throw ApiException(0, null, 'response interrupted: $method $path');
   }
@@ -124,6 +142,56 @@ Future<Map<String, dynamic>> sendJson({
     );
   }
   return decoded;
+}
+
+/// Reads a response body under an overall deadline and a byte cap.
+///
+/// `client.send` completes when headers arrive; the body is the
+/// unbounded part. The Content-Length precheck rejects an honestly
+/// oversized response before reading, and the streaming count catches
+/// chunked or dishonest lengths. Both paths cancel the subscription
+/// rather than draining the body.
+Future<String> _readResponseBody(
+  http.StreamedResponse response, {
+  required String method,
+  required String path,
+  required Duration timeout,
+  required int maxBytes,
+}) async {
+  final contentLength = response.contentLength;
+  if (contentLength != null && contentLength > maxBytes) {
+    await response.stream.listen((_) {}).cancel();
+    throw ApiException(0, null, 'response body too large: $method $path');
+  }
+
+  final iterator = StreamIterator<List<int>>(response.stream);
+  final bytes = BytesBuilder(copy: false);
+  final stopwatch = Stopwatch()..start();
+  var total = 0;
+  try {
+    while (true) {
+      final remaining = timeout - stopwatch.elapsed;
+      if (remaining <= Duration.zero) {
+        throw ApiException(0, null, 'response timed out: $method $path');
+      }
+      final bool hasNext;
+      try {
+        hasNext = await iterator.moveNext().timeout(remaining);
+      } on TimeoutException {
+        throw ApiException(0, null, 'response timed out: $method $path');
+      }
+      if (!hasNext) break;
+      final chunk = iterator.current;
+      total += chunk.length;
+      if (total > maxBytes) {
+        throw ApiException(0, null, 'response body too large: $method $path');
+      }
+      bytes.add(chunk);
+    }
+  } finally {
+    await iterator.cancel();
+  }
+  return utf8.decode(bytes.takeBytes());
 }
 
 /// A 2xx body missing its key array — a wrong-endpoint or

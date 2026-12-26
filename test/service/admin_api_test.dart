@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:upshot/service/admin_api.dart';
+import 'package:upshot/service/transport.dart';
 
 void main() {
   test(
@@ -104,6 +105,33 @@ void main() {
     expect(pending.single.deviceId, '0123456789abcdef0123456789abcdef');
     expect(pending.single.platform, 'android');
     expect(pending.single.status, 'pending');
+  });
+
+  test('listEnrollments accepts a response above the default cap', () async {
+    final rows = [
+      for (var i = 0; i < 500; i++)
+        {
+          'device_id': i.toRadixString(16).padLeft(32, '0'),
+          'public_key': 'cHVi',
+          'status': 'pending',
+          'platform': 'android',
+          'app_version': '0.4.0+42',
+          'created_at': 1800000000,
+          'expires_at': 1801210000,
+        },
+    ];
+    final payload = jsonEncode({'enrollments': rows});
+    expect(utf8.encode(payload).length, greaterThan(defaultMaxResponseBytes));
+    final api = AdminApi(
+      client: MockClient((request) async => http.Response(payload, 200)),
+    );
+
+    final pending = await api.listEnrollments(
+      base: Uri.parse('https://svc.example'),
+      token: 'op-token',
+    );
+
+    expect(pending, hasLength(500));
   });
 
   test('decideEnrollment routes approve and reject to their paths', () async {
