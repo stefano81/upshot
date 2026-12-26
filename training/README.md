@@ -87,6 +87,13 @@ keypoints and exact homographies. Use `--rounds`, `--ends`,
 `--holes-per-end`, `--faces` and `--seed` to size or reproduce a
 generation run.
 
+`--base real` swaps the painted bases for local real-photo texture:
+the generator discovers calibrated rectifications under `debug_out/`
+and adds their median high-frequency residual to the exact synthetic
+geometry. `--real-texture-scale` controls the texture strength. Source
+photos, private filenames and generated datasets stay local; only the
+generator code is committed.
+
 ## The readout experiment (#127)
 
 `experiments/readout_comparison.py` compares the production windowed

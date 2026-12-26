@@ -23,9 +23,11 @@ Run from ``training/``::
 
     uv run python -m data.longitudinal
     uv run python -m data.longitudinal --rounds 6 --ends 6 --holes-per-end 3
+    uv run python -m data.longitudinal --base real --rounds 6 --no-damage
     uv run python -m data.longitudinal --out /tmp/longitudinal --faces single
 
-The default output is ``training/data/generated/longitudinal/``::
+The default output is ``training/data/generated/longitudinal/``
+(``longitudinal-real/`` with ``--base real``)::
 
     manifest.json          dataset-level configuration and round index
     samples.jsonl          one alignment/detection sample per end and spot
@@ -56,6 +58,11 @@ from data.generate_sequences import (
     _save_image,
     _source_corners,
     _spot_from_source,
+)
+from data.real_bases import (
+    RealBaseLibrary,
+    discover_real_bases,
+    make_real_base,
 )
 from data.synthetic import (
     _FACE_40_CM,
@@ -462,25 +469,49 @@ def build_round(
     rectified: int = 256,
     face_size: int = 512,
     spot_size: int = 256,
+    base_mode: str = "synthetic",
+    real_bases: RealBaseLibrary | None = None,
+    real_subset: int = 7,
+    real_texture_scale: float = 2.0,
 ) -> Round:
-    """Build one complete same-face practice round."""
+    """Build one complete same-face practice round.
+
+    ``base_mode='real'`` composites local real-photo textures into the
+    face/spot geometry. Real bases already carry natural wear, so the
+    synthetic crease/tear pass is only applied to synthetic bases.
+    """
     rng = random.Random(spec.seed)
     torch_generator = torch.Generator().manual_seed(spec.seed)
-    if spec.face_type == "single":
-        base = paint_face(face_size)
-        if spec.damage:
-            base = _damage_face(base, torch_generator)
-        centers_px = None
-        rim_px = (face_size - 1) / 2
-        source_size = (face_size, face_size)
-        spot_count = 1
+    if base_mode == "real":
+        if real_bases is None:
+            raise ValueError("real base mode needs a discovered library")
+        base, centers_px, rim_px, source_size, spot_count = make_real_base(
+            real_bases,
+            spec.face_type,
+            face_size=face_size,
+            spot_size=spot_size,
+            rng=rng,
+            subset=real_subset,
+            texture_scale=real_texture_scale,
+        )
+    elif base_mode == "synthetic":
+        if spec.face_type == "single":
+            base = paint_face(face_size)
+            if spec.damage:
+                base = _damage_face(base, torch_generator)
+            centers_px = None
+            rim_px = (face_size - 1) / 2
+            source_size = (face_size, face_size)
+            spot_count = 1
+        else:
+            base, centers_px = paint_sheet(spot_size, spec.face_type)
+            if spec.damage:
+                _damage_sheet(base, centers_px, spot_size, torch_generator)
+            rim_px = (spot_size - 1) / 2
+            source_size = (base.shape[2], base.shape[1])
+            spot_count = 3
     else:
-        base, centers_px = paint_sheet(spot_size, spec.face_type)
-        if spec.damage:
-            _damage_sheet(base, centers_px, spot_size, torch_generator)
-        rim_px = (spot_size - 1) / 2
-        source_size = (base.shape[2], base.shape[1])
-        spot_count = 3
+        raise ValueError(f"unknown base mode: {base_mode!r}")
 
     background = _random_background(canvas, torch_generator)
     cumulative: list[Hole] = []
@@ -640,6 +671,10 @@ def generate_dataset(
     face_size: int = 512,
     spot_size: int = 256,
     damage: bool = True,
+    base_mode: str = "synthetic",
+    real_root: Path | None = None,
+    real_subset: int = 7,
+    real_texture_scale: float = 2.0,
     force: bool = False,
 ) -> dict[str, object]:
     """Generate the full dataset, one round in memory at a time."""
@@ -649,6 +684,27 @@ def generate_dataset(
         raise ValueError("a longitudinal round needs at least 2 ends")
     if holes_per_end < 1:
         raise ValueError("holes_per_end must be positive")
+    if base_mode not in ("synthetic", "real"):
+        raise ValueError(f"unknown base mode: {base_mode!r}")
+    if real_subset < 1:
+        raise ValueError("real_subset must be positive")
+    if real_texture_scale < 0:
+        raise ValueError("real_texture_scale must be non-negative")
+    real_bases = None
+    if base_mode == "real":
+        if real_root is None:
+            raise ValueError("real base mode needs --real-root")
+        real_bases = discover_real_bases(real_root)
+        missing = [
+            face_type
+            for face_type in faces
+            if (face_type == "single" and not real_bases.single)
+            or (face_type != "single" and not real_bases.sheets)
+        ]
+        if missing:
+            raise ValueError(
+                f"no real bases discovered for: {', '.join(missing)}"
+            )
     if out.exists() and any(out.iterdir()) and not force:
         raise FileExistsError(
             f"{out} is not empty; pass --force to overwrite it"
@@ -676,6 +732,10 @@ def generate_dataset(
                     rectified=rectified,
                     face_size=face_size,
                     spot_size=spot_size,
+                    base_mode=base_mode,
+                    real_bases=real_bases,
+                    real_subset=real_subset,
+                    real_texture_scale=real_texture_scale,
                 )
                 write_round(round_, out, force=force)
                 round_entries.append(
@@ -708,6 +768,12 @@ def generate_dataset(
         "canvas": canvas,
         "rectified": rectified,
         "damage": damage,
+        "base_mode": base_mode,
+        "real_bases": real_bases.counts() if real_bases else None,
+        "real_subset": real_subset if base_mode == "real" else None,
+        "real_texture_scale": (
+            real_texture_scale if base_mode == "real" else None
+        ),
         "split_policy": (
             "whole rounds; rounds 10/11 per face are val/test "
             "(last two when fewer than 12)"
@@ -729,8 +795,35 @@ def main() -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path(__file__).resolve().parent / "generated" / "longitudinal",
-        help="output directory (default: training/data/generated/longitudinal)",
+        default=None,
+        help=(
+            "output directory (default: generated/longitudinal, or "
+            "generated/longitudinal-real with --base real)"
+        ),
+    )
+    parser.add_argument(
+        "--base",
+        choices=("synthetic", "real"),
+        default="synthetic",
+        help="painted synthetic bases or local real-photo textures",
+    )
+    parser.add_argument(
+        "--real-root",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "debug_out",
+        help="local calibration artifacts (default: debug_out)",
+    )
+    parser.add_argument(
+        "--real-subset",
+        type=int,
+        default=7,
+        help="real bases per residual median (default: 7)",
+    )
+    parser.add_argument(
+        "--real-texture-scale",
+        type=float,
+        default=2.0,
+        help="high-frequency real texture strength (default: 2.0)",
     )
     parser.add_argument(
         "--faces",
@@ -758,8 +851,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    out = args.out
+    if out is None:
+        name = "longitudinal-real" if args.base == "real" else "longitudinal"
+        out = Path(__file__).resolve().parent / "generated" / name
+
     manifest = generate_dataset(
-        out=args.out,
+        out=out,
         faces=tuple(args.faces),
         rounds=args.rounds,
         ends=args.ends,
@@ -770,11 +868,15 @@ def main() -> None:
         face_size=args.face_size,
         spot_size=args.spot_size,
         damage=not args.no_damage,
+        base_mode=args.base,
+        real_root=args.real_root,
+        real_subset=args.real_subset,
+        real_texture_scale=args.real_texture_scale,
         force=args.force,
     )
     print(
         f"wrote {len(manifest['rounds'])} rounds / "
-        f"{manifest['sample_count']} samples -> {args.out}"
+        f"{manifest['sample_count']} samples -> {out}"
     )
 
 

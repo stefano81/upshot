@@ -5,3 +5,7 @@ __pycache__/
 
 # Trainer output (training runs write best.pt / last.pt here)
 checkpoints/
+
+# Generated synthetic datasets — reproducible from the generators,
+# never committed (the real-base variants derive from private photos)
+data/generated/
