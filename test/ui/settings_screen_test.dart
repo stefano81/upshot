@@ -219,7 +219,7 @@ Widget _gateHarness({
   ),
 );
 
-Widget _harness() => ProviderScope(
+Widget _harness({double textScale = 1.0}) => ProviderScope(
   // A fixed build identity: the footer must name the build exactly,
   // deterministically in tests.
   overrides: [
@@ -236,9 +236,71 @@ Widget _harness() => ProviderScope(
   child: MaterialApp(
     localizationsDelegates: appLocalizationDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
     home: const SettingsScreen(),
   ),
 );
+
+/// The segment Material rects of an expanded SegmentedButton, in
+/// visual order. These are the actual hit/paint bounds, not just
+/// the label text, so they catch selection-dependent geometry.
+List<Rect> _segmentRects(WidgetTester tester, Key key) {
+  final materials = find.descendant(
+    of: find.byKey(key),
+    matching: find.byType(Material),
+  );
+  return [
+    for (final element in materials.evaluate())
+      if ((element.widget as Material).type == MaterialType.button)
+        tester.getRect(find.byWidget(element.widget)),
+  ];
+}
+
+/// Every selection state must keep the same control rect, segment
+/// rects, and single-line labels — the fixed-geometry acceptance
+/// from #132.
+Future<void> _expectFixedSegments(
+  WidgetTester tester,
+  Key key,
+  List<String> labels,
+) async {
+  final control = find.byKey(key);
+  await tester.ensureVisible(control);
+  await tester.pumpAndSettle();
+  final controlRect = tester.getRect(control);
+  final segments = _segmentRects(tester, key);
+  expect(segments, hasLength(labels.length));
+  for (var i = 1; i < segments.length; i++) {
+    expect(segments[i].width, closeTo(segments.first.width, 0.1));
+  }
+
+  for (final label in labels) {
+    final text = find.descendant(of: control, matching: find.text(label));
+    await tester.tap(text);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(control), controlRect);
+    final current = _segmentRects(tester, key);
+    expect(current, hasLength(segments.length));
+    for (var i = 0; i < segments.length; i++) {
+      expect(current[i], segments[i]);
+    }
+    // At the large-font step a second line would mean a wrapping
+    // regression ("Syste/m", "Hybrid" on three lines).
+    expect(tester.getRect(text).height, lessThan(36));
+  }
+}
+
+void _useLogicalSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
 
 void main() {
   setUp(() {
@@ -1123,6 +1185,39 @@ void main() {
     expect(prefs.getString('app.language'), isNull);
     expect(find.text('System default'), findsOneWidget);
   });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('selectors keep fixed geometry at 360 dp (scale $scale)', (
+      tester,
+    ) async {
+      _useLogicalSize(tester, const Size(360, 800));
+      SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+      await tester.pumpWidget(_harness(textScale: scale));
+      await tester.pumpAndSettle();
+
+      await _expectFixedSegments(tester, const ValueKey('unit-system-choice'), [
+        'Imperial',
+        'Metric',
+      ]);
+      await _expectFixedSegments(tester, const ValueKey('theme-choice'), [
+        'System',
+        'Light',
+        'Dark',
+      ]);
+      await _expectFixedSegments(tester, const ValueKey('engine-choice'), [
+        'Hybrid',
+        'Peak',
+        'Holes',
+        'AI',
+      ]);
+      await _expectFixedSegments(tester, const ValueKey('calibration-choice'), [
+        'Manual',
+        'Auto',
+        'Contour',
+        'Neural',
+      ]);
+    });
+  }
 
   testWidgets('the theme choice persists and reloads', (tester) async {
     await tester.pumpWidget(_harness());

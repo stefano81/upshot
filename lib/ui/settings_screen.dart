@@ -37,6 +37,12 @@ String _lensSizeTerm(AppLocalizations l10n, LensSize size) => switch (size) {
   LensSize.xlarge => l10n.lensSizeExtraLarge,
 };
 
+/// A selector label that stays on one line. At a large font the
+/// segment's fixed width may be tighter than the word; scale it
+/// down just enough instead of wrapping mid-word (#132).
+Widget _segmentLabel(String text) =>
+    FittedBox(fit: BoxFit.scaleDown, child: Text(text, softWrap: false));
+
 /// The magnifier's size vocabulary in a slider that shows a live
 /// size popup while it is dragged: a lens-shaped bubble centered
 /// horizontally on the screen, floating above the slider. The
@@ -276,15 +282,16 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<UnitSystem>(
                         key: const ValueKey('unit-system-choice'),
+                        expandedInsets: EdgeInsets.zero,
                         showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: UnitSystem.imperial,
-                            label: Text(l10n.unitsImperial),
+                            label: _segmentLabel(l10n.unitsImperial),
                           ),
                           ButtonSegment(
                             value: UnitSystem.metric,
-                            label: Text(l10n.unitsMetric),
+                            label: _segmentLabel(l10n.unitsMetric),
                           ),
                         ],
                         selected: {settings.unitSystem},
@@ -312,19 +319,20 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<ThemeMode>(
                         key: const ValueKey('theme-choice'),
+                        expandedInsets: EdgeInsets.zero,
                         showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: ThemeMode.system,
-                            label: Text(l10n.themeSystem),
+                            label: _segmentLabel(l10n.themeSystem),
                           ),
                           ButtonSegment(
                             value: ThemeMode.light,
-                            label: Text(l10n.themeLight),
+                            label: _segmentLabel(l10n.themeLight),
                           ),
                           ButtonSegment(
                             value: ThemeMode.dark,
-                            label: Text(l10n.themeDark),
+                            label: _segmentLabel(l10n.themeDark),
                           ),
                         ],
                         selected: {settings.themeMode},
@@ -441,23 +449,24 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       SegmentedButton<RecognitionEngineChoice>(
                         key: const ValueKey('engine-choice'),
+                        expandedInsets: EdgeInsets.zero,
                         showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: RecognitionEngineChoice.hybrid,
-                            label: const Text('Hybrid'),
+                            label: _segmentLabel('Hybrid'),
                           ),
                           ButtonSegment(
                             value: RecognitionEngineChoice.peak,
-                            label: const Text('Peak'),
+                            label: _segmentLabel('Peak'),
                           ),
                           ButtonSegment(
                             value: RecognitionEngineChoice.holes,
-                            label: const Text('Holes'),
+                            label: _segmentLabel('Holes'),
                           ),
                           ButtonSegment(
                             value: RecognitionEngineChoice.ai,
-                            label: Text(l10n.engineAiLabel),
+                            label: _segmentLabel(l10n.engineAiLabel),
                           ),
                         ],
                         selected: {settings.engine},
@@ -501,23 +510,24 @@ class SettingsScreen extends ConsumerWidget {
                         const SizedBox(height: 8),
                         SegmentedButton<CalibrationMode>(
                           showSelectedIcon: false,
+                          expandedInsets: EdgeInsets.zero,
                           key: const ValueKey('calibration-choice'),
                           segments: [
                             ButtonSegment(
                               value: CalibrationMode.manual,
-                              label: Text(l10n.calibrationManual),
+                              label: _segmentLabel(l10n.calibrationManual),
                             ),
                             ButtonSegment(
                               value: CalibrationMode.auto,
-                              label: Text(l10n.calibrationAuto),
+                              label: _segmentLabel(l10n.calibrationAuto),
                             ),
                             ButtonSegment(
                               value: CalibrationMode.contour,
-                              label: Text(l10n.calibrationContour),
+                              label: _segmentLabel(l10n.calibrationContour),
                             ),
                             ButtonSegment(
                               value: CalibrationMode.neural,
-                              label: Text(l10n.calibrationNeural),
+                              label: _segmentLabel(l10n.calibrationNeural),
                             ),
                           ],
                           selected: {settings.calibration},

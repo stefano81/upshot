@@ -144,6 +144,13 @@ Entities:
 ## Architecture
 
 - **UI**: Flutter, Material 3. State management: Riverpod.
+- **Settings selectors → fixed geometry** (2026-12-26, #132).
+  The unit, theme, engine, and calibration `SegmentedButton`s use
+  `expandedInsets: EdgeInsets.zero`, so every segment has the same
+  width and position in every selection state instead of resizing
+  to the selected label. Labels scale down only when a large font
+  would otherwise wrap mid-word; the geometry is covered at 360 dp
+  with text scale 1.0 and 1.3.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
   a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
   (the stored rows are made to match the domain object after every
