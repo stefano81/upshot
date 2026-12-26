@@ -297,8 +297,8 @@ deploy" sequence is the manual equivalent of what CI now runs.
 - **Play later**: CI no longer uploads to Play. If the Android
   channel resumes, the keystore and Play setup above is the path,
   and the upload step returns to the workflow then.
-- **Public-release gate — upload-screening recovery UI (#125)**:
-  closed-testing builds may run #121's queue-side screening without
-  UI. Before the first public release, #125 must be closed: blocked
-  or uncertain photos need a visible explanation and a retake path;
-  silent non-upload is not shippable.
+- **Upload screening (#121)**: blocked or uncertain photos are
+  silently excluded from contribution; no user-facing notice or
+  retake prompt is shown. The former #125 recovery-UI release gate
+  is not planned — contributors should not be interrupted by false
+  positives.

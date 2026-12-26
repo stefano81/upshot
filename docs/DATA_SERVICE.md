@@ -913,6 +913,56 @@ images cannot exist (the record is written first).
   erasure, unlike `image_reviews`, so a purge is never
   indistinguishable from a device-initiated erasure after the fact.
 
+## On-device upload screening (#121)
+
+The queue screens the exact 1024-px artifact before either the run
+record or image upload. The check combines the run's calibration and
+layout evidence with an on-device EfficientDet-Lite0 `person`
+detector. It is deliberately fail-closed: missing/stale assessments,
+detector errors, and ambiguous person scores never upload. The
+verdict lives only in the photo's queue-local sidecar
+(`RunUploadScreen`); it is not a field in the uploaded record, so a
+modified client cannot turn it into an admission credential.
+
+Screening is batched per queue pass: eligible records are assessed
+first, verdicts are checkpointed, the model is released, and only
+then do passing records upload. The 13.8 MB float32 model is bundled
+and loads lazily in a background isolate; inference and image bytes
+never leave the device for analysis. Each artifact is assessed once
+per screener version, not once per retry.
+
+**Fixture measurement (2026-12-26).** The checked-in integration
+fixtures are synthetic target art plus public-domain images; no
+private debug photo is used. This is a gate-behavior smoke set, not a
+statistical false-accept/reject estimate:
+
+| Fixture | Verdict | Person score |
+| --- | --- | --- |
+| Synthetic target only | pass | 0.0053 |
+| Public-domain portrait | block | 0.9589 |
+| Synthetic target + portrait in one image | block | 0.9011 |
+| NASA unrelated image, no target evidence | uncertain | 0.0152 |
+
+The person thresholds are **block ≥ 0.50**, **uncertain ≥ 0.05**,
+and pass only below 0.05 with valid target evidence. The small set
+was chosen to exercise the decision branches; it cannot establish
+field rates.
+
+**Blind spots.** EfficientDet's `person` class is a full-person
+detector, not a body-part or face detector: a hand/arm at the frame
+edge, a heavily occluded bystander, or a very small person may score
+below the uncertain floor. A user can also calibrate on a non-target.
+The screen is therefore an accident filter only; quarantine and
+operator review remain the corpus boundary (#122).
+
+**Non-pass is silent.** A blocked or uncertain photo is not uploaded
+and no notice or retake prompt is shown: contributors are doing the
+project a favour, and false positives must not create friction. The
+photo remains usable for local scoring; the normal share-backlog
+cleanup discards its bytes once no live end references it (unless
+the developer keep-photos switch is on). #125's recovery UI is
+therefore not planned.
+
 ## Corpus admission & incident response (#123)
 
 **Admission policy.** The hard requirement is preventing non-target
@@ -1121,7 +1171,10 @@ health on every merge touching `service/`).
       idempotency making even un-checkpointed retries free),
       429s rescheduled to UTC midnight, revocation dropping
       pending entries. The in-app delete-my-data button rides
-      #41's endpoint.
+      #41's endpoint. Since 2026-12-26 (#121), the queue also
+      screens each exact 1024-px artifact on-device before either
+      upload call, persists the queue-local verdict in the sidecar,
+      and fails closed on block, uncertainty, or screener error.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
       `DELETE /v1/data` (every prefix wiped with a stamp-first,
       converging sweep; upload handlers re-read the device after

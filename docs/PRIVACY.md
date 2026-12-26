@@ -70,6 +70,11 @@ A contributed run consists of:
   your device for this program. There is no account, no email
   address, and no name attached to it.
 
+Before anything is sent, the app checks the exact 1024-pixel
+artifact on your device for a target and for people. A blocked or
+uncertain check does not upload. This analysis runs on the phone;
+the image is not sent to a cloud analysis service.
+
 Your device's app version and the recognition engine version are
 sent along, so records can be interpreted correctly.
 

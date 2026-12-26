@@ -628,6 +628,22 @@ measured against the same scenario.
   operator-only purge erases existing bytes and audit rows.
   Revocation and purge are separate deliberate acts — neither
   implies the other.
+- **On-device upload screening is fail-closed and queue-local**
+  (2026-12-26, #121). The queue assesses the exact 1024-px artifact
+  before either upload call, using calibration/layout evidence plus
+  an on-device EfficientDet-Lite0 `person` detector. Missing/stale
+  verdicts, detector errors, and uncertainty never upload. The
+  verdict is persisted in the run-record sidecar as
+  `RunUploadScreen`, but the upload copy omits it — the Worker must
+  not trust a client-asserted safety field. Screening runs in one
+  batch per queue pass, then releases the model before uploads;
+  inference is lazy and off the UI isolate. This is an accident
+  filter, not a security boundary; quarantine/review remains the
+  corpus boundary (#122). Non-pass is deliberately silent: no
+  notice or retake prompt, because contributors should not be
+  annoyed by false positives. Local bytes follow the normal
+  share-backlog cleanup once the live end releases them; #125's
+  recovery UI is not planned.
 - **Admin credential management is operator-only; secrets must be
   distinct** (2026-12-23, #119). Token admins and promoted devices
   are bounded to codes and pending enrollments; minting, listing,
