@@ -59,6 +59,9 @@ dependencies:
   material_symbols_icons: ^4.2960.0
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
+  # Upload screening (#121): on-device EfficientDet-Lite0 person
+  # detection over the exact artifact before upload.
+  object_detection: ^2.0.3
   opencv_dart: ^2.3.3
   package_info_plus: ^10.2.2
   path: ^1.9.1
@@ -124,6 +127,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/models/
+    - assets/object_detection/models/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
