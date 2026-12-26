@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upshot annotator</title>
+<style>
+  :root { color-scheme: dark; font: 14px/1.4 system-ui, sans-serif; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  #toolbar {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 8px; background: #20242a; border-bottom: 1px solid #444;
+  }
+  button, select, input { font: inherit; }
+  button { cursor: pointer; }
+  button.active { outline: 2px solid #6af; }
+  #main { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+  #viewport { overflow: auto; background: #101216; }
+  #canvas { display: block; image-rendering: pixelated; }
+  #side { overflow: auto; padding: 10px; border-left: 1px solid #444; }
+  #magnifier {
+    width: 160px; height: 160px; border: 1px solid #777;
+    image-rendering: pixelated; background: #000;
+  }
+  #itemId { font-weight: 600; }
+  #saveState { margin-left: auto; color: #9c9; }
+  #note { width: 100%; box-sizing: border-box; }
+  li { margin: 3px 0; }
+  li button { margin-left: 6px; }
+  .muted { color: #aaa; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <button id="prev" title="Previous image (←)">◀</button>
+  <span id="counter"></span>
+  <button id="next" title="Next image (→)">▶</button>
+  <span id="itemId"></span>
+  <select id="status" title="Review status"></select>
+  <button id="saveNext" title="Mark reviewed and advance">Save &amp; next</button>
+  <span>Mode:</span>
+  <button id="modeHole" title="Add hole centers (H)">Hole (H)</button>
+  <button id="modeDamage" title="Draw damage boxes (D)">Damage (D)</button>
+  <span>Spot:</span>
+  <select id="spot">
+    <option value="0">0</option>
+    <option value="1">1</option>
+    <option value="2">2</option>
+  </select>
+  <button id="zoomOut" title="Zoom out">−</button>
+  <button id="zoomFit" title="Fit (F)">Fit</button>
+  <button id="zoomIn" title="Zoom in">+</button>
+  <span id="saveState"></span>
+</div>
+<div id="main">
+  <div id="viewport"><canvas id="canvas"></canvas></div>
+  <div id="side">
+    <canvas id="magnifier" width="160" height="160"></canvas>
+    <div id="coords" class="muted">x —, y —</div>
+    <div class="row">
+      <label for="note">Note</label>
+      <input id="note" maxlength="2000" placeholder="optional">
+    </div>
+    <h3>Holes</h3>
+    <ol id="holes"></ol>
+    <h3>Damage</h3>
+    <ol id="damage"></ol>
+    <h3>Suggestions</h3>
+    <div id="suggestions" class="muted"></div>
+    <p id="progress" class="muted"></p>
+    <p class="muted">
+      Click to add a hole. Drag for a damage box. Click a gray
+      suggestion to accept it. Right-click or Delete removes the
+      selected annotation. Ctrl/Cmd+S saves.
+    </p>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+const mag = $('magnifier');
+const mctx = mag.getContext('2d');
+const viewport = $('viewport');
+const colors = ['#ff4040', '#40c040', '#4080ff'];
+const statuses = {
+  'base-audit': ['unreviewed', 'clean', 'reject', 'skip'],
+  'hole-eval': ['unreviewed', 'ok', 'reject', 'skip'],
+};
+let manifest = null;
+let items = [];
+let index = 0;
+let current = null;
+let image = new Image();
+let zoom = 1;
+let mode = 'hole';
+let selected = null;
+let drag = null;
+let saveTimer = null;
+let dirty = false;
+
+function annotation() { return current.annotation; }
+
+async function init() {
+  const response = await fetch('/api/manifest');
+  manifest = await response.json();
+  items = manifest.items;
+  const status = $('status');
+  status.innerHTML = '';
+  for (const value of statuses[manifest.kind]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    status.appendChild(option);
+  }
+  status.addEventListener('change', () => {
+    annotation().status = status.value;
+    changed();
+  });
+  $('note').addEventListener('input', event => {
+    annotation().note = event.target.value;
+    scheduleSave();
+  });
+  $('spot').addEventListener('change', () => {});
+  $('prev').onclick = () => show(index - 1);
+  $('next').onclick = () => show(index + 1);
+  $('saveNext').onclick = saveAndNext;
+  $('modeHole').onclick = () => setMode('hole');
+  $('modeDamage').onclick = () => setMode('damage');
+  $('zoomIn').onclick = () => zoomBy(1.25);
+  $('zoomOut').onclick = () => zoomBy(0.8);
+  $('zoomFit').onclick = fit;
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('contextmenu', onContextMenu);
+  document.addEventListener('mouseup', onMouseUp);
+  document.addEventListener('keydown', onKeyDown);
+  window.addEventListener('beforeunload', () => {
+    if (dirty) navigator.sendBeacon('/api/save', JSON.stringify(payload()));
+  });
+  show(0);
+}
+
+function setMode(value) {
+  mode = value;
+  $('modeHole').classList.toggle('active', mode === 'hole');
+  $('modeDamage').classList.toggle('active', mode === 'damage');
+}
+
+async function show(nextIndex) {
+  if (dirty) await save();
+  index = (nextIndex + items.length) % items.length;
+  current = items[index];
+  selected = null;
+  drag = null;
+  $('counter').textContent = `${index + 1} / ${items.length}`;
+  $('itemId').textContent = `${current.id} · ${current.source_id}`;
+  $('status').value = annotation().status;
+  $('spot').value = String(current.spot);
+  $('note').value = annotation().note || '';
+  document.title = `${current.id} — annotator`;
+  image = new Image();
+  image.onload = () => { fit(); updateSidebar(); };
+  image.src = `/image/${encodeURIComponent(current.id)}`;
+}
+
+function fit() {
+  if (!image.width) return;
+  const z = Math.min(
+    (viewport.clientWidth - 24) / image.width,
+    (viewport.clientHeight - 24) / image.height,
+    2,
+  );
+  zoom = z > 0 && isFinite(z) ? z : 1;
+  applyZoom();
+}
+
+function zoomBy(factor) {
+  const cx = (viewport.scrollLeft + viewport.clientWidth / 2) / zoom;
+  const cy = (viewport.scrollTop + viewport.clientHeight / 2) / zoom;
+  zoom = Math.max(0.05, Math.min(20, zoom * factor));
+  applyZoom();
+  viewport.scrollLeft = cx * zoom - viewport.clientWidth / 2;
+  viewport.scrollTop = cy * zoom - viewport.clientHeight / 2;
+}
+
+function applyZoom() {
+  canvas.style.width = `${image.width * zoom}px`;
+  canvas.style.height = `${image.height * zoom}px`;
+  draw();
+}
+
+function cross(x, y, color, radius) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, 1.5 / zoom);
+  ctx.beginPath();
+  ctx.moveTo(x - radius, y); ctx.lineTo(x + radius, y);
+  ctx.moveTo(x, y - radius); ctx.lineTo(x, y + radius);
+  ctx.stroke();
+}
+
+function draw() {
+  if (!current || !image.complete || !image.width) return;
+  canvas.width = image.width;
+  canvas.height = image.height;
+  ctx.drawImage(image, 0, 0);
+  const ann = annotation();
+  const radius = Math.max(3, 7 / zoom);
+
+  for (const [spot, x, y] of current.suggestions || []) {
+    const covered = ann.holes.some(h => Math.hypot(h[1] - x, h[2] - y) < 3);
+    if (!covered) cross(x, y, '#999', Math.max(2, 4 / zoom));
+  }
+  ann.holes.forEach(([spot, x, y], i) => {
+    const color = colors[spot] || '#ff4040';
+    cross(x, y, color, radius);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, 1.5 / zoom);
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = `${Math.max(10, 12 / zoom)}px system-ui`;
+    ctx.fillText(String(i + 1), x + radius + 2, y - radius - 2);
+    if (selected && selected.type === 'hole' && selected.index === i) {
+      ctx.strokeStyle = '#fff';
+      ctx.setLineDash([4 / zoom, 3 / zoom]);
+      ctx.beginPath(); ctx.arc(x, y, radius + 3 / zoom, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+  ann.damage.forEach(([spot, x, y, w, h], i) => {
+    ctx.strokeStyle = '#ffd240';
+    ctx.lineWidth = Math.max(1, 1.5 / zoom);
+    ctx.setLineDash([6 / zoom, 4 / zoom]);
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+    if (selected && selected.type === 'damage' && selected.index === i) {
+      ctx.strokeStyle = '#fff';
+      ctx.strokeRect(x - 2 / zoom, y - 2 / zoom, w + 4 / zoom, h + 4 / zoom);
+    }
+  });
+  if (drag && drag.current) {
+    const [x0, y0] = drag.start;
+    const [x1, y1] = drag.current;
+    ctx.strokeStyle = '#ffd240';
+    ctx.setLineDash([6 / zoom, 4 / zoom]);
+    ctx.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+    ctx.setLineDash([]);
+  }
+}
+
+function toImage(event) {
+  const rect = canvas.getBoundingClientRect();
+  return [
+    (event.clientX - rect.left) * canvas.width / rect.width,
+    (event.clientY - rect.top) * canvas.height / rect.height,
+  ];
+}
+
+function hitTest(x, y) {
+  const ann = annotation();
+  const tolerance = Math.max(6, 10 / zoom);
+  for (let i = ann.holes.length - 1; i >= 0; i--) {
+    if (Math.hypot(ann.holes[i][1] - x, ann.holes[i][2] - y) <= tolerance) {
+      return { type: 'hole', index: i };
+    }
+  }
+  for (let i = ann.damage.length - 1; i >= 0; i--) {
+    const [, bx, by, w, h] = ann.damage[i];
+    if (x >= bx && x <= bx + w && y >= by && y <= by + h) {
+      return { type: 'damage', index: i };
+    }
+  }
+  const suggestions = current.suggestions || [];
+  for (let i = suggestions.length - 1; i >= 0; i--) {
+    const [, sx, sy] = suggestions[i];
+    const covered = ann.holes.some(h => Math.hypot(h[1] - sx, h[2] - sy) < 3);
+    if (!covered && Math.hypot(sx - x, sy - y) <= tolerance) {
+      return { type: 'suggestion', index: i };
+    }
+  }
+  return null;
+}
+
+function onMouseDown(event) {
+  if (event.button !== 0) return;
+  const [x, y] = toImage(event);
+  if (mode === 'damage') {
+    drag = { start: [x, y], current: [x, y] };
+    return;
+  }
+  const hit = hitTest(x, y);
+  if (hit && hit.type === 'suggestion') {
+    const [spot, sx, sy] = current.suggestions[hit.index];
+    annotation().holes.push([spot, sx, sy]);
+    selected = { type: 'hole', index: annotation().holes.length - 1 };
+    changed();
+  } else if (hit) {
+    selected = hit;
+    draw();
+  } else {
+    annotation().holes.push([Number($('spot').value), x, y]);
+    selected = { type: 'hole', index: annotation().holes.length - 1 };
+    changed();
+  }
+}
+
+function onMouseMove(event) {
+  const [x, y] = toImage(event);
+  $('coords').textContent = `x ${x.toFixed(1)}, y ${y.toFixed(1)}`;
+  drawMagnifier(x, y);
+  if (drag) {
+    drag.current = [x, y];
+    draw();
+  }
+}
+
+function onMouseUp() {
+  if (!drag) return;
+  const [x0, y0] = drag.start;
+  const [x1, y1] = drag.current;
+  const x = Math.min(x0, x1), y = Math.min(y0, y1);
+  const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+  if (w >= 2 && h >= 2) {
+    annotation().damage.push([Number($('spot').value), x, y, w, h]);
+    selected = { type: 'damage', index: annotation().damage.length - 1 };
+    changed();
+  }
+  drag = null;
+  draw();
+}
+
+function onContextMenu(event) {
+  event.preventDefault();
+  const [x, y] = toImage(event);
+  const hit = hitTest(x, y);
+  if (hit && hit.type !== 'suggestion') {
+    selected = hit;
+    removeSelected();
+  }
+}
+
+function removeSelected() {
+  if (!selected) return;
+  if (selected.type === 'hole') annotation().holes.splice(selected.index, 1);
+  if (selected.type === 'damage') annotation().damage.splice(selected.index, 1);
+  selected = null;
+  changed();
+}
+
+function drawMagnifier(x, y) {
+  if (!image.width) return;
+  const half = 20;
+  mctx.fillStyle = '#000';
+  mctx.fillRect(0, 0, mag.width, mag.height);
+  mctx.imageSmoothingEnabled = false;
+  mctx.drawImage(
+    image,
+    x - half, y - half, half * 2, half * 2,
+    0, 0, mag.width, mag.height,
+  );
+  mctx.strokeStyle = '#0ff';
+  mctx.lineWidth = 1;
+  mctx.beginPath();
+  mctx.moveTo(mag.width / 2, 0); mctx.lineTo(mag.width / 2, mag.height);
+  mctx.moveTo(0, mag.height / 2); mctx.lineTo(mag.width, mag.height / 2);
+  mctx.stroke();
+}
+
+function changed() {
+  draw();
+  updateSidebar();
+  scheduleSave();
+}
+
+function updateSidebar() {
+  const ann = annotation();
+  $('holes').innerHTML = ann.holes.map((h, i) =>
+    `<li>#${i + 1} spot ${h[0]} (${h[1].toFixed(1)}, ${h[2].toFixed(1)})` +
+    `<button data-hole="${i}">×</button></li>`,
+  ).join('');
+  $('damage').innerHTML = ann.damage.map((d, i) =>
+    `<li>#${i + 1} spot ${d[0]} ${d[3].toFixed(0)}×${d[4].toFixed(0)}` +
+    `<button data-damage="${i}">×</button></li>`,
+  ).join('');
+  document.querySelectorAll('[data-hole]').forEach(button => {
+    button.onclick = () => {
+      ann.holes.splice(Number(button.dataset.hole), 1);
+      selected = null;
+      changed();
+    };
+  });
+  document.querySelectorAll('[data-damage]').forEach(button => {
+    button.onclick = () => {
+      ann.damage.splice(Number(button.dataset.damage), 1);
+      selected = null;
+      changed();
+    };
+  });
+  const remaining = (current.suggestions || []).filter(([spot, x, y]) =>
+    !ann.holes.some(h => Math.hypot(h[1] - x, h[2] - y) < 3),
+  ).length;
+  $('suggestions').textContent = remaining
+    ? `${remaining} gray suggestion(s) remaining — click one to accept.`
+    : 'No suggestions remaining.';
+  const reviewed = items.filter(item => item.annotation.status !== 'unreviewed').length;
+  $('progress').textContent = `${reviewed} / ${items.length} reviewed`;
+}
+
+function payload() {
+  return {
+    id: current.id,
+    status: annotation().status,
+    holes: annotation().holes,
+    damage: annotation().damage,
+    note: annotation().note || '',
+  };
+}
+
+function scheduleSave() {
+  dirty = true;
+  $('saveState').textContent = 'unsaved';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 500);
+}
+
+async function save() {
+  if (!current) return;
+  clearTimeout(saveTimer);
+  dirty = false;
+  $('saveState').textContent = 'saving…';
+  try {
+    const response = await fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload()),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    $('saveState').textContent = `saved ${new Date().toLocaleTimeString()}`;
+  } catch (error) {
+    dirty = true;
+    $('saveState').textContent = `save failed: ${error}`;
+  }
+}
+
+async function saveAndNext() {
+  if (annotation().status === 'unreviewed') {
+    annotation().status = manifest.kind === 'base-audit' ? 'clean' : 'ok';
+    $('status').value = annotation().status;
+  }
+  await save();
+  await show(index + 1);
+}
+
+function onKeyDown(event) {
+  const tag = document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    save();
+    return;
+  }
+  if (event.key === 'ArrowLeft') show(index - 1);
+  else if (event.key === 'ArrowRight') show(index + 1);
+  else if (event.key.toLowerCase() === 'h') setMode('hole');
+  else if (event.key.toLowerCase() === 'd') setMode('damage');
+  else if (event.key.toLowerCase() === 'f') fit();
+  else if (event.key === 'Delete' || event.key === 'Backspace') removeSelected();
+  else if (['0', '1', '2'].includes(event.key)) $('spot').value = event.key;
+}
+
+setMode('hole');
+init();
+</script>
+</body>
+</html>

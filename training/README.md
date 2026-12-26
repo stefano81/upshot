@@ -107,6 +107,29 @@ uv run python -m data.longitudinal --base real --no-damage \
   --rectified 512 --spot-size 512 --out data/generated/ab-real
 ```
 
+## Local annotation
+
+`tools/annotation_pack.py` builds two local packs, and
+`tools/annotate.py` serves a browser annotator on 127.0.0.1. The
+base-audit pack reviews every real base (clean/reject plus ghost
+holes). The eval pack is source-disjoint from those bases, pre-loads
+the high-precision proxy centers, and shows the denser proxy as
+click-to-accept suggestions.
+
+```
+uv run python -m tools.annotation_pack bases \
+  --out ../debug_out/annotation/bases
+uv run python -m tools.annotation_pack eval \
+  --out ../debug_out/annotation/eval
+uv run python -m tools.annotate \
+  ../debug_out/annotation/bases/manifest.json
+```
+
+Hole centers, damage boxes, per-spot labels, notes and review status
+autosave to `annotations.json` with a JSONL export next to the
+manifest. Source photos, manifests and annotations stay under the
+gitignored `debug_out/`; only the tool code is committed.
+
 ## The readout experiment (#127)
 
 `experiments/readout_comparison.py` compares the production windowed
@@ -149,6 +172,7 @@ training/
   common/         shared training code: the TinyFpn backbone,
                   augmentation, the trainer loop
   experiments/    path-driven comparisons (the #127 readout study)
+  tools/          local annotation packs and the browser annotator
   tests/          pytest — the same suite CI runs
 ```
 
