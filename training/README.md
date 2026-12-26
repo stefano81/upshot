@@ -47,6 +47,46 @@ UPSHOT_ZONE_COCO=/path/to/v2-coco uv run python -m pytest tests/test_zone_seed.p
 UPSHOT_BBOX_COCO=/path/to/bbox-coco uv run python -m pytest tests/test_bbox_seed.py -q
 ```
 
+## Same-face end sequences
+
+`data/generate_sequences.py` builds deterministic four-end sequences for
+temporal hole detection: one fixed face, cumulative holes (2 → 4 → 6 →
+8), and small camera-pose changes. It covers the 40 cm single face,
+vertical 3-spot and triangular 3-spot.
+
+```
+uv run python -m data.generate_sequences
+# -> data/generated/{single,vertical,triangular}/
+```
+
+Each face directory holds `end_N.png`, per-spot rectified images and
+`sequence.json` (cumulative/new holes plus the exact homographies).
+The generator refuses to overwrite a non-empty output directory unless
+`--force` is passed.
+
+### Longitudinal practice rounds
+
+`data/longitudinal.py` scales that idea into a training dataset: several
+seeded practice rounds per face, each starting empty and accumulating
+holes over seven ends. Across rounds it varies hole layout, base
+perspective, lighting, background and static wear; within a round the
+camera moves only slightly. The default is 42 rounds per face
+(about 300 MB). Splits are whole rounds — rounds 10 and 11 per face
+are validation and test, so adding training rounds never moves an
+evaluated face into train and a face never leaks across splits.
+
+```
+uv run python -m data.longitudinal
+# -> data/generated/longitudinal/
+```
+
+The output carries `manifest.json`, `samples.jsonl` (one alignment /
+detection sample per end and spot, with `previous_sample_id` continuity
+links) and per-round `sequence.json` files with cumulative holes, rim
+keypoints and exact homographies. Use `--rounds`, `--ends`,
+`--holes-per-end`, `--faces` and `--seed` to size or reproduce a
+generation run.
+
 ## The readout experiment (#127)
 
 `experiments/readout_comparison.py` compares the production windowed
