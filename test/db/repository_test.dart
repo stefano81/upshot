@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,6 +36,27 @@ void main() {
     expect(profiles.single.name, 'My bow');
     expect(profiles.single.type, EquipmentType.recurve);
     expect(profiles.single.specs, isNull);
+  });
+
+  test('a type name this build does not know reads as other', () async {
+    // A row written by a newer build (sync, backup restore) carries a
+    // raw name the enum does not have; the read must not throw.
+    await db.customInsert(
+      'INSERT INTO equipment_profiles '
+      '(id, name, type, specs, created_at, modified_at, archived) '
+      'VALUES (?, ?, ?, NULL, ?, ?, 0)',
+      variables: [
+        Variable.withString('e-future'),
+        Variable.withString('Future bow'),
+        Variable.withString('futureBow'),
+        Variable.withDateTime(DateTime(2026)),
+        Variable.withDateTime(DateTime(2026)),
+      ],
+      updates: {db.equipmentProfiles},
+    );
+    final profile = (await repo.watchEquipment().first).single;
+    expect(profile.name, 'Future bow');
+    expect(profile.type, EquipmentType.other);
   });
 
   test('equipment specs round-trip through the specs column', () async {

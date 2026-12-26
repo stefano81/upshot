@@ -193,7 +193,7 @@ class $EquipmentProfilesTable extends EquipmentProfiles
   }
 
   static JsonTypeConverter2<EquipmentType, String, String> $convertertype =
-      const EnumNameConverter<EquipmentType>(EquipmentType.values);
+      const EquipmentTypeConverter();
 }
 
 class EquipmentProfileRow extends DataClass

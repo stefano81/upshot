@@ -14,6 +14,11 @@ import 'package:drift/drift.dart';
 
 import '../domain/equipment.dart';
 import '../domain/session.dart';
+import 'equipment_type_converter.dart';
+
+// Re-exported for the generated `database.g.dart`, which references
+// the converter and imports this file.
+export 'equipment_type_converter.dart';
 
 /// Row data class is `EquipmentProfileRow` to avoid colliding with the
 /// domain [EquipmentProfile].
@@ -21,7 +26,7 @@ import '../domain/session.dart';
 class EquipmentProfiles extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  TextColumn get type => textEnum<EquipmentType>()();
+  TextColumn get type => text().map(const EquipmentTypeConverter())();
 
   /// Structured setup specs: one versioned-JSON document (see
   /// domain/equipment_specs.dart — decided against normalized
