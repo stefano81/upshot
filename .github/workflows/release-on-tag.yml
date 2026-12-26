@@ -50,24 +50,8 @@ jobs:
           echo "::error::UPSHOT_APP_TOKEN secret is not set — a release build without it cannot talk to the collection service (#54)."
           exit 1
 
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          # Keep in sync with ci.yml and the local toolchain.
-          flutter-version: 3.50.1
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      # Same native OpenCV cache as the other workflows. The iOS
-      # build may use a different build-config directory, so its
-      # first run can still download and compile OpenCV.
-      - name: Cache the opencv_dart native build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
-          key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
-          restore-keys: dartcv4-deps-
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
 
       - name: Tests
         run: flutter test

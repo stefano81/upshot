@@ -1,0 +1,42 @@
+# Shared Flutter toolchain setup for the app workflows. Callers must
+# check out the repository first — a local composite action is resolved
+# from the workspace, not from the runner image.
+
+name: Set up Flutter
+description: Install Flutter, fetch Dart dependencies, and restore the opencv_dart native build cache.
+
+inputs:
+  flutter-version:
+    description: Flutter SDK version. Keep in sync with the local toolchain.
+    required: false
+    default: 3.50.1
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+
+    - name: Fetch Dart dependencies
+      shell: bash
+      run: flutter pub get
+
+    # The opencv_dart native build fetches the ~90 MB OpenCV source
+    # tarball from codeload once per build config, and that fetch is
+    # the chain's flakiest link. Cache each config's whole _deps tree
+    # (sources, fetch stamps, compiled lib): a hit skips the download
+    # and the compile alike. The per-config directory names derive
+    # from the build config, so a restore after an unrelated
+    # dependency bump still hits; the key rides on pubspec.lock
+    # because that pins dartcv4, and with it the OpenCV version. If a
+    # toolchain drift ever invalidates a restored build tree, delete
+    # the cache — the next run rebuilds from source.
+    - name: Cache the opencv_dart native build
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
+        key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
+        restore-keys: dartcv4-deps-

@@ -1,5 +1,6 @@
-# iOS: unit/widget tests, an iOS simulator build, and a launch smoke
-# test. Path filters keep unrelated changes off the macOS runner.
+# iOS: an iOS simulator build and launch smoke test. Path filters keep
+# unrelated changes off the macOS runner. PR/main unit and widget tests
+# run once, in ci.yml; releases keep their own test gate.
 #
 # The launch screenshot is an artifact, not a golden test: it is a
 # quick human check that the app installed and rendered on iOS.
@@ -10,22 +11,20 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/actions/**'
       - 'assets/**'
-      - 'integration_test/**'
       - 'ios/**'
       - 'lib/**'
-      - 'test/**'
       - 'l10n.yaml'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/ios-ci.yml'
   pull_request:
     paths:
+      - '.github/actions/**'
       - 'assets/**'
-      - 'integration_test/**'
       - 'ios/**'
       - 'lib/**'
-      - 'test/**'
       - 'l10n.yaml'
       - 'pubspec.yaml'
       - 'pubspec.lock'
@@ -48,27 +47,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          # Keep in sync with ci.yml and the local toolchain.
-          flutter-version: 3.50.1
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      # Same native OpenCV cache as ci.yml. The iOS build may use a
-      # different build-config directory, so its first run can still
-      # download and compile OpenCV.
-      - name: Cache the opencv_dart native build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
-          key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
-          restore-keys: dartcv4-deps-
-
-      - name: Unit and widget tests
-        run: flutter test
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
 
       - name: Build the iOS simulator app
         run: flutter build ios --simulator --debug
