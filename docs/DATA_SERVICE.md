@@ -337,9 +337,9 @@ labeling or eval-only, never raw into training.
    the first rotation that actually strands enrolled devices.
    **Rejected:** forced updates — a remote minimum-version check
    has the same retroactivity problem as any remote mechanism
-   (shipped builds without it don't check), and Play auto-update
-   plus the explicit 401 message covers the practical need at
-   club scale; the Worker's `DISABLED` fuse remains the
+   (shipped builds without it don't check), and the release
+   channel's update path plus the explicit 401 message covers the
+   practical need at club scale; the Worker's `DISABLED` fuse remains the
    force-everything-off lever.
 2. **Device keypair** — Ed25519, generated on device at opt-in
    (stored in `flutter_secure_storage`). `deviceId` =
@@ -643,7 +643,7 @@ throwaway work.
 - `GET /v1/stats` — `OPERATOR_TOKEN` bearer (operator-only; token
   admins and promoted devices get 403). Device count, today's
   runs/bytes, and the budget-fuse readout — `chargedBytes` (the
-  lifetime counter, not bucket occupancy), `maxBytes`,
+  lifetime-style counter, not live bucket occupancy), `maxBytes`,
   `remainingBytes` — plus the kill-switch states. D1 reads only.
   Implemented for #120's `status` command; the route was documented
   before it existed (#119 SEC-119-27).
@@ -853,7 +853,8 @@ images cannot exist (the record is written first).
 - Per device: 100 runs/day, 50 MB/day (UTC days, matching
   Workers' own reset). Enforced in the same D1 transaction that
   counts the upload. 429 + `Retry-After` to next UTC midnight.
-- **Budget fuse**: lifetime accepted bytes tracked in `meta`; if
+- **Budget fuse**: a lifetime-style accepted-bytes counter tracked
+  in `meta`; if
   it exceeds `MAX_TOTAL_BYTES` (default 8 GB — headroom under the
   10 GB free tier), image PUTs return 503 until the operator
   intervenes. This is the "free tier stays free" guarantee: no

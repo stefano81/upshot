@@ -1,7 +1,7 @@
 /// GET /v1/stats — the operator's budget-fuse readout (docs/
 /// DATA_SERVICE.md "Endpoints", "Quotas & the budget fuse"). D1
 /// reads only: the device registry size, today's accepted upload
-/// counters, and the fuse's lifetime charged bytes against its cap.
+/// counters, and the fuse's lifetime-style charged bytes against its cap.
 /// The docs described this endpoint before it existed (#119
 /// SEC-119-27); #120's `status` command is its first consumer.
 ///

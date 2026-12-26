@@ -139,8 +139,9 @@ form has no "ML training" option):
 Notes for whoever transcribes:
 
 - **Ephemeral = no** for all three: contributed artifacts are
-  stored (90-day lifecycle for images; records kept while the
-  program runs), not processed transiently. Photos of users who
+  stored (30-day quarantine / 90-day approved-corpus lifecycle
+  for images; records kept while the program runs), not processed
+  transiently. Photos of users who
   never opt in never leave the device, so they are not
   "collected" in Play's sense and are not declared.
 - Cloudflare hosting is processing under instruction, not

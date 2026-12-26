@@ -39,9 +39,13 @@ archer, with photo-based arrow recognition as the long-term input method.
   (recurve / compound / barebow / traditional / longbow / historical / other,
   with free-form attributes) so score shifts can be correlated with setup
   changes.
-- **Photos**: one photo per end is kept (not discarded after scoring).
-  Backup decided: Cloudflare R2 behind a Worker proxy (see "Decided");
-  the `PhotoStore` abstraction isolates the implementation.
+- **Photos**: one photo per end is captured for scoring; retention
+  follows the 2026-12-19 photo-retention decision below (transient
+  unless consent or the developer switch persists it; resolved
+  upload entries are consumed unless the keep-photos switch holds
+  them). Backup decided: Cloudflare R2 behind a Worker proxy (see
+  "Decided"); the `PhotoStore` abstraction isolates the
+  implementation.
 
 ## Input strategy (phased)
 
@@ -452,8 +456,9 @@ measured against the same scenario.
   count records the count.
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
-  interface; presigned URLs minted by a Cloudflare Worker keep bucket
-  credentials out of the app. Volume: one photo per end, ~1.5 MB after
+  interface; the original sketch used presigned URLs minted by a
+  Cloudflare Worker, superseded by the streaming-proxy refinement
+  below. Volume: one photo per end, ~1.5 MB after
   downscale ≈ 700 MB/year, so the tier has years of headroom. Rejected:
   Firebase Storage (no longer available on the free Spark plan — Blaze
   with a card on file only), Supabase (1 GB storage, projects pause

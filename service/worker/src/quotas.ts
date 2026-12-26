@@ -126,9 +126,9 @@ async function bucketOccupancy(env: Env): Promise<number> {
 
 /**
  * Rebase the fuse to actual R2 occupancy (#150). Deletes and
- * lifecycle expiry do not decrement the counter, so a lifetime
- * accepted-bytes total eventually trips the fuse on a nearly empty
- * bucket. This is the operator's recovery path.
+ * lifecycle expiry do not decrement the counter, so a lifetime-
+ * style accepted-bytes total eventually trips the fuse on a nearly
+ * empty bucket. This is the operator's recovery path.
  *
  * The update is an atomic delta, not a blind set: concurrent upload
  * increments that land after the D1 read are preserved, and the

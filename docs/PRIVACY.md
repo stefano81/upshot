@@ -1,6 +1,6 @@
 # Upshot — privacy policy
 
-Effective date: 2026-12-25.
+Effective date: 2026-12-26.
 
 Upshot is a personal archery scoring and training app, developed by
 Stefano Braghin (the data controller for everything below). It is
@@ -39,11 +39,13 @@ never your photos; see "How the data is handled".)
   recognition run (what the engine proposed and what you
   corrected) and its photo, kept on your device as the pending
   upload batch. Each photo is deleted once everything it can
-  contribute has been uploaded; revoking consent deletes what
-  never uploaded.
+  contribute has been uploaded; revoking consent removes the
+  pending records immediately and the photo once the current end
+  no longer uses it.
 
-Uninstalling the app removes all of it — including your local
-history, which cannot be recovered.
+Uninstalling removes the app's local data. Android backup may
+restore sessions, scores, and settings on reinstall; photos and
+the recognition program's key are excluded from that backup.
 
 ## The recognition-data program (optional, off by default)
 
@@ -76,7 +78,8 @@ sent along, so records can be interpreted correctly.
 - The service storing contributions runs on Cloudflare and is
   operated solely by the developer. Processing of the corpus
   (training, evaluation) happens on the developer's own machines —
-  your photos are never sent to a third-party service.
+  your photos are never sent to a third-party training or
+  inference service.
 - Contributions travel over an encrypted connection: the app
   connects to the service over https only — plain unencrypted
   http is refused, except for development endpoints on your own
@@ -106,9 +109,9 @@ sent along, so records can be interpreted correctly.
 - You can have everything your device contributed deleted at any
   time: the delete button in the recognition-data section of
   Settings sends a signed delete request that wipes the device's
-  entire stored data in one operation (the private email address
-  above reaches the developer for anything else). Deletion is
-  permanent
+  contributions from the service in one operation (the private
+  email address above reaches the developer for anything else).
+  Deletion is permanent
   — rejoining later uses a new service identity.
 - Data on your device is yours: uninstalling removes it entirely.
 
@@ -123,10 +126,8 @@ sent along, so records can be interpreted correctly.
   (security measures, breach notification, cross-border transfer
   mechanisms) and the [subprocessor list](https://www.cloudflare.com/gdpr/subprocessors/)
   it maintains for its own suppliers.
-- **Google Play** distributes the app; Google's own terms apply to
-  the download itself. Google also stores your device's Android
-  backup (see above) — which for this app means your sessions,
-  scores, and settings.
+- **Google** stores your device's Android backup (see above) —
+  which for this app means your sessions, scores, and settings.
 - **GitHub** hosts the source code and this policy.
 
 No one else receives your data. Upshot does not sell or share it,
