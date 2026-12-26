@@ -34,10 +34,10 @@ import { stripJpegMetadata } from './jpeg';
 import {
   badRequest,
   budgetExceeded,
-  contentLengthExceeds,
   forbidden,
   imageUploadsDisabled,
   quotaExceeded,
+  readBodyWithCap,
   runNotFound,
   tooLarge,
   unauthorized,
@@ -81,9 +81,9 @@ async function discardWriteIfDeviceInactive(
 }
 
 export async function handleRuns(request: Request, env: Env): Promise<Response> {
-  if (contentLengthExceeds(request, MAX_RUN_BYTES)) return tooLarge(MAX_RUN_BYTES);
-  const body = new Uint8Array(await request.arrayBuffer());
-  if (body.byteLength > MAX_RUN_BYTES) return tooLarge(MAX_RUN_BYTES);
+  const body = await readBodyWithCap(request, MAX_RUN_BYTES);
+  if (!body.ok) return tooLarge(MAX_RUN_BYTES);
+  const bytes = body.bytes;
 
   const headers = parseDeviceAuthHeaders(request);
   if (headers === null) return unauthorized();
@@ -98,7 +98,7 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
   const validSignature = await verifyDeviceSignature({
     method: request.method,
     path: url.pathname,
-    body,
+    body: bytes,
     timestamp: headers.timestamp,
     signatureBase64: headers.signature,
     publicKeySpkiBase64: device.public_key,
@@ -107,7 +107,7 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
 
   let value: unknown;
   try {
-    value = JSON.parse(new TextDecoder().decode(body));
+    value = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return badRequest('body is not valid JSON');
   }
@@ -127,7 +127,7 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
   // The schema already pinned runId to a strict UUID, so the key
   // below is traversal-proof: only the server derives the full path.
   const key = runKey(headers.deviceId, record.runId);
-  const bodyHash = await sha256Hex(body);
+  const bodyHash = await sha256Hex(bytes);
 
   const existing = await env.BUCKET.head(key);
   if (existing?.customMetadata?.sha256 === bodyHash) {
@@ -135,10 +135,10 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
     return jsonResponse({ runId: record.runId }, 201);
   }
 
-  const quota = await consumeRunQuota(env, headers.deviceId, body.byteLength);
+  const quota = await consumeRunQuota(env, headers.deviceId, bytes.byteLength);
   if (!quota.ok) return quotaExceeded(quota.retryAfterSeconds);
 
-  await env.BUCKET.put(key, body, { customMetadata: { sha256: bodyHash } });
+  await env.BUCKET.put(key, bytes, { customMetadata: { sha256: bodyHash } });
   if (await discardWriteIfDeviceInactive(env, headers.deviceId, key)) {
     return forbidden();
   }
@@ -180,9 +180,9 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
     return imageUploadsDisabled();
   }
 
-  if (contentLengthExceeds(request, MAX_IMAGE_BYTES)) return tooLarge(MAX_IMAGE_BYTES);
-  const body = new Uint8Array(await request.arrayBuffer());
-  if (body.byteLength > MAX_IMAGE_BYTES) return tooLarge(MAX_IMAGE_BYTES);
+  const body = await readBodyWithCap(request, MAX_IMAGE_BYTES);
+  if (!body.ok) return tooLarge(MAX_IMAGE_BYTES);
+  const bytes = body.bytes;
 
   const headers = parseDeviceAuthHeaders(request);
   if (headers === null) return unauthorized();
@@ -197,14 +197,14 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
   const validSignature = await verifyDeviceSignature({
     method: request.method,
     path: url.pathname,
-    body,
+    body: bytes,
     timestamp: headers.timestamp,
     signatureBase64: headers.signature,
     publicKeySpkiBase64: device.public_key,
   });
   if (!validSignature) return unauthorized();
 
-  const bodyHash = await sha256Hex(body);
+  const bodyHash = await sha256Hex(bytes);
   const key = quarantineKey(headers.deviceId, runId);
 
   // Head-first idempotency, mirroring handleRuns: bytes already
@@ -251,7 +251,7 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
   // app-re-encoded artifacts — so stored === artifactHash bytes for
   // every legit client. Unparseable = out of contract (422), the
   // loud canary if the app's encoder ever regresses.
-  const sanitized = stripJpegMetadata(body);
+  const sanitized = stripJpegMetadata(bytes);
   if (!sanitized.ok) {
     return unprocessable('image is not a parseable JPEG');
   }

@@ -15,11 +15,11 @@ import { handleRegister } from './register';
 import { handleImagePut, handleRuns } from './runs';
 import { handleStats } from './stats';
 import {
-  contentLengthExceeds,
   errorResponse,
   jsonResponse,
   methodNotAllowed,
   notFound,
+  readBodyWithCap,
   secretsMisconfigured,
   secretsMissing,
   serviceDisabled,
@@ -131,14 +131,13 @@ export default {
       if (path.startsWith('/v1/admin/')) {
         // Bodies are read once here and threaded through: requireAdmin
         // verifies device signatures over exactly these bytes. The
-        // Content-Length pre-check rejects an over-cap body before it
-        // is buffered (#119 SEC-119-25).
-        if (contentLengthExceeds(request, MAX_ADMIN_BYTES)) return tooLarge(MAX_ADMIN_BYTES);
-        const body = new Uint8Array(await request.arrayBuffer());
-        if (body.byteLength > MAX_ADMIN_BYTES) return tooLarge(MAX_ADMIN_BYTES);
-        const actor = await requireAdmin(request, env, body);
+        // capped reader rejects an over-cap body before it is fully
+        // buffered, including chunked/unknown-length requests.
+        const body = await readBodyWithCap(request, MAX_ADMIN_BYTES);
+        if (!body.ok) return tooLarge(MAX_ADMIN_BYTES);
+        const actor = await requireAdmin(request, env, body.bytes);
         if (actor === null) return unauthorized();
-        return handleAdmin(request, env, path, body, actor);
+        return handleAdmin(request, env, path, body.bytes, actor);
       }
 
       const imageMatch = RUN_IMAGE_PATH.exec(path);

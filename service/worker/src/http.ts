@@ -84,11 +84,10 @@ export const identityDead = () =>
 export const codeAlreadyUsed = () =>
   errorResponse(409, 'code_already_used', 'enrollment code has been redeemed; cannot revoke');
 
-/** Reads and parses a JSON body, bounded by `max` bytes. */
 /// Rejects an over-cap body from its Content-Length before it is
-/// buffered (#119 SEC-119-25). Chunked or unknown-length bodies
-/// still hit the post-read cap below; this closes the common case
-/// without reading the bytes.
+/// buffered (#119 SEC-119-25). Chunked or unknown-length bodies are
+/// bounded by [readBodyWithCap] instead, which stops at the cap and
+/// cancels the stream rather than buffering the whole body.
 export function contentLengthExceeds(request: Request, max: number): boolean {
   const raw = request.headers.get('content-length');
   if (raw === null) return false;
@@ -96,15 +95,58 @@ export function contentLengthExceeds(request: Request, max: number): boolean {
   return Number.isFinite(length) && length > max;
 }
 
+export type CappedBody = { ok: true; bytes: Uint8Array } | { ok: false; status: 413 };
+
+/// Reads at most `max` bytes. A declared over-cap Content-Length is
+/// refused before reading; a chunked/unknown-length body is streamed
+/// and cancelled as soon as it exceeds the cap, so it never gets
+/// buffered whole (#119 residual). The returned bytes are exactly
+/// what the caller hashes/parses.
+export async function readBodyWithCap(request: Request, max: number): Promise<CappedBody> {
+  if (contentLengthExceeds(request, max)) return { ok: false, status: 413 };
+  if (request.body === null) return { ok: true, bytes: new Uint8Array() };
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value === undefined) continue;
+      total += value.byteLength;
+      if (total > max) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The stream may already be errored/closed; the 413 stands.
+        }
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes };
+}
+
+/** Reads and parses a JSON body, bounded by `max` bytes. */
 export async function readJsonBody(
   request: Request,
   max: number,
 ): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
-  if (contentLengthExceeds(request, max)) return { ok: false, status: 413 };
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.byteLength > max) return { ok: false, status: 413 };
+  const body = await readBodyWithCap(request, max);
+  if (!body.ok) return body;
   try {
-    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) };
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(body.bytes)) };
   } catch {
     return { ok: false, status: 400 };
   }
