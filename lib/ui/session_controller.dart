@@ -91,7 +91,7 @@ final durablePhotoStoreProvider = Provider<PhotoStore>(
 /// share-backlog retention deletes fully-resolved entries, rows
 /// before files, held by the developer keep-photos switch.
 final uploadQueueProvider = Provider<UploadQueue>((ref) {
-  return UploadQueue(
+  final queue = UploadQueue(
     photos: ref.watch(durablePhotoStoreProvider),
     client: ref.watch(collectionClientProvider),
     identities: ref.watch(deviceIdentityProvider),
@@ -126,6 +126,18 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
           0;
     },
   );
+  // A revocation sweep can strip an entry's pending records while
+  // the live end still holds its photo. Retry the file half when
+  // the end changes (or the session parks); the queue no-ops unless
+  // a sweep is actually pending.
+  ref.listen<String?>(
+    sessionProvider.select((session) => session?.currentEndId),
+    (previous, next) {
+      if (previous == next) return;
+      unawaited(queue.retryDeferredConsumption());
+    },
+  );
+  return queue;
 });
 
 /// Whether the target section scores on the end's photo (when one is

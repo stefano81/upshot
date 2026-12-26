@@ -804,12 +804,15 @@ void main() {
     late List<String> consumedRows;
     late Set<String> heldByLiveEnd;
 
-    UploadQueue consumingQueue({bool consume = true}) => UploadQueue(
+    UploadQueue consumingQueue({
+      bool consume = true,
+      bool Function()? consent,
+    }) => UploadQueue(
       photos: photos,
       client: client,
       identities: identities,
       credentials: _FakeCredentials(appToken: 'app-token'),
-      consent: () async => receipt,
+      consent: () async => (consent?.call() ?? true) ? receipt : null,
       appVersion: () async => '1.2.3+42',
       consumeResolved: () async => consume,
       onConsumed: (hash) async {
@@ -947,6 +950,99 @@ void main() {
         expect(consumedRows, [photoHash]);
         expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
         expect(photos.stored.containsKey(photoHash), isFalse);
+      },
+    );
+
+    test(
+      'revocation strips pending records when the live end holds the photo',
+      () async {
+        heldByLiveEnd.add(photoHash);
+        sidecarRecord();
+        final consuming = consumingQueue(consent: () => false);
+
+        await consuming.dropPending();
+
+        // The bytes stay for the live end, but the pending record is
+        // already gone — it cannot ride a later consent act.
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash[photoHash], isEmpty);
+        expect(photos.stored.containsKey(photoHash), isTrue);
+      },
+    );
+
+    test(
+      'revocation keeps uploaded markers when the live end holds the photo',
+      () async {
+        heldByLiveEnd.add(photoHash);
+        final pending = atPhoto(
+          _record('00000000-0000-4000-8000-000000000001'),
+        );
+        final uploadedBase = atPhoto(
+          _record('00000000-0000-4000-8000-000000000002'),
+        );
+        photos.runRecordsByHash[photoHash] = [
+          pending,
+          RunRecord(
+            runId: uploadedBase.runId,
+            recordedAt: uploadedBase.recordedAt,
+            engine: uploadedBase.engine,
+            photo: uploadedBase.photo,
+            calibration: uploadedBase.calibration,
+            candidates: uploadedBase.candidates,
+            arrows: uploadedBase.arrows,
+            context: uploadedBase.context,
+            uploadedAt: DateTime.utc(2026, 12, 25),
+          ),
+        ];
+        final consuming = consumingQueue(consent: () => false);
+
+        await consuming.dropPending();
+
+        final kept = photos.runRecordsByHash[photoHash]!;
+        expect(kept, hasLength(1));
+        expect(kept.single.runId, uploadedBase.runId);
+        expect(kept.single.uploadedAt, isNotNull);
+        expect(photos.stored.containsKey(photoHash), isTrue);
+      },
+    );
+
+    test('deferred consumption deletes the held photo after release', () async {
+      heldByLiveEnd.add(photoHash);
+      sidecarRecord();
+      final consuming = consumingQueue(consent: () => false);
+      await consuming.dropPending();
+      heldByLiveEnd.clear();
+
+      await consuming.retryDeferredConsumption();
+
+      expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+      expect(photos.stored.containsKey(photoHash), isFalse);
+    });
+
+    test('a revoked live-end backlog never uploads after re-consent', () async {
+      var consentOn = false;
+      heldByLiveEnd.add(photoHash);
+      sidecarRecord();
+      final consuming = consumingQueue(consent: () => consentOn);
+      await consuming.dropPending();
+      heldByLiveEnd.clear();
+
+      consentOn = true;
+      await consuming.process();
+
+      expect(client.uploadRunBodies, isEmpty);
+      expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+    });
+
+    test(
+      'a live-end change without revocation does not strip records',
+      () async {
+        sidecarRecord();
+        final consuming = consumingQueue(consent: () => false);
+
+        await consuming.retryDeferredConsumption();
+
+        expect(photos.runRecordsByHash[photoHash], hasLength(1));
       },
     );
 

@@ -121,6 +121,11 @@ class UploadQueue {
   bool _running = false;
   bool _rerun = false;
 
+  /// Set by a revocation sweep that found an entry held by the live
+  /// end. Cleared when the backlog drains, or when the keep-photos
+  /// switch takes over retention.
+  bool _revocationSweepPending = false;
+
   /// Serializes passes and revocation's sweep (#68): the sweep must
   /// never interleave with a running pass — the pass checkpoints
   /// its in-memory record list per entry, and a sweep rewritten in
@@ -170,7 +175,10 @@ class UploadQueue {
     if (await consent() == null) return;
 
     final hashes = await photos.photoHashesWithRunRecords();
-    if (hashes.isEmpty) return;
+    if (hashes.isEmpty) {
+      _revocationSweepPending = false;
+      return;
+    }
 
     // No identity → never enrolled → nothing to sign with.
     final identity = await identities.load();
@@ -255,6 +263,10 @@ class UploadQueue {
       }
       if (dirty) await _checkpoint(hash, records);
       await _maybeConsume(hash, records);
+    }
+    if (_revocationSweepPending &&
+        (await photos.photoHashesWithRunRecords()).isEmpty) {
+      _revocationSweepPending = false;
     }
   }
 
@@ -432,10 +444,12 @@ class UploadQueue {
   /// path for what already left the device.
   ///
   /// With consumption on (the share-backlog retention), revocation
-  /// resolves every remaining entry — nothing will ever upload
-  /// again, so the whole backlog goes: photos, sidecars, rows. The
-  /// keep-photos switch holds the raw material here as everywhere
-  /// else, falling back to the marker filter above it.
+  /// strips every not-yet-uploaded record immediately. Photos whose
+  /// rows are gone are deleted; a photo still referenced by the live
+  /// end keeps its bytes until the end changes, then
+  /// [retryDeferredConsumption] consumes it. The keep-photos switch
+  /// holds the raw material here as everywhere else, falling back to
+  /// the marker filter above it.
   ///
   /// Serialized with passes (#68): called while a pass is
   /// mid-flight — the settings screen's revoke-then-drop sequence —
@@ -443,8 +457,29 @@ class UploadQueue {
   /// sweep owns the backlog with no checkpoint racing it back.
   Future<void> dropPending() => _serialize(_dropPending);
 
+  /// Retries the file-consumption half of a revocation sweep after
+  /// the live end changes. The records were already stripped when
+  /// the sweep found the photo held; only the bytes remain. With
+  /// consent back on, the normal pass owns consumption (and must
+  /// not strip pending records), so it is kicked instead.
+  Future<void> retryDeferredConsumption() =>
+      _serialize(_retryDeferredConsumption);
+
+  Future<void> _retryDeferredConsumption() async {
+    if (!_revocationSweepPending) return;
+    if (await consent() != null) {
+      // Keep the flag armed until the normal pass has drained the
+      // backlog; a live end can still hold the bytes.
+      kick();
+      return;
+    }
+    await _dropPending();
+  }
+
   Future<void> _dropPending() async {
+    _revocationSweepPending = true;
     final consume = await consumeResolved();
+    var heldByLiveEnd = false;
     for (final hash in await photos.photoHashesWithRunRecords()) {
       final List<RunRecord> records;
       try {
@@ -455,16 +490,29 @@ class UploadQueue {
       if (consume) {
         if (await onConsumed(hash)) {
           await photos.delete(hash);
+        } else {
+          // The live end still needs the bytes. Strip the pending
+          // records anyway: they must never ride a later consent
+          // act. The file waits for retryDeferredConsumption().
+          heldByLiveEnd = true;
+          await _stripPending(hash, records);
         }
         continue;
       }
-      final kept = [
-        for (final record in records)
-          if (record.uploadedAt != null) record,
-      ];
-      if (kept.length != records.length) {
-        await photos.replaceRunRecords(hash, kept);
-      }
+      await _stripPending(hash, records);
+    }
+    _revocationSweepPending = consume && heldByLiveEnd;
+  }
+
+  /// Drops never-uploaded records from [hash]'s sidecar, preserving
+  /// uploaded markers (delete-my-data is their erasure path).
+  Future<void> _stripPending(String hash, List<RunRecord> records) async {
+    final kept = [
+      for (final record in records)
+        if (record.uploadedAt != null) record,
+    ];
+    if (kept.length != records.length) {
+      await photos.replaceRunRecords(hash, kept);
     }
   }
 }

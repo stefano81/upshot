@@ -673,8 +673,9 @@ measured against the same scenario.
   completes the rule: a fully-resolved entry — its sidecar's every
   record uploaded, or policy-excluded (the ~90% of clean runs the
   subsample never shares) — is consumed, rows before files;
-  revocation consumes the whole remaining backlog; the dev switch
-  holds everything. The one accepted loss: an interrupted end's
+  revocation strips the whole remaining backlog immediately, and a
+  photo held by the live end is consumed when the end changes
+  (#68); the dev switch holds everything. The one accepted loss: an interrupted end's
   photo scoring does not resume after a process kill (the UI
   already falls back to the face view; a re-shot is one tap).
   Android cloud backup stays on for the scores DB and settings but
