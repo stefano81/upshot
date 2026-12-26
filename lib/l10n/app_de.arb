@@ -917,5 +917,18 @@
   "aboutAcknowledgement": "With the support of Millennium Archers",
   "engineDescription": "Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.",
   "engineAiLabel": "AI",
-  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation."
+  "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.",
+  "equipmentTypeRecurve": "Recurve",
+  "equipmentTypeCompound": "Compound",
+  "equipmentTypeBarebow": "Barebow",
+  "equipmentTypeTraditional": "Traditional",
+  "equipmentTypeLongbow": "Longbow",
+  "equipmentTypeHistorical": "Historical",
+  "equipmentTypeHorsebow": "Mongolian horsebow",
+  "equipmentTypeOther": "Other",
+  "consentTitle": "Help improve Upshot’s recognition engines.",
+  "consentWhat": "If you opt in, Upshot will send the recognition results and your corrections, target and calibration information, and a copy of the photo reduced to 1024 pixels on its long edge (never the original). These contributions are linked only to a device-generated identifier: no account, email address or name. Location and camera metadata are stripped. Contributions are used only to train and evaluate Upshot’s recognition engines; they are not published or redistributed as a dataset.",
+  "consentRights": "This is entirely optional and off until you switch it on. You can switch it off at any time and request permanent deletion of everything your device contributed; rejoining uses a new service identity. Unreviewed images are deleted after 30 days; images approved for training are deleted after 90 days. Recognition records are kept while the program runs.",
+  "consentNot": "No analytics, advertising or tracking. Nothing else leaves your phone.",
+  "consentClosing": "By enabling this setting, you consent to the collection and use described above."
 }
