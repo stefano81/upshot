@@ -44,9 +44,12 @@ import 'admin_credentials.dart';
 import 'collection_client.dart';
 import 'device_identity.dart';
 import 'transport.dart';
+import 'upload_screener.dart';
 
 /// The queue's clock — injectable so tests schedule deterministically.
 DateTime Function() queueClock = DateTime.now;
+
+typedef _Artifact = ({Uint8List bytes, String hash, int width, int height});
 
 /// One pass of the queue. Constructed through [uploadQueueProvider]
 /// (ui/session_controller.dart) over the app's real seams; plain
@@ -59,6 +62,7 @@ class UploadQueue {
     required this.credentials,
     required this.consent,
     required this.appVersion,
+    required this.screener,
     this.maxArtifactDimension = 1024,
     this.consumeResolved = _noConsumption,
     this.onConsumed = _unconditionalConsumed,
@@ -69,6 +73,11 @@ class UploadQueue {
   final CollectionClient client;
   final DeviceIdentityService identities;
   final AdminCredentialStore credentials;
+
+  /// The fail-closed gate every selected record passes before either
+  /// upload call (#121). Old or unassessed records are screened, and
+  /// a non-pass result never reaches the network.
+  final UploadScreener screener;
 
   /// The consent receipt, or null while consent is off — the whole
   /// pass is a no-op then. Read at pass start and again
@@ -210,6 +219,14 @@ class UploadQueue {
 
     final version = await appVersion();
 
+    // #121: screen the whole eligible backlog before any upload.
+    // The model loads once for the batch and is released before the
+    // network phase; the upload loop below re-checks the persisted
+    // verdicts rather than running inference again.
+    if (await _screenBacklog(hashes)) {
+      await screener.release();
+    }
+
     for (final hash in hashes) {
       final List<RunRecord> records;
       try {
@@ -228,7 +245,44 @@ class UploadQueue {
             record.uploadNotBefore!.isAfter(queueClock())) {
           continue;
         }
-        // #68: consent is re-read immediately before every upload.
+
+        final _Artifact? artifact;
+        try {
+          artifact = await _prepareArtifact(hash);
+        } on Object catch (error, stack) {
+          // The old _uploadOne catch: a poison artifact may be
+          // transient, so back off and keep the pass moving.
+          _log(
+            'upload queue: artifact failed for ${record.runId}: $error\n$stack',
+          );
+          records[i] = record.markUploadBackoff(
+            _backoff(queueClock(), record.uploadAttempts),
+          );
+          dirty = true;
+          continue;
+        }
+        if (artifact == null) {
+          // The sidecar outlived its photo: nothing to screen/upload.
+          records[i] = record.markUploadFailed(queueClock());
+          dirty = true;
+          continue;
+        }
+
+        final screened = await _screenRecord(record, artifact);
+        if (!identical(screened, record)) {
+          records[i] = screened;
+          dirty = true;
+          // The verdict is durable before any upload call.
+          await _checkpoint(hash, records);
+        }
+        if (screened.uploadScreen?.isPass != true) {
+          // block, uncertain, or an invalid screener result: never
+          // upload. The record is now settled for this artifact.
+          continue;
+        }
+
+        // #68: consent is re-read immediately before every upload —
+        // after screening too, since inference is not instantaneous.
         // A revocation mid-pass stops the very next record, and the
         // receipt riding the record is the consent current when it
         // leaves the device.
@@ -248,8 +302,8 @@ class UploadQueue {
           identity,
           receipt,
           version,
-          hash,
-          record,
+          screened,
+          artifact,
         );
         records[i] = outcome.record;
         dirty = true;
@@ -270,32 +324,126 @@ class UploadQueue {
     }
   }
 
+  /// Screens every eligible record that lacks a current verdict,
+  /// before the upload loop sends anything. Returns whether any
+  /// inference ran, so the caller can release the model before the
+  /// network phase. Artifacts are re-derived (never retained) to
+  /// keep memory bounded on a large backlog.
+  Future<bool> _screenBacklog(List<String> hashes) async {
+    var screenedAny = false;
+    for (final hash in hashes) {
+      final List<RunRecord> records;
+      try {
+        records = await photos.runRecords(hash);
+      } on FormatException {
+        continue; // the upload loop logs the corrupt sidecar.
+      }
+      var dirty = false;
+      for (var i = 0; i < records.length; i++) {
+        final record = records[i];
+        if (!_policySelects(record)) continue;
+        if (record.uploadNotBefore != null &&
+            record.uploadNotBefore!.isAfter(queueClock())) {
+          continue;
+        }
+        final existing = record.uploadScreen;
+        if (existing != null &&
+            existing.isPass &&
+            screener.covers(existing, artifactHash: existing.artifactHash)) {
+          continue;
+        }
+        final _Artifact? artifact;
+        try {
+          artifact = await _prepareArtifact(hash);
+        } on Object {
+          continue; // the upload loop owns backoff for bad bytes.
+        }
+        if (artifact == null) continue;
+        final screened = await _screenRecord(record, artifact);
+        if (identical(screened, record)) continue;
+        records[i] = screened;
+        dirty = true;
+        screenedAny = true;
+      }
+      if (dirty) {
+        await _checkpoint(hash, records);
+      }
+    }
+    return screenedAny;
+  }
+
+  /// Re-encodes the exact artifact the screener and upload share.
+  /// Null means the sidecar outlived its photo; a decode failure
+  /// throws and is handled as a transient backoff by the caller.
+  Future<_Artifact?> _prepareArtifact(String contentHash) async {
+    final photoBytes = await photos.get(contentHash);
+    if (photoBytes == null) return null;
+    final artifact = _reencodeArtifact(photoBytes, maxArtifactDimension);
+    return (
+      bytes: artifact.bytes,
+      hash: sha256.convert(artifact.bytes).toString(),
+      width: artifact.width,
+      height: artifact.height,
+    );
+  }
+
+  /// Returns [record] unchanged when its persisted verdict covers
+  /// this exact artifact and screener version; otherwise screens and
+  /// returns a copy with the new queue-local verdict. A screener
+  /// that throws or returns an inconsistent result becomes
+  /// `uncertain`, never an upload.
+  Future<RunRecord> _screenRecord(RunRecord record, _Artifact artifact) async {
+    if (screener.covers(record.uploadScreen, artifactHash: artifact.hash)) {
+      return record;
+    }
+    final request = UploadScreenRequest(
+      artifactBytes: artifact.bytes,
+      artifactHash: artifact.hash,
+      record: record,
+      screenedAt: queueClock(),
+    );
+    RunUploadScreen screen;
+    try {
+      screen = await screener.screen(request);
+    } on Object catch (error, stack) {
+      _log('upload queue: screener failed for ${record.runId}: $error\n$stack');
+      screen = _screenerError(request);
+    }
+    if (screen.schemaVersion != RunUploadScreen.currentSchemaVersion ||
+        screen.screenerVersion != screener.version ||
+        screen.artifactHash != artifact.hash) {
+      _log('upload queue: screener returned an inconsistent result');
+      screen = _screenerError(request);
+    }
+    return record.withUploadScreen(screen);
+  }
+
+  RunUploadScreen _screenerError(UploadScreenRequest request) =>
+      RunUploadScreen(
+        schemaVersion: RunUploadScreen.currentSchemaVersion,
+        screenerVersion: screener.version,
+        artifactHash: request.artifactHash,
+        verdict: RunUploadScreenVerdict.uncertain,
+        reasons: const [RunUploadScreenReason.screenerError],
+        screenedAt: request.screenedAt,
+      );
+
   Future<({RunRecord record, bool continuePass})> _uploadOne(
     Uri base,
     String appToken,
     DeviceIdentity identity,
     RunConsentReceipt receipt,
     String? version,
-    String contentHash,
     RunRecord record,
+    _Artifact artifact,
   ) async {
     final now = queueClock();
     try {
-      // The artifact: re-encode from the stored photo; the record's
-      // artifact fields describe exactly these bytes.
-      final photoBytes = await photos.get(contentHash);
-      if (photoBytes == null) {
-        // The sidecar outlived its photo (nothing should let that
-        // happen — delete removes both); nothing to upload.
-        return (record: record.markUploadFailed(now), continuePass: true);
-      }
-      final artifact = _reencodeArtifact(photoBytes, maxArtifactDimension);
-      final artifactHash = sha256.convert(artifact.bytes).toString();
       final upload = record.forUpload(
         deviceId: identity.deviceId,
         appVersion: version,
         receipt: receipt,
-        artifactHash: artifactHash,
+        artifactHash: artifact.hash,
         artifactWidth: artifact.width,
         artifactHeight: artifact.height,
         artifactBytes: artifact.bytes.length,
@@ -395,6 +543,17 @@ class UploadQueue {
   bool _isResolved(RunRecord record) =>
       !record.uploadFailedPermanently && !_policySelects(record);
 
+  /// A non-pass verdict from the current screener settles this
+  /// record: it must never upload, and it is no longer backlog work.
+  /// A stale verdict from an older screener/model does not settle it
+  /// — the pass re-assesses it.
+  bool _screenSettled(RunRecord record) {
+    final screen = record.uploadScreen;
+    return screen != null &&
+        !screen.isPass &&
+        screener.covers(screen, artifactHash: screen.artifactHash);
+  }
+
   /// The upload policy (#44): interesting runs always upload; clean
   /// runs (pure agreement) subsample to ~10% — the true negatives
   /// that guard against regression.
@@ -403,6 +562,8 @@ class UploadQueue {
     // A deterministic 4xx (or missing photo) is permanent: retrying
     // cannot help, and selecting it would stall the records behind it.
     if (record.uploadFailedPermanently) return false;
+    // A current block/uncertain verdict is final for this artifact.
+    if (_screenSettled(record)) return false;
     // #62/#63's verdict events (#63's field telemetry): a layout
     // mismatch (the abort the check caught), a selection the user
     // answered, or a seam relax — the field-failure runs the
@@ -550,6 +711,29 @@ DateTime _nextUtcMidnight(DateTime now) {
 ) => processArtifact(photoBytes, maxDimension: maxDimension);
 
 extension _RunRecordUploadOps on RunRecord {
+  /// The sidecar copy with a fresh queue-local screening verdict.
+  /// All contract and queue-local fields survive.
+  RunRecord withUploadScreen(RunUploadScreen screen) => RunRecord(
+    runId: runId,
+    recordedAt: recordedAt,
+    deviceId: deviceId,
+    appVersion: appVersion,
+    consent: consent,
+    uploadedAt: uploadedAt,
+    uploadAttempts: uploadAttempts,
+    uploadNotBefore: uploadNotBefore,
+    uploadFailedPermanently: uploadFailedPermanently,
+    uploadScreen: screen,
+    engine: engine,
+    photo: photo,
+    calibration: calibration,
+    candidates: candidates,
+    arrows: arrows,
+    layoutChecks: layoutChecks,
+    selection: selection,
+    context: context,
+  );
+
   /// The uploaded copy: the contract fields filled, the queue-local
   /// markers stripped — retries must be byte-identical for
   /// idempotency, and the local state never leaves the device.
@@ -592,6 +776,7 @@ extension _RunRecordUploadOps on RunRecord {
     uploadedAt: at,
     uploadAttempts: 0,
     uploadFailedPermanently: false,
+    uploadScreen: uploadScreen,
     engine: engine,
     photo: photo,
     calibration: calibration,
@@ -609,6 +794,7 @@ extension _RunRecordUploadOps on RunRecord {
     uploadAttempts: uploadAttempts + 1,
     uploadNotBefore: _backoff(at, uploadAttempts + 1),
     uploadFailedPermanently: true,
+    uploadScreen: uploadScreen,
     engine: engine,
     photo: photo,
     calibration: calibration,
@@ -626,6 +812,7 @@ extension _RunRecordUploadOps on RunRecord {
     uploadAttempts: uploadAttempts + 1,
     uploadNotBefore: notBefore,
     uploadFailedPermanently: uploadFailedPermanently,
+    uploadScreen: uploadScreen,
     engine: engine,
     photo: photo,
     calibration: calibration,

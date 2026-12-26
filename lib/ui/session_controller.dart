@@ -20,6 +20,7 @@ import '../service/admin_credentials.dart';
 import '../service/collection_client.dart';
 import '../service/device_identity.dart';
 import '../service/upload_queue.dart';
+import '../service/upload_screener.dart';
 import 'settings_controller.dart';
 
 /// The app database; drift-backed.
@@ -83,6 +84,17 @@ final durablePhotoStoreProvider = Provider<PhotoStore>(
   (ref) => LocalPhotoStore(getApplicationDocumentsDirectory),
 );
 
+/// The on-device screening backend (#121). Lazy: the model loads
+/// only when the queue first has a selected record, so app startup
+/// and local-only scoring pay nothing.
+final uploadScreenerProvider = Provider<UploadScreener>((ref) {
+  final screener = EvidenceUploadScreener(
+    people: EfficientDetPersonPresenceDetector(),
+  );
+  ref.onDispose(() => unawaited(screener.dispose()));
+  return screener;
+});
+
 /// The upload queue (#44) over the app's real seams: the consent
 /// receipt read fresh per pass (revocation stops it without a
 /// restart), the app version the About section shows, and the
@@ -96,6 +108,7 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
     client: ref.watch(collectionClientProvider),
     identities: ref.watch(deviceIdentityProvider),
     credentials: ref.watch(adminCredentialStoreProvider),
+    screener: ref.watch(uploadScreenerProvider),
     // The consent policy lives on AppSettings (#67): off, not yet
     // granted, or agreed to a superseded text version all read as
     // null here — the whole pass is a no-op until the user

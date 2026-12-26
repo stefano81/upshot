@@ -24,6 +24,7 @@ import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
 import 'package:upshot/service/upload_queue.dart';
+import 'package:upshot/service/upload_screener.dart';
 
 class _FakePhotoStore implements PhotoStore {
   final stored = <String, Uint8List>{};
@@ -88,9 +89,10 @@ class _FakeClient extends CollectionClient {
   ApiException? runFailure;
   ApiException? imageFailure;
 
-  /// Test hook (#68's race test): awaited inside uploadRun before
-  /// the body records, so a test can park a pass mid-upload.
+  /// Test hooks: awaited inside the upload calls before the bodies
+  /// record, so a test can observe ordering or park a pass mid-flight.
   Future<void> Function()? beforeUploadRun;
+  Future<void> Function()? beforeUploadImage;
 
   @override
   Future<EnrollmentStatus> enrollmentStatus({
@@ -119,6 +121,7 @@ class _FakeClient extends CollectionClient {
     required String runId,
     required Uint8List bytes,
   }) async {
+    if (beforeUploadImage != null) await beforeUploadImage!();
     if (imageFailure != null) throw imageFailure!;
     uploadImageBytes.add((runId, bytes));
   }
@@ -172,10 +175,81 @@ class _FakeIdentityStore implements DeviceIdentityStore {
   Future<void> clear() async => seed = null;
 }
 
+class _FakeScreener implements UploadScreener {
+  _FakeScreener();
+
+  RunUploadScreenVerdict verdict = RunUploadScreenVerdict.pass;
+  @override
+  final String version = 'fake-screener-v1';
+  Object? error;
+  List<UploadScreenRequest>? calls;
+  RunUploadScreen Function(UploadScreenRequest request)? onScreen;
+  int releases = 0;
+
+  @override
+  bool covers(RunUploadScreen? screen, {required String artifactHash}) =>
+      screen != null &&
+      screen.schemaVersion == RunUploadScreen.currentSchemaVersion &&
+      screen.screenerVersion == version &&
+      screen.artifactHash == artifactHash;
+
+  @override
+  Future<RunUploadScreen> screen(UploadScreenRequest request) async {
+    calls?.add(request);
+    if (error != null) return Future.error(error!);
+    final custom = onScreen?.call(request);
+    if (custom != null) return custom;
+    return _screenResult(request, verdict: verdict, version: version);
+  }
+
+  @override
+  Future<void> release() async {
+    releases++;
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+RunUploadScreen _screenResult(
+  UploadScreenRequest request, {
+  RunUploadScreenVerdict verdict = RunUploadScreenVerdict.pass,
+  String version = 'fake-screener-v1',
+  List<RunUploadScreenReason>? reasons,
+  double? personScore,
+}) => RunUploadScreen(
+  schemaVersion: RunUploadScreen.currentSchemaVersion,
+  screenerVersion: version,
+  artifactHash: request.artifactHash,
+  verdict: verdict,
+  reasons:
+      reasons ??
+      switch (verdict) {
+        RunUploadScreenVerdict.pass => const [],
+        RunUploadScreenVerdict.block => const [
+          RunUploadScreenReason.personDetected,
+        ],
+        RunUploadScreenVerdict.uncertain => const [
+          RunUploadScreenReason.screenerError,
+        ],
+      },
+  screenedAt: request.screenedAt,
+  personScore:
+      personScore ?? (verdict == RunUploadScreenVerdict.pass ? 0 : 0.9),
+);
+
 /// A real, tiny JPEG — the artifact pipeline must decode it.
 Uint8List _tinyPhoto() {
   final image = Image(width: 64, height: 48);
   fill(image, color: ColorRgb8(200, 180, 60));
+  return encodeJpg(image);
+}
+
+/// Larger than the 1024-px upload cap, so the screening/upload
+/// artifact must be the resized bytes, not the stored original.
+Uint8List _largePhoto() {
+  final image = Image(width: 1600, height: 1200);
+  fill(image, color: ColorRgb8(40, 120, 180));
   return encodeJpg(image);
 }
 
@@ -221,11 +295,13 @@ void main() {
   late DeviceIdentityService identities;
   late RunConsentReceipt receipt;
   late UploadQueue queue;
+  late _FakeScreener screener;
   late String photoHash;
 
   setUp(() async {
     photos = _FakePhotoStore();
     client = _FakeClient();
+    screener = _FakeScreener();
     final identityStore = _FakeIdentityStore();
     identities = DeviceIdentityService(store: identityStore);
     await identities.ensure();
@@ -240,6 +316,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => receipt,
       appVersion: () async => '1.2.3+42',
+      screener: screener,
     );
     photoHash = await photos.put(_tinyPhoto());
   });
@@ -251,7 +328,11 @@ void main() {
   /// A record pointing at the real stored photo (the sidecar form),
   /// for tests that build their own record lists — or at [hash]
   /// when given.
-  RunRecord atPhoto(RunRecord record, {String? hash}) => RunRecord(
+  RunRecord atPhoto(
+    RunRecord record, {
+    String? hash,
+    RunUploadScreen? uploadScreen,
+  }) => RunRecord(
     runId: record.runId,
     recordedAt: record.recordedAt,
     engine: record.engine,
@@ -263,6 +344,9 @@ void main() {
     calibration: record.calibration,
     candidates: record.candidates,
     arrows: record.arrows,
+    layoutChecks: record.layoutChecks,
+    selection: record.selection,
+    uploadScreen: uploadScreen ?? record.uploadScreen,
     context: record.context,
   );
 
@@ -314,6 +398,142 @@ void main() {
     },
   );
 
+  test('the exact artifact is screened before either upload call', () async {
+    final order = <String>[];
+    final calls = <UploadScreenRequest>[];
+    screener.calls = calls;
+    screener.onScreen = (request) {
+      order.add('screen');
+      return _screenResult(request);
+    };
+    client.beforeUploadRun = () async => order.add('run');
+    client.beforeUploadImage = () async => order.add('image');
+    sidecarRecord();
+
+    await queue.process();
+
+    expect(order, ['screen', 'run', 'image']);
+    final request = calls.single;
+    final (_, uploadedBytes) = client.uploadImageBytes.single;
+    expect(request.artifactBytes, equals(uploadedBytes));
+    expect(request.artifactHash, sha256.convert(uploadedBytes).toString());
+    // The queue-local verdict never enters the service contract.
+    expect(client.uploadRunBodies.single, isNot(contains('uploadScreen')));
+    expect(client.uploadRunBodies.single, isNot(contains('personScore')));
+    final stored = await photos.runRecords(photoHash);
+    expect(stored.single.uploadScreen?.verdict, RunUploadScreenVerdict.pass);
+  });
+
+  test('screens the whole backlog before any upload, then releases', () async {
+    final order = <String>[];
+    screener.onScreen = (request) {
+      order.add('screen');
+      return _screenResult(request);
+    };
+    client.beforeUploadRun = () async => order.add('run');
+    client.beforeUploadImage = () async => order.add('image');
+    photos.runRecordsByHash[photoHash] = [
+      atPhoto(_record('00000000-0000-4000-8000-000000000001')),
+      atPhoto(_record('00000000-0000-4000-8000-000000000002')),
+    ];
+
+    await queue.process();
+
+    expect(order, ['screen', 'screen', 'run', 'image', 'run', 'image']);
+    expect(screener.releases, 1);
+  });
+
+  for (final verdict in [
+    RunUploadScreenVerdict.block,
+    RunUploadScreenVerdict.uncertain,
+  ]) {
+    test('$verdict screening never uploads and persists the verdict', () async {
+      screener.verdict = verdict;
+      sidecarRecord();
+
+      await queue.process();
+
+      expect(client.uploadRunBodies, isEmpty);
+      expect(client.uploadImageBytes, isEmpty);
+      final stored = await photos.runRecords(photoHash);
+      expect(stored.single.uploadScreen?.verdict, verdict);
+    });
+  }
+
+  test('a screener error fails closed and persists uncertainty', () async {
+    screener.error = StateError('model unavailable');
+    sidecarRecord();
+
+    await queue.process();
+
+    expect(client.uploadRunBodies, isEmpty);
+    expect(client.uploadImageBytes, isEmpty);
+    final stored = await photos.runRecords(photoHash);
+    expect(
+      stored.single.uploadScreen?.verdict,
+      RunUploadScreenVerdict.uncertain,
+    );
+    expect(stored.single.uploadScreen?.reasons, [
+      RunUploadScreenReason.screenerError,
+    ]);
+  });
+
+  test('an old screener version is re-assessed before upload', () async {
+    final calls = <UploadScreenRequest>[];
+    screener.calls = calls;
+    final base = sidecarRecord();
+    photos.runRecordsByHash[photoHash] = [
+      atPhoto(
+        base,
+        uploadScreen: RunUploadScreen(
+          schemaVersion: RunUploadScreen.currentSchemaVersion,
+          screenerVersion: 'old-model',
+          artifactHash: 'old-artifact',
+          verdict: RunUploadScreenVerdict.pass,
+          reasons: const [],
+          screenedAt: DateTime.utc(2026, 12, 25),
+        ),
+      ),
+    ];
+
+    await queue.process();
+
+    expect(calls, hasLength(1));
+    final stored = await photos.runRecords(photoHash);
+    expect(stored.single.uploadScreen?.screenerVersion, screener.version);
+    expect(client.uploadRunBodies, hasLength(1));
+  });
+
+  test('a current non-pass is settled and not re-screened', () async {
+    final calls = <UploadScreenRequest>[];
+    screener.calls = calls;
+    screener.verdict = RunUploadScreenVerdict.block;
+    sidecarRecord();
+
+    await queue.process();
+    await queue.process();
+
+    expect(calls, hasLength(1));
+    expect(client.uploadRunBodies, isEmpty);
+  });
+
+  test('screening and upload use the same 1024-px artifact', () async {
+    final calls = <UploadScreenRequest>[];
+    screener.calls = calls;
+    photoHash = await photos.put(_largePhoto());
+    sidecarRecord();
+
+    await queue.process();
+
+    final artifact = decodeJpg(calls.single.artifactBytes)!;
+    expect(artifact.width, 1024);
+    expect(artifact.height, 768);
+    expect(
+      calls.single.artifactBytes,
+      equals(client.uploadImageBytes.single.$2),
+    );
+  });
+
   test('a kill mid-queue resumes on the next pass without duplicates on the service', () async {
     sidecarRecord();
     client.imageFailure = ApiException(0, null, 'offline');
@@ -352,6 +572,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => null,
       appVersion: () async => '1.2.3+42',
+      screener: _FakeScreener(),
     );
     await offQueue.process();
     expect(client.uploadRunBodies, isEmpty);
@@ -618,6 +839,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => ++reads <= 2 ? receipt : null,
       appVersion: () async => '1.2.3+42',
+      screener: _FakeScreener(),
     );
     photos.runRecordsByHash[photoHash] = [
       atPhoto(_record('00000000-0000-4000-8000-000000000001')),
@@ -650,6 +872,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => consentOn ? receipt : null,
       appVersion: () async => '1.2.3+42',
+      screener: _FakeScreener(),
     );
     photos.runRecordsByHash[photoHash] = [
       atPhoto(_record('00000000-0000-4000-8000-000000000001')),
@@ -755,6 +978,7 @@ void main() {
         credentials: _FakeCredentials(appToken: 'app-token'),
         consent: () async => receipt,
         appVersion: () async => '1.2.3+42',
+        screener: _FakeScreener(),
       );
 
       await realQueue.process();
@@ -792,6 +1016,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => receipt,
       appVersion: () async => '1.2.3+42',
+      screener: _FakeScreener(),
       verboseLogging: () => true,
     );
     seedPoison();
@@ -807,6 +1032,7 @@ void main() {
     UploadQueue consumingQueue({
       bool consume = true,
       bool Function()? consent,
+      UploadScreener? screener,
     }) => UploadQueue(
       photos: photos,
       client: client,
@@ -814,6 +1040,7 @@ void main() {
       credentials: _FakeCredentials(appToken: 'app-token'),
       consent: () async => (consent?.call() ?? true) ? receipt : null,
       appVersion: () async => '1.2.3+42',
+      screener: screener ?? _FakeScreener(),
       consumeResolved: () async => consume,
       onConsumed: (hash) async {
         consumedRows.add(hash);
@@ -915,6 +1142,31 @@ void main() {
       expect(consumedRows, [photoHash]); // resolved by the same policy.
       expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
     });
+
+    test(
+      'a silent non-pass is discarded once the live end releases it',
+      () async {
+        heldByLiveEnd.add(photoHash);
+        final blocking = _FakeScreener()
+          ..verdict = RunUploadScreenVerdict.block;
+        sidecarRecord();
+        final consuming = consumingQueue(screener: blocking);
+
+        await consuming.process();
+
+        // No upload, no user-facing anything: the record is resolved
+        // and only the live end's reference holds the bytes.
+        expect(client.uploadRunBodies, isEmpty);
+        expect(client.uploadImageBytes, isEmpty);
+        expect(consumedRows, [photoHash]);
+        expect(photos.runRecordsByHash.containsKey(photoHash), isTrue);
+
+        heldByLiveEnd.clear();
+        await consuming.process();
+        expect(photos.runRecordsByHash.containsKey(photoHash), isFalse);
+        expect(photos.stored.containsKey(photoHash), isFalse);
+      },
+    );
 
     test(
       'an entry held by the live end survives, and consumes once released',
