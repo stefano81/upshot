@@ -483,9 +483,9 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    // Open the type menu: each division renders its own glyph, and the
-    // SVG assets actually load (a missing asset would throw).
-    await tester.tap(find.text('recurve'));
+    // Open the type menu: every type renders a glyph, and the SVG
+    // assets actually load (a missing asset would throw).
+    await tester.tap(find.text('Recurve'));
     await tester.pumpAndSettle();
     for (final type in EquipmentType.values) {
       expect(

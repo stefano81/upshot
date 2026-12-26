@@ -209,6 +209,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('sight-mark-add')), findsNothing);
+
+    // Mongolian horsebow: the traditional family, unsighted.
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mongolian horsebow'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('equipment-editor-construction')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('sight-mark-add')), findsNothing);
   });
 
   testWidgets('switching type keeps the other family\'s specs (#148)', (

@@ -608,6 +608,30 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldType => 'Typ';
 
   @override
+  String get equipmentTypeRecurve => 'Recurve';
+
+  @override
+  String get equipmentTypeCompound => 'Compound';
+
+  @override
+  String get equipmentTypeBarebow => 'Barebow';
+
+  @override
+  String get equipmentTypeTraditional => 'Traditional';
+
+  @override
+  String get equipmentTypeLongbow => 'Longbow';
+
+  @override
+  String get equipmentTypeHistorical => 'Historical';
+
+  @override
+  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+
+  @override
+  String get equipmentTypeOther => 'Other';
+
+  @override
   String get sectionBow => 'Łuk';
 
   @override

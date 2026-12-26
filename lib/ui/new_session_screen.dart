@@ -10,6 +10,7 @@ import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import 'equipment_icon.dart';
 import 'equipment_screen.dart';
+import 'equipment_type_label.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -600,7 +601,7 @@ class _AddEquipmentDialogState extends State<_AddEquipmentDialog> {
                     children: [
                       EquipmentTypeIcon(type: value),
                       const SizedBox(width: 8),
-                      Text(value.name),
+                      Text(equipmentTypeLabel(l10n, value)),
                     ],
                   ),
                 ),

@@ -2,7 +2,10 @@
 
 One glyph per `EquipmentType` (recurve, compound, barebow,
 traditional, longbow, historical, other), rendered by
-`lib/ui/equipment_icon.dart` via `flutter_svg`.
+`lib/ui/equipment_icon.dart` via `flutter_svg`. `horsebow` has no
+dedicated glyph yet and shares `equipment_historical.svg` (the siyah
+recurve is already horsebow-adjacent) via the `_sharedGlyphs` map in
+`equipment_icon.dart`; give it its own entry when the SVG lands.
 
 ## Provenance and license
 

@@ -14,8 +14,8 @@
 /// bowstyle, so the document carries one optional section per bow
 /// family — [RecurveSpecs] (shared by recurve *and* barebow: a
 /// barebow is a recurve minus the accessories), [CompoundSpecs],
-/// [TraditionalSpecs] (traditional, longbow, historical) — next to
-/// a common [BowSpecs] core of facts every style shares. The
+/// [TraditionalSpecs] (traditional, longbow, historical, horsebow)
+/// — next to a common [BowSpecs] core of facts every style shares. The
 /// profile's [EquipmentType] decides which section — and, within
 /// the recurve section, which fields — its editor shows; the codec
 /// itself stays family-agnostic and simply persists whichever

@@ -5,7 +5,7 @@ import 'equipment_specs.dart';
 
 /// Bow division of a profile: World Archery's bowstyles (recurve,
 /// compound, barebow) plus IFAA's (traditional, longbow, historical),
-/// with `other` as the fallback.
+/// the Mongolian horsebow, with `other` as the fallback.
 enum EquipmentType {
   recurve,
   compound,
@@ -13,7 +13,32 @@ enum EquipmentType {
   traditional,
   longbow,
   historical,
+  horsebow,
   other,
+}
+
+/// The spec section a type's editor shows; `other` has none.
+enum EquipmentFamily { recurve, compound, traditional }
+
+/// Type → editor behaviour. The mapping is deliberate per type (a
+/// barebow is a recurve minus the sighted gear), so the switches are
+/// exhaustive on purpose: a new value must be mapped here.
+extension EquipmentTypeFamily on EquipmentType {
+  EquipmentFamily? get family => switch (this) {
+    EquipmentType.recurve || EquipmentType.barebow => EquipmentFamily.recurve,
+    EquipmentType.compound => EquipmentFamily.compound,
+    EquipmentType.traditional ||
+    EquipmentType.longbow ||
+    EquipmentType.historical ||
+    EquipmentType.horsebow => EquipmentFamily.traditional,
+    EquipmentType.other => null,
+  };
+
+  /// Whether the type shoots sighted, so sight marks apply.
+  bool get isSighted => switch (this) {
+    EquipmentType.recurve || EquipmentType.compound => true,
+    _ => false,
+  };
 }
 
 /// A persistent equipment setup (one bow, one configuration).

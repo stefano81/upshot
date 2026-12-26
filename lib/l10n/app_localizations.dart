@@ -959,6 +959,54 @@ abstract class AppLocalizations {
   /// **'Type'**
   String get fieldType;
 
+  /// No description provided for @equipmentTypeRecurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurve'**
+  String get equipmentTypeRecurve;
+
+  /// No description provided for @equipmentTypeCompound.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound'**
+  String get equipmentTypeCompound;
+
+  /// No description provided for @equipmentTypeBarebow.
+  ///
+  /// In en, this message translates to:
+  /// **'Barebow'**
+  String get equipmentTypeBarebow;
+
+  /// No description provided for @equipmentTypeTraditional.
+  ///
+  /// In en, this message translates to:
+  /// **'Traditional'**
+  String get equipmentTypeTraditional;
+
+  /// No description provided for @equipmentTypeLongbow.
+  ///
+  /// In en, this message translates to:
+  /// **'Longbow'**
+  String get equipmentTypeLongbow;
+
+  /// No description provided for @equipmentTypeHistorical.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical'**
+  String get equipmentTypeHistorical;
+
+  /// No description provided for @equipmentTypeHorsebow.
+  ///
+  /// In en, this message translates to:
+  /// **'Mongolian horsebow'**
+  String get equipmentTypeHorsebow;
+
+  /// No description provided for @equipmentTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get equipmentTypeOther;
+
   /// No description provided for @sectionBow.
   ///
   /// In en, this message translates to:

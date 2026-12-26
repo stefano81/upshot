@@ -9,6 +9,7 @@ import '../domain/equipment.dart';
 import '../domain/equipment_specs.dart';
 import '../l10n/app_localizations.dart';
 import 'equipment_icon.dart';
+import 'equipment_type_label.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'units.dart';
@@ -244,15 +245,6 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     super.dispose();
   }
 
-  /// The family section matching a type: what the editor shows.
-  /// Within the recurve family, barebow drops the sighted gear —
-  /// WA barebow rules out sight, clicker and stabilizers.
-  static bool _isRecurveFamily(EquipmentType type) =>
-      type == EquipmentType.recurve || type == EquipmentType.barebow;
-
-  static bool _isSighted(EquipmentType type) =>
-      type == EquipmentType.recurve || type == EquipmentType.compound;
-
   /// Fills the controllers from the loaded profile (or empties
   /// them), pre-converting canonical units for display.
   void _loadFields() {
@@ -351,7 +343,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
                           children: [
                             EquipmentTypeIcon(type: value),
                             const SizedBox(width: 8),
-                            Text(_typeLabel(value)),
+                            Text(equipmentTypeLabel(l10n, value)),
                           ],
                         ),
                       ),
@@ -363,7 +355,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
               ),
               ..._bowSection(context, units),
               ..._accessorySection(context),
-              if (_isSighted(_type)) ..._sightMarksSection(context),
+              if (_type.isSighted) ..._sightMarksSection(context),
               ..._arrowSection(context, units),
               ..._section(context, l10n.sectionNotes, [
                 _textField('notes', l10n.fieldNotes),
@@ -441,7 +433,8 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       ],
       EquipmentType.traditional ||
       EquipmentType.longbow ||
-      EquipmentType.historical => [
+      EquipmentType.historical ||
+      EquipmentType.horsebow => [
         _textField('traditionalMake', l10n.fieldBow),
         _row(
           _textField('construction', l10n.fieldConstruction),
@@ -456,7 +449,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         _numberField('drawWeightLb', l10n.fieldDrawWeight, weightUnit(units)),
         _numberField('drawLengthIn', l10n.fieldDrawLength, lengthUnit(units)),
       ),
-      if (_isRecurveFamily(_type))
+      if (_type.family == EquipmentFamily.recurve)
         _row(
           _numberField(
             'braceHeightIn',
@@ -653,9 +646,6 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       );
-
-  static String _typeLabel(EquipmentType type) =>
-      type.name[0].toUpperCase() + type.name.substring(1);
 
   void _save() {
     final name = _name.text.trim();

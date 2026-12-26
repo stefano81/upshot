@@ -99,9 +99,10 @@ Core decisions:
 Entities:
 
 - `EquipmentProfile` — id (UUID), name, type (recurve | compound | barebow |
-  traditional | longbow | historical | other — a hybrid of World Archery's
-  and IFAA's bowstyles, stored as text so the set can grow without schema
-  changes), free-form attributes (JSON), archived flag. Archiving is the
+  traditional | longbow | historical | horsebow | other — a hybrid of World
+  Archery's and IFAA's bowstyles plus the Mongolian horsebow, stored as
+  text so the set can grow without schema changes), free-form attributes
+  (JSON), archived flag. Archiving is the
   soft removal (sessions keep resolving the profile); deleting (#94) is the
   hard one — referencing sessions are unlinked, their scores and dates stay,
   and the soft `equipmentId` reference resolves to none. Equality is id-based:
@@ -112,7 +113,7 @@ Entities:
   recurve = recurve-profile bow with sight and stabilizer, compound = cams,
   barebow = plain D-profile bow, traditional = plain recurve-profile bow,
   longbow = tall shallow D, historical = siyah recurve, other = bow and
-  arrow. No open icon set
+  arrow; horsebow shares the historical glyph until its own lands. No open icon set
   distinguishes bow divisions (checked Iconify's catalog), so the glyphs are
   original drawings designed from scratch in Inkscape by maintainer Fabio
   Lorenzi — provenance in assets/icons/README.md.

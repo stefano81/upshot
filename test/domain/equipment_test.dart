@@ -49,4 +49,24 @@ void main() {
       expect(compound, isNot(recurve));
     });
   });
+
+  test('every type maps to its spec family and sightedness', () {
+    const expected = {
+      EquipmentType.recurve: (EquipmentFamily.recurve, true),
+      EquipmentType.compound: (EquipmentFamily.compound, true),
+      EquipmentType.barebow: (EquipmentFamily.recurve, false),
+      EquipmentType.traditional: (EquipmentFamily.traditional, false),
+      EquipmentType.longbow: (EquipmentFamily.traditional, false),
+      EquipmentType.historical: (EquipmentFamily.traditional, false),
+      EquipmentType.horsebow: (EquipmentFamily.traditional, false),
+      EquipmentType.other: (null, false),
+    };
+    // A new enum value must be mapped here.
+    expect(EquipmentType.values.toSet(), expected.keys.toSet());
+    for (final type in EquipmentType.values) {
+      final (family, sighted) = expected[type]!;
+      expect(type.family, family, reason: '${type.name} family');
+      expect(type.isSighted, sighted, reason: '${type.name} sighted');
+    }
+  });
 }
