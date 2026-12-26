@@ -7,7 +7,9 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/equipment.dart';
 import '../domain/equipment_specs.dart';
+import '../domain/equipment_vocabulary.dart';
 import '../l10n/app_localizations.dart';
+import 'assisted_text_field.dart';
 import 'equipment_icon.dart';
 import 'equipment_type_label.dart';
 import 'session_controller.dart';
@@ -421,13 +423,13 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     final identity = switch (_type) {
       EquipmentType.recurve || EquipmentType.barebow => [
-        _textField('riser', l10n.fieldRiser),
-        _textField('limbs', l10n.fieldLimbs),
+        _textField('riser', l10n.fieldRiser, assisted: true),
+        _textField('limbs', l10n.fieldLimbs, assisted: true),
       ],
       EquipmentType.compound => [
-        _textField('compoundMake', l10n.fieldBow),
+        _textField('compoundMake', l10n.fieldBow, assisted: true),
         _row(
-          _textField('camType', l10n.fieldCamType),
+          _textField('camType', l10n.fieldCamType, assisted: true),
           _numberField('letOffPct', l10n.fieldLetOff, '%'),
         ),
       ],
@@ -435,10 +437,10 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       EquipmentType.longbow ||
       EquipmentType.historical ||
       EquipmentType.horsebow => [
-        _textField('traditionalMake', l10n.fieldBow),
+        _textField('traditionalMake', l10n.fieldBow, assisted: true),
         _row(
-          _textField('construction', l10n.fieldConstruction),
-          _textField('material', l10n.fieldMaterial),
+          _textField('construction', l10n.fieldConstruction, assisted: true),
+          _textField('material', l10n.fieldMaterial, assisted: true),
         ),
       ],
       EquipmentType.other => const <Widget>[],
@@ -461,7 +463,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       else
         _numberField('braceHeightIn', l10n.fieldBraceHeight, lengthUnit(units)),
       _row(
-        _textField('stringMaterial', l10n.fieldStringMaterial),
+        _textField('stringMaterial', l10n.fieldStringMaterial, assisted: true),
         _numberField('stringStrands', l10n.fieldStringStrands, null),
       ),
       _textField('nockingPoint', l10n.fieldNockingPoint),
@@ -474,27 +476,27 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     final accessories = switch (_type) {
       EquipmentType.recurve => [
-        _textField('sight', l10n.fieldSight),
+        _textField('sight', l10n.fieldSight, assisted: true),
         _textField('stabilizers', l10n.fieldStabilizers),
-        _textField('clicker', l10n.fieldClicker),
+        _textField('clicker', l10n.fieldClicker, assisted: true),
         _row(
-          _textField('plunger', l10n.fieldPlunger),
-          _textField('recurveArrowRest', l10n.fieldArrowRest),
+          _textField('plunger', l10n.fieldPlunger, assisted: true),
+          _textField('recurveArrowRest', l10n.fieldArrowRest, assisted: true),
         ),
       ],
       EquipmentType.barebow => [
         _row(
-          _textField('plunger', l10n.fieldPlunger),
-          _textField('recurveArrowRest', l10n.fieldArrowRest),
+          _textField('plunger', l10n.fieldPlunger, assisted: true),
+          _textField('recurveArrowRest', l10n.fieldArrowRest, assisted: true),
         ),
       ],
       EquipmentType.compound => [
-        _textField('scope', l10n.fieldScope),
+        _textField('scope', l10n.fieldScope, assisted: true),
         _row(
-          _textField('peepSight', l10n.fieldPeepSight),
-          _textField('releaseAid', l10n.fieldReleaseAid),
+          _textField('peepSight', l10n.fieldPeepSight, assisted: true),
+          _textField('releaseAid', l10n.fieldReleaseAid, assisted: true),
         ),
-        _textField('compoundArrowRest', l10n.fieldArrowRest),
+        _textField('compoundArrowRest', l10n.fieldArrowRest, assisted: true),
       ],
       _ => const <Widget>[],
     };
@@ -586,29 +588,44 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     return _section(context, l10n.sectionArrows, [
       _row(
-        _textField('shaft', l10n.fieldShaft),
-        _textField('arrowMaterial', l10n.fieldMaterial),
+        _textField('shaft', l10n.fieldShaft, assisted: true),
+        _textField('arrowMaterial', l10n.fieldMaterial, assisted: true),
       ),
       _row(
         _numberField('spine', l10n.fieldSpine, null),
         _numberField('cutLengthIn', l10n.fieldCutLength, lengthUnit(units)),
       ),
       _row(
-        _textField('pointType', l10n.fieldPointType),
+        _textField('pointType', l10n.fieldPointType, assisted: true),
         _numberField('pointWeightGr', l10n.fieldPointWeight, 'gr'),
       ),
-      _textField('fletching', l10n.fieldFletching),
-      _textField('nocks', l10n.fieldNocks),
+      _textField('fletching', l10n.fieldFletching, assisted: true),
+      _textField('nocks', l10n.fieldNocks, assisted: true),
     ]);
   }
 
-  Widget _textField(String key, String label) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: TextField(
-      key: ValueKey('equipment-editor-$key'),
-      controller: _fields[key],
-      decoration: _decor(label),
-    ),
+  Widget _textField(String key, String label, {bool assisted = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: assisted
+            ? AssistedTextField(
+                key: ValueKey('equipment-editor-$key'),
+                controller: _fields[key]!,
+                suggestions: _suggestionsFor(key),
+                decoration: _decor(label),
+              )
+            : TextField(
+                key: ValueKey('equipment-editor-$key'),
+                controller: _fields[key],
+                decoration: _decor(label),
+              ),
+      );
+
+  /// Curated vocabulary plus values already used in the user's other
+  /// profiles (#149).
+  List<String> _suggestionsFor(String key) => equipmentSuggestions(
+    key,
+    ref.watch(allEquipmentProvider).value ?? const <EquipmentProfile>[],
   );
 
   Widget _numberField(String key, String label, String? unit) => Padding(

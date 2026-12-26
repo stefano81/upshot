@@ -254,7 +254,12 @@ void main() {
     await tester.tap(find.text('Compound'));
     await tester.pumpAndSettle();
     String textOf(String key) => tester
-        .widget<TextField>(find.byKey(ValueKey('equipment-editor-$key')))
+        .widget<TextField>(
+          find.descendant(
+            of: find.byKey(ValueKey('equipment-editor-$key')),
+            matching: find.byType(TextField),
+          ),
+        )
         .controller!
         .text;
     expect(textOf('compoundMake'), 'Bow B');
@@ -313,6 +318,85 @@ void main() {
     expect(saved.type, EquipmentType.recurve);
     expect(saved.specs!.recurve!.riser, 'Riser A');
     expect(saved.specs!.compound!.camType, 'binary');
+  });
+
+  testWidgets('assisted fields suggest values from other profiles', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Bow one',
+          type: EquipmentType.compound,
+          specs: EquipmentSpecs(compound: CompoundSpecs(camType: 'Binary')),
+        ),
+      ),
+    );
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p2',
+          name: 'Bow two',
+          type: EquipmentType.compound,
+          specs: EquipmentSpecs(compound: CompoundSpecs(camType: 'Custom cam')),
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-camType')),
+      'cust',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom cam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    final saved = (await repo.watchAllEquipment().first).singleWhere(
+      (profile) => profile.id == 'p1',
+    );
+    expect(saved.specs!.compound!.camType, 'Custom cam');
+  });
+
+  testWidgets('assisted fields keep a custom value', (tester) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Bow one',
+          type: EquipmentType.compound,
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-camType')),
+      'My own cam',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.compound!.camType, 'My own cam');
   });
 
   testWidgets('sight marks edit, persist and reload', (tester) async {
