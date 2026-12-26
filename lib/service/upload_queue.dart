@@ -599,6 +599,27 @@ class UploadQueue {
     return digest[0] < 26; // ~10.2% of the byte range.
   }
 
+  /// Runs [action] as a local identity/backlog boundary (#143).
+  ///
+  /// Start fresh must not let the old identity's pending records
+  /// ride the replacement identity. The whole reset is serialized
+  /// with queue passes, and both sides of the identity change are
+  /// swept: records that existed before the boundary — including
+  /// any appended while the reset is in flight — are stripped, while
+  /// uploaded markers and local sessions/scores are preserved. The
+  /// action is the caller's `forget()` + `ensure()`.
+  Future<T> resetBacklog<T>(Future<T> Function() action) =>
+      _serialize(() async {
+        await _dropPending();
+        try {
+          return await action();
+        } finally {
+          // Anything appended during the reset is still pre-boundary
+          // material; the replacement identity must not inherit it.
+          await _dropPending();
+        }
+      });
+
   /// Consent revoked (#44): not-yet-uploaded entries drop — records
   /// collected under the revoked consent never ride a later consent
   /// act. Uploaded markers stay set: delete-my-data is the erasure

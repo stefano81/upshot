@@ -517,6 +517,43 @@ void main() {
     expect(client.uploadRunBodies, isEmpty);
   });
 
+  test(
+    'Start fresh strips the old backlog and allows post-reset records',
+    () async {
+      final calls = <UploadScreenRequest>[];
+      screener.calls = calls;
+      sidecarRecord(); // old identity's pending record.
+      const duringReset = '00000000-0000-4000-8000-000000000002';
+      const afterReset = '00000000-0000-4000-8000-000000000003';
+
+      await queue.resetBacklog(() async {
+        // A record appended while the reset is in flight is still
+        // pre-boundary material.
+        final existing = await photos.runRecords(photoHash);
+        photos.runRecordsByHash[photoHash] = [
+          ...existing,
+          atPhoto(_record(duringReset)),
+        ];
+      });
+
+      // Neither the old record nor the one appended during the reset
+      // survives, and neither reached the screener.
+      expect(await photos.runRecords(photoHash), isEmpty);
+      expect(calls, isEmpty);
+
+      // A record created after the boundary can upload normally.
+      photos.runRecordsByHash[photoHash] = [atPhoto(_record(afterReset))];
+      await queue.process();
+
+      expect(calls, hasLength(1));
+      expect(client.uploadRunBodies, hasLength(1));
+      expect(
+        (jsonDecode(client.uploadRunBodies.single) as Map)['runId'],
+        afterReset,
+      );
+    },
+  );
+
   test('screening and upload use the same 1024-px artifact', () async {
     final calls = <UploadScreenRequest>[];
     screener.calls = calls;
