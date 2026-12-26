@@ -55,35 +55,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          # Keep in sync with the local toolchain (flutter --version).
-          flutter-version: 3.50.1
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      # The opencv_dart native build fetches the ~90 MB OpenCV
-      # source tarball from codeload once per build config — the
-      # host lib for `flutter test`, android-arm64 for the APK —
-      # and that fetch is the chain's flakiest link: on 2026-12-22
-      # two runs died mid-TLS-handshake on it while the same URL
-      # served fine from elsewhere. Cache each config's whole _deps
-      # tree (sources, fetch stamps, compiled lib): a hit skips the
-      # download and the compile alike. The per-config directory
-      # names derive from the build config, so a restore after an
-      # unrelated dependency bump still hits; the key rides on
-      # pubspec.lock because that pins dartcv4, and with it the
-      # OpenCV version. If a toolchain drift ever invalidates a
-      # restored build tree, delete the cache — the next run
-      # rebuilds from source.
-      - name: Cache the opencv_dart native build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .dart_tool/hooks_runner/shared/dartcv4/build/**/_deps
-          key: dartcv4-deps-${{ hashFiles('pubspec.lock') }}
-          restore-keys: dartcv4-deps-
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
