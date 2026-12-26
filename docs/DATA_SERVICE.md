@@ -282,8 +282,9 @@ labeling or eval-only, never raw into training.
 - No public dataset: contributed images and records stay in the
   operator-controlled private corpus for training and evaluation;
   local export is a training operation, not a publication pipeline.
-- No raw IP addresses are stored; the service keeps only salted
-  hashes for abuse limiting.
+- No raw IP addresses are stored; the service keeps only day-scoped
+  HMAC pseudonyms keyed by the operator secret for abuse limiting.
+  A D1-only reader cannot enumerate the IPv4 space without that key.
 - **Self-hosters are their own controller.** The Worker being
   in-repo is what makes a club-hosted collection service possible
   — and whoever runs one becomes the data controller for
@@ -432,8 +433,13 @@ their worker) stays noted under "Open decisions".
 
 ### Caps
 
-- Per-IP daily attempts (~50 since 2026-12-19, was ~20), keyed on a
-  salted hash of `CF-Connecting-IP` — no raw IPs stored. Bounds code
+- Per-IP daily attempts (~50 since 2026-12-19, was ~20), keyed on
+  `HMAC-SHA256(OPERATOR_TOKEN, '<UTC day>:<CF-Connecting-IP>')` — no
+  raw IPs stored, no cross-day linkability, and a D1-only reader
+  cannot enumerate the IPv4 space without the operator secret. The
+  app token must not key this because it is extractable. Rotating
+  the operator token re-keys the buckets and effectively resets the
+  day's counters, which is acceptable for a rate limit. Bounds code
   brute-force and codeless pending-request flooding alike; a redeemed
   enrollment code refunds its attempt (2026-12-19 review, W2: an
   authorization is not a flood — a shared-IP club enrollment evening
@@ -888,8 +894,19 @@ images cannot exist (the record is written first).
   untrusted data; the review surface, M4 export, and training
   scripts must treat them as such (parse in sandboxes, never
   execute).
-- D1 leak → public keys and counters; no content, no PII.
-- Replay → 5-minute timestamp window + idempotent keys.
+- D1 leak → public keys and counters; no content, no raw IP. The
+  per-IP rate-limit pseudonyms are HMACs under the operator secret,
+  so a D1-only reader cannot enumerate the IPv4 space.
+- Replay → device signatures bind method, path, body hash, and a
+  ±5-minute timestamp; app-side writes are idempotent (run/image
+  keys, delete, single-use codes). **Admin replay is an accepted
+  residual**: a captured admin request can be replayed inside that
+  window, but TLS is required, the window is short, and admin
+  mutations are idempotent or audited. A nonce/replay cache would
+  add a D1 write to every admin request for little gain at this
+  scale; revisit if admin actions become non-idempotent or
+  high-value. Bearer-token admin replay is bounded by token
+  secrecy/rotation, not by the signature window.
 - Cleartext channel → plain http refused client-side beyond
   loopback hosts (#57); the official endpoint is TLS-by-default
   `workers.dev` anyway, and signatures protect integrity, not
@@ -899,8 +916,9 @@ images cannot exist (the record is written first).
 - R2 listing/arbitrary keys → impossible via the Worker; keys are
   server-derived.
 - Body buffering → a Content-Length over the route cap is rejected
-  before the body is read; chunked or unknown-length bodies still
-  hit the post-read cap (#119).
+  before reading. Chunked or unknown-length bodies are streamed and
+  cancelled as soon as they exceed the cap, so the Worker never
+  buffers the whole oversized body (#119 residual).
 - Incident response (#123): the image-only `IMAGE_UPLOADS_DISABLED`
   switch stops new image bytes without taking down records,
   review, export, or deletion; revocation blocks a device's future

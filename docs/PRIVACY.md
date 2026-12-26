@@ -89,8 +89,8 @@ sent along, so records can be interpreted correctly.
   connects to the service over https only — plain unencrypted
   http is refused, except for development endpoints on your own
   machine.
-- No raw IP addresses are stored; the service keeps only salted
-  hashes for abuse limiting.
+- No raw IP addresses are stored; the service keeps only day-scoped
+  HMAC pseudonyms, keyed by the operator secret, for abuse limiting.
 - Your device's own Android backup may include your sessions,
   scores, and settings — it is encrypted by Android and stored by
   Google as part of the operating system's backup, the same as

@@ -663,6 +663,17 @@ measured against the same scenario.
   the operator role. `admins.created_by`/`revoked_by` attribute
   each credential; legacy rows stay NULL rather than being
   attributed to the wrong actor.
+- **Residual request/abuse posture** (2026-12-26, #119). Per-IP
+  rate-limit pseudonyms are `HMAC-SHA256(OPERATOR_TOKEN,
+  '<day>:<ip>')`, not bare hashes: a D1-only reader cannot enumerate
+  the IPv4 space, the app token cannot key them because it is
+  extractable, and operator-token rotation re-keys the counters
+  (acceptable for a rate limit). Request bodies are streamed and
+  cancelled at cap+1, so chunked/unknown-length bodies are bounded
+  too. Admin replay inside the ±5-minute signature window is an
+  accepted residual: TLS is required, the window is short, admin
+  mutations are idempotent or audited, and a replay cache would add
+  a D1 write per admin request for little gain at this scale.
 - **Free-practice records omit `arrowsPerEnd`; deterministic 4xx
   is permanent** (2026-12-23, #119). The Worker schema accepts
   null or absent `context.arrowsPerEnd`, and the Dart upload copy
