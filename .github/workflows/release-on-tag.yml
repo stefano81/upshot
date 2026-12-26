@@ -79,6 +79,10 @@ jobs:
 
       - name: Set up Flutter and dependencies
         uses: ./.github/actions/setup-flutter
+        with:
+          # This job builds the macOS host (flutter test) and the iOS
+          # device release; both land in the same cache archive.
+          native-cache-tag: ios-device
 
       - name: Tests
         run: flutter test
