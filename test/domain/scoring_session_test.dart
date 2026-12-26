@@ -20,7 +20,7 @@ void main() {
       expect(session.addArrow(const ScoredArrow(value: 9)).arrows.length, 60);
     });
 
-    test('multi-segment rounds are rejected for now', () {
+    test('multi-segment rounds advance geometry and end indices', () {
       const multi = RoundDefinition(
         id: 'multi',
         name: 'multi',
@@ -28,21 +28,97 @@ void main() {
           RoundSegment(
             distanceM: 70,
             face: metricFace122,
-            ends: 6,
-            arrowsPerEnd: 6,
+            ends: 2,
+            arrowsPerEnd: 3,
           ),
           RoundSegment(
             distanceM: 50,
             face: metricFace80,
-            ends: 6,
-            arrowsPerEnd: 3,
+            ends: 2,
+            arrowsPerEnd: 2,
           ),
         ],
       );
-      expect(
-        () => ScoringSession.forRound(multi, id: 'test').arrowsPerEnd,
-        throwsUnsupportedError,
+      var session = ScoringSession.forRound(multi, id: 'test');
+      expect(session.totalEnds, 4);
+      expect(session.segmentCount, 2);
+      expect(session.arrowsPerEnd, 3);
+      expect(session.face, metricFace122);
+      expect(session.distanceM, 70);
+
+      for (var i = 0; i < 3; i++) {
+        session = session.addArrow(const ScoredArrow(value: 10));
+      }
+      expect(session.completedEndCount, 1);
+      expect(session.currentSegmentIndex, 0);
+
+      for (var i = 0; i < 3; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      // The first segment's budget is exhausted: the next end is
+      // the second segment's first, with its own face/distance/count.
+      expect(session.completedEndCount, 2);
+      expect(session.currentSegmentIndex, 1);
+      expect(session.arrowsPerEnd, 2);
+      expect(session.face, metricFace80);
+      expect(session.distanceM, 50);
+      expect(session.currentEndIndex, 2);
+      expect(session.currentEndId, 'test:s2');
+      expect(session.faceForEnd(2), metricFace80);
+      expect(session.distanceForEnd(2), 50);
+
+      for (var i = 0; i < 2; i++) {
+        session = session.addArrow(const ScoredArrow(value: 8));
+      }
+      expect(session.completedEndCount, 3);
+      for (var i = 0; i < 2; i++) {
+        session = session.addArrow(const ScoredArrow(value: 7));
+      }
+      expect(session.isComplete, isTrue);
+      expect(session.completedEnds, hasLength(4));
+      expect(session.stats.total, 87);
+      expect(session.statsForSegment(0).arrowCount, 6);
+      expect(session.statsForSegment(1).arrowCount, 4);
+      expect(session.arrowsForSegment(0), hasLength(6));
+      expect(session.arrowsForSegment(1), hasLength(4));
+      expect(session.endRecords, hasLength(4));
+    });
+
+    test('multi-segment restore lands on the right segment', () {
+      const multi = RoundDefinition(
+        id: 'multi',
+        name: 'multi',
+        segments: [
+          RoundSegment(
+            distanceM: 70,
+            face: metricFace122,
+            ends: 2,
+            arrowsPerEnd: 3,
+          ),
+          RoundSegment(
+            distanceM: 50,
+            face: metricFace80,
+            ends: 2,
+            arrowsPerEnd: 2,
+          ),
+        ],
       );
+      var session = ScoringSession.forRound(multi, id: 'test');
+      for (var i = 0; i < 7; i++) {
+        session = session.addArrow(const ScoredArrow(value: 9));
+      }
+      final restored = ScoringSession.restore(
+        id: 'test',
+        startedAt: session.startedAt,
+        round: multi,
+        arrows: session.arrows,
+      );
+      expect(restored.currentSegmentIndex, 1);
+      expect(restored.currentEndIndex, 2);
+      expect(restored.currentEndArrows, hasLength(1));
+      expect(restored.face, metricFace80);
+      expect(restored.distanceM, 50);
+      expect(restored.arrowsPerEnd, 2);
     });
 
     test('carries the equipment tag through transitions', () {

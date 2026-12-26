@@ -23,12 +23,12 @@ void main() {
       );
       expect(
         structure,
-        contains('${round.segments.single.distanceM.toInt()} m'),
+        contains('${round.segments.first.distanceM.toInt()} m'),
         reason: round.id,
       );
       expect(
         structure,
-        contains(round.segments.single.face.name),
+        contains(round.segments.first.face.name),
         reason: round.id,
       );
       expect(roundScoringVariant(l10n, round), isNotEmpty, reason: round.id);

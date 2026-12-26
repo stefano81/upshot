@@ -135,8 +135,7 @@ class SessionGroupStats {
 /// arrows as a whole, per spot. Practice arrows are excluded (they
 /// are not part of the scored record).
 SessionGroupStats sessionGroupStats(ScoringSession session) {
-  final spotCount = session.face.spotCount;
-  List<GroupStats?> bySpot(List<ScoredArrow> arrows) => [
+  List<GroupStats?> bySpot(List<ScoredArrow> arrows, int spotCount) => [
     for (var spot = 0; spot < spotCount; spot++)
       groupStats([
         for (final arrow in arrows)
@@ -146,9 +145,9 @@ SessionGroupStats sessionGroupStats(ScoringSession session) {
   return SessionGroupStats(
     perEnd: [
       for (final end in session.completedEnds)
-        EndGroupStats(bySpot: bySpot(end.arrows)),
+        EndGroupStats(bySpot: bySpot(end.arrows, end.spotCount)),
     ],
-    overallBySpot: bySpot(session.arrows),
+    overallBySpot: bySpot(session.arrows, session.maxSpotCount),
   );
 }
 
@@ -188,23 +187,29 @@ class DistanceTrend {
 /// per-session average trends. Sessions without scoring arrows are
 /// skipped.
 List<DistanceTrend> distanceTrends(List<ScoringSession> sessions) {
-  final byDistance = <double, List<ScoringSession>>{};
+  final byDistance = <double, List<(ScoringSession, SessionStats)>>{};
   for (final session in sessions) {
-    if (session.stats.arrowCount == 0) continue;
-    byDistance.putIfAbsent(session.distanceM, () => []).add(session);
+    for (var segment = 0; segment < session.segmentCount; segment++) {
+      final stats = session.statsForSegment(segment);
+      if (stats.arrowCount == 0) continue;
+      final distance = session.round == null
+          ? session.freeSpec!.distanceM
+          : session.round!.segments[segment].distanceM;
+      byDistance.putIfAbsent(distance, () => []).add((session, stats));
+    }
   }
   final trends = [
     for (final entry in byDistance.entries)
       DistanceTrend(
         distanceM: entry.key,
         points: [
-          for (final session
+          for (final item
               in (entry.value
-                ..sort((a, b) => a.startedAt.compareTo(b.startedAt))))
+                ..sort((a, b) => a.$1.startedAt.compareTo(b.$1.startedAt))))
             TrendPoint(
-              date: session.startedAt,
-              average: session.stats.average,
-              arrowCount: session.stats.arrowCount,
+              date: item.$1.startedAt,
+              average: item.$2.average,
+              arrowCount: item.$2.arrowCount,
             ),
         ],
       ),
@@ -264,8 +269,7 @@ List<EngineAccuracy> engineAccuracy(List<ScoringSession> sessions) {
   // keys give the pair structural equality for free.
   final counts = <(String, double), List<int>>{};
   for (final session in sessions) {
-    final diameter = session.face.diameterCm;
-    void tally(ScoredArrow arrow) {
+    void tally(ScoredArrow arrow, double diameter) {
       final engine = arrow.engine;
       if (engine == null) return;
       final count = counts.putIfAbsent((engine, diameter), () => [0, 0]);
@@ -279,11 +283,16 @@ List<EngineAccuracy> engineAccuracy(List<ScoringSession> sessions) {
       }
     }
 
-    for (final arrow in session.arrows) {
-      tally(arrow);
+    for (var segment = 0; segment < session.segmentCount; segment++) {
+      final diameter = session.round == null
+          ? session.freeSpec!.face.diameterCm
+          : session.round!.segments[segment].face.diameterCm;
+      for (final arrow in session.arrowsForSegment(segment)) {
+        tally(arrow, diameter);
+      }
     }
     for (final arrow in session.practiceArrows) {
-      tally(arrow);
+      tally(arrow, session.practiceFace.diameterCm);
     }
   }
   return [
@@ -474,7 +483,8 @@ List<FaceAggregate> faceAggregates(
   FaceAggregateGrouping grouping = FaceAggregateGrouping.faceAndDistance,
 }) {
   final groups = <String, FaceAggregate>{};
-  for (final session in sessions) {
+
+  void addToGroup(ScoringSession session) {
     // Chronological input keeps the per-group lists ordered; the
     // caller's allSessionsProvider loads oldest first.
     final equipment = session.equipment;
@@ -495,6 +505,34 @@ List<FaceAggregate> faceAggregates(
       ),
     );
     group.sessions.add(session);
+  }
+
+  for (final session in sessions) {
+    if (session.round == null || session.round!.segments.length == 1) {
+      addToGroup(session);
+      continue;
+    }
+    // A multi-segment session contributes each segment's arrows to
+    // that segment's face/distance group, not the whole session to
+    // whichever face happens to be current.
+    for (var segment = 0; segment < session.segmentCount; segment++) {
+      final arrows = session.arrowsForSegment(segment);
+      if (!arrows.any((arrow) => arrow.hasPosition)) continue;
+      final definition = session.round!.segments[segment];
+      var view = ScoringSession.forFreePractice(
+        FreePracticeSpec(
+          distanceM: definition.distanceM,
+          face: definition.face,
+        ),
+        id: session.id,
+        equipment: session.equipment,
+        startedAt: session.startedAt,
+      );
+      for (final arrow in arrows) {
+        view = view.addArrow(arrow);
+      }
+      addToGroup(view);
+    }
   }
   final withArrows = groups.values.where((group) => group.positionedCount > 0);
   return [

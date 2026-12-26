@@ -361,6 +361,18 @@ RoundDefinition? roundById(String? id) {
   return null;
 }
 
+/// The segment containing a global scoring-end index. Used by
+/// persistence and summaries, which must resolve an end's face
+/// without knowing the session's current cursor.
+RoundSegment roundSegmentForEnd(RoundDefinition round, int endIndex) {
+  var remaining = endIndex;
+  for (final segment in round.segments) {
+    if (remaining < segment.ends) return segment;
+    remaining -= segment.ends;
+  }
+  return round.segments.last;
+}
+
 /// Face lookup by stable id (persistence restore path).
 TargetFace? faceById(String? id) {
   if (id == null) return null;

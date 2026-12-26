@@ -384,4 +384,52 @@ void main() {
     // is per-spot, inside the same painter.
     expect(find.byKey(const ValueKey('impact-density-view')), findsOneWidget);
   });
+
+  testWidgets('a multi-segment session shows per-segment sections', (
+    tester,
+  ) async {
+    const multi = RoundDefinition(
+      id: 'multi',
+      name: 'multi',
+      segments: [
+        RoundSegment(
+          distanceM: 70,
+          face: metricFace122,
+          ends: 2,
+          arrowsPerEnd: 3,
+        ),
+        RoundSegment(
+          distanceM: 50,
+          face: metricFace80,
+          ends: 2,
+          arrowsPerEnd: 2,
+        ),
+      ],
+    );
+    var session = ScoringSession.forRound(multi, id: 'multi-stats');
+    for (var i = 0; i < 6; i++) {
+      session = session.addArrow(const ScoredArrow(value: 10));
+    }
+    for (var i = 0; i < 4; i++) {
+      session = session.addArrow(const ScoredArrow(value: 8));
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SessionStatsScreen(session: session),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('segment-stats-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('segment-stats-1')), findsOneWidget);
+    expect(find.textContaining('WA 122 cm (10-zone) · 70 m'), findsOneWidget);
+    expect(find.textContaining('WA 80 cm (10-zone) · 50 m'), findsOneWidget);
+    expect(find.textContaining('60 pts'), findsOneWidget);
+    expect(find.textContaining('32 pts'), findsOneWidget);
+  });
 }

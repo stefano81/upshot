@@ -173,9 +173,13 @@ abstract class SessionRepository {
 }
 
 class DriftSessionRepository implements SessionRepository {
-  final AppDatabase _db;
+  DriftSessionRepository(
+    this._db, {
+    RoundDefinition? Function(String? id)? roundResolver,
+  }) : _roundResolver = roundResolver ?? roundById;
 
-  DriftSessionRepository(this._db);
+  final AppDatabase _db;
+  final RoundDefinition? Function(String? id) _roundResolver;
 
   // -- Equipment ---------------------------------------------------------
 
@@ -439,7 +443,7 @@ class DriftSessionRepository implements SessionRepository {
       if (!endRow.isPractice) freeEndLengths.add(arrows.length);
     }
 
-    final round = roundById(row.roundId);
+    final round = _roundResolver(row.roundId);
     final unlimited =
         round == null && row.faceId != null && row.freeArrowsPerEnd == null;
     final freeSpec = row.faceId == null
@@ -637,14 +641,13 @@ class DriftSessionRepository implements SessionRepository {
         final id = row.read(sessions.id)!;
         header.putIfAbsent(id, () {
           final roundId = row.read(sessions.roundId);
-          final round = roundById(roundId);
+          final round = _roundResolver(roundId);
           final distanceM = row.read(sessions.distanceM);
           // Round sessions carry no faceId (only free practice
           // writes one) — their face comes from the round. Either
           // way the spot count drives the duplicate-spot rule.
           final face =
-              round?.segments.single.face ??
-              faceById(row.read(sessions.faceId));
+              round?.segments.first.face ?? faceById(row.read(sessions.faceId));
           // Free practice: the label's pieces — distance and face —
           // not a pre-baked string; the UI composes the localized
           // label from them (#114). A row too broken to name either
@@ -653,6 +656,7 @@ class DriftSessionRepository implements SessionRepository {
           final isFree = round == null && distanceM != null && face != null;
           return _SessionHeader(
             date: row.read(sessions.date)!,
+            round: round,
             roundName: round?.name,
             freeDistanceM: isFree ? distanceM : null,
             freeFaceName: isFree ? face.name : null,
@@ -691,11 +695,14 @@ class DriftSessionRepository implements SessionRepository {
         );
         final ends = arrowsByEnd[entry.key];
         if (ends == null) continue;
-        for (final endArrows in ends.values) {
-          aggregate.arrowCount += endArrows.length;
+        for (final end in ends.entries) {
+          final spotCount = entry.value.round == null
+              ? entry.value.spotCount
+              : _spotCountForEnd(entry.value.round!, end.key);
+          aggregate.arrowCount += end.value.length;
           for (final arrow in applyDuplicateSpotRule(
-            endArrows,
-            spotCount: entry.value.spotCount,
+            end.value,
+            spotCount: spotCount,
           )) {
             aggregate.total += arrow.value;
             if (arrow.isX) aggregate.xCount += 1;
@@ -729,9 +736,18 @@ class _SummaryAggregates {
   int arrowCount = 0;
 }
 
+int _spotCountForEnd(RoundDefinition round, String endId) {
+  final marker = endId.lastIndexOf(':s');
+  if (marker < 0) return round.segments.first.face.spotCount;
+  final index = int.tryParse(endId.substring(marker + 2));
+  if (index == null) return round.segments.first.face.spotCount;
+  return roundSegmentForEnd(round, index).face.spotCount;
+}
+
 class _SessionHeader {
   _SessionHeader({
     required this.date,
+    required this.round,
     required this.roundName,
     required this.freeDistanceM,
     required this.freeFaceName,
@@ -742,6 +758,7 @@ class _SessionHeader {
   });
 
   final DateTime date;
+  final RoundDefinition? round;
   final String? roundName;
   final double? freeDistanceM;
   final String? freeFaceName;

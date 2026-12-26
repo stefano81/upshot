@@ -173,6 +173,15 @@ Entities:
   Peak, Holes, AI, Contour and Neural are described in a collapsed
   technical section. Manual scoring, calibration, and proposal
   correction are presented as supported paths, not error states.
+- **Multi-segment rounds → a derived segment cursor** (2026-12-26,
+  #27). `ScoringSession` no longer rejects `segments.length > 1`.
+  The scoring arrow count selects the current segment; end indices
+  stay global across the round, while `face`, `distanceM`, and
+  `arrowsPerEnd` are segment-relative. Completed ends, persistence,
+  and summaries use the face/spot count of the end's own segment.
+  Restore re-derives the cursor from the stored arrows, so no
+  migration is needed. Stats and distance trends are per segment;
+  the summary shows one section per segment.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
   a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
   (the stored rows are made to match the domain object after every

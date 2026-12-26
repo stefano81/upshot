@@ -82,8 +82,9 @@ class FreePracticeSpec {
 /// pops (the last-*entered* arrow) and what the in-progress end's
 /// slot-filling rhythm follows.
 ///
-/// Multi-segment rounds (distance changes mid-round) are not supported
-/// yet; single-segment rounds only.
+/// Multi-segment rounds (distance/face changes mid-round) are
+/// supported: the scoring arrow count derives the current segment,
+/// and end indices stay global across the whole round.
 class ScoringSession {
   const ScoringSession._({
     required this.id,
@@ -286,23 +287,129 @@ class ScoringSession {
     if (round == null) {
       throw StateError('free practice has no segments');
     }
-    if (round!.segments.length != 1) {
-      throw UnsupportedError(
-        'multi-segment rounds are not supported yet: ${round!.id}',
-      );
-    }
-    return round!.segments.single;
+    return round!.segments[currentSegmentIndex];
   }
 
-  /// Arrows per end as the round defines it, or as the shooter
-  /// chose for free practice; null only for free practice in the
-  /// unlimited setting — its ends are user-declared
+  /// The segment containing the next scoring arrow. Derived from
+  /// the scoring arrow count, so undo across a segment boundary
+  /// naturally moves back to the previous segment.
+  int get currentSegmentIndex {
+    if (round == null) return 0;
+    var remaining = arrows.length;
+    for (var i = 0; i < round!.segments.length; i++) {
+      final count = round!.segments[i].arrowCount;
+      if (remaining < count) return i;
+      remaining -= count;
+    }
+    return round!.segments.length - 1;
+  }
+
+  /// Number of segments in the round; free practice is one.
+  int get segmentCount => round?.segments.length ?? 1;
+
+  /// The first scoring end of [segmentIndex] in global end indices.
+  int segmentStartEnd(int segmentIndex) {
+    if (round == null) return 0;
+    var ends = 0;
+    for (var i = 0; i < segmentIndex; i++) {
+      ends += round!.segments[i].ends;
+    }
+    return ends;
+  }
+
+  /// The face a global scoring-end index was shot on.
+  TargetFace faceForEnd(int endIndex) => round == null
+      ? freeSpec!.face
+      : roundSegmentForEnd(round!, endIndex).face;
+
+  /// The distance a global scoring-end index was shot at.
+  double distanceForEnd(int endIndex) => round == null
+      ? freeSpec!.distanceM
+      : roundSegmentForEnd(round!, endIndex).distanceM;
+
+  /// Arrows per end for a global scoring-end index.
+  int? arrowsPerEndForEnd(int endIndex) => round == null
+      ? arrowsPerEnd
+      : roundSegmentForEnd(round!, endIndex).arrowsPerEnd;
+
+  /// Arrows shot in [segmentIndex], in entry order. Free practice
+  /// has one segment.
+  List<ScoredArrow> arrowsForSegment(int segmentIndex) {
+    if (round == null) return segmentIndex == 0 ? arrows : const [];
+    final start = round!.segments
+        .take(segmentIndex)
+        .fold(0, (sum, segment) => sum + segment.arrowCount);
+    final end = start + round!.segments[segmentIndex].arrowCount;
+    if (start >= arrows.length) return const [];
+    return arrows.sublist(start, math.min(end, arrows.length));
+  }
+
+  /// Stats for one segment's scoring ends, including its partial
+  /// current end. Free practice has one segment.
+  SessionStats statsForSegment(int segmentIndex) {
+    if (round == null) {
+      return segmentIndex == 0 ? stats : const SessionStats([]);
+    }
+    final startEnd = segmentStartEnd(segmentIndex);
+    final segment = round!.segments[segmentIndex];
+    final ends = <ShootingEnd>[];
+    for (var local = 0; local < segment.ends; local++) {
+      final global = startEnd + local;
+      if (global >= completedEndCount) break;
+      ends.add(
+        ShootingEnd(
+          index: global,
+          arrows: scorecardOrder(_endSlice(global)),
+          spotCount: segment.face.spotCount,
+        ),
+      );
+    }
+    if (currentSegmentIndex == segmentIndex) {
+      final partial = currentEndArrows;
+      if (partial.isNotEmpty) {
+        ends.add(
+          ShootingEnd(
+            index: startEnd + ends.length,
+            arrows: partial,
+            spotCount: segment.face.spotCount,
+          ),
+        );
+      }
+    }
+    return SessionStats(ends);
+  }
+
+  /// The X rule for [segmentIndex]'s face (the session override
+  /// still wins).
+  bool hasXRingForSegment(int segmentIndex) =>
+      xRing ??
+      (round == null
+          ? freeSpec!.face.hasXRing
+          : round!.segments[segmentIndex].face.hasXRing);
+
+  /// Largest spot count across the round's faces — grouping stats
+  /// that pool arrows from several segments need the union.
+  int get maxSpotCount => round == null
+      ? freeSpec!.face.spotCount
+      : round!.segments.fold(
+          1,
+          (largest, segment) => math.max(largest, segment.face.spotCount),
+        );
+
+  /// The face practice ends were shot on (the first segment for a
+  /// multi-segment round).
+  TargetFace get practiceFace =>
+      round == null ? freeSpec!.face : round!.segments.first.face;
+
+  /// Arrows per end as the current segment defines it, or as the
+  /// shooter chose for free practice; null only for free practice
+  /// in the unlimited setting — its ends are user-declared
   /// ([freeEndLengths]), not count-derived (#106).
   int? get arrowsPerEnd =>
       round != null ? _segment.arrowsPerEnd : freeSpec!.arrowsPerEnd;
 
-  /// The face being shot — rounds take it from their single segment,
-  /// free practice from its spec.
+  /// The face being shot — the current segment's face for rounds,
+  /// the spec's face for free practice.
   TargetFace get face => round != null ? _segment.face : freeSpec!.face;
 
   /// The distance being shot, in meters (trend grouping key).
@@ -328,8 +435,12 @@ class ScoringSession {
   /// the locale.
   String? get roundName => round?.name;
 
-  /// Total ends in the round; null for free practice.
-  int? get totalEnds => round != null ? _segment.ends : null;
+  /// Total scoring ends across all segments; null for free practice.
+  int? get totalEnds {
+    final round = this.round;
+    if (round == null) return null;
+    return round.segments.fold<int>(0, (sum, segment) => sum + segment.ends);
+  }
 
   /// True once every arrow of the round has been scored.
   bool get isComplete => round != null && arrows.length >= round!.arrowCount;
@@ -366,20 +477,40 @@ class ScoringSession {
   // -- Scoring chunking -----------------------------------------------------
 
   /// Number of ends whose arrows are all recorded. A count
-  /// discipline derives it from the arithmetic; the unlimited
-  /// setting counts its declared ends (#106).
-  int get completedEndCount => arrowsPerEnd != null
-      ? arrows.length ~/ arrowsPerEnd!
-      : freeEndLengths.length;
+  /// discipline derives it from the arithmetic, segment by segment;
+  /// the unlimited setting counts its declared ends (#106).
+  int get completedEndCount {
+    if (round == null) {
+      return arrowsPerEnd != null
+          ? arrows.length ~/ arrowsPerEnd!
+          : freeEndLengths.length;
+    }
+    var remaining = arrows.length;
+    var completed = 0;
+    for (final segment in round!.segments) {
+      if (remaining >= segment.arrowCount) {
+        completed += segment.ends;
+        remaining -= segment.arrowCount;
+        continue;
+      }
+      return completed + remaining ~/ segment.arrowsPerEnd;
+    }
+    return completed;
+  }
 
   /// Zero-based index of the end currently being shot.
   int get currentEndIndex => completedEndCount;
 
   /// Arrows of the end in progress (empty right after an end fills,
   /// or right after an unlimited-mode Next press).
-  List<ScoredArrow> get currentEndArrows => arrowsPerEnd != null
-      ? arrows.sublist(completedEndCount * arrowsPerEnd!)
-      : arrows.sublist(_declaredArrows);
+  List<ScoredArrow> get currentEndArrows {
+    if (round == null) {
+      return arrowsPerEnd != null
+          ? arrows.sublist(completedEndCount * arrowsPerEnd!)
+          : arrows.sublist(_declaredArrows);
+    }
+    return arrows.sublist(_arrowsBeforeEnd(completedEndCount));
+  }
 
   /// Completed scoring ends, in shooting order. Each end's arrows
   /// read high-to-low (#39, [scorecardOrder]) — the paper-scorecard
@@ -391,14 +522,18 @@ class ScoringSession {
     (i) => ShootingEnd(
       index: i,
       arrows: scorecardOrder(_endSlice(i)),
-      spotCount: face.spotCount,
+      spotCount: faceForEnd(i).spotCount,
     ),
   );
 
-  /// The arrows of scoring end [i], entry order — a count slices
-  /// by arithmetic, the unlimited setting by its declared
-  /// boundaries.
+  /// The arrows of scoring end [i], entry order — segment-aware for
+  /// rounds, count/declared-boundary arithmetic for free practice.
   List<ScoredArrow> _endSlice(int i) {
+    if (round != null) {
+      final start = _arrowsBeforeEnd(i);
+      final count = arrowsPerEndForEnd(i)!;
+      return arrows.sublist(start, start + count);
+    }
     final count = arrowsPerEnd;
     if (count != null) {
       return arrows.sublist(i * count, (i + 1) * count);
@@ -408,6 +543,31 @@ class ScoringSession {
       start += freeEndLengths[end];
     }
     return arrows.sublist(start, start + freeEndLengths[i]);
+  }
+
+  /// Arrow offset of a global scoring-end index: all arrows from
+  /// earlier segments plus the earlier ends of its own segment.
+  int _arrowsBeforeEnd(int endIndex) {
+    if (round == null) {
+      final count = arrowsPerEnd;
+      if (count != null) return endIndex * count;
+      var start = 0;
+      for (var end = 0; end < endIndex; end++) {
+        start += freeEndLengths[end];
+      }
+      return start;
+    }
+    var ends = 0;
+    var arrows = 0;
+    for (final segment in round!.segments) {
+      if (endIndex >= ends + segment.ends) {
+        ends += segment.ends;
+        arrows += segment.arrowCount;
+        continue;
+      }
+      return arrows + (endIndex - ends) * segment.arrowsPerEnd;
+    }
+    return arrows;
   }
 
   /// Stats over the scoring arrows only — completed ends plus the
@@ -420,7 +580,7 @@ class ScoringSession {
         ShootingEnd(
           index: ends.length,
           arrows: partial,
-          spotCount: face.spotCount,
+          spotCount: faceForEnd(completedEndCount).spotCount,
         ),
       );
     }
@@ -473,7 +633,7 @@ class ScoringSession {
             index: i,
             arrows: scorecardOrder(_endSlice(i)),
             isNewFace: isNewFace,
-            spotCount: face.spotCount,
+            spotCount: faceForEnd(i).spotCount,
           ),
           isPractice: false,
           isNewFace: isNewFace,
@@ -489,7 +649,7 @@ class ScoringSession {
             index: completedEndCount,
             arrows: partialScoring,
             isNewFace: isNewFace,
-            spotCount: face.spotCount,
+            spotCount: faceForEnd(completedEndCount).spotCount,
           ),
           isPractice: false,
           isNewFace: isNewFace,

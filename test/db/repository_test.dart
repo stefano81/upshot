@@ -38,6 +38,46 @@ void main() {
     expect(profiles.single.specs, isNull);
   });
 
+  test('a multi-segment session persists and resumes mid-round', () async {
+    const multi = RoundDefinition(
+      id: 'multi',
+      name: 'multi',
+      segments: [
+        RoundSegment(
+          distanceM: 70,
+          face: metricFace122,
+          ends: 2,
+          arrowsPerEnd: 3,
+        ),
+        RoundSegment(
+          distanceM: 50,
+          face: metricFace80,
+          ends: 2,
+          arrowsPerEnd: 2,
+        ),
+      ],
+    );
+    final multiRepo = DriftSessionRepository(
+      db,
+      roundResolver: (id) => id == multi.id ? multi : roundById(id),
+    );
+    var session = ScoringSession.forRound(multi, id: 'multi-session');
+    for (var i = 0; i < 7; i++) {
+      session = session.addArrow(const ScoredArrow(value: 9));
+    }
+    await multiRepo.syncSession(session);
+
+    final restored = await multiRepo.loadSession('multi-session');
+    expect(restored, isNotNull);
+    expect(restored!.arrows, hasLength(7));
+    expect(restored.currentSegmentIndex, 1);
+    expect(restored.currentEndIndex, 2);
+    expect(restored.currentEndArrows, hasLength(1));
+    expect(restored.face, metricFace80);
+    expect(restored.distanceM, 50);
+    expect(restored.arrowsPerEnd, 2);
+  });
+
   test('a type name this build does not know reads as other', () async {
     // A row written by a newer build (sync, backup restore) carries a
     // raw name the enum does not have; the read must not throw.

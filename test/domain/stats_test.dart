@@ -260,6 +260,45 @@ void main() {
       expect(trends.last.points.single.average, 7);
     });
 
+    test('a multi-segment session contributes to each distance', () {
+      const multi = RoundDefinition(
+        id: 'multi',
+        name: 'multi',
+        segments: [
+          RoundSegment(
+            distanceM: 70,
+            face: metricFace122,
+            ends: 2,
+            arrowsPerEnd: 3,
+          ),
+          RoundSegment(
+            distanceM: 50,
+            face: metricFace80,
+            ends: 2,
+            arrowsPerEnd: 2,
+          ),
+        ],
+      );
+      var session = ScoringSession.forRound(
+        multi,
+        id: 'multi-session',
+        startedAt: DateTime(2026, 1, 1),
+      );
+      for (var i = 0; i < 6; i++) {
+        session = session.addArrow(const ScoredArrow(value: 10));
+      }
+      for (var i = 0; i < 4; i++) {
+        session = session.addArrow(const ScoredArrow(value: 8));
+      }
+
+      final trends = distanceTrends([session]);
+      expect(trends.map((trend) => trend.distanceM), [50, 70]);
+      expect(trends.first.points.single.arrowCount, 4);
+      expect(trends.first.points.single.average, 8);
+      expect(trends.last.points.single.arrowCount, 6);
+      expect(trends.last.points.single.average, 10);
+    });
+
     test('sessions without scoring arrows are skipped', () {
       final empty = ScoringSession.forFreePractice(
         FreePracticeSpec(distanceM: 18, face: face40Triple),

@@ -184,14 +184,14 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             context,
             l10n.outdoorGroup,
             standardRounds.where(
-              (round) => round.segments.single.distanceM > 25,
+              (round) => round.segments.first.distanceM > 25,
             ),
           ),
           ..._roundGroup(
             context,
             l10n.indoorGroup,
             standardRounds.where(
-              (round) => round.segments.single.distanceM <= 25,
+              (round) => round.segments.first.distanceM <= 25,
             ),
           ),
         ],
@@ -256,7 +256,7 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
 
   // The face's own ring is the default (WA prints X only on 122/80
   // cm — #17); Vegas-style rulesets flip it on for the short faces.
-  late bool _xRing = widget.round.segments.single.face.hasXRing;
+  late bool _xRing = widget.round.segments.first.face.hasXRing;
 
   @override
   Widget build(BuildContext context) {

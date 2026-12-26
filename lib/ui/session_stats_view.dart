@@ -42,6 +42,8 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
     final face = session.face;
     final stats = session.stats;
     final group = sessionGroupStats(session);
+    final multiSegment =
+        session.round != null && session.round!.segments.length > 1;
     final multiSpot = face.spotCount > 1;
     // On multi-spot faces the whole-session group is per spot (#56):
     // the cross-spot spread is face layout, not shooting.
@@ -91,6 +93,11 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
               ].join(' · '),
               style: theme.textTheme.titleMedium,
             ),
+            if (multiSegment) ...[
+              const SizedBox(height: 16),
+              for (var i = 0; i < session.round!.segments.length; i++)
+                _SegmentStatsSection(session: session, index: i),
+            ],
             // The setup the session was shot with, beyond the
             // profile name (#10).
             if (session.equipment != null) ...[
@@ -116,7 +123,7 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
             // per-spot circles; density the kernel field on a
             // neutralized face. The stat rows below stay beside it —
             // the numbers companion to every view.
-            if (positioned.isNotEmpty) ...[
+            if (!multiSegment && positioned.isNotEmpty) ...[
               SegmentedButton<_FaceView>(
                 key: const ValueKey('stats-face-view'),
                 segments: [
@@ -178,46 +185,52 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                 },
               ),
             ],
-            const SizedBox(height: 16),
-            Text(l10n.groupingWholeSession, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            if (!anyOverallGroup)
+            if (!multiSegment) ...[
+              const SizedBox(height: 16),
               Text(
-                l10n.needPositions,
-                style: theme.textTheme.bodySmall?.apply(
-                  color: theme.colorScheme.outline,
-                ),
-              )
-            else if (!multiSpot) ...[
-              _OverallStatRows(stats: overall!, radiusCm: face.radiusCm),
-            ] else ...[
-              // One block per spot, in face order.
-              for (var spot = 0; spot < group.overallBySpot.length; spot++)
-                if (group.overallBySpot[spot] != null) ...[
-                  Text(
-                    l10n.spotLabel(spot + 1),
-                    style: theme.textTheme.bodyMedium?.apply(
-                      color: theme.colorScheme.onSurfaceVariant,
+                l10n.groupingWholeSession,
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              if (!anyOverallGroup)
+                Text(
+                  l10n.needPositions,
+                  style: theme.textTheme.bodySmall?.apply(
+                    color: theme.colorScheme.outline,
+                  ),
+                )
+              else if (!multiSpot) ...[
+                _OverallStatRows(stats: overall!, radiusCm: face.radiusCm),
+              ] else ...[
+                // One block per spot, in face order.
+                for (var spot = 0; spot < group.overallBySpot.length; spot++)
+                  if (group.overallBySpot[spot] != null) ...[
+                    Text(
+                      l10n.spotLabel(spot + 1),
+                      style: theme.textTheme.bodyMedium?.apply(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    _OverallStatRows(
+                      stats: group.overallBySpot[spot]!,
+                      radiusCm: face.radiusCm,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+              ],
+              if (anyOverallGroup) ...[
+                const SizedBox(height: 8),
+                FilledButton.tonal(
+                  key: const ValueKey('open-replay'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) =>
+                          SessionReplayScreen(session: session),
                     ),
                   ),
-                  _OverallStatRows(
-                    stats: group.overallBySpot[spot]!,
-                    radiusCm: face.radiusCm,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-            ],
-            if (anyOverallGroup) ...[
-              const SizedBox(height: 8),
-              FilledButton.tonal(
-                key: const ValueKey('open-replay'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (context) => SessionReplayScreen(session: session),
-                  ),
+                  child: Text(l10n.replaySession),
                 ),
-                child: Text(l10n.replaySession),
-              ),
+              ],
             ],
             const SizedBox(height: 16),
             Text(l10n.perEnd, style: theme.textTheme.titleSmall),
@@ -227,11 +240,52 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                 endIndex: index,
                 score: session.completedEnds[index].total,
                 groups: endGroups,
-                radiusCm: face.radiusCm,
-                multiSpot: multiSpot,
+                radiusCm: session.faceForEnd(index).radiusCm,
+                multiSpot: session.faceForEnd(index).spotCount > 1,
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One segment's score line in a multi-segment session summary
+/// (#27): its own face, distance, and stats.
+class _SegmentStatsSection extends StatelessWidget {
+  const _SegmentStatsSection({required this.session, required this.index});
+
+  final ScoringSession session;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final segment = session.round!.segments[index];
+    final stats = session.statsForSegment(index);
+    return Padding(
+      key: ValueKey('segment-stats-$index'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${segment.face.name} · ${segment.distanceM.toInt()} m',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            [
+              l10n.pointsShort(stats.total),
+              if (session.hasXRingForSegment(index))
+                l10n.xCountShort(stats.xCount),
+              l10n.avgShort(stats.average.toStringAsFixed(1)),
+              l10n.arrowsShort(stats.arrowCount),
+            ].join(' · '),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
       ),
     );
   }
