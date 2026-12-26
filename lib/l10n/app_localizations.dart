@@ -1253,6 +1253,54 @@ abstract class AppLocalizations {
   /// **'Add sight mark'**
   String get addSightMark;
 
+  /// No description provided for @equipmentNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get equipmentNameRequired;
+
+  /// No description provided for @validationNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get validationNumber;
+
+  /// No description provided for @validationWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number'**
+  String get validationWholeNumber;
+
+  /// No description provided for @validationPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be greater than 0'**
+  String get validationPositive;
+
+  /// No description provided for @validationLetOffRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between 0 and 100'**
+  String get validationLetOffRange;
+
+  /// No description provided for @validationSightMarkDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the distance'**
+  String get validationSightMarkDistance;
+
+  /// No description provided for @validationSightMarkElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the elevation'**
+  String get validationSightMarkElevation;
+
+  /// No description provided for @sightMarkScaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale reading'**
+  String get sightMarkScaleHint;
+
   /// No description provided for @manageEquipment.
   ///
   /// In en, this message translates to:

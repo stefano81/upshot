@@ -399,6 +399,128 @@ void main() {
     expect(saved.specs!.compound!.camType, 'My own cam');
   });
 
+  testWidgets('numeric fields reject malformed input', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'Bow',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      '40,5',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a number'), findsOneWidget);
+    expect(find.byKey(const ValueKey('equipment-editor-save')), findsOneWidget);
+
+    // The dot is the decimal separator.
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      '40.5',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.bow.drawWeightLb, 40.5);
+  });
+
+  testWidgets('let-off must be a percentage', (tester) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Bow',
+          type: EquipmentType.compound,
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-letOffPct')),
+      '120',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a value between 0 and 100'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-letOffPct')),
+      '75',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.compound!.letOffPct, 75);
+  });
+
+  testWidgets('strand count must be a whole number', (tester) async {
+    final repo = FakeSessionRepository();
+    unawaited(
+      repo.upsertEquipment(
+        const EquipmentProfile(
+          id: 'p1',
+          name: 'Bow',
+          type: EquipmentType.recurve,
+        ),
+      ),
+    );
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('equipment-menu-p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('equipment-editor-stringStrands')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-stringStrands')),
+      '12.5',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a whole number'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-stringStrands')),
+      '12',
+    );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.bow.stringStrands, 12);
+  });
+
+  testWidgets('the name is required', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a name'), findsOneWidget);
+    expect(await repo.watchAllEquipment().first, isEmpty);
+  });
+
   testWidgets('sight marks edit, persist and reload', (tester) async {
     final repo = FakeSessionRepository();
     await pumpManager(tester, repo);
@@ -432,7 +554,7 @@ void main() {
     );
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
-    // An incomplete second row is dropped on save.
+    // An incomplete second row blocks the save with an error.
     await tester.ensureVisible(find.byKey(const ValueKey('sight-mark-add')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sight-mark-add')));
@@ -441,6 +563,14 @@ void main() {
       find.byKey(const ValueKey('sight-mark-1-distance')),
       '50',
     );
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the elevation'), findsOneWidget);
+    expect(find.byKey(const ValueKey('equipment-editor-save')), findsOneWidget);
+
+    // Removing it lets the save through.
+    await tester.tap(find.byKey(const ValueKey('sight-mark-1-remove')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
     await tester.pumpAndSettle();
 
@@ -457,7 +587,7 @@ void main() {
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     String textOf(Key key) =>
-        tester.widget<TextField>(find.byKey(key)).controller!.text;
+        tester.widget<TextFormField>(find.byKey(key)).controller!.text;
     expect(textOf(const ValueKey('sight-mark-0-distance')), '18');
     expect(textOf(const ValueKey('sight-mark-0-elevation')), '2.35');
     expect(textOf(const ValueKey('sight-mark-0-windage')), '0.5');
