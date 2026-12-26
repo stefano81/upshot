@@ -479,9 +479,17 @@ def build_round(
     ``base_mode='real'`` composites local real-photo textures into the
     face/spot geometry. Real bases already carry natural wear, so the
     synthetic crease/tear pass is only applied to synthetic bases.
+
+    Base, damage and background RNG streams are separate, so a real
+    and a synthetic run with the same seed share holes, camera paths
+    and backgrounds — only the base texture differs.
     """
     rng = random.Random(spec.seed)
+    # The base texture gets its own stream: real and synthetic arms
+    # must share the same holes, camera path, damage and background.
+    base_rng = random.Random(spec.seed ^ 0xBA5E)
     torch_generator = torch.Generator().manual_seed(spec.seed)
+    damage_generator = torch.Generator().manual_seed(spec.seed ^ 0xDA4A6E)
     if base_mode == "real":
         if real_bases is None:
             raise ValueError("real base mode needs a discovered library")
@@ -490,7 +498,7 @@ def build_round(
             spec.face_type,
             face_size=face_size,
             spot_size=spot_size,
-            rng=rng,
+            rng=base_rng,
             subset=real_subset,
             texture_scale=real_texture_scale,
         )
@@ -498,7 +506,7 @@ def build_round(
         if spec.face_type == "single":
             base = paint_face(face_size)
             if spec.damage:
-                base = _damage_face(base, torch_generator)
+                base = _damage_face(base, damage_generator)
             centers_px = None
             rim_px = (face_size - 1) / 2
             source_size = (face_size, face_size)
@@ -506,7 +514,7 @@ def build_round(
         else:
             base, centers_px = paint_sheet(spot_size, spec.face_type)
             if spec.damage:
-                _damage_sheet(base, centers_px, spot_size, torch_generator)
+                _damage_sheet(base, centers_px, spot_size, damage_generator)
             rim_px = (spot_size - 1) / 2
             source_size = (base.shape[2], base.shape[1])
             spot_count = 3

@@ -161,3 +161,49 @@ def test_real_mode_requires_a_library() -> None:
         assert "needs a discovered library" in str(error)
     else:
         raise AssertionError("real mode without a library must fail")
+
+
+def test_real_and_synthetic_arms_share_geometry(tmp_path) -> None:
+    """The A/B control: only texture may differ between the arms."""
+    library = _fake_library(tmp_path)
+    for face_type in ("single", "vertical", "triangular"):
+        spec = make_round_spec(
+            face_type,
+            0,
+            "train",
+            seed=11,
+            end_count=3,
+            holes_per_end=2,
+            canvas=128,
+            damage=True,
+        )
+        painted = build_round(
+            spec,
+            canvas=128,
+            rectified=64,
+            face_size=32,
+            spot_size=32,
+            base_mode="synthetic",
+        )
+        real = build_round(
+            spec,
+            canvas=128,
+            rectified=64,
+            face_size=32,
+            spot_size=32,
+            base_mode="real",
+            real_bases=library,
+            real_subset=2,
+        )
+        for painted_end, real_end in zip(painted.ends, real.ends):
+            assert painted_end.holes == real_end.holes
+            assert painted_end.new_holes == real_end.new_holes
+            assert torch.allclose(
+                painted_end.source_to_photo, real_end.source_to_photo
+            )
+            for painted_spot, real_spot in zip(
+                painted_end.spots, real_end.spots
+            ):
+                assert torch.allclose(
+                    painted_spot.photo_to_spot, real_spot.photo_to_spot
+                )

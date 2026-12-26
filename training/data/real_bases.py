@@ -24,6 +24,7 @@ from __future__ import annotations
 import random
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +88,7 @@ def discover_real_bases(root: Path) -> RealBaseLibrary:
     )
 
 
+@lru_cache(maxsize=None)
 def _load_rgb(path: Path, size: int) -> torch.Tensor:
     image = Image.open(path).convert("RGB")
     if image.size != (size, size):

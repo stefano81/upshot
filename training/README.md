@@ -83,16 +83,29 @@ uv run python -m data.longitudinal
 The output carries `manifest.json`, `samples.jsonl` (one alignment /
 detection sample per end and spot, with `previous_sample_id` continuity
 links) and per-round `sequence.json` files with cumulative holes, rim
-keypoints and exact homographies. Use `--rounds`, `--ends`,
-`--holes-per-end`, `--faces` and `--seed` to size or reproduce a
-generation run.
+keypoints and exact homographies. `data/longitudinal_dataset.py`
+exposes one split as `(image, centers, provenance)` for the training
+stack. Use `--rounds`, `--ends`, `--holes-per-end`, `--faces` and
+`--seed` to size or reproduce a generation run.
 
 `--base real` swaps the painted bases for local real-photo texture:
 the generator discovers calibrated rectifications under `debug_out/`
 and adds their median high-frequency residual to the exact synthetic
 geometry. `--real-texture-scale` controls the texture strength. Source
 photos, private filenames and generated datasets stay local; only the
-generator code is committed.
+generator code is committed. The base, damage, and camera/hole RNG
+streams are separate, so a synthetic and a real-texture run with the
+same seed share identical holes, camera paths and backgrounds — a
+controlled A/B for the recognition model. Generate both at the
+training resolution, then point `LongitudinalArrowDataset` at each
+root:
+
+```
+uv run python -m data.longitudinal --base synthetic --no-damage \
+  --rectified 512 --spot-size 512 --out data/generated/ab-painted
+uv run python -m data.longitudinal --base real --no-damage \
+  --rectified 512 --spot-size 512 --out data/generated/ab-real
+```
 
 ## The readout experiment (#127)
 
