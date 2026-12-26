@@ -254,6 +254,12 @@ class AppLocalizationsGa extends AppLocalizations {
       'Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Scrios an seisiún';
 
   @override

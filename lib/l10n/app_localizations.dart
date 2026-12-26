@@ -479,6 +479,18 @@ abstract class AppLocalizations {
   /// **'Start here: pick a round, or free practice to just shoot.'**
   String get firstRunHint;
 
+  /// No description provided for @firstRunHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your first session'**
+  String get firstRunHintTitle;
+
+  /// No description provided for @firstRunHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a session'**
+  String get firstRunHintAction;
+
   /// No description provided for @deleteSession.
   ///
   /// In en, this message translates to:

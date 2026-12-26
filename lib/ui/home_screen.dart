@@ -160,13 +160,38 @@ class HomeScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.firstRunHint,
-                      style: theme.textTheme.bodyMedium?.apply(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.firstRunHintTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.firstRunHint,
+                          style: theme.textTheme.bodyMedium?.apply(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          key: const ValueKey('first-run-hint-action'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (context) => const NewSessionScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Symbols.arrow_forward_rounded),
+                          label: Text(l10n.firstRunHintAction),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),

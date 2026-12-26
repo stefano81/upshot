@@ -248,6 +248,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Seansı sil';
 
   @override

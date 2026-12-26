@@ -17,6 +17,7 @@ import 'package:upshot/photos/photo_store.dart';
 import 'package:upshot/photos/run_record.dart';
 import 'package:upshot/ui/equipment_icon.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
+import 'package:upshot/ui/new_session_screen.dart';
 import 'package:upshot/ui/session_controller.dart';
 import 'package:upshot/ui/target_face_view.dart';
 import 'package:upshot/ui/wa_colors.dart';
@@ -891,6 +892,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('first-run-hint')), findsNothing);
     expect(find.text('No sessions yet'), findsOneWidget);
+  });
+
+  testWidgets('the empty-history hint starts a new session', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpApp(tester);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('first-run-hint-action')),
+    );
+    await tester.tap(find.byKey(const ValueKey('first-run-hint-action')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NewSessionScreen), findsOneWidget);
   });
 
   testWidgets('a session in history retires the first-run hint', (

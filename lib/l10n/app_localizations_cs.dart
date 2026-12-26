@@ -251,6 +251,12 @@ class AppLocalizationsCs extends AppLocalizations {
       'Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Smazat relaci';
 
   @override

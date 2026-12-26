@@ -143,6 +143,8 @@
     }
   },
   "firstRunHint": "Start here: pick a round, or free practice to just shoot.",
+  "firstRunHintTitle": "Start your first session",
+  "firstRunHintAction": "Start a session",
   "deleteSession": "Delete session",
   "groupingStats": "Grouping stats",
   "delete": "Delete",

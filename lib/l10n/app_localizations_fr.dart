@@ -249,6 +249,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Commencez ici : choisissez un tour, ou l\'entraînement libre pour simplement tirer.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Supprimer la session';
 
   @override

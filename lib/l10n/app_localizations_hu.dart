@@ -247,6 +247,12 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Munkamenet törlése';
 
   @override

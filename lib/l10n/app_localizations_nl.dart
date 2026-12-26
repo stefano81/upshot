@@ -248,6 +248,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Begin hier: kies een ronde, of vrij schieten om gewoon te schieten.';
 
   @override
+  String get firstRunHintTitle => 'Start your first session';
+
+  @override
+  String get firstRunHintAction => 'Start a session';
+
+  @override
   String get deleteSession => 'Sessie verwijderen';
 
   @override
