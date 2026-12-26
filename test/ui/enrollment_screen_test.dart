@@ -21,7 +21,9 @@ import 'package:upshot/service/admin_credentials.dart';
 import 'package:upshot/service/collection_client.dart';
 import 'package:upshot/service/device_identity.dart';
 import 'package:upshot/service/transport.dart';
+import 'package:upshot/service/upload_queue.dart';
 import 'package:upshot/ui/enrollment_screen.dart';
+import 'package:upshot/ui/session_controller.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
@@ -189,10 +191,24 @@ class _FakeIdentityStore implements DeviceIdentityStore {
   Future<void> clear() async => seed = null;
 }
 
+class _FakeUploadQueue implements UploadQueue {
+  int resets = 0;
+
+  @override
+  Future<T> resetBacklog<T>(Future<T> Function() action) async {
+    resets++;
+    return action();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Widget _harness({
   required CollectionClient client,
   required AdminCredentialStore store,
   DeviceIdentityStore? identities,
+  UploadQueue? queue,
 }) => ProviderScope(
   overrides: [
     collectionClientProvider.overrideWithValue(client),
@@ -200,6 +216,7 @@ Widget _harness({
     deviceIdentityStoreProvider.overrideWithValue(
       identities ?? _FakeIdentityStore(),
     ),
+    uploadQueueProvider.overrideWithValue(queue ?? _FakeUploadQueue()),
     packageInfoProvider.overrideWith(
       (ref) => PackageInfo(
         appName: 'upshot',
@@ -402,7 +419,10 @@ void main() {
         'forbidden',
         'device is revoked or deleted',
       );
-    await tester.pumpWidget(_harness(client: client, store: _configuredStore));
+    final queue = _FakeUploadQueue();
+    await tester.pumpWidget(
+      _harness(client: client, store: _configuredStore, queue: queue),
+    );
     await tester.pumpAndSettle();
 
     final oldId = tester.widget<ListTile>(
@@ -430,6 +450,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrollment-fresh')));
     await tester.pumpAndSettle();
+    expect(queue.resets, 1);
     final newSubtitle =
         (tester
                     .widget<ListTile>(

@@ -50,6 +50,7 @@ import '../service/device_identity.dart';
 import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'qr_scan_screen.dart';
+import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
 
@@ -446,8 +447,15 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
 
   Future<void> _startFresh() => _run(() async {
     final service = ref.read(deviceIdentityProvider);
-    await service.forget();
-    final identity = await service.ensure();
+    final queue = ref.read(uploadQueueProvider);
+    // #143: the reset is a local backlog boundary. The queue holds
+    // its pass gate across forget()+ensure(), strips the old
+    // identity's pending records on both sides, and only then lets
+    // the replacement identity upload.
+    final identity = await queue.resetBacklog(() async {
+      await service.forget();
+      return service.ensure();
+    });
     if (!mounted) return;
     setState(() {
       _identity = identity;
