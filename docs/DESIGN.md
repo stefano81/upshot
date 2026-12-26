@@ -696,7 +696,12 @@ measured against the same scenario.
   subsample never shares) — is consumed, rows before files;
   revocation strips the whole remaining backlog immediately, and a
   photo held by the live end is consumed when the end changes
-  (#68); the dev switch holds everything. The one accepted loss: an interrupted end's
+  (#68); the dev switch holds everything. Start fresh is the
+  identity boundary (#143): the queue holds its pass gate across
+  forget()+ensure() and strips pending records on both sides, so no
+  pre-reset record can upload under the replacement identity;
+  records created after the boundary may contribute normally while
+  consent remains on. The one accepted loss: an interrupted end's
   photo scoring does not resume after a process kill (the UI
   already falls back to the face view; a re-shot is one tap).
   Android cloud backup stays on for the scores DB and settings but
