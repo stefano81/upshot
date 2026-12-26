@@ -11,10 +11,20 @@ import { APP_AUTH, deviceHeaders, newTestDevice, OPERATOR_AUTH, registerDevice }
 
 const now = () => Math.floor(Date.now() / 1000);
 
+test('IP buckets are day-scoped and keyed by the operator secret', async () => {
+  const ip = '203.0.113.7';
+  const day = new Date('2026-12-26T12:00:00Z');
+  const bucket = await attemptBucket(env, ip, day);
+
+  expect(await attemptBucket(env, ip, day)).toBe(bucket);
+  expect(await attemptBucket(env, ip, new Date('2026-12-27T12:00:00Z'))).not.toBe(bucket);
+  expect(await attemptBucket({ ...env, OPERATOR_TOKEN: 'z'.repeat(32) }, ip, day)).not.toBe(bucket);
+});
+
 /** The attempt count [ip]'s bucket holds right now (0 = never
  * spent, or fully refunded). */
 async function attemptsSpent(ip: string): Promise<number> {
-  const bucket = await attemptBucket(ip);
+  const bucket = await attemptBucket(env, ip);
   const row = await env.DB.prepare('SELECT count FROM rate_counters WHERE bucket = ? AND day = ?')
     .bind(bucket, utcDay())
     .first<{ count: number }>();

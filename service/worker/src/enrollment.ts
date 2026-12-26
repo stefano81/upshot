@@ -4,17 +4,20 @@
 /// per-IP attempt bucket, the global daily approvals cap, and the
 /// request path's polling endpoint.
 ///
-/// The per-IP counter keys on `hex(sha256('<day>:<ip>'))` — the day
-/// is the salt, so no raw IP is stored and pseudonyms do not link
-/// across days. Both caps are guarded upserts (check and write are
-/// one atomic statement, the quota pattern in quotas.ts): a capped
-/// attempt increments nothing and writes no registry rows.
+/// The per-IP counter keys on an HMAC-SHA256 of `<day>:<ip>` under
+/// the operator secret — the day is the scope/salt, so no raw IP is
+/// stored and pseudonyms do not link across days, and a D1-only
+/// reader cannot enumerate the IPv4 space without the key. Both caps
+/// are guarded upserts (check and write are one atomic statement,
+/// the quota pattern in quotas.ts): a capped attempt increments
+/// nothing and writes no registry rows.
 
 import {
   parseDeviceAuthHeaders,
   sha256Hex,
   TEXT,
   timestampWithinSkew,
+  toHex,
   verifyDeviceSignature,
 } from './auth';
 import { getDevice } from './devices';
@@ -164,9 +167,26 @@ export async function consumeApproval(
   return { ok: true };
 }
 
-/** Day-salted pseudonym for the connecting IP — no raw IPs stored. */
-export async function attemptBucket(ip: string, now: Date = new Date()): Promise<string> {
-  const digest = await sha256Hex(TEXT.encode(`${utcDay(now)}:${ip}`));
+/** HMAC-SHA256 under the operator secret. A D1-only leak cannot
+ * enumerate the IPv4 space; the app token is extractable, so it must
+ * not key this. Rotating the operator token re-keys the buckets and
+ * effectively resets the day's counters — acceptable for a rate
+ * limit, and documented in DATA_SERVICE.md. */
+async function hmacSha256Hex(key: string, value: string): Promise<string> {
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    TEXT.encode(key),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, TEXT.encode(value));
+  return toHex(new Uint8Array(signature));
+}
+
+/** Day-scoped, operator-keyed pseudonym for the connecting IP. */
+export async function attemptBucket(env: Env, ip: string, now: Date = new Date()): Promise<string> {
+  const digest = await hmacSha256Hex(env.OPERATOR_TOKEN, `${utcDay(now)}:${ip}`);
   return `ip:${digest}`;
 }
 
@@ -176,7 +196,7 @@ export async function consumeAttempt(
   ip: string,
   now: Date = new Date(),
 ): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
-  const bucket = await attemptBucket(ip, now);
+  const bucket = await attemptBucket(env, ip, now);
   const res = await env.DB.prepare(
     `INSERT INTO rate_counters (bucket, day, count) VALUES (?, ?, 1)
      ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1
@@ -203,7 +223,7 @@ export async function consumeAttempt(
  * mode as the fuse rollback (quotas.ts).
  */
 export async function refundAttempt(env: Env, ip: string, now: Date = new Date()): Promise<void> {
-  const bucket = await attemptBucket(ip, now);
+  const bucket = await attemptBucket(env, ip, now);
   await env.DB.prepare(
     `UPDATE rate_counters SET count = count - 1
      WHERE bucket = ? AND day = ? AND count > 0`,
