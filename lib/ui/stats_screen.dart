@@ -633,22 +633,27 @@ class _BarRow extends StatelessWidget {
       children: [
         // Label and caption share a line when they fit, but the
         // caption wraps to its own run instead of squeezing the
-        // label into a mid-word break.
-        Wrap(
-          spacing: 8,
-          runSpacing: 2,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(label, style: theme.textTheme.bodyLarge),
-            if (caption.isNotEmpty)
-              Text(
-                caption,
-                style: theme.textTheme.bodySmall?.apply(
-                  color: theme.colorScheme.outline,
+        // label into a mid-word break. The Wrap is full-bleed so
+        // `spaceBetween` keeps the caption right-aligned; left to
+        // shrink-wrap, it would glue the caption to the label.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(label, style: theme.textTheme.bodyLarge),
+              if (caption.isNotEmpty)
+                Text(
+                  caption,
+                  style: theme.textTheme.bodySmall?.apply(
+                    color: theme.colorScheme.outline,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         LayoutBuilder(
