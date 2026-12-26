@@ -154,8 +154,29 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
                 ),
               ),
             ),
+          const SizedBox(height: 16),
+          // Free practice sits above the catalogue (#137): a casual
+          // session must not require scrolling past every round.
+          ListTile(
+            key: const ValueKey('free-practice-tile'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.freePractice),
+            subtitle: Text(l10n.freePracticeHint),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              // Let the sheet grow to its content (up to the safe
+              // area) instead of the default 9/16 cap — the Start
+              // button stays reachable without scrolling.
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (context) => _FreePracticeSheet(equipment: _equipment),
+            ),
+          ),
           const SizedBox(height: 24),
-          Text(l10n.roundsTitle, style: theme.textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.roundsTitle, style: theme.textTheme.titleLarge),
+          ),
           // Grouped by venue — the flat list interleaved outdoor
           // and indoor rounds into one wall.
           ..._roundGroup(
@@ -170,23 +191,6 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             l10n.indoorGroup,
             standardRounds.where(
               (round) => round.segments.single.distanceM <= 25,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(l10n.freePractice, style: theme.textTheme.titleMedium),
-          ListTile(
-            key: const ValueKey('free-practice-tile'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.freePractice),
-            subtitle: Text(l10n.freePracticeHint),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              // Let the sheet grow to its content (up to the safe
-              // area) instead of the default 9/16 cap — the Start
-              // button stays reachable without scrolling.
-              isScrollControlled: true,
-              useSafeArea: true,
-              builder: (context) => _FreePracticeSheet(equipment: _equipment),
             ),
           ),
         ],
@@ -206,7 +210,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
         padding: const EdgeInsets.only(top: 4),
         child: Text(
           label,
-          style: theme.textTheme.labelLarge?.apply(
+          style: theme.textTheme.labelMedium?.apply(
             color: theme.colorScheme.outline,
           ),
         ),

@@ -151,6 +151,13 @@ Entities:
   to the selected label. Labels scale down only when a large font
   would otherwise wrap mid-word; the geometry is covered at 360 dp
   with text scale 1.0 and 1.3.
+- **New Session hierarchy → Free practice first, Rounds as the
+  parent** (2026-12-26, #137). Free practice sits immediately after
+  equipment and above the round catalogue, so a casual session does
+  not require scrolling past every round. Rounds is a `titleLarge`
+  semantic header; Outdoor/Indoor are quieter `labelMedium` groups.
+  The free-practice tile keeps the same `ListTile` shape and stable
+  key as the round tiles. Verified at 360×640.
 - **Persistence**: `drift` (SQLite) for structured data; photos as files via
   a `PhotoStore`, never as BLOBs in the DB. Sessions sync by reconciliation
   (the stored rows are made to match the domain object after every

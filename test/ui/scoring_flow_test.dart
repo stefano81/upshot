@@ -111,6 +111,32 @@ void main() {
     expect(find.text('Indoor'), findsOneWidget);
   });
 
+  testWidgets('free practice sits above Rounds at 360x640', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+
+    final freePractice = find.byKey(const ValueKey('free-practice-tile'));
+    expect(freePractice, findsOneWidget);
+    final freeRect = tester.getRect(freePractice);
+    expect(freeRect.top, greaterThanOrEqualTo(0));
+    expect(freeRect.bottom, lessThanOrEqualTo(640));
+
+    final equipment = tester.getRect(
+      find.byKey(const ValueKey('equipment-dropdown')),
+    );
+    expect(equipment.bottom, lessThanOrEqualTo(freeRect.top));
+
+    final rounds = find.text('Rounds');
+    expect(rounds, findsOneWidget);
+    expect(freeRect.top, lessThan(tester.getTopLeft(rounds).dy));
+  });
+
   testWidgets(
     'the home subtitle waits for history, then names the last session',
     (tester) async {
