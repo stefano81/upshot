@@ -23,14 +23,14 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.';
+      'Hibrid (alapértelmezett): a Peak és az MI együttes futtatása, a dupla találatok összevonása és az egyezés megerősítése. Peak: tárcsasablon-egyeztetés. Holes: OpenCV, ahol a natív programkönyvtár elérhető, máshol a tiszta Dart-motor.';
 
   @override
-  String get engineAiLabel => 'AI';
+  String get engineAiLabel => 'MI';
 
   @override
   String get engineAiDescription =>
-      'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
+      'MI: az AnyUp által tanított kompakt neurális motor — kísérleti. Szintetikus céltárcsákon tanítva; valós fényképeken az aktuális proxy kiértékelésben elmarad a jelenlegi motortól, ezért minden javaslatot meg kell erősíteni.';
 
   @override
   String get calibrationManual => 'Kézi';
@@ -42,7 +42,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get calibrationContour => 'Automatikus';
 
   @override
-  String get calibrationNeural => 'Neural';
+  String get calibrationNeural => 'Neurális';
 
   @override
   String get calibrationDescription =>
@@ -50,41 +50,41 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
+      'Kísérleti: csak önálló céltárcsák; a 3-spot az ívillesztést használja. Ha a modell nem érhető el, visszaáll a kontúrláncra.';
 
   @override
-  String get photoHelpTitle => 'Photo scoring help';
+  String get photoHelpTitle => 'A fotós pontozás súgója';
 
   @override
   String get photoHelpIntro =>
-      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+      'A fotós pontozás opcionális. A kézi pontozás ugyanúgy működik fotóval és fotó nélkül is.';
 
   @override
-  String get photoHelpAlignmentTitle => 'Face alignment';
+  String get photoHelpAlignmentTitle => 'Céltárcsa igazítása';
 
   @override
   String get photoHelpAlignmentBody =>
-      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+      'Megkeresi a céltárcsa gyűrűit a fényképen, hogy a koppintások és az észlelt találatok a megfelelő pontszámhoz legyenek rendelve. Ha az automatikus igazítás nem elég megbízható, koppints magad a gyűrűk négy szélső pontjára. Bármikor újrakalibrálhatsz.';
 
   @override
-  String get photoHelpImpactTitle => 'Impact detection';
+  String get photoHelpImpactTitle => 'Találatészlelés';
 
   @override
   String get photoHelpImpactBody =>
-      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+      'Nyílvesszőlyukakat javasol az igazított fényképen. Minden javaslatot megerősíthetsz, áthelyezhetsz vagy elvethetsz; a megerősítésed nélkül semmi sem kerül pontozásra. Ha az észlelés nem sikerül, folytasd a kézi pontozást.';
 
   @override
-  String get photoHelpManualTitle => 'Manual paths';
+  String get photoHelpManualTitle => 'Kézi utak';
 
   @override
   String get photoHelpManualBody =>
-      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+      'A kézi pontozás, a kézi kalibrálás és a javaslatok javítása támogatott utak, nem hibás állapotok.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Motorok és igazítási módok';
 
   @override
-  String get helpTooltip => 'Help';
+  String get helpTooltip => 'Súgó';
 
   @override
   String get unitsTitle => 'Mértékegységek';
@@ -281,10 +281,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kezdd itt: válassz egy fordulót, vagy szabad edzést és egyszerűen lőj.';
 
   @override
-  String get firstRunHintTitle => 'Start your first session';
+  String get firstRunHintTitle => 'Kezdd el az első munkameneted';
 
   @override
-  String get firstRunHintAction => 'Start a session';
+  String get firstRunHintAction => 'Munkamenet indítása';
 
   @override
   String get deleteSession => 'Munkamenet törlése';
@@ -651,19 +651,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get equipmentTypeBarebow => 'Barebow';
 
   @override
-  String get equipmentTypeTraditional => 'Traditional';
+  String get equipmentTypeTraditional => 'Tradicionális';
 
   @override
-  String get equipmentTypeLongbow => 'Longbow';
+  String get equipmentTypeLongbow => 'Hosszú íj';
 
   @override
-  String get equipmentTypeHistorical => 'Historical';
+  String get equipmentTypeHistorical => 'Történelmi';
 
   @override
-  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+  String get equipmentTypeHorsebow => 'Mongol lovasíj';
 
   @override
-  String get equipmentTypeOther => 'Other';
+  String get equipmentTypeOther => 'Egyéb';
 
   @override
   String get sectionBow => 'Íj';
@@ -693,7 +693,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get fieldCamType => 'Cam típus';
 
   @override
-  String get fieldLetOff => 'Let-off';
+  String get fieldLetOff => 'Let-off (erőcsökkentés)';
 
   @override
   String get fieldConstruction => 'Építés';
@@ -711,7 +711,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get fieldBraceHeight => 'Húrmagasság';
 
   @override
-  String get fieldTiller => 'Tiller';
+  String get fieldTiller => 'Tiller (beállítás)';
 
   @override
   String get fieldStringMaterial => 'Húr anyaga';
@@ -750,7 +750,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get fieldShaft => 'Nyélcső';
 
   @override
-  String get fieldSpine => 'Spine';
+  String get fieldSpine => 'Spine (merevség)';
 
   @override
   String get fieldCutLength => 'Vágási hossz';
@@ -823,26 +823,26 @@ class AppLocalizationsHu extends AppLocalizations {
     String distance,
     String face,
   ) {
-    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+    return '$ends × $arrowsPerEnd = $total nyíl · $distance m · $face';
   }
 
   @override
-  String get roundScoringTenZone => '10-zone';
+  String get roundScoringTenZone => '10 zónás';
 
   @override
-  String get roundScoringX => 'X ring';
+  String get roundScoringX => 'X gyűrű';
 
   @override
-  String get roundScoringSixRing => '6-ring, X';
+  String get roundScoringSixRing => '6 gyűrűs, X';
 
   @override
-  String get roundScoringField => '6–1, no X';
+  String get roundScoringField => '6–1, X nélkül';
 
   @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
-  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+  String get roundScoringInnerTen => 'belső 10 = 10, külső arany 9';
 
   @override
   String get roundScoringKoaRecurve => 'X10-X10-10';
@@ -852,35 +852,35 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get roundFormatWa720Recurve =>
-      'The international outdoor 720: recurve\'s long-distance qualification round.';
+      'A nemzetközi szabadtéri 720: a recurve hosszú távú selejtezője.';
 
   @override
   String get roundFormatWa720Compound =>
-      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+      'A compound szabadtéri 720, 10–5-ös pontozással a 80 cm-es, hatgyűrűs céltárcsán.';
 
   @override
   String get roundFormatWa720Barebow =>
-      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+      'A barebow szabadtéri 720: tízzónás pontozás 122 cm-en, 50 m-ről.';
 
   @override
   String get roundFormatWa18mRecurve =>
-      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+      'A 18 m-es fedett pályás forduló függőleges háromspotos céltárcsákon; minden spot 10–6-ig pontozható.';
 
   @override
   String get roundFormatWa18mCompound =>
-      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+      'A fedett pályás compound forduló: a belső tízes 10-et ér, az arany többi része 9-et.';
 
   @override
   String get roundFormatKoa30Recurve =>
-      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+      'Kings of Archery-selejtező recurve-hez: a teljes sárga 10-et ér, a két belső gyűrű X-nek számít.';
 
   @override
   String get roundFormatKoa30Barebow =>
-      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+      'Kings of Archery-selejtező barebow-hoz, a recurve szabályai szerint.';
 
   @override
   String get roundFormatKoa30Compound =>
-      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+      'Kings of Archery-selejtező compoundhoz: az X és a 10-es gyűrű 10-et ér, a külső arany 9-et.';
 
   @override
   String get freePractice => 'Szabad edzés';
@@ -1466,7 +1466,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get aboutAuthorsTitle => 'Szerzők';
 
   @override
-  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+  String get aboutAcknowledgement => 'A Millennium Archers támogatásával';
 
   @override
   String get aboutLicenseTitle => 'Licenc';
@@ -1646,8 +1646,8 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Impact detection';
+  String get taskASectionTitle => 'Találatészlelés';
 
   @override
-  String get taskBSectionTitle => 'Face alignment';
+  String get taskBSectionTitle => 'Céltárcsa igazítása';
 }

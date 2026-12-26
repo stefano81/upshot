@@ -23,26 +23,26 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.';
+      'Hibrit (varsayılan): Peak ve YZ’yi birlikte çalıştırır ve yinelenen isabetleri birleştirerek fikir birliğini güçlendirir. Peak: disk şablonu eşleştirme. Holes: yerel kitaplığın bulunduğu yerde OpenCV, diğer yerlerde saf Dart motoru.';
 
   @override
-  String get engineAiLabel => 'AI';
+  String get engineAiLabel => 'YZ';
 
   @override
   String get engineAiDescription =>
-      'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
+      'YZ: AnyUp ile öğretilmiş kompakt sinirsel motor — deneysel. Sentetik hedef yüzleriyle eğitildi; gerçek fotoğraflarda mevcut proxy değerlendirmesinde geçerli motorun gerisinde kalıyor, bu nedenle her öneri onaylanmalı.';
 
   @override
   String get calibrationManual => 'Manuel';
 
   @override
-  String get calibrationAuto => 'Auto';
+  String get calibrationAuto => 'Otomatik';
 
   @override
   String get calibrationContour => 'Otomatik';
 
   @override
-  String get calibrationNeural => 'Neural';
+  String get calibrationNeural => 'Sinirsel';
 
   @override
   String get calibrationDescription =>
@@ -50,41 +50,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
+      'Deneysel: yalnızca tek hedef yüzleri; 3-spot sayfa uyumunu kullanır. Model kullanılamadığında kontur zincirine geri döner.';
 
   @override
-  String get photoHelpTitle => 'Photo scoring help';
+  String get photoHelpTitle => 'Fotoğrafla puanlama yardımı';
 
   @override
   String get photoHelpIntro =>
-      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+      'Fotoğrafla puanlama isteğe bağlıdır. Manuel puanlama, fotoğraf olsa da olmasa da aynı şekilde çalışır.';
 
   @override
-  String get photoHelpAlignmentTitle => 'Face alignment';
+  String get photoHelpAlignmentTitle => 'Hedef yüzü hizalama';
 
   @override
   String get photoHelpAlignmentBody =>
-      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+      'Dokunuşlarınızın ve algılanan isabetlerin doğru puana denk gelmesi için fotoğraftaki hedefin halkalarını bulur. Otomatik hizalama yeterince güvenilir değilse halkaların dört ucuna kendiniz dokunun. İstediğiniz zaman yeniden kalibre edebilirsiniz.';
 
   @override
-  String get photoHelpImpactTitle => 'Impact detection';
+  String get photoHelpImpactTitle => 'İsabet algılama';
 
   @override
   String get photoHelpImpactBody =>
-      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+      'Hizalanmış fotoğrafta ok delikleri önerir. Her öneriyi siz onaylar, taşır veya reddedersiniz; onayınız olmadan hiçbir şey puanlanmaz. Algılama başarısız olursa manuel puanlamayı sürdürün.';
 
   @override
-  String get photoHelpManualTitle => 'Manual paths';
+  String get photoHelpManualTitle => 'Manuel yollar';
 
   @override
   String get photoHelpManualBody =>
-      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+      'Manuel puanlama, manuel kalibrasyon ve önerileri düzeltme desteklenen yollardır, hata durumu değildir.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Motorlar ve hizalama modları';
 
   @override
-  String get helpTooltip => 'Help';
+  String get helpTooltip => 'Yardım';
 
   @override
   String get unitsTitle => 'Birimler';
@@ -282,10 +282,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Buradan başla: bir tur seç ya da serbest antrenmanla sadece atış yap.';
 
   @override
-  String get firstRunHintTitle => 'Start your first session';
+  String get firstRunHintTitle => 'İlk seansınıza başlayın';
 
   @override
-  String get firstRunHintAction => 'Start a session';
+  String get firstRunHintAction => 'Seans başlat';
 
   @override
   String get deleteSession => 'Seansı sil';
@@ -643,28 +643,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fieldType => 'Tür';
 
   @override
-  String get equipmentTypeRecurve => 'Recurve';
+  String get equipmentTypeRecurve => 'Olimpik';
 
   @override
-  String get equipmentTypeCompound => 'Compound';
+  String get equipmentTypeCompound => 'Makaralı';
 
   @override
   String get equipmentTypeBarebow => 'Barebow';
 
   @override
-  String get equipmentTypeTraditional => 'Traditional';
+  String get equipmentTypeTraditional => 'Geleneksel';
 
   @override
-  String get equipmentTypeLongbow => 'Longbow';
+  String get equipmentTypeLongbow => 'Uzun yay';
 
   @override
-  String get equipmentTypeHistorical => 'Historical';
+  String get equipmentTypeHistorical => 'Tarihî';
 
   @override
-  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+  String get equipmentTypeHorsebow => 'Moğol atlı yayı';
 
   @override
-  String get equipmentTypeOther => 'Other';
+  String get equipmentTypeOther => 'Diğer';
 
   @override
   String get sectionBow => 'Yay';
@@ -694,7 +694,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fieldCamType => 'Cam türü';
 
   @override
-  String get fieldLetOff => 'Let-off';
+  String get fieldLetOff => 'Let-off (kuvvet düşüşü)';
 
   @override
   String get fieldConstruction => 'Yapı';
@@ -712,7 +712,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fieldBraceHeight => 'Kiriş yüksekliği';
 
   @override
-  String get fieldTiller => 'Tiller';
+  String get fieldTiller => 'Tiller (ayar)';
 
   @override
   String get fieldStringMaterial => 'Kiriş malzemesi';
@@ -751,7 +751,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fieldShaft => 'Şaft';
 
   @override
-  String get fieldSpine => 'Spine';
+  String get fieldSpine => 'Spine (sertlik)';
 
   @override
   String get fieldCutLength => 'Kesim uzunluğu';
@@ -824,26 +824,26 @@ class AppLocalizationsTr extends AppLocalizations {
     String distance,
     String face,
   ) {
-    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+    return '$ends × $arrowsPerEnd = $total ok · $distance m · $face';
   }
 
   @override
-  String get roundScoringTenZone => '10-zone';
+  String get roundScoringTenZone => '10 bölge';
 
   @override
-  String get roundScoringX => 'X ring';
+  String get roundScoringX => 'X halkası';
 
   @override
-  String get roundScoringSixRing => '6-ring, X';
+  String get roundScoringSixRing => '6 halka, X';
 
   @override
-  String get roundScoringField => '6–1, no X';
+  String get roundScoringField => '6–1, X yok';
 
   @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
-  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+  String get roundScoringInnerTen => 'iç 10 = 10, dış sarı 9';
 
   @override
   String get roundScoringKoaRecurve => 'X10-X10-10';
@@ -853,35 +853,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get roundFormatWa720Recurve =>
-      'The international outdoor 720: recurve\'s long-distance qualification round.';
+      'Uluslararası açık hava 720: olimpik yay için uzun mesafe sıralama turu.';
 
   @override
   String get roundFormatWa720Compound =>
-      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+      'Makaralı açık hava 720; 80 cm’lik altı halkalı hedef yüzünde 10–5 puanlama.';
 
   @override
   String get roundFormatWa720Barebow =>
-      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+      'Barebow açık hava 720: 50 m’de 122 cm üzerinde on bölgeli puanlama.';
 
   @override
   String get roundFormatWa18mRecurve =>
-      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+      'Dikey üç spotlu hedef yüzlerinde 18 m salon turu; her spot 10–6 puanlanır.';
 
   @override
   String get roundFormatWa18mCompound =>
-      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+      'Makaralı salon turu: iç on 10, sarının kalanı 9 puan.';
 
   @override
   String get roundFormatKoa30Recurve =>
-      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+      'Olimpik yay için Kings of Archery sıralaması: sarının tamamı 10 puan, iki iç halka X sayılır.';
 
   @override
   String get roundFormatKoa30Barebow =>
-      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+      'Barebow için Kings of Archery sıralaması; olimpik yay kurallarıyla.';
 
   @override
   String get roundFormatKoa30Compound =>
-      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+      'Makaralı için Kings of Archery sıralaması: X ve 10 halkası 10, dış sarı 9 puan.';
 
   @override
   String get freePractice => 'Serbest antrenman';
@@ -1463,7 +1463,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aboutAuthorsTitle => 'Yazarlar';
 
   @override
-  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+  String get aboutAcknowledgement => 'Millennium Archers’ın desteğiyle';
 
   @override
   String get aboutLicenseTitle => 'Lisans';
@@ -1644,8 +1644,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Impact detection';
+  String get taskASectionTitle => 'İsabet algılama';
 
   @override
-  String get taskBSectionTitle => 'Face alignment';
+  String get taskBSectionTitle => 'Hedef yüzü hizalama';
 }

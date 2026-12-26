@@ -23,26 +23,26 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.';
+      'Hibrid (réamhshocraithe): ritheann sé Peak agus IS le chéile agus cumascann sé tionchair dhúblacha, ag neartú comhaontaithe. Peak: meaitseáil teimpléid diosca. Holes: OpenCV nuair atá an leabharlann dhúchasach ar fáil, an t-inneall Dart íon in áiteanna eile.';
 
   @override
-  String get engineAiLabel => 'AI';
+  String get engineAiLabel => 'IS';
 
   @override
   String get engineAiDescription =>
-      'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
+      'IS: an t-inneall néarach dlúth a mhúin AnyUp — turgnamhach. Oilte ar aghaidheanna sintéiseacha; ar fhíorghrianghraif tá sé taobh thiar den inneall reatha sa mheastóireacht seachfhreastalaí reatha, mar sin ní mór gach moladh a dheimhniú.';
 
   @override
   String get calibrationManual => 'Lámhleabhar';
 
   @override
-  String get calibrationAuto => 'Auto';
+  String get calibrationAuto => 'Uath';
 
   @override
   String get calibrationContour => 'Uathoibríoch';
 
   @override
-  String get calibrationNeural => 'Neural';
+  String get calibrationNeural => 'Néarach';
 
   @override
   String get calibrationDescription =>
@@ -50,41 +50,41 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
+      'Turgnamhach: aghaidheanna aonair amháin; úsáideann 3-spot feistiú na bileoige. Titeann sé ar ais ar shlabhra na gcomhriantaíní nuair nach bhfuil an tsamhail ar fáil.';
 
   @override
-  String get photoHelpTitle => 'Photo scoring help';
+  String get photoHelpTitle => 'Cabhair scórála grianghraf';
 
   @override
   String get photoHelpIntro =>
-      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+      'Tá scóráil ghrianghraf roghnach. Oibríonn scóráil láimhe ar an mbealach céanna le grianghraf nó gan é.';
 
   @override
-  String get photoHelpAlignmentTitle => 'Face alignment';
+  String get photoHelpAlignmentTitle => 'Ailíniú aghaidhe';
 
   @override
   String get photoHelpAlignmentBody =>
-      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+      'Aimsíonn sé fáinní na sprice sa ghrianghraf ionas go bhfreagraíonn do thapanna agus na tionchair a aimsítear don scór ceart. Mura bhfuil an t-ailíniú uathoibríoch muiníneach go leor, tapáil na ceithre fhoirceann de na fáinní tú féin. Is féidir leat athchalabrú am ar bith.';
 
   @override
-  String get photoHelpImpactTitle => 'Impact detection';
+  String get photoHelpImpactTitle => 'Brath tionchair';
 
   @override
   String get photoHelpImpactBody =>
-      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+      'Molann sé poill saighead sa ghrianghraf ailínithe. Deimhníonn tú, bogann tú nó diúltaíonn tú gach moladh; ní scóráiltear tada gan do dheimhniú. Má theipeann ar an mbrath, lean ort ag scóráil de láimh.';
 
   @override
-  String get photoHelpManualTitle => 'Manual paths';
+  String get photoHelpManualTitle => 'Cosáin láimhe';
 
   @override
   String get photoHelpManualBody =>
-      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+      'Is cosáin tacaithe iad scóráil láimhe, calabrú láimhe agus ceartú moltaí, ní stáit earráide.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Innill agus modhanna ailínithe';
 
   @override
-  String get helpTooltip => 'Help';
+  String get helpTooltip => 'Cabhair';
 
   @override
   String get unitsTitle => 'Aonaid';
@@ -288,10 +288,10 @@ class AppLocalizationsGa extends AppLocalizations {
       'Tosaigh anseo: roghnaigh babhta, nó cleachtadh saor chun bheith ag lámhach.';
 
   @override
-  String get firstRunHintTitle => 'Start your first session';
+  String get firstRunHintTitle => 'Tosaigh do chéad seisiún';
 
   @override
-  String get firstRunHintAction => 'Start a session';
+  String get firstRunHintAction => 'Tosaigh seisiún';
 
   @override
   String get deleteSession => 'Scrios an seisiún';
@@ -652,28 +652,28 @@ class AppLocalizationsGa extends AppLocalizations {
   String get fieldType => 'Cineál';
 
   @override
-  String get equipmentTypeRecurve => 'Recurve';
+  String get equipmentTypeRecurve => 'Droimfillte';
 
   @override
-  String get equipmentTypeCompound => 'Compound';
+  String get equipmentTypeCompound => 'Comhdhéanta';
 
   @override
-  String get equipmentTypeBarebow => 'Barebow';
+  String get equipmentTypeBarebow => 'Cosnochta';
 
   @override
-  String get equipmentTypeTraditional => 'Traditional';
+  String get equipmentTypeTraditional => 'Traidisiúnta';
 
   @override
-  String get equipmentTypeLongbow => 'Longbow';
+  String get equipmentTypeLongbow => 'Bogha fada';
 
   @override
-  String get equipmentTypeHistorical => 'Historical';
+  String get equipmentTypeHistorical => 'Stairiúil';
 
   @override
-  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+  String get equipmentTypeHorsebow => 'Bogha capaill Mongólach';
 
   @override
-  String get equipmentTypeOther => 'Other';
+  String get equipmentTypeOther => 'Eile';
 
   @override
   String get sectionBow => 'Bogha';
@@ -703,7 +703,7 @@ class AppLocalizationsGa extends AppLocalizations {
   String get fieldCamType => 'Cineál cam';
 
   @override
-  String get fieldLetOff => 'Let-off';
+  String get fieldLetOff => 'Ligean-scaoilte';
 
   @override
   String get fieldConstruction => 'Tógáil';
@@ -760,7 +760,7 @@ class AppLocalizationsGa extends AppLocalizations {
   String get fieldShaft => 'Colún';
 
   @override
-  String get fieldSpine => 'Spine';
+  String get fieldSpine => 'Dolúbthacht (spine)';
 
   @override
   String get fieldCutLength => 'Fad gearrtha';
@@ -833,26 +833,26 @@ class AppLocalizationsGa extends AppLocalizations {
     String distance,
     String face,
   ) {
-    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+    return '$ends × $arrowsPerEnd = $total saighead · $distance m · $face';
   }
 
   @override
-  String get roundScoringTenZone => '10-zone';
+  String get roundScoringTenZone => '10 gcrios';
 
   @override
-  String get roundScoringX => 'X ring';
+  String get roundScoringX => 'fáinne X';
 
   @override
-  String get roundScoringSixRing => '6-ring, X';
+  String get roundScoringSixRing => '6 fháinne, X';
 
   @override
-  String get roundScoringField => '6–1, no X';
+  String get roundScoringField => '6–1, gan X';
 
   @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
-  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+  String get roundScoringInnerTen => '10 inmheánach = 10, ór seachtrach 9';
 
   @override
   String get roundScoringKoaRecurve => 'X10-X10-10';
@@ -862,35 +862,35 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get roundFormatWa720Recurve =>
-      'The international outdoor 720: recurve\'s long-distance qualification round.';
+      'An 720 faoin aer idirnáisiúnta: babhta cáilíochta an bhogha dhroimfillte thar achar fada.';
 
   @override
   String get roundFormatWa720Compound =>
-      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+      'An 720 faoin aer comhdhéanta, le scóráil 10–5 ar an aghaidh 80 cm sé fháinne.';
 
   @override
   String get roundFormatWa720Barebow =>
-      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+      'An 720 faoin aer cosnochta: scóráil deich gcrios ar 122 cm ag 50 m.';
 
   @override
   String get roundFormatWa18mRecurve =>
-      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+      'An babhta 18 m faoi dhíon ar aghaidheanna ingearacha trí-spot; scórálann gach spot 10–6.';
 
   @override
   String get roundFormatWa18mCompound =>
-      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+      'An babhta 18 m faoi dhíon comhdhéanta: an 10 inmheánach is fiú 10, an chuid eile den ór 9.';
 
   @override
   String get roundFormatKoa30Recurve =>
-      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+      'Cáiliú Kings of Archery don bhogha dhroimfillte: an buí go léir is fiú 10, agus an dá fháinne inmheánacha ag comhaireamh mar X.';
 
   @override
   String get roundFormatKoa30Barebow =>
-      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+      'Cáiliú Kings of Archery don bhogha chosnochta, ag baint úsáide as rialacha an bhogha dhroimfillte.';
 
   @override
   String get roundFormatKoa30Compound =>
-      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+      'Cáiliú Kings of Archery don bhogha chomhdhéanta: X agus fáinne an 10 is fiú 10, an t-ór seachtrach 9.';
 
   @override
   String get freePractice => 'Cleachtadh saor';
@@ -1478,7 +1478,7 @@ class AppLocalizationsGa extends AppLocalizations {
   String get aboutAuthorsTitle => 'Údair';
 
   @override
-  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+  String get aboutAcknowledgement => 'Le tacaíocht ó Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Ceadúnas';
@@ -1665,8 +1665,8 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Impact detection';
+  String get taskASectionTitle => 'Brath tionchair';
 
   @override
-  String get taskBSectionTitle => 'Face alignment';
+  String get taskBSectionTitle => 'Ailíniú aghaidhe';
 }

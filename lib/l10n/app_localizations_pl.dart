@@ -23,14 +23,14 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.';
+      'Hybryda (domyślnie): uruchamia Peak i AI razem i scala zduplikowane trafienia, wzmacniając zgodność. Peak: dopasowanie szablonu dysku. Holes: OpenCV tam, gdzie dostępna jest biblioteka natywna, a w pozostałych przypadkach silnik czystego Darta.';
 
   @override
   String get engineAiLabel => 'AI';
 
   @override
   String get engineAiDescription =>
-      'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
+      'AI: kompaktowy silnik neuronowy nauczony przez AnyUp — eksperymentalny. Wytrenowany na syntetycznych tarczach; na prawdziwych zdjęciach wypada gorzej od obecnego silnika w bieżącej ocenie proxy, więc każda propozycja wymaga potwierdzenia.';
 
   @override
   String get calibrationManual => 'Ręczna';
@@ -42,7 +42,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get calibrationContour => 'Automatyczna';
 
   @override
-  String get calibrationNeural => 'Neural';
+  String get calibrationNeural => 'Neuronowy';
 
   @override
   String get calibrationDescription =>
@@ -50,41 +50,41 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
+      'Eksperymentalne: tylko pojedyncze tarcze; 3-spot używa dopasowania arkusza. Wraca do łańcucha konturów, gdy model jest niedostępny.';
 
   @override
-  String get photoHelpTitle => 'Photo scoring help';
+  String get photoHelpTitle => 'Pomoc punktacji na zdjęciu';
 
   @override
   String get photoHelpIntro =>
-      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+      'Punktacja na zdjęciu jest opcjonalna. Punktacja ręczna działa tak samo, niezależnie od użycia zdjęcia.';
 
   @override
-  String get photoHelpAlignmentTitle => 'Face alignment';
+  String get photoHelpAlignmentTitle => 'Wyrównanie tarczy';
 
   @override
   String get photoHelpAlignmentBody =>
-      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+      'Wyszukuje pierścienie tarczy na zdjęciu, aby Twoje dotknięcia i wykryte trafienia odpowiadały właściwemu wynikowi. Jeśli automatyczne wyrównanie nie jest wystarczająco pewne, sam dotknij czterech skrajnych punktów pierścieni. Możesz ponownie skalibrować w dowolnym momencie.';
 
   @override
-  String get photoHelpImpactTitle => 'Impact detection';
+  String get photoHelpImpactTitle => 'Wykrywanie trafień';
 
   @override
   String get photoHelpImpactBody =>
-      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+      'Proponuje otwory po strzałach na wyrównanym zdjęciu. Każdą propozycję możesz potwierdzić, przesunąć lub odrzucić; nic nie jest punktowane bez Twojego potwierdzenia. Jeśli wykrywanie się nie powiedzie, kontynuuj punktację ręczną.';
 
   @override
-  String get photoHelpManualTitle => 'Manual paths';
+  String get photoHelpManualTitle => 'Ścieżki ręczne';
 
   @override
   String get photoHelpManualBody =>
-      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+      'Punktacja ręczna, kalibracja ręczna i poprawianie propozycji są obsługiwanymi ścieżkami, a nie stanami błędu.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Silniki i tryby wyrównania';
 
   @override
-  String get helpTooltip => 'Help';
+  String get helpTooltip => 'Pomoc';
 
   @override
   String get unitsTitle => 'Jednostki';
@@ -285,10 +285,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zacznij tutaj: wybierz rundę albo swobodny trening i po prostu strzelaj.';
 
   @override
-  String get firstRunHintTitle => 'Start your first session';
+  String get firstRunHintTitle => 'Rozpocznij swoją pierwszą sesję';
 
   @override
-  String get firstRunHintAction => 'Start a session';
+  String get firstRunHintAction => 'Rozpocznij sesję';
 
   @override
   String get deleteSession => 'Usuń sesję';
@@ -648,7 +648,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldType => 'Typ';
 
   @override
-  String get equipmentTypeRecurve => 'Recurve';
+  String get equipmentTypeRecurve => 'Klasyczny';
 
   @override
   String get equipmentTypeCompound => 'Compound';
@@ -657,19 +657,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get equipmentTypeBarebow => 'Barebow';
 
   @override
-  String get equipmentTypeTraditional => 'Traditional';
+  String get equipmentTypeTraditional => 'Tradycyjny';
 
   @override
-  String get equipmentTypeLongbow => 'Longbow';
+  String get equipmentTypeLongbow => 'Długi łuk';
 
   @override
-  String get equipmentTypeHistorical => 'Historical';
+  String get equipmentTypeHistorical => 'Historyczny';
 
   @override
-  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+  String get equipmentTypeHorsebow => 'Mongolski łuk jeździecki';
 
   @override
-  String get equipmentTypeOther => 'Other';
+  String get equipmentTypeOther => 'Inny';
 
   @override
   String get sectionBow => 'Łuk';
@@ -699,7 +699,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldCamType => 'Typ camów';
 
   @override
-  String get fieldLetOff => 'Let-off';
+  String get fieldLetOff => 'Let-off (redukcja)';
 
   @override
   String get fieldConstruction => 'Konstrukcja';
@@ -717,7 +717,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldBraceHeight => 'Wysokość cięciwy';
 
   @override
-  String get fieldTiller => 'Tiller';
+  String get fieldTiller => 'Tiller (wyważenie)';
 
   @override
   String get fieldStringMaterial => 'Materiał cięciwy';
@@ -756,7 +756,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fieldShaft => 'Promień strzały';
 
   @override
-  String get fieldSpine => 'Spine';
+  String get fieldSpine => 'Spine (sztywność)';
 
   @override
   String get fieldCutLength => 'Długość cięcia';
@@ -829,26 +829,26 @@ class AppLocalizationsPl extends AppLocalizations {
     String distance,
     String face,
   ) {
-    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+    return '$ends × $arrowsPerEnd = $total strzał · $distance m · $face';
   }
 
   @override
-  String get roundScoringTenZone => '10-zone';
+  String get roundScoringTenZone => '10-strefowa';
 
   @override
-  String get roundScoringX => 'X ring';
+  String get roundScoringX => 'pierścień X';
 
   @override
-  String get roundScoringSixRing => '6-ring, X';
+  String get roundScoringSixRing => '6-pierścieniowa, X';
 
   @override
-  String get roundScoringField => '6–1, no X';
+  String get roundScoringField => '6–1, bez X';
 
   @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
-  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+  String get roundScoringInnerTen => 'wewnętrzna 10 = 10, zewnętrzne złoto 9';
 
   @override
   String get roundScoringKoaRecurve => 'X10-X10-10';
@@ -858,35 +858,35 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get roundFormatWa720Recurve =>
-      'The international outdoor 720: recurve\'s long-distance qualification round.';
+      'Międzynarodowa 720 na otwartym terenie: runda kwalifikacyjna klasyczna na długi dystans.';
 
   @override
   String get roundFormatWa720Compound =>
-      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+      '720 na otwartym terenie dla compound, z punktacją 10–5 na 80 cm tarczy sześciopierścieniowej.';
 
   @override
   String get roundFormatWa720Barebow =>
-      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+      '720 na otwartym terenie dla barebow: punktacja dziesięciostrefowa na 122 cm z 50 m.';
 
   @override
   String get roundFormatWa18mRecurve =>
-      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+      'Halowa runda 18 m na pionowych tarczach trzyspotowych; każdy spot punktuje 10–6.';
 
   @override
   String get roundFormatWa18mCompound =>
-      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+      'Halowa runda compound: wewnętrzna dziesiątka liczy się jako 10, pozostałe złoto jako 9.';
 
   @override
   String get roundFormatKoa30Recurve =>
-      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+      'Kwalifikacja Kings of Archery dla klasycznego: cała żółta strefa liczy się jako 10, a dwa wewnętrzne pierścienie jako X.';
 
   @override
   String get roundFormatKoa30Barebow =>
-      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+      'Kwalifikacja Kings of Archery dla barebow według przepisów klasycznych.';
 
   @override
   String get roundFormatKoa30Compound =>
-      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+      'Kwalifikacja Kings of Archery dla compound: X i pierścień 10 liczą się jako 10, zewnętrzne złoto jako 9.';
 
   @override
   String get freePractice => 'Swobodny trening';
@@ -1472,7 +1472,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get aboutAuthorsTitle => 'Autorzy';
 
   @override
-  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+  String get aboutAcknowledgement => 'Przy wsparciu Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licencja';
@@ -1656,8 +1656,8 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Impact detection';
+  String get taskASectionTitle => 'Wykrywanie trafień';
 
   @override
-  String get taskBSectionTitle => 'Face alignment';
+  String get taskBSectionTitle => 'Wyrównanie tarczy';
 }

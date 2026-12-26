@@ -23,14 +23,14 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get engineDescription =>
-      'Hybrid (default): runs Peak and AI together and merges duplicate impacts, boosting consensus. Peak: disk-template matching. Holes: OpenCV where the native library is available, the pure-Dart engine elsewhere.';
+      'Hybridní (výchozí): spouští Peak a AI společně a slučuje duplicitní zásahy, čímž posiluje shodu. Peak: porovnávání s diskovou šablonou. Holes: OpenCV tam, kde je dostupná nativní knihovna, jinde čistě dartový engine.';
 
   @override
   String get engineAiLabel => 'AI';
 
   @override
   String get engineAiDescription =>
-      'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
+      'AI: kompaktní neuronový engine vytrénovaný pomocí AnyUp — experimentální. Trénovaný na syntetických terčích; na reálných fotografiích zaostává za stávajícím enginem v aktuálním proxy hodnocení, proto je nutné každý návrh potvrdit.';
 
   @override
   String get calibrationManual => 'Ruční';
@@ -42,7 +42,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get calibrationContour => 'Automatická';
 
   @override
-  String get calibrationNeural => 'Neural';
+  String get calibrationNeural => 'Neuronální';
 
   @override
   String get calibrationDescription =>
@@ -50,41 +50,41 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
+      'Experimentální: pouze jednotlivé terče; 3-spot používá proložení archem. Pokud model není dostupný, přepne zpět na řetězec obrysů.';
 
   @override
-  String get photoHelpTitle => 'Photo scoring help';
+  String get photoHelpTitle => 'Nápověda k bodování podle fotografie';
 
   @override
   String get photoHelpIntro =>
-      'Photo scoring is optional. Manual scoring works the same whether or not you use a photo.';
+      'Bodování podle fotografie je volitelné. Ruční bodování funguje stejně s fotografií i bez ní.';
 
   @override
-  String get photoHelpAlignmentTitle => 'Face alignment';
+  String get photoHelpAlignmentTitle => 'Zarovnání terče';
 
   @override
   String get photoHelpAlignmentBody =>
-      'Finds the target\'s rings in the photo so your taps and any detected impacts map to the right score. If automatic alignment is not confident, tap the four ring extremes yourself. You can recalibrate at any time.';
+      'Najde na fotografii kruhy terče, aby vaše klepnutí a zjištěné zásahy odpovídaly správnému skóre. Pokud automatické zarovnání není dostatečně spolehlivé, klepněte sami na čtyři krajní body kruhů. Kdykoli můžete znovu kalibrovat.';
 
   @override
-  String get photoHelpImpactTitle => 'Impact detection';
+  String get photoHelpImpactTitle => 'Detekce zásahů';
 
   @override
   String get photoHelpImpactBody =>
-      'Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.';
+      'Navrhuje otvory po šípech na zarovnané fotografii. Každý návrh potvrdíte, přesunete nebo zamítnete; bez vašeho potvrzení se nic neboduje. Pokud detekce selže, pokračujte v ručním bodování.';
 
   @override
-  String get photoHelpManualTitle => 'Manual paths';
+  String get photoHelpManualTitle => 'Ruční postupy';
 
   @override
   String get photoHelpManualBody =>
-      'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
+      'Ruční bodování, ruční kalibrace a opravy návrhů jsou podporované postupy, nikoli chybové stavy.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Enginy a režimy zarovnání';
 
   @override
-  String get helpTooltip => 'Help';
+  String get helpTooltip => 'Nápověda';
 
   @override
   String get unitsTitle => 'Jednotky';
@@ -285,10 +285,10 @@ class AppLocalizationsCs extends AppLocalizations {
       'Začněte zde: vyberte kolo, nebo volný trénink a prostě střílejte.';
 
   @override
-  String get firstRunHintTitle => 'Start your first session';
+  String get firstRunHintTitle => 'Začněte svou první relaci';
 
   @override
-  String get firstRunHintAction => 'Start a session';
+  String get firstRunHintAction => 'Zahájit relaci';
 
   @override
   String get deleteSession => 'Smazat relaci';
@@ -648,7 +648,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get fieldType => 'Typ';
 
   @override
-  String get equipmentTypeRecurve => 'Recurve';
+  String get equipmentTypeRecurve => 'Klasický';
 
   @override
   String get equipmentTypeCompound => 'Compound';
@@ -657,19 +657,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get equipmentTypeBarebow => 'Barebow';
 
   @override
-  String get equipmentTypeTraditional => 'Traditional';
+  String get equipmentTypeTraditional => 'Tradiční';
 
   @override
-  String get equipmentTypeLongbow => 'Longbow';
+  String get equipmentTypeLongbow => 'Dlouhý luk';
 
   @override
-  String get equipmentTypeHistorical => 'Historical';
+  String get equipmentTypeHistorical => 'Historický';
 
   @override
-  String get equipmentTypeHorsebow => 'Mongolian horsebow';
+  String get equipmentTypeHorsebow => 'Mongolský jezdecký luk';
 
   @override
-  String get equipmentTypeOther => 'Other';
+  String get equipmentTypeOther => 'Jiný';
 
   @override
   String get sectionBow => 'Luk';
@@ -699,7 +699,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get fieldCamType => 'Typ camů';
 
   @override
-  String get fieldLetOff => 'Let-off';
+  String get fieldLetOff => 'Let-off (snížení tahu)';
 
   @override
   String get fieldConstruction => 'Konstrukce';
@@ -717,7 +717,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get fieldBraceHeight => 'Výška tětivy';
 
   @override
-  String get fieldTiller => 'Tiller';
+  String get fieldTiller => 'Tiller (vyvážení)';
 
   @override
   String get fieldStringMaterial => 'Materiál tětivy';
@@ -756,7 +756,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get fieldShaft => 'Hřídel';
 
   @override
-  String get fieldSpine => 'Spine';
+  String get fieldSpine => 'Spine (tuhost)';
 
   @override
   String get fieldCutLength => 'Délka střihu';
@@ -829,26 +829,26 @@ class AppLocalizationsCs extends AppLocalizations {
     String distance,
     String face,
   ) {
-    return '$ends × $arrowsPerEnd = $total arrows · $distance m · $face';
+    return '$ends × $arrowsPerEnd = $total šípů · $distance m · $face';
   }
 
   @override
-  String get roundScoringTenZone => '10-zone';
+  String get roundScoringTenZone => '10 zón';
 
   @override
-  String get roundScoringX => 'X ring';
+  String get roundScoringX => 'kruh X';
 
   @override
-  String get roundScoringSixRing => '6-ring, X';
+  String get roundScoringSixRing => '6 kruhů, X';
 
   @override
-  String get roundScoringField => '6–1, no X';
+  String get roundScoringField => '6–1, bez X';
 
   @override
   String get roundScoringThreeSpot => '3-spot, 10–6';
 
   @override
-  String get roundScoringInnerTen => 'inner 10 = 10, outer gold 9';
+  String get roundScoringInnerTen => 'vnitřní 10 = 10, vnější zlato 9';
 
   @override
   String get roundScoringKoaRecurve => 'X10-X10-10';
@@ -858,35 +858,35 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get roundFormatWa720Recurve =>
-      'The international outdoor 720: recurve\'s long-distance qualification round.';
+      'Mezinárodní venkovní 720: kvalifikační kolo klasických luků na dlouhou vzdálenost.';
 
   @override
   String get roundFormatWa720Compound =>
-      'The compound outdoor 720, with 10–5 scoring on the 80 cm six-ring face.';
+      'Venkovní 720 pro compound s bodováním 10–5 na 80cm terči s šesti kruhy.';
 
   @override
   String get roundFormatWa720Barebow =>
-      'The barebow outdoor 720: 122 cm ten-zone scoring at 50 m.';
+      'Venkovní 720 pro barebow: desetizónové bodování na 122 cm z 50 m.';
 
   @override
   String get roundFormatWa18mRecurve =>
-      'The indoor 18 m round on vertical three-spot faces; each spot scores 10–6.';
+      'Halová runda na 18 m na svislých terčích se třemi spoty; každý spot se boduje 10–6.';
 
   @override
   String get roundFormatWa18mCompound =>
-      'The indoor compound round: the inner ten scores 10, the rest of the gold 9.';
+      'Halová runda pro compound: vnitřní desítka se počítá za 10, zbytek zlata za 9.';
 
   @override
   String get roundFormatKoa30Recurve =>
-      'Kings of Archery qualification for recurve: the complete yellow scores 10, with the two inner rings counting as X.';
+      'Kvalifikace Kings of Archery pro klasický luk: celá žlutá se počítá za 10, dva vnitřní kruhy se počítají jako X.';
 
   @override
   String get roundFormatKoa30Barebow =>
-      'Kings of Archery qualification for barebow, using the recurve ruleset.';
+      'Kvalifikace Kings of Archery pro barebow podle pravidel klasického luku.';
 
   @override
   String get roundFormatKoa30Compound =>
-      'Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.';
+      'Kvalifikace Kings of Archery pro compound: X a kruh 10 se počítají za 10, vnější zlato za 9.';
 
   @override
   String get freePractice => 'Volný trénink';
@@ -1469,7 +1469,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get aboutAuthorsTitle => 'Autoři';
 
   @override
-  String get aboutAcknowledgement => 'With the support of Millennium Archers';
+  String get aboutAcknowledgement => 'Za podpory Millennium Archers';
 
   @override
   String get aboutLicenseTitle => 'Licence';
@@ -1653,8 +1653,8 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get taskASectionTitle => 'Impact detection';
+  String get taskASectionTitle => 'Detekce zásahů';
 
   @override
-  String get taskBSectionTitle => 'Face alignment';
+  String get taskBSectionTitle => 'Zarovnání terče';
 }
