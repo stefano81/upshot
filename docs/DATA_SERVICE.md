@@ -1109,8 +1109,10 @@ health on every merge touching `service/`).
       #41's endpoint.
 - [x] **M3 — data rights**, 2026-12-18 (#41). Signed
       `DELETE /v1/data` (every prefix wiped with a stamp-first,
-      converging sweep — a 200 means gone; dead identities may
-      still delete, the right outlives revocation); the
+      converging sweep; upload handlers re-read the device after
+      their R2 put and remove an in-flight write that raced the
+      stamp, so a 200 means gone; dead identities may still delete,
+      the right outlives revocation); the
       device-revocation admin endpoint with its audit trail
       (revoked_at/revoked_by); the `imgs/` lifecycle as
       checked-in desired state (12 months at landing, cut to

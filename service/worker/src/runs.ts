@@ -51,6 +51,35 @@ export function runKey(deviceId: string, runId: string): string {
   return `runs/${deviceId}/${runId}.json`;
 }
 
+/**
+ * The write-side half of the erasure race (#146). The handler's
+ * auth check is a point-in-time read; a delete can stamp the device
+ * and finish its sweep before this write lands. Re-read after the
+ * put and remove the object when the device is no longer active.
+ *
+ * Ordering proof: if the post-check sees an active device, the
+ * delete stamp must come later, and the delete sweep (which starts
+ * after the stamp) will see this object. If the stamp came first,
+ * the post-check sees it and removes the object here. A missing row
+ * or a D1 read failure fails closed — the client can retry.
+ */
+async function discardWriteIfDeviceInactive(
+  env: Env,
+  deviceId: string,
+  key: string,
+): Promise<boolean> {
+  let active: boolean;
+  try {
+    const device = await getDevice(env.DB, deviceId);
+    active = device !== null && device.revoked === 0 && device.deleted_at === null;
+  } catch {
+    active = false;
+  }
+  if (active) return false;
+  await env.BUCKET.delete(key);
+  return true;
+}
+
 export async function handleRuns(request: Request, env: Env): Promise<Response> {
   if (contentLengthExceeds(request, MAX_RUN_BYTES)) return tooLarge(MAX_RUN_BYTES);
   const body = new Uint8Array(await request.arrayBuffer());
@@ -110,6 +139,9 @@ export async function handleRuns(request: Request, env: Env): Promise<Response> 
   if (!quota.ok) return quotaExceeded(quota.retryAfterSeconds);
 
   await env.BUCKET.put(key, body, { customMetadata: { sha256: bodyHash } });
+  if (await discardWriteIfDeviceInactive(env, headers.deviceId, key)) {
+    return forbidden();
+  }
   return jsonResponse({ runId: record.runId }, 201);
 }
 
@@ -234,5 +266,8 @@ export async function handleImagePut(request: Request, env: Env, runId: string):
       ? { sha256: bodyHash, stripped: 'true' }
       : { sha256: bodyHash },
   });
+  if (await discardWriteIfDeviceInactive(env, headers.deviceId, key)) {
+    return forbidden();
+  }
   return jsonResponse({ runId }, 201);
 }

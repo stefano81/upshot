@@ -39,13 +39,13 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
   if (!validSignature) return unauthorized();
 
   // Stamp the row BEFORE wiping: no new upload can then pass the
-  // auth gate (runs/image PUTs refuse dead identities), so the set
-  // of objects that can still appear is finite — whatever was
-  // already in flight. The wipe sweeps until every prefix lists
-  // empty, so an in-flight put landing between pages cannot
-  // survive a reported-complete erasure (the 200 must mean gone).
-  // Idempotent: an already-stamped row re-stamps; the objects are
-  // already gone either way.
+  // auth gate (runs/image PUTs refuse dead identities). Writes that
+  // already passed the gate are covered by the upload handlers'
+  // post-write guard (runs.ts): if the stamp lands before their R2
+  // put, the guard removes the object. The sweep handles everything
+  // already written; the guard handles the in-flight tail. Together
+  // they make the 200 mean gone. Idempotent: an already-stamped row
+  // re-stamps; the objects are already gone either way.
   await env.DB.prepare(
     `UPDATE devices SET deleted_at = ? WHERE device_id = ? AND deleted_at IS NULL`,
   )
@@ -62,9 +62,10 @@ export async function handleDeleteData(request: Request, env: Env): Promise<Resp
 /// delete-my-data path and the operator-only incident purge (#123).
 ///
 /// R2 list pages at 1000 objects; delete accepts exactly that many
-/// keys per call. The sweep repeats until every prefix lists empty,
-/// so an in-flight put landing between pages cannot survive a
-/// reported-complete erasure.
+/// keys per call. The sweep repeats until every prefix lists empty.
+/// A write that already passed the upload auth check but lands after
+/// the final listing is removed by the upload handler's post-write
+/// guard (runs.ts), which re-reads the device after its R2 put.
 export async function wipeDeviceData(env: Env, deviceId: string): Promise<number> {
   let deleted = 0;
   for (;;) {

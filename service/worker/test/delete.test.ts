@@ -8,8 +8,16 @@ import { env, SELF } from 'cloudflare:test';
 import { expect, test } from 'vitest';
 import worker from '../src/index';
 import { sha256Hex } from '../src/auth';
+import { wipeDeviceData } from '../src/delete';
 import type { Env } from '../src/env';
-import { corpusKey, legacyImageKey, quarantineKey, runKey } from '../src/runs';
+import {
+  corpusKey,
+  handleImagePut,
+  handleRuns,
+  legacyImageKey,
+  quarantineKey,
+  runKey,
+} from '../src/runs';
 import {
   APP_AUTH,
   badJson,
@@ -55,6 +63,39 @@ async function deleteData(device: Awaited<ReturnType<typeof newTestDevice>>) {
     method: 'DELETE',
     headers: { ...APP_AUTH, ...headers },
   });
+}
+
+/**
+ * The deterministic version of the erasure race (#146): the upload
+ * has already passed its auth check when the delete stamp and full
+ * sweep happen, and only then does the R2 put land. The handler's
+ * post-write guard is the only thing that can remove the object.
+ */
+function envWithDeleteAtPut(deviceId: string): Env {
+  const realEnv: Env = {
+    DB: env.DB,
+    BUCKET: env.BUCKET,
+    APP_TOKEN: 'test-app-token',
+    OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef0123456789abcdef',
+  };
+  const bucket = {
+    head: (key: string) => env.BUCKET.head(key),
+    get: (key: string) => env.BUCKET.get(key),
+    put: async (
+      key: string,
+      value: ReadableStream | ArrayBuffer | ArrayBufferView | string | Blob | null,
+      options?: R2PutOptions,
+    ) => {
+      await env.DB.prepare('UPDATE devices SET deleted_at = ? WHERE device_id = ?')
+        .bind(Math.floor(Date.now() / 1000), deviceId)
+        .run();
+      await wipeDeviceData(realEnv, deviceId);
+      return env.BUCKET.put(key, value, options);
+    },
+    delete: (keys: string | string[]) => env.BUCKET.delete(keys),
+    list: (options?: R2ListOptions) => env.BUCKET.list(options),
+  } as unknown as R2Bucket;
+  return { ...realEnv, BUCKET: bucket };
 }
 
 test('delete-my-data wipes every prefix and stamps the row', async () => {
@@ -153,6 +194,45 @@ test('a repeated delete is idempotent', async () => {
   const again = await deleteData(device);
   expect(again.status).toBe(200);
   expect(((await again.json()) as { objectsDeleted: number }).objectsDeleted).toBe(0);
+});
+
+test('an in-flight run write is removed when deletion lands at the put', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const record = recordWith({ deviceId: device.deviceId, runId }, contractRecord);
+  const body = badJson(JSON.stringify(record));
+  const headers = await deviceHeaders(device, 'POST', '/v1/runs', body);
+  const request = new Request('https://example.com/v1/runs', {
+    method: 'POST',
+    headers: { ...APP_AUTH, ...headers, 'content-type': 'application/json' },
+    body,
+  });
+
+  const response = await handleRuns(request, envWithDeleteAtPut(device.deviceId));
+
+  expect(response.status).toBe(403);
+  expect(await env.BUCKET.head(runKey(device.deviceId, runId))).toBeNull();
+});
+
+test('an in-flight image write is removed when deletion lands at the put', async () => {
+  const device = await newTestDevice();
+  await registerDevice(device);
+  const runId = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff';
+  const { bytes, record } = await artifactFixture(device, runId);
+  expect((await postRun(record, device)).status).toBe(201);
+  const path = `/v1/runs/${runId}/image`;
+  const headers = await deviceHeaders(device, 'PUT', path, bytes);
+  const request = new Request(`https://example.com${path}`, {
+    method: 'PUT',
+    headers: { ...APP_AUTH, ...headers, 'content-type': 'image/jpeg' },
+    body: bytes,
+  });
+
+  const response = await handleImagePut(request, envWithDeleteAtPut(device.deviceId), runId);
+
+  expect(response.status).toBe(403);
+  expect(await env.BUCKET.head(quarantineKey(device.deviceId, runId))).toBeNull();
 });
 
 test('a revoked device may still delete — the right outlives revocation', async () => {
