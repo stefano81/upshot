@@ -750,6 +750,30 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addSightMark => 'Aggiungi riferimento di mira';
 
   @override
+  String get equipmentNameRequired => 'Enter a name';
+
+  @override
+  String get validationNumber => 'Enter a number';
+
+  @override
+  String get validationWholeNumber => 'Enter a whole number';
+
+  @override
+  String get validationPositive => 'Must be greater than 0';
+
+  @override
+  String get validationLetOffRange => 'Enter a value between 0 and 100';
+
+  @override
+  String get validationSightMarkDistance => 'Enter the distance';
+
+  @override
+  String get validationSightMarkElevation => 'Enter the elevation';
+
+  @override
+  String get sightMarkScaleHint => 'Scale reading';
+
+  @override
   String get manageEquipment => 'Gestisci attrezzatura';
 
   @override

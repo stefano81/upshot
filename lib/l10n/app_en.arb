@@ -475,6 +475,14 @@
   "fieldNote": "Note",
   "removeSightMark": "Remove sight mark",
   "addSightMark": "Add sight mark",
+  "equipmentNameRequired": "Enter a name",
+  "validationNumber": "Enter a number",
+  "validationWholeNumber": "Enter a whole number",
+  "validationPositive": "Must be greater than 0",
+  "validationLetOffRange": "Enter a value between 0 and 100",
+  "validationSightMarkDistance": "Enter the distance",
+  "validationSightMarkElevation": "Enter the elevation",
+  "sightMarkScaleHint": "Scale reading",
   "@archivedName": {
     "placeholders": {
       "name": {

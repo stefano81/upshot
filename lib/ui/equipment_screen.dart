@@ -7,7 +7,9 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/equipment.dart';
 import '../domain/equipment_specs.dart';
+import '../domain/equipment_vocabulary.dart';
 import '../l10n/app_localizations.dart';
+import 'assisted_text_field.dart';
 import 'equipment_icon.dart';
 import 'equipment_type_label.dart';
 import 'session_controller.dart';
@@ -214,6 +216,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   final _name = TextEditingController();
   final _fields = <String, TextEditingController>{};
   final _sightMarks = <_SightMarkRow>[];
+  final _formKey = GlobalKey<FormState>();
   late EquipmentType _type;
 
   @override
@@ -316,51 +319,58 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: TextField(
-                  key: const ValueKey('equipment-editor-name'),
-                  controller: _name,
-                  decoration: _decor(l10n.fieldName),
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextFormField(
+                    key: const ValueKey('equipment-editor-name'),
+                    controller: _name,
+                    validator: (value) => (value?.trim().isEmpty ?? true)
+                        ? l10n.equipmentNameRequired
+                        : null,
+                    decoration: _decor(l10n.fieldName),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: DropdownButtonFormField<EquipmentType>(
-                  key: const ValueKey('equipment-editor-type'),
-                  initialValue: _type,
-                  decoration: _decor(l10n.fieldType),
-                  items: [
-                    for (final value in EquipmentType.values)
-                      DropdownMenuItem(
-                        value: value,
-                        child: Row(
-                          children: [
-                            EquipmentTypeIcon(type: value),
-                            const SizedBox(width: 8),
-                            Text(equipmentTypeLabel(l10n, value)),
-                          ],
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: DropdownButtonFormField<EquipmentType>(
+                    key: const ValueKey('equipment-editor-type'),
+                    initialValue: _type,
+                    decoration: _decor(l10n.fieldType),
+                    items: [
+                      for (final value in EquipmentType.values)
+                        DropdownMenuItem(
+                          value: value,
+                          child: Row(
+                            children: [
+                              EquipmentTypeIcon(type: value),
+                              const SizedBox(width: 8),
+                              Text(equipmentTypeLabel(l10n, value)),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                  // Switching type only changes which fields are
-                  // visible — entered values are kept.
-                  onChanged: (value) => setState(() => _type = value!),
+                    ],
+                    // Switching type only changes which fields are
+                    // visible — entered values are kept.
+                    onChanged: (value) => setState(() => _type = value!),
+                  ),
                 ),
-              ),
-              ..._bowSection(context, units),
-              ..._accessorySection(context),
-              if (_type.isSighted) ..._sightMarksSection(context),
-              ..._arrowSection(context, units),
-              ..._section(context, l10n.sectionNotes, [
-                _textField('notes', l10n.fieldNotes),
-              ]),
-            ],
+                ..._bowSection(context, units),
+                ..._accessorySection(context),
+                if (_type.isSighted) ..._sightMarksSection(context),
+                ..._arrowSection(context, units),
+                ..._section(context, l10n.sectionNotes, [
+                  _textField('notes', l10n.fieldNotes),
+                ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -421,24 +431,24 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     final identity = switch (_type) {
       EquipmentType.recurve || EquipmentType.barebow => [
-        _textField('riser', l10n.fieldRiser),
-        _textField('limbs', l10n.fieldLimbs),
+        _textField('riser', l10n.fieldRiser, assisted: true),
+        _textField('limbs', l10n.fieldLimbs, assisted: true),
       ],
       EquipmentType.compound => [
-        _textField('compoundMake', l10n.fieldBow),
+        _textField('compoundMake', l10n.fieldBow, assisted: true),
         _row(
-          _textField('camType', l10n.fieldCamType),
-          _numberField('letOffPct', l10n.fieldLetOff, '%'),
+          _textField('camType', l10n.fieldCamType, assisted: true),
+          _numberField('letOffPct', l10n.fieldLetOff, '%', percentage: true),
         ),
       ],
       EquipmentType.traditional ||
       EquipmentType.longbow ||
       EquipmentType.historical ||
       EquipmentType.horsebow => [
-        _textField('traditionalMake', l10n.fieldBow),
+        _textField('traditionalMake', l10n.fieldBow, assisted: true),
         _row(
-          _textField('construction', l10n.fieldConstruction),
-          _textField('material', l10n.fieldMaterial),
+          _textField('construction', l10n.fieldConstruction, assisted: true),
+          _textField('material', l10n.fieldMaterial, assisted: true),
         ),
       ],
       EquipmentType.other => const <Widget>[],
@@ -446,8 +456,18 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     return _section(context, l10n.sectionBow, [
       ...identity,
       _row(
-        _numberField('drawWeightLb', l10n.fieldDrawWeight, weightUnit(units)),
-        _numberField('drawLengthIn', l10n.fieldDrawLength, lengthUnit(units)),
+        _numberField(
+          'drawWeightLb',
+          l10n.fieldDrawWeight,
+          weightUnit(units),
+          positive: true,
+        ),
+        _numberField(
+          'drawLengthIn',
+          l10n.fieldDrawLength,
+          lengthUnit(units),
+          positive: true,
+        ),
       ),
       if (_type.family == EquipmentFamily.recurve)
         _row(
@@ -455,14 +475,26 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
             'braceHeightIn',
             l10n.fieldBraceHeight,
             lengthUnit(units),
+            positive: true,
           ),
           _numberField('tillerIn', l10n.fieldTiller, lengthUnit(units)),
         )
       else
-        _numberField('braceHeightIn', l10n.fieldBraceHeight, lengthUnit(units)),
+        _numberField(
+          'braceHeightIn',
+          l10n.fieldBraceHeight,
+          lengthUnit(units),
+          positive: true,
+        ),
       _row(
-        _textField('stringMaterial', l10n.fieldStringMaterial),
-        _numberField('stringStrands', l10n.fieldStringStrands, null),
+        _textField('stringMaterial', l10n.fieldStringMaterial, assisted: true),
+        _numberField(
+          'stringStrands',
+          l10n.fieldStringStrands,
+          null,
+          integer: true,
+          positive: true,
+        ),
       ),
       _textField('nockingPoint', l10n.fieldNockingPoint),
     ]);
@@ -474,27 +506,27 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     final accessories = switch (_type) {
       EquipmentType.recurve => [
-        _textField('sight', l10n.fieldSight),
+        _textField('sight', l10n.fieldSight, assisted: true),
         _textField('stabilizers', l10n.fieldStabilizers),
-        _textField('clicker', l10n.fieldClicker),
+        _textField('clicker', l10n.fieldClicker, assisted: true),
         _row(
-          _textField('plunger', l10n.fieldPlunger),
-          _textField('recurveArrowRest', l10n.fieldArrowRest),
+          _textField('plunger', l10n.fieldPlunger, assisted: true),
+          _textField('recurveArrowRest', l10n.fieldArrowRest, assisted: true),
         ),
       ],
       EquipmentType.barebow => [
         _row(
-          _textField('plunger', l10n.fieldPlunger),
-          _textField('recurveArrowRest', l10n.fieldArrowRest),
+          _textField('plunger', l10n.fieldPlunger, assisted: true),
+          _textField('recurveArrowRest', l10n.fieldArrowRest, assisted: true),
         ),
       ],
       EquipmentType.compound => [
-        _textField('scope', l10n.fieldScope),
+        _textField('scope', l10n.fieldScope, assisted: true),
         _row(
-          _textField('peepSight', l10n.fieldPeepSight),
-          _textField('releaseAid', l10n.fieldReleaseAid),
+          _textField('peepSight', l10n.fieldPeepSight, assisted: true),
+          _textField('releaseAid', l10n.fieldReleaseAid, assisted: true),
         ),
-        _textField('compoundArrowRest', l10n.fieldArrowRest),
+        _textField('compoundArrowRest', l10n.fieldArrowRest, assisted: true),
       ],
       _ => const <Widget>[],
     };
@@ -513,37 +545,55 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           child: Row(
             children: [
               Expanded(
-                child: TextField(
+                child: TextFormField(
                   key: ValueKey('sight-mark-$index-distance'),
                   controller: row.distance,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
+                  ),
+                  validator: (value) => _sightMarkNumber(
+                    row,
+                    value,
+                    missingMessage: l10n.validationSightMarkDistance,
+                    positive: true,
                   ),
                   decoration: _decor(l10n.fieldDistanceM),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
+                child: TextFormField(
                   key: ValueKey('sight-mark-$index-elevation'),
                   controller: row.elevation,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: _decor(l10n.fieldElevation),
+                  validator: (value) => _sightMarkNumber(
+                    row,
+                    value,
+                    missingMessage: l10n.validationSightMarkElevation,
+                  ),
+                  decoration: _decor(
+                    l10n.fieldElevation,
+                    hint: l10n.sightMarkScaleHint,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
+                child: TextFormField(
                   key: ValueKey('sight-mark-$index-windage'),
                   controller: row.windage,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: _decor(l10n.fieldWindage),
+                  validator: (value) => _sightMarkNumber(row, value),
+                  decoration: _decor(
+                    l10n.fieldWindage,
+                    hint: l10n.sightMarkScaleHint,
+                  ),
                 ),
               ),
               IconButton(
@@ -563,7 +613,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
           child: TextField(
             key: ValueKey('sight-mark-$index-note'),
             controller: row.note,
-            decoration: _decor('Note'),
+            decoration: _decor(l10n.fieldNote),
           ),
         ),
       ],
@@ -586,43 +636,117 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     return _section(context, l10n.sectionArrows, [
       _row(
-        _textField('shaft', l10n.fieldShaft),
-        _textField('arrowMaterial', l10n.fieldMaterial),
+        _textField('shaft', l10n.fieldShaft, assisted: true),
+        _textField('arrowMaterial', l10n.fieldMaterial, assisted: true),
       ),
       _row(
-        _numberField('spine', l10n.fieldSpine, null),
-        _numberField('cutLengthIn', l10n.fieldCutLength, lengthUnit(units)),
+        _numberField('spine', l10n.fieldSpine, null, positive: true),
+        _numberField(
+          'cutLengthIn',
+          l10n.fieldCutLength,
+          lengthUnit(units),
+          positive: true,
+        ),
       ),
       _row(
-        _textField('pointType', l10n.fieldPointType),
-        _numberField('pointWeightGr', l10n.fieldPointWeight, 'gr'),
+        _textField('pointType', l10n.fieldPointType, assisted: true),
+        _numberField(
+          'pointWeightGr',
+          l10n.fieldPointWeight,
+          'gr',
+          positive: true,
+        ),
       ),
-      _textField('fletching', l10n.fieldFletching),
-      _textField('nocks', l10n.fieldNocks),
+      _textField('fletching', l10n.fieldFletching, assisted: true),
+      _textField('nocks', l10n.fieldNocks, assisted: true),
     ]);
   }
 
-  Widget _textField(String key, String label) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: TextField(
-      key: ValueKey('equipment-editor-$key'),
-      controller: _fields[key],
-      decoration: _decor(label),
-    ),
+  Widget _textField(String key, String label, {bool assisted = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: assisted
+            ? AssistedTextField(
+                key: ValueKey('equipment-editor-$key'),
+                controller: _fields[key]!,
+                suggestions: _suggestionsFor(key),
+                decoration: _decor(label),
+              )
+            : TextField(
+                key: ValueKey('equipment-editor-$key'),
+                controller: _fields[key],
+                decoration: _decor(label),
+              ),
+      );
+
+  /// Curated vocabulary plus values already used in the user's other
+  /// profiles (#149).
+  List<String> _suggestionsFor(String key) => equipmentSuggestions(
+    key,
+    ref.watch(allEquipmentProvider).value ?? const <EquipmentProfile>[],
   );
 
-  Widget _numberField(String key, String label, String? unit) => Padding(
+  Widget _numberField(
+    String key,
+    String label,
+    String? unit, {
+    bool integer = false,
+    bool positive = false,
+    bool percentage = false,
+  }) => Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: TextField(
+    child: TextFormField(
       key: ValueKey('equipment-editor-$key'),
       controller: _fields[key],
-      keyboardType: const TextInputType.numberWithOptions(
-        decimal: true,
-        signed: true,
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: !integer,
+        signed: !integer,
+      ),
+      validator: (value) => _validateNumber(
+        value,
+        integer: integer,
+        positive: positive,
+        percentage: percentage,
       ),
       decoration: _decor(label, unit: unit),
     ),
   );
+
+  String? _validateNumber(
+    String? value, {
+    bool integer = false,
+    bool positive = false,
+    bool percentage = false,
+  }) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final l10n = AppLocalizations.of(context)!;
+    final parsed = integer ? int.tryParse(text) : double.tryParse(text);
+    if (parsed == null) {
+      return integer ? l10n.validationWholeNumber : l10n.validationNumber;
+    }
+    if (percentage && (parsed < 0 || parsed > 100)) {
+      return l10n.validationLetOffRange;
+    }
+    if (positive && parsed <= 0) return l10n.validationPositive;
+    return null;
+  }
+
+  String? _sightMarkNumber(
+    _SightMarkRow row,
+    String? value, {
+    String? missingMessage,
+    bool positive = false,
+  }) {
+    if (row.isEmpty) return null;
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return missingMessage;
+    final l10n = AppLocalizations.of(context)!;
+    final parsed = double.tryParse(text);
+    if (parsed == null) return l10n.validationNumber;
+    if (positive && parsed <= 0) return l10n.validationPositive;
+    return null;
+  }
 
   /// Two short fields side by side — the form's rhythm breaker.
   Widget _row(Widget a, Widget b) => Row(
@@ -636,9 +760,10 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
 
   /// The field look: filled, dense, softly rounded — no outline
   /// boxes stacked to the horizon.
-  static InputDecoration _decor(String label, {String? unit}) =>
+  static InputDecoration _decor(String label, {String? unit, String? hint}) =>
       InputDecoration(
         labelText: unit == null ? label : '$label ($unit)',
+        hintText: hint,
         filled: true,
         isDense: true,
         border: const OutlineInputBorder(
@@ -648,8 +773,8 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       );
 
   void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final name = _name.text.trim();
-    if (name.isEmpty) return;
     final units =
         ref.read(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
 
@@ -664,7 +789,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       return value == null ? null : storedWeight(value, units);
     }
 
-    int? storedInt(String key) => parse(key)?.round();
+    int? storedInt(String key) => int.tryParse(_fields[key]!.text.trim());
 
     // Every family section is rebuilt from its own controllers on
     // every save, whatever the type: the codec persists whichever
@@ -768,6 +893,14 @@ class _SightMarkRow {
   final elevation = TextEditingController();
   final windage = TextEditingController();
   final note = TextEditingController();
+
+  /// A row the user never touched; validation skips it and save
+  /// drops it. Any content makes the row real and required.
+  bool get isEmpty =>
+      distance.text.trim().isEmpty &&
+      elevation.text.trim().isEmpty &&
+      windage.text.trim().isEmpty &&
+      note.text.trim().isEmpty;
 
   void dispose() {
     distance.dispose();
