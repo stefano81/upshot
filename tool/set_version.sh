@@ -5,7 +5,7 @@
 # release commit — the stamp rides in that commit, so the count is
 # HEAD's + 1, the number tool/version.sh derives from the tag
 # afterwards (and the number the stores see). Re-stamping an
-# already-tagged release uses the tag's own count.
+# already-tagged release reproduces that tag's own count.
 #
 #     tool/set_version.sh v0.0.3
 #     git commit -am "chore(release): v0.0.3"

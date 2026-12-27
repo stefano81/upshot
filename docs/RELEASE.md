@@ -15,12 +15,14 @@ were retired on 2026-12-24. The keystore and Play Console setup
 below remains for manual store uploads; CI no longer uses it.
 
 The version name and build number come from the tag and the commit
-graph ([tool/version.sh](../tool/version.sh)). The build name is the
-selected tag (`v0.0.2` → `0.0.2`, the `v` stripped for the stores)
-plus its distance to HEAD: `0.0.2` on the tag itself, or `0.0.2+27`
-twenty-seven commits later. The build number is always
-`git rev-list --count HEAD`, so it keeps increasing even when an
-older tag is named explicitly. A release built on its tag therefore
+graph ([tool/version.sh](../tool/version.sh)). With no argument the
+selected ref is HEAD: the build name is the nearest tag (`v0.0.2` →
+`0.0.2`, the `v` stripped for the stores) plus its distance to HEAD
+— `0.0.2` on the tag itself, or `0.0.2+27` twenty-seven commits
+later — and the build number is `git rev-list --count HEAD`. An
+explicit tag names that release exactly, with the tag's own commit
+count as its build number, so `tool/release.sh v0.0.2` builds the
+same identity from any checkout. A release built on its tag therefore
 reads `0.0.2+494` in About (name `0.0.2`, build `494`), while a
 build twenty-seven commits later reads `0.0.2+27 (521)` — a
 monotonic integer both stores accept as versionCode and
@@ -310,12 +312,15 @@ deploy" sequence is the manual equivalent of what CI now runs.
   --release` invocations, export those four variables yourself;
   without them Gradle falls back to debug signing so
   `flutter run --release` keeps working. To reproduce CI's version
-  identity in a direct build, run
-  `source /dev/stdin <<<'"$(tool/version.sh)"'` first — on a
-  checkout between tags that is the `0.0.2+27 (521)` dev identity.
-  Pass a tag (`tool/version.sh v0.0.2`) to select it explicitly;
-  the build number still comes from HEAD. (The stdin form works
-  with macOS's Bash 3.2, where `source <(...)` reads nothing.)
+  identity in a direct build, capture first, then source via stdin:
+
+      version_env=$(tool/version.sh)
+      source /dev/stdin <<<"$version_env"
+
+  On a checkout between tags that is the `0.0.2+27 (521)` dev
+  identity. Pass a tag (`tool/version.sh v0.0.2`) to select that
+  release exactly — its own name and build number, independent of
+  the checkout.
 - **Play later**: CI no longer uploads to Play. If the Android
   channel resumes, the keystore and Play setup above is the path,
   and the upload step returns to the workflow then.

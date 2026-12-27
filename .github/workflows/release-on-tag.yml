@@ -15,12 +15,12 @@
 # no release.
 #
 # The version name and build number come from the tag and the
-# commit graph (tool/version.sh): the tag itself on a release
-# (v1.2.0 → 1.2.0), plus the commits past it for a dev build, and
-# the commit count as the build number — a monotonic integer, the
-# shape both stores require. pubspec.yaml's version is stamped at
-# release time by tool/set_version.sh; the guard step below keeps
-# the tag and pubspec from drifting.
+# commit graph (tool/version.sh): the selected tag plus its distance
+# to HEAD for the name (v1.2.0 → 1.2.0 on the tag), and HEAD's commit
+# count as the build number — a monotonic integer, the shape both
+# stores require. pubspec.yaml's version is stamped at release time
+# by tool/set_version.sh; the guard step below keeps the tag and
+# pubspec from drifting.
 
 name: Release on tag
 
@@ -44,9 +44,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          # tool/version.sh derives the build number from the commit
-          # count and the build name from the nearest tag — a shallow
-          # clone (the default) has neither.
+          # tool/version.sh derives the build name from the selected
+          # tag and its distance to HEAD, and the build number from
+          # HEAD's commit count — a shallow clone (the default) has
+          # neither.
           fetch-depth: 0
 
       # #54: a release build without the service bearer is a
@@ -96,7 +97,8 @@ jobs:
         env:
           UPSHOT_APP_TOKEN: ${{ secrets.UPSHOT_APP_TOKEN }}
         run: |
-          source <(tool/version.sh)
+          version_env=$(tool/version.sh "$GITHUB_REF_NAME")
+          source /dev/stdin <<<"$version_env"
           flutter build ios --release --no-codesign \
             --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UPSHOT_APP_TOKEN="${UPSHOT_APP_TOKEN}"
