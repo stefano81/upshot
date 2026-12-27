@@ -15,13 +15,17 @@ were retired on 2026-12-24. The keystore and Play Console setup
 below remains for manual store uploads; CI no longer uses it.
 
 The version name and build number come from the tag and the commit
-graph ([tool/version.sh](../tool/version.sh)): a release builds as
-`0.0.2+494` — the tag (`v0.0.2` → `0.0.2`) plus the commit count,
-a monotonic integer both stores accept as versionCode and
-CFBundleVersion, and already above the one-time manual console
-upload (build number 1), so no offset is needed. A build made
-between tags carries its distance: `0.0.2+27 (521)` — twenty-seven
-commits past v0.0.2, at commit count 521. pubspec.yaml's `version`
+graph ([tool/version.sh](../tool/version.sh)). The build name is the
+selected tag (`v0.0.2` → `0.0.2`, the `v` stripped for the stores)
+plus its distance to HEAD: `0.0.2` on the tag itself, or `0.0.2+27`
+twenty-seven commits later. The build number is always
+`git rev-list --count HEAD`, so it keeps increasing even when an
+older tag is named explicitly. A release built on its tag therefore
+reads `0.0.2+494` in About (name `0.0.2`, build `494`), while a
+build twenty-seven commits later reads `0.0.2+27 (521)` — a
+monotonic integer both stores accept as versionCode and
+CFBundleVersion, already above the one-time manual console upload
+(build number 1), so no offset is needed. pubspec.yaml's `version`
 is stamped at release time by
 [tool/set_version.sh](../tool/set_version.sh); CI builds override
 it. The release guard rejects malformed tags (anything other than
@@ -46,12 +50,27 @@ exists; what's missing is the app, the key, and the wiring.
       -keyalg RSA -keysize 2048 -validity 10950
 
 Thirty years of validity — Play requires upload keys to stay
-valid for decades. Keep the file out of the repo and backed up
-somewhere durable: losing it eventually means a new upload key and
-a Play Console support ticket. With Play App Signing (step 3) the
-app's store identity survives even that.
+valid for decades. Keep the file out of version control (`*.jks`
+is gitignored) and backed up somewhere durable: losing it
+eventually means a new upload key and a Play Console support
+ticket. `tool/release.sh` defaults to `upshot-upload.jks` at the
+repository root, but `UPSHOT_KEYSTORE_FILE` can point at a copy
+outside the checkout. With Play App Signing (step 3) the app's
+store identity survives even that.
 
 ### 2. GitHub secrets
+
+The current iOS-only workflow needs one repository secret:
+
+| secret | value |
+| --- | --- |
+| `UPSHOT_APP_TOKEN` | the Worker's `APP_TOKEN` — the collection service's bearer (#54), baked into release builds via `--dart-define` |
+
+A tagged build without it fails the workflow on purpose (#54) — a
+release that cannot talk to the service is worse than no release.
+
+The Android signing and Play secrets belong to the retired upload
+path and are only needed if that path is restored:
 
 | secret | value |
 | --- | --- |
@@ -60,16 +79,6 @@ app's store identity survives even that.
 | `UPSHOT_KEY_ALIAS` | `upshot` |
 | `UPSHOT_KEY_PASSWORD` | the key password |
 | `PLAY_SERVICE_ACCOUNT_JSON` | the service-account key from step 4 |
-| `UPSHOT_APP_TOKEN` | the Worker's `APP_TOKEN` — the collection service's bearer (#54), baked into release builds via `--dart-define` |
-
-Until the keystore secrets exist, tagged builds degrade to the
-previous behavior: a debug-signed APK on the GitHub release and no
-Play upload. The Play step is likewise skipped until
-`PLAY_SERVICE_ACCOUNT_JSON` exists, so the two halves can be set
-up independently. `UPSHOT_APP_TOKEN` is the one secret with no
-degradation path: a tagged build without it fails the workflow on
-purpose (#54) — a release that cannot talk to the service is
-worse than no release.
 
 ### 3. The Play Console app
 
@@ -86,15 +95,16 @@ worse than no release.
   recognition-data program is collected data, declared optional.
 - **The first AAB upload is manual, through the console** — the
   API cannot create the app, and the console is where the
-  Play App Signing choice is made. Build it locally:
+  Play App Signing choice is made. Build it locally from the
+  release tag:
 
-      UPSHOT_KEYSTORE_FILE=$PWD/upshot-upload.jks \
-      UPSHOT_KEYSTORE_PASSWORD=… UPSHOT_KEY_ALIAS=upshot \
-      UPSHOT_KEY_PASSWORD=… \
-      flutter build appbundle --release \
-        --build-name=1.0.0 --build-number=1
+      tool/release.sh vX.Y.Z
 
-  and upload it to the internal testing track.
+  The script reads `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, and
+  `APP_TOKEN` from the environment or the gitignored `.env`, and
+  uses `upshot-upload.jks` at the repository root by default; set
+  `UPSHOT_KEYSTORE_FILE` to use a keystore elsewhere. Upload the
+  resulting AAB to the internal testing track.
 - When Play asks about the app signing key, choose **"Export and
   upload a key from a Java keystore"** and export from the upload
   keystore. Play-installed and sideloaded builds then share a
@@ -168,11 +178,12 @@ Notes for whoever transcribes:
     git push origin main vX.Y.Z
 
 The stamp must ride in the tagged commit — that is what makes the
-build number the count the tag will have — so commit, then tag,
+build number the commit count at the tag — so commit, then tag,
 and push both. CI tests, builds the unsigned iOS IPA, and attaches
 it to the GitHub release. Nothing else to do — sign the IPA with
 your own Apple ID (or a development certificate) before
-installing.
+installing. For a signed Android App Bundle built locally from the
+same tag, run `tool/release.sh vX.Y.Z`.
 
 ## The collection Worker
 
@@ -288,14 +299,23 @@ deploy" sequence is the manual equivalent of what CI now runs.
   your own Apple ID (AltStore, Sideloadly) or a development
   certificate before installing; updates must be signed with the
   same identity.
-- **Local release builds** with real signing: export the four
-  `UPSHOT_*` variables before `flutter build apk --release` or
-  `flutter build appbundle --release` (gradle reads them at
-  configuration time; without them it falls back to debug signing
-  so `flutter run --release` keeps working). Run
-  `source <(tool/version.sh)` first for the same
-  `--build-name`/`--build-number` CI uses — on a checkout between
-  tags that is the `0.0.2+27 (521)` dev identity.
+- **Local Android release builds**: use `tool/release.sh [vX.Y.Z]`
+  for a signed AAB. It derives the build name/number with
+  `tool/version.sh`, reads `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, and
+  `APP_TOKEN` from the environment or the gitignored `.env`, and
+  sets the four `UPSHOT_*` variables Gradle expects.
+  `UPSHOT_KEYSTORE_FILE` defaults to `upshot-upload.jks` at the
+  repository root; set it to use a keystore elsewhere. For direct
+  `flutter build apk --release` or `flutter build appbundle
+  --release` invocations, export those four variables yourself;
+  without them Gradle falls back to debug signing so
+  `flutter run --release` keeps working. To reproduce CI's version
+  identity in a direct build, run
+  `source /dev/stdin <<<'"$(tool/version.sh)"'` first — on a
+  checkout between tags that is the `0.0.2+27 (521)` dev identity.
+  Pass a tag (`tool/version.sh v0.0.2`) to select it explicitly;
+  the build number still comes from HEAD. (The stdin form works
+  with macOS's Bash 3.2, where `source <(...)` reads nothing.)
 - **Play later**: CI no longer uploads to Play. If the Android
   channel resumes, the keystore and Play setup above is the path,
   and the upload step returns to the workflow then.
