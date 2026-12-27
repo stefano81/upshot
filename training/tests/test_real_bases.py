@@ -4,6 +4,7 @@ No private photo is read here: the tests build tiny fake calibration
 artifacts in a temporary directory.
 """
 
+import json
 import random
 
 import numpy as np
@@ -13,7 +14,9 @@ from PIL import Image
 from data.longitudinal import build_round, make_round_spec
 from data.real_bases import (
     RealBaseLibrary,
+    _median_residual,
     discover_real_bases,
+    load_base_annotations,
     make_real_base,
 )
 from data.synthetic import paint_face
@@ -76,7 +79,7 @@ def test_discovery_reads_calibration_artifacts(tmp_path) -> None:
     library = discover_real_bases(tmp_path)
     assert library.single == tuple(sorted([single, logged]))
     assert len(library.sheets) == 1
-    assert library.counts() == {"single": 2, "sheets": 1}
+    assert library.counts() == {"single": 2, "spots": 0, "sheets": 1}
 
 
 def test_real_base_adds_texture_inside_the_face(tmp_path) -> None:
@@ -207,3 +210,66 @@ def test_real_and_synthetic_arms_share_geometry(tmp_path) -> None:
                 assert torch.allclose(
                     painted_spot.photo_to_spot, real_spot.photo_to_spot
                 )
+
+
+def test_load_base_annotations_keeps_only_clean(tmp_path) -> None:
+    image = tmp_path / "base.png"
+    _write_image(image, (1, 2, 3))
+    path = tmp_path / "annotations.jsonl"
+    path.write_text(
+        json.dumps(
+            {
+                "image": str(image),
+                "status": "clean",
+                "holes": [[0, 4, 5]],
+                "damage": [],
+                "width": 32,
+                "height": 32,
+            }
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "image": str(image),
+                "status": "unreviewed",
+                "holes": [[0, 6, 7]],
+                "damage": [],
+                "width": 32,
+                "height": 32,
+            }
+        )
+        + "\n"
+    )
+    annotations = load_base_annotations(path)
+    assert list(annotations) == [str(image.resolve())]
+    assert annotations[str(image.resolve())]["holes"] == [[0, 4, 5]]
+
+
+def test_median_residual_masks_annotated_holes(tmp_path) -> None:
+    clean_path = tmp_path / "clean.png"
+    holed_path = tmp_path / "holed.png"
+    _write_image(clean_path, (80, 90, 100))
+    _write_image(holed_path, (80, 90, 100))
+    # A bright synthetic "hole" in one base.
+    array = np.asarray(Image.open(holed_path)).copy()
+    array[12:21, 12:21] = (255, 255, 255)
+    Image.fromarray(array).save(holed_path)
+
+    annotations = {
+        str(holed_path.resolve()): {
+            "holes": [[0, 16, 16]],
+            "damage": [],
+            "width": 32,
+            "height": 32,
+        }
+    }
+    residual = _median_residual(
+        [clean_path, holed_path],
+        32,
+        random.Random(0),
+        subset=2,
+        hole_radius_px=2,
+        annotations=annotations,
+    )
+    # Only the annotated base is used, and its marked hole is excluded.
+    assert bool((residual[:, 16, 16] == 0).all())

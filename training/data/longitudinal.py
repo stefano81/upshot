@@ -62,6 +62,7 @@ from data.generate_sequences import (
 from data.real_bases import (
     RealBaseLibrary,
     discover_real_bases,
+    load_base_annotations,
     make_real_base,
 )
 from data.synthetic import (
@@ -473,6 +474,7 @@ def build_round(
     real_bases: RealBaseLibrary | None = None,
     real_subset: int = 7,
     real_texture_scale: float = 2.0,
+    base_annotations: dict[str, dict[str, object]] | None = None,
 ) -> Round:
     """Build one complete same-face practice round.
 
@@ -501,6 +503,7 @@ def build_round(
             rng=base_rng,
             subset=real_subset,
             texture_scale=real_texture_scale,
+            annotations=base_annotations,
         )
     elif base_mode == "synthetic":
         if spec.face_type == "single":
@@ -683,6 +686,7 @@ def generate_dataset(
     real_root: Path | None = None,
     real_subset: int = 7,
     real_texture_scale: float = 2.0,
+    base_annotations_path: Path | None = None,
     force: bool = False,
 ) -> dict[str, object]:
     """Generate the full dataset, one round in memory at a time."""
@@ -699,6 +703,9 @@ def generate_dataset(
     if real_texture_scale < 0:
         raise ValueError("real_texture_scale must be non-negative")
     real_bases = None
+    base_annotations = None
+    if base_mode == "real" and base_annotations_path is not None:
+        base_annotations = load_base_annotations(base_annotations_path)
     if base_mode == "real":
         if real_root is None:
             raise ValueError("real base mode needs --real-root")
@@ -744,6 +751,7 @@ def generate_dataset(
                     real_bases=real_bases,
                     real_subset=real_subset,
                     real_texture_scale=real_texture_scale,
+                    base_annotations=base_annotations,
                 )
                 write_round(round_, out, force=force)
                 round_entries.append(
@@ -781,6 +789,9 @@ def generate_dataset(
         "real_subset": real_subset if base_mode == "real" else None,
         "real_texture_scale": (
             real_texture_scale if base_mode == "real" else None
+        ),
+        "annotated_bases": (
+            len(base_annotations) if base_annotations else 0
         ),
         "split_policy": (
             "whole rounds; rounds 10/11 per face are val/test "
@@ -834,6 +845,15 @@ def main() -> None:
         help="high-frequency real texture strength (default: 2.0)",
     )
     parser.add_argument(
+        "--base-annotations",
+        type=Path,
+        default=None,
+        help=(
+            "annotator JSONL export; clean bases are used and their "
+            "marked holes/damage are masked from the texture"
+        ),
+    )
+    parser.add_argument(
         "--faces",
         nargs="+",
         choices=FACE_TYPES,
@@ -880,6 +900,7 @@ def main() -> None:
         real_root=args.real_root,
         real_subset=args.real_subset,
         real_texture_scale=args.real_texture_scale,
+        base_annotations_path=args.base_annotations,
         force=args.force,
     )
     print(
