@@ -7,11 +7,14 @@ single archer, with photo-based arrow recognition as the long-term input
 method.
 
 > **Status:** the scoring core, photo capture, and assisted recognition
-> have all shipped — single-spot and 3-spot faces, automatic
-> calibration with target selection on crowded photos, per-spot
-> scoring. The opt-in recognition-data program is live. iOS is not
-> built yet. The plan, data model and architecture decisions live in
-> [docs/DESIGN.md](docs/DESIGN.md); open work is tracked in
+> have shipped — single-spot and 3-spot faces, WA field faces, and
+> Kings of Archery rounds; automatic calibration with target selection
+> on crowded photos; per-spot and same-face scoring; and a default
+> hybrid Peak + AI proposer. The opt-in recognition-data program is
+> live. Android is the primary target; tagged releases also carry an
+> unsigned iOS IPA for sideloading. The plan, data model and
+> architecture decisions live in [docs/DESIGN.md](docs/DESIGN.md);
+> open work is tracked in
 > [the issues](https://github.com/stefano81/upshot/issues), the
 > ordering narrative in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -40,28 +43,32 @@ method.
   tap-on-target face that computes the score from where you tap, with
   the WA line-breaker rule toggleable (shaft touching a line scores
   higher, or strict point scoring)
-- **Competition-grade round flow** — seeded WA rounds (720 outdoor
-  recurve/compound/barebow, 18 m indoor) with practice ends before
-  scoring: recorded but never scored, and an explicit, never-automatic
-  practice→scoring transition that asks whether faces were changed
-  (it decides whether practice holes count as known holes later)
+- **Competition-grade round flow** — seeded WA 720 outdoor
+  (recurve/compound/barebow), WA 18 m indoor, and Kings of Archery 30
+  qualification rounds; WA field faces (80/60/40/20 cm, including the
+  20 cm same-face rule) in free practice. Practice ends are recorded
+  but never scored, and the explicit, never-automatic
+  practice→scoring transition asks whether faces were changed (it
+  decides whether practice holes count as known holes later)
 - **Persistence and history** — every arrow syncs to SQLite as you
   score; sessions survive app kills and reopen from History exactly
   where they stopped
-- **Equipment profiles** — sessions tagged with bow setups: seven
-  bowstyles (recurve, compound, barebow, traditional, longbow,
-  historical, other — a World Archery/IFAA hybrid), each shown with
-  its own glyph in the pickers, carrying versioned per-type specs
-  (draw weight, brace height, sight marks, …)
+- **Equipment profiles** — sessions tagged with bow setups: eight
+  bow types (recurve, compound, barebow, traditional, longbow,
+  historical, Mongolian horsebow, other), shown with division glyphs
+  in the pickers, carrying versioned per-type specs (draw weight,
+  brace height, sight marks, …)
 - **Photo scoring** — one photo per end (camera or gallery:
   downscaled, EXIF-stripped, content-addressed by SHA-256;
   retaking replaces): automatic calibration (a three-stage chain —
   contour, gradient voting, zone-color radial profile — with a
   four-tap manual fallback), taps land *on the photo* with
   perspective correction, and on-device recognition proposes the
-  end's arrows for confirmation — subtracting holes from earlier
-  ends, including the same-hole and close-group cases. 3-spot
-  sheets calibrate as one sheet and score per spot
+  end's arrows for confirmation. The default hybrid fuses Peak and
+  the distilled AI; Holes (pure Dart or OpenCV) and the individual
+  engines stay selectable. Earlier-end holes are subtracted,
+  including the same-hole and close-group cases. 3-spot sheets
+  calibrate as one sheet and score per spot
 - **Stats** — per-distance average trends, equipment comparison,
   arrow-value distributions, group spread in on-face centimeters
   (extreme spread + centroid-based tightness), animated end replay,
@@ -77,21 +84,23 @@ method.
 
 ## Where it is going
 
-Making recognition better: learned on-device engines trained on the
-consent-gated corpus the program above collects, end-over-end
-differencing on consecutive photos, field faces and multi-segment
-outdoor rounds, and an iOS build. See "Input strategy" in the
-[design doc](docs/DESIGN.md).
+Making recognition better: improving the learned on-device engines
+with the consent-gated corpus the program above collects,
+end-over-end differencing on consecutive photos, full field rounds
+on the multi-segment engine, and signed iOS distribution. See
+"Input strategy" in the [design doc](docs/DESIGN.md).
 
 ## Tech stack
 
-- [Flutter](https://flutter.dev) — Android first, iOS open
+- [Flutter](https://flutter.dev) — Android first; tagged iOS builds
+  are unsigned IPAs for sideloading
 - Pure-Dart domain layer (scoring rules, round math, hole tracking,
   stats) with no Flutter imports, unit-testable on the host VM
 - drift (SQLite) for persistence behind a repository interface;
   photos as content-addressed files via a `PhotoStore`
-- Riverpod for state; OpenCV (`opencv_dart`, on-device) and a pure-Dart
-  detector behind one recognition engine interface
+- Riverpod for state; one recognition-engine interface covering Peak,
+  Holes (pure Dart or `opencv_dart`), the distilled LiteRT AI model,
+  and the default hybrid
 - An optional thin Cloudflare Worker ([service/](service/)) collects
   consented recognition telemetry — labels only, never inference
 
@@ -170,7 +179,8 @@ dart run tool/app_icon/generate.dart --install .
 - [training/](training/) — the learned engines' models, data
   generators, and export stack (PyTorch → LiteRT)
 - [tool/](tool/) — dev-time scripts: opencv native bootstrap, the app
-  icon generator, the recognition debug harness
+  icon generator, the recognition debug harness, release/version
+  helpers
 
 ## Documentation
 
@@ -181,7 +191,7 @@ dart run tool/app_icon/generate.dart --install .
 - [docs/TRAINING.md](docs/TRAINING.md) — the training contingency:
   tasks, data, export stack, and the measurement layer
 - [docs/RELEASE.md](docs/RELEASE.md) — how a tag becomes a release:
-  channels, signing, the one-time console setup
+  channels, signing, local Android builds, the one-time console setup
 - [docs/PRIVACY.md](docs/PRIVACY.md) — the privacy policy
 - [docs/ROADMAP.md](docs/ROADMAP.md) — what orders the work and why
   (open items live in the issues)
