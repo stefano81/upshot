@@ -67,6 +67,29 @@ def test_save_item_persists_and_exports(tmp_path) -> None:
     assert record["note"] == "checked"
 
 
+def test_rim_points_persist_and_export(tmp_path) -> None:
+    _manifest(tmp_path, kind="rim-eval")
+    store = AnnotationStore(tmp_path / "manifest.json")
+    rim = [[1, 2], [3, 4], [5, 6], [7, 8]]
+    annotation = store.save_item(
+        {"id": "item-0", "status": "ok", "rim": rim}
+    )
+    assert annotation["rim"] == [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]]
+    record = json.loads(
+        (tmp_path / "annotations.jsonl").read_text().splitlines()[0]
+    )
+    assert record["rim"] == rim
+
+
+def test_rim_requires_four_points(tmp_path) -> None:
+    _manifest(tmp_path, kind="rim-eval")
+    store = AnnotationStore(tmp_path / "manifest.json")
+    with pytest.raises(ValueError, match="four points"):
+        store.save_item(
+            {"id": "item-0", "status": "ok", "rim": [[1, 2], [3, 4]]}
+        )
+
+
 def test_base_audit_accepts_clean_status(tmp_path) -> None:
     _manifest(tmp_path, kind="base-audit")
     store = AnnotationStore(tmp_path / "manifest.json")

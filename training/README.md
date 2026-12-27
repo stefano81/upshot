@@ -84,16 +84,23 @@ The output carries `manifest.json`, `samples.jsonl` (one alignment /
 detection sample per end and spot, with `previous_sample_id` continuity
 links) and per-round `sequence.json` files with cumulative holes, rim
 keypoints and exact homographies. `data/longitudinal_dataset.py`
-exposes one split as `(image, centers, provenance)` for the training
-stack. Use `--rounds`, `--ends`, `--holes-per-end`, `--faces` and
-`--seed` to size or reproduce a generation run.
+exposes one split for Task A (`LongitudinalArrowDataset`: rectified
+image + hole centers) and Task B (`LongitudinalRimDataset`: photo +
+normalized rim keypoints), both as `(image, labels, provenance)`. Use
+`--rounds`, `--ends`, `--holes-per-end`, `--faces` and `--seed` to
+size or reproduce a generation run.
 
 `--base real` swaps the painted bases for local real-photo texture:
 the generator discovers calibrated rectifications under `debug_out/`
 and adds their median high-frequency residual to the exact synthetic
 geometry. `--real-texture-scale` controls the texture strength. Source
 photos, private filenames and generated datasets stay local; only the
-generator code is committed. The base, damage, and camera/hole RNG
+generator code is committed. The library classifies 10-zone faces vs
+5-zone spots from the rectified image's outer ring, so zoomed 20 cm
+spots become individual texture bases rather than fake sheets. A
+local, gitignored `debug_out/real_base_overrides.json`
+(`{"exclude_sheets": [...]}`) records source-specific sheet exclusions.
+The base, damage, and camera/hole RNG
 streams are separate, so a synthetic and a real-texture run with the
 same seed share identical holes, camera paths and backgrounds — a
 controlled A/B for the recognition model. Generate both at the
@@ -105,6 +112,16 @@ uv run python -m data.longitudinal --base synthetic --no-damage \
   --rectified 512 --spot-size 512 --out data/generated/ab-painted
 uv run python -m data.longitudinal --base real --no-damage \
   --rectified 512 --spot-size 512 --out data/generated/ab-real
+```
+
+Pass `--base-annotations` with the annotator's JSONL export to use
+only bases marked clean and exclude their marked holes/damage from
+the residual median:
+
+```
+uv run python -m data.longitudinal --base real --no-damage \
+  --base-annotations ../debug_out/annotation/bases/annotations.jsonl \
+  --rectified 512 --spot-size 512 --out data/generated/ab-real-masked
 ```
 
 ## Local annotation
@@ -121,14 +138,21 @@ uv run python -m tools.annotation_pack bases \
   --out ../debug_out/annotation/bases
 uv run python -m tools.annotation_pack eval \
   --out ../debug_out/annotation/eval
+uv run python -m tools.annotation_pack taskb \
+  --out ../debug_out/annotation/taskb
 uv run python -m tools.annotate \
   ../debug_out/annotation/bases/manifest.json
 ```
 
-Hole centers, damage boxes, per-spot labels, notes and review status
-autosave to `annotations.json` with a JSONL export next to the
-manifest. Source photos, manifests and annotations stay under the
-gitignored `debug_out/`; only the tool code is committed.
+The `taskb` pack holds original photos with pre-loaded rim keypoints
+for Task B alignment. In rim mode (**R**), click the top, right,
+bottom and left rim points in order; drag to adjust. The other packs
+use hole centers (**H**) and damage boxes (**D**).
+
+Hole centers, damage boxes, rim keypoints, per-spot labels, notes and
+review status autosave to `annotations.json` with a JSONL export next
+to the manifest. Source photos, manifests and annotations stay under
+the gitignored `debug_out/`; only the tool code is committed.
 
 ## The readout experiment (#127)
 

@@ -8,6 +8,7 @@ from PIL import Image
 from tools.annotation_pack import (
     build_base_manifest,
     build_eval_manifest,
+    build_taskb_manifest,
     source_id_for,
     write_pack,
 )
@@ -96,3 +97,74 @@ def test_write_pack_creates_manifest_and_empty_annotations(tmp_path) -> None:
     assert path.is_file()
     assert json.loads(path.read_text())["kind"] == "hole-eval"
     assert (tmp_path / "pack" / "annotations.json").is_file()
+
+
+def test_taskb_pack_orders_rim_in_photo_frame(tmp_path) -> None:
+    debug_root = tmp_path / "debug_out"
+    (debug_root / "face-sweep").mkdir(parents=True)
+    photo = tmp_path / "debug_photos" / "photo.jpg"
+    photo.parent.mkdir(parents=True)
+    _image(photo, size=64)
+    row = {
+        "path": "photo.jpg",
+        "processed_width": 100,
+        "processed_height": 100,
+        "selection": {"candidate_count": 1},
+        # bottom, left, top, right — as a reflected calibration can store.
+        "keypoints": [[50, 90], [10, 50], [50, 10], [90, 50]],
+    }
+    (debug_root / "face-sweep" / "results.jsonl").write_text(
+        json.dumps(row) + "\n"
+    )
+
+    manifest = build_taskb_manifest(debug_root, limit=10)
+    assert manifest["kind"] == "rim-eval"
+    assert len(manifest["items"]) == 1
+    rim = manifest["items"][0]["initial"]["rim"]
+    # Original image is 64×64; processed was 100×100.
+    assert rim == [
+        [50 * 0.64, 10 * 0.64],
+        [90 * 0.64, 50 * 0.64],
+        [50 * 0.64, 90 * 0.64],
+        [10 * 0.64, 50 * 0.64],
+    ]
+
+
+def test_write_pack_remaps_annotations_by_image_path(tmp_path) -> None:
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "manifest.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "kind": "base-audit",
+                "items": [{"id": "old-id", "path": "/images/a.png"}],
+            }
+        )
+    )
+    (pack / "annotations.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "kind": "base-audit",
+                "items": {
+                    "old-id": {
+                        "status": "clean",
+                        "holes": [[0, 1, 2]],
+                        "damage": [],
+                        "note": "",
+                    }
+                },
+            }
+        )
+    )
+    write_pack(
+        {
+            "version": 1,
+            "kind": "base-audit",
+            "items": [{"id": "new-id", "path": "/images/a.png"}],
+        },
+        pack,
+    )
+    state = json.loads((pack / "annotations.json").read_text())
+    assert state["items"]["new-id"]["holes"] == [[0, 1, 2]]

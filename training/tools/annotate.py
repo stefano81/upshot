@@ -11,7 +11,7 @@ Usage (from ``training/``)::
     uv run python -m tools.annotate \
         ../debug_out/annotation/bases/manifest.json
 
-The browser opens automatically. Keyboard: H/D modes, arrows navigate,
+The browser opens automatically. Keyboard: H/D/R modes, arrows navigate,
 0/1/2 selects the spot, Delete removes the selected annotation, F fits,
 Ctrl/Cmd+S saves.
 """
@@ -32,6 +32,7 @@ from urllib.parse import unquote
 STATUSES = {
     "base-audit": {"unreviewed", "clean", "reject", "skip"},
     "hole-eval": {"unreviewed", "ok", "reject", "skip"},
+    "rim-eval": {"unreviewed", "ok", "reject", "skip"},
 }
 MAX_POST_BYTES = 2 << 20
 
@@ -67,6 +68,7 @@ class AnnotationStore:
             "status": initial.get("status", "unreviewed"),
             "holes": initial.get("holes", []),
             "damage": initial.get("damage", []),
+            "rim": initial.get("rim", []),
             "note": initial.get("note", ""),
         }
 
@@ -119,6 +121,21 @@ class AnnotationStore:
                 raise ValueError("damage box extends outside image")
             damage.append([spot, float(x), float(y), float(w), float(h)])
 
+        rim = []
+        raw_rim = payload.get("rim", [])
+        if raw_rim:
+            if not isinstance(raw_rim, list) or len(raw_rim) != 4:
+                raise ValueError("rim must have four points or be empty")
+            for point in raw_rim:
+                if not isinstance(point, list) or len(point) != 2:
+                    raise ValueError("rim point must be [x, y]")
+                x, y = point
+                if not (_finite(x) and _finite(y)):
+                    raise ValueError("rim coordinates must be finite")
+                if not (0 <= x < width and 0 <= y < height):
+                    raise ValueError("rim point outside image")
+                rim.append([float(x), float(y)])
+
         note = payload.get("note", "")
         if not isinstance(note, str) or len(note) > 2000:
             raise ValueError("note must be a string of at most 2000 chars")
@@ -126,6 +143,7 @@ class AnnotationStore:
             "status": status,
             "holes": holes,
             "damage": damage,
+            "rim": rim,
             "note": note,
         }
 
