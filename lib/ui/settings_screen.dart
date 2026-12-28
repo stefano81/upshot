@@ -1167,6 +1167,7 @@ class _MarkerPreviewFace extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
+          width: double.infinity,
           height: 112,
           child: CustomPaint(
             painter: _MarkerPreviewPainter(face: face, diameterMm: diameterMm),

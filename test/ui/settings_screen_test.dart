@@ -1436,6 +1436,17 @@ void main() {
       isFalse,
     );
     expect(find.byKey(const ValueKey('marker-preview')), findsOneWidget);
+    // The preview canvases must have real width; a zero-width
+    // CustomPaint renders neither the yellow background nor the
+    // marker.
+    final canvases = find.descendant(
+      of: find.byKey(const ValueKey('marker-preview')),
+      matching: find.byType(CustomPaint),
+    );
+    expect(canvases, findsNWidgets(2));
+    for (final canvas in canvases.evaluate()) {
+      expect((canvas.renderObject! as RenderBox).size.width, greaterThan(0));
+    }
     expect(find.byKey(const ValueKey('marker-popup-value')), findsOneWidget);
     expect(
       find.descendant(of: popup, matching: find.text(face40Single.name)),
