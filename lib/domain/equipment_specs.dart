@@ -198,6 +198,7 @@ class ArrowSpecs {
     this.pointWeightGr,
     this.fletching,
     this.nocks,
+    this.diameterMm,
   });
 
   /// Shaft make/model.
@@ -225,6 +226,12 @@ class ArrowSpecs {
   /// Nocks (pin, bushing, press-fit, …).
   final String? nocks;
 
+  /// Equivalent arrow-shaft diameter in millimetres. Used for the
+  /// impact-marker size; null falls back to the app's marker-size
+  /// setting. Stored in mm regardless of the display unit system —
+  /// shaft diameters are conventionally metric.
+  final double? diameterMm;
+
   bool get isEmpty =>
       shaft == null &&
       material == null &&
@@ -233,7 +240,8 @@ class ArrowSpecs {
       pointType == null &&
       pointWeightGr == null &&
       fletching == null &&
-      nocks == null;
+      nocks == null &&
+      diameterMm == null;
 }
 
 /// One sight mark: the elevation (and optional windage) that zeros
@@ -390,6 +398,7 @@ String? encodeEquipmentSpecs(EquipmentSpecs? specs) {
       'pointWeightGr': specs.arrow.pointWeightGr,
       'fletching': specs.arrow.fletching,
       'nocks': specs.arrow.nocks,
+      'diameterMm': specs.arrow.diameterMm,
     }),
     if (specs.sightMarks.isNotEmpty)
       'sightMarks': [for (final mark in specs.sightMarks) mark.toJson()],
@@ -474,6 +483,7 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
             pointWeightGr: _number(arrowMap, 'pointWeightGr'),
             fletching: _string(arrowMap, 'fletching'),
             nocks: _string(arrowMap, 'nocks'),
+            diameterMm: _number(arrowMap, 'diameterMm'),
           ),
     sightMarks: sightMarksList is! List
         ? const []

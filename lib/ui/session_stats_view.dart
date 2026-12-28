@@ -5,6 +5,7 @@ import '../domain/scoring_session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
 import 'impact_density_view.dart';
+import 'impact_marker.dart';
 import 'session_replay_view.dart';
 import 'session_title.dart';
 import 'settings_controller.dart';
@@ -42,6 +43,10 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
     final face = session.face;
     final stats = session.stats;
     final group = sessionGroupStats(session);
+    final settings = ref.watch(settingsProvider).value;
+    final markerDiameterMm = impactMarkerDiameterFor(
+      session.equipment?.specs?.arrow,
+    );
     final multiSegment =
         session.round != null && session.round!.segments.length > 1;
     final multiSpot = face.spotCount > 1;
@@ -103,8 +108,7 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
             if (session.equipment != null) ...[
               if (equipmentSummary(
                     session.equipment!.specs,
-                    ref.watch(settingsProvider).value?.unitSystem ??
-                        UnitSystem.imperial,
+                    settings?.unitSystem ?? UnitSystem.imperial,
                   )
                   case final setup?)
                 Padding(
@@ -152,12 +156,14 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                     face: face,
                     currentArrows: positioned,
                     knownHoles: const [],
+                    markerDiameterMm: markerDiameterMm,
                     onArrow: (_, _, _, _, _, _) {},
                   ),
                   _FaceView.grouping => TargetFaceView(
                     face: face,
                     currentArrows: positioned,
                     knownHoles: const [],
+                    markerDiameterMm: markerDiameterMm,
                     onArrow: (_, _, _, _, _, _) {},
                     groupOverlay: GroupOverlay(
                       spots: [
@@ -181,6 +187,7 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                   _FaceView.density => ImpactDensityView(
                     face: face,
                     spots: perSpot,
+                    markerDiameterMm: markerDiameterMm,
                   ),
                 },
               ),
@@ -224,8 +231,10 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                   key: const ValueKey('open-replay'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (context) =>
-                          SessionReplayScreen(session: session),
+                      builder: (context) => SessionReplayScreen(
+                        session: session,
+                        markerDiameterMm: markerDiameterMm,
+                      ),
                     ),
                   ),
                   child: Text(l10n.replaySession),

@@ -19,6 +19,7 @@ import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import '../photos/run_record.dart';
 import 'capture_screen.dart';
+import 'impact_marker.dart';
 import 'magnifier_lens.dart';
 import 'photo_scoring_help.dart';
 import 'photo_scoring_view.dart';
@@ -369,11 +370,15 @@ Widget _targetSection(
   final settings = ref.watch(settingsProvider).value;
   // The lens size setting feeds both surfaces' long-press zoom.
   final lensSize = settings?.lensSize ?? LensSize.large;
+  final markerDiameterMm = impactMarkerDiameterFor(
+    session.equipment?.specs?.arrow,
+  );
   Widget faceView() => TargetFaceView(
     face: _effectiveFace(session),
     currentArrows: currentArrows,
     knownHoles: _displayHoles(session),
     lensSize: lensSize,
+    markerDiameterMm: markerDiameterMm,
     onArrow: onArrow,
   );
 
@@ -410,6 +415,7 @@ Widget _targetSection(
             learnedRim: ref.watch(learnedRimEstimatorProvider),
             developerMode: settings?.developerMode ?? false,
             lensSize: lensSize,
+            markerDiameterMm: markerDiameterMm,
             // Recording follows consent alone (#44): the M0 record
             // switch was the pre-consent opt-in; with #43's consent
             // screen it is redundant friction — a consented device

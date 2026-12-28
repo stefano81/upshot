@@ -13,6 +13,7 @@ import '../domain/density.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
+import 'impact_marker.dart';
 import 'target_face_view.dart';
 
 /// The dark ramp's one color: bright gold, OKLCH L 0.80 / C 0.16 /
@@ -53,6 +54,7 @@ class ImpactDensityView extends StatefulWidget {
     required this.spots,
     this.densityClip,
     this.initialMode = DensityMode.overall,
+    this.markerDiameterMm = defaultImpactMarkerDiameterMm,
   });
 
   final TargetFace face;
@@ -68,6 +70,10 @@ class ImpactDensityView extends StatefulWidget {
 
   /// Initial mode when spotCount > 1.
   final DensityMode initialMode;
+
+  /// Equivalent arrow-shaft diameter for the small-n point fallback
+  /// (the density field itself is independent of marker size).
+  final double markerDiameterMm;
 
   @override
   State<ImpactDensityView> createState() => _ImpactDensityViewState();
@@ -151,6 +157,7 @@ class _ImpactDensityViewState extends State<ImpactDensityView> {
               color: theme.colorScheme.onSurfaceVariant,
             ) ??
             const TextStyle(fontSize: 11),
+        markerDiameterMm: widget.markerDiameterMm,
       ),
     );
 
@@ -199,6 +206,7 @@ class _HexDensityPainter extends CustomPainter {
     required this.brightness,
     required this.outline,
     required this.label,
+    required this.markerDiameterMm,
   });
 
   final TargetFace face;
@@ -207,6 +215,7 @@ class _HexDensityPainter extends CustomPainter {
   final Brightness brightness;
   final Color outline;
   final TextStyle label;
+  final double markerDiameterMm;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -225,12 +234,17 @@ class _HexDensityPainter extends CustomPainter {
         _paintHexDensity(canvas, center, layout.radius, field);
       } else if (spot < spots.length) {
         // Small-n fallback: points
+        final markerRadius = impactMarkerRadius(
+          layout.radius,
+          face,
+          diameterMm: markerDiameterMm,
+        );
         for (final arrow in spots[spot]) {
           if (!arrow.hasPosition) continue;
           final at =
               center +
               Offset(arrow.x! * layout.radius, arrow.y! * layout.radius);
-          canvas.drawCircle(at, 3.5, Paint()..color = outline);
+          canvas.drawCircle(at, markerRadius, Paint()..color = outline);
         }
       }
       canvas.restore();
@@ -387,5 +401,6 @@ class _HexDensityPainter extends CustomPainter {
       oldDelegate.face != face ||
       oldDelegate.fields != fields ||
       oldDelegate.brightness != brightness ||
-      oldDelegate.outline != outline;
+      oldDelegate.outline != outline ||
+      oldDelegate.markerDiameterMm != markerDiameterMm;
 }

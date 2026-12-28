@@ -100,12 +100,17 @@ void main() {
       find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
       '40',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-arrowDiameterMm')),
+      '5.6',
+    );
     await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
     await tester.pumpAndSettle();
 
     expect(find.text('My bow'), findsOneWidget);
     final saved = (await repo.watchAllEquipment().first).single;
     expect(saved.specs!.bow.drawWeightLb, 40);
+    expect(saved.specs!.arrow.diameterMm, 5.6);
 
     // Edit: rename through the row menu.
     await tester.tap(find.byKey(ValueKey('equipment-menu-${saved.id}')));
@@ -130,6 +135,7 @@ void main() {
     final all = await repo.watchAllEquipment().first;
     expect(all, hasLength(2));
     expect(all.last.specs!.bow.drawWeightLb, 40);
+    expect(all.last.specs!.arrow.diameterMm, 5.6);
   });
 
   testWidgets('the editor shows type-appropriate fields', (tester) async {

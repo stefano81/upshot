@@ -273,6 +273,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       'pointWeightGr': text(specs?.arrow.pointWeightGr) ?? '',
       'fletching': text(specs?.arrow.fletching) ?? '',
       'nocks': text(specs?.arrow.nocks) ?? '',
+      'arrowDiameterMm': text(specs?.arrow.diameterMm) ?? '',
       'notes': text(specs?.notes) ?? '',
       // Every family section pre-fills its own controllers, whatever
       // the loaded type: the codec keeps whichever sections are
@@ -594,10 +595,13 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         _numberField('cutLengthIn', l10n.fieldCutLength, lengthUnit(units)),
       ),
       _row(
-        _textField('pointType', l10n.fieldPointType),
+        _numberField('arrowDiameterMm', l10n.fieldArrowDiameter, 'mm'),
         _numberField('pointWeightGr', l10n.fieldPointWeight, 'gr'),
       ),
-      _textField('fletching', l10n.fieldFletching),
+      _row(
+        _textField('pointType', l10n.fieldPointType),
+        _textField('fletching', l10n.fieldFletching),
+      ),
       _textField('nocks', l10n.fieldNocks),
     ]);
   }
@@ -736,6 +740,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         pointWeightGr: parse('pointWeightGr'),
         fletching: _text('fletching'),
         nocks: _text('nocks'),
+        diameterMm: parse('arrowDiameterMm'),
       ),
       sightMarks: sightMarks,
       notes: _text('notes'),

@@ -7,6 +7,7 @@ import '../domain/scoring.dart';
 import '../domain/session.dart';
 import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
+import 'impact_marker.dart';
 import 'magnifier_lens.dart';
 import 'wa_colors.dart';
 
@@ -70,6 +71,7 @@ class TargetFaceView extends StatefulWidget {
     required this.onArrow,
     this.groupOverlay,
     this.lensSize = LensSize.large,
+    this.markerDiameterMm = defaultImpactMarkerDiameterMm,
   });
 
   /// The face to paint and score against (an input-time variant with
@@ -103,6 +105,11 @@ class TargetFaceView extends StatefulWidget {
   /// The long-press lens's size — the user's setting, defaulting
   /// to large.
   final LensSize lensSize;
+
+  /// Equivalent arrow-shaft diameter of the impact marker, in
+  /// millimetres. Equipment can override it with its own measured
+  /// arrow diameter.
+  final double markerDiameterMm;
 
   /// The shared placement path — the tap and the lens's release
   /// both land here, so the lens is a precise tap, nothing more.
@@ -156,6 +163,7 @@ class _TargetFaceViewState extends State<TargetFaceView> {
             currentArrows: widget.currentArrows,
             knownHoles: widget.knownHoles,
             groupOverlay: widget.groupOverlay,
+            markerDiameterMm: widget.markerDiameterMm,
           ),
         );
         return Semantics(
@@ -258,6 +266,7 @@ class _FacePainter extends CustomPainter {
     required this.currentArrows,
     required this.knownHoles,
     this.groupOverlay,
+    required this.markerDiameterMm,
   });
 
   final TargetFace face;
@@ -265,6 +274,7 @@ class _FacePainter extends CustomPainter {
   final List<ScoredArrow> currentArrows;
   final List<ArrowHole> knownHoles;
   final GroupOverlay? groupOverlay;
+  final double markerDiameterMm;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -375,21 +385,12 @@ class _FacePainter extends CustomPainter {
     if (spot < 0 || spot >= layout.centers.length) return;
     final center =
         layout.centers[spot] + Offset(x * layout.radius, y * layout.radius);
-    final radius = math.max(layout.radius * 0.045, 3.5);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = dimmed ? const Color(0x55212121) : const Color(0xEEFAFAFA),
+    final radius = impactMarkerRadius(
+      layout.radius,
+      face,
+      diameterMm: markerDiameterMm,
     );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = dimmed ? const Color(0x55212121) : const Color(0xEE212121),
-    );
+    paintImpactMarker(canvas, center, radius, dimmed: dimmed);
   }
 
   @override
@@ -398,5 +399,6 @@ class _FacePainter extends CustomPainter {
       oldDelegate.layout.radius != layout.radius ||
       oldDelegate.currentArrows != currentArrows ||
       oldDelegate.knownHoles != knownHoles ||
-      oldDelegate.groupOverlay != groupOverlay;
+      oldDelegate.groupOverlay != groupOverlay ||
+      oldDelegate.markerDiameterMm != markerDiameterMm;
 }

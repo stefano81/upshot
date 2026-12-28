@@ -8,6 +8,7 @@ import '../domain/scoring_session.dart';
 import '../domain/session.dart';
 import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
+import 'impact_marker.dart';
 import 'session_title.dart';
 import 'target_face_view.dart';
 
@@ -18,9 +19,16 @@ import 'target_face_view.dart';
 /// median-grouping trend as the timeline advances — fatigue,
 /// drift and tightening all show up here.
 class SessionReplayScreen extends StatefulWidget {
-  const SessionReplayScreen({super.key, required this.session});
+  const SessionReplayScreen({
+    super.key,
+    required this.session,
+    this.markerDiameterMm = defaultImpactMarkerDiameterMm,
+  });
 
   final ScoringSession session;
+
+  /// Equivalent arrow-shaft diameter for the replay's impact markers.
+  final double markerDiameterMm;
 
   @override
   State<SessionReplayScreen> createState() => _SessionReplayScreenState();
@@ -246,6 +254,7 @@ class _SessionReplayScreenState extends State<SessionReplayScreen>
                   knownHoles: knownHoles,
                   onArrow: (_, _, _, _, _, _) {},
                   groupOverlay: overlay,
+                  markerDiameterMm: widget.markerDiameterMm,
                 ),
               ),
             ),

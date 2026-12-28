@@ -347,6 +347,36 @@ abstract class AppLocalizations {
   /// **'How large the magnifier circle is while placing arrows with a long press.'**
   String get lensSizeDescription;
 
+  /// No description provided for @impactMarkerSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Equivalent arrow shaft size'**
+  String get impactMarkerSizeTitle;
+
+  /// No description provided for @impactMarkerSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mm'**
+  String impactMarkerSizeValue(String value);
+
+  /// No description provided for @impactMarkerSizeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Impact-marker size when the session\'s equipment has no measured arrow diameter. Common sizes: 4, 5, 6 and 6.5 mm; large aluminum/indoor shafts reach 10.7 mm.'**
+  String get impactMarkerSizeDescription;
+
+  /// No description provided for @impactMarkerSizeReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to 6.0 mm'**
+  String get impactMarkerSizeReset;
+
+  /// No description provided for @fieldArrowDiameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow diameter'**
+  String get fieldArrowDiameter;
+
   /// No description provided for @languageTitle.
   ///
   /// In en, this message translates to:

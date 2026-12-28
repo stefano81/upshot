@@ -22,6 +22,7 @@ import '../recognition/open_cv_engine.dart';
 import '../recognition/rim_estimator.dart';
 import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
+import 'impact_marker.dart';
 import 'magnifier_lens.dart';
 import 'settings_controller.dart';
 
@@ -103,6 +104,7 @@ class PhotoScoringView extends StatefulWidget {
     this.recordRuns = false,
     this.runWork = _runInIsolate,
     this.lensSize = LensSize.large,
+    this.markerDiameterMm = defaultImpactMarkerDiameterMm,
     required this.onArrow,
     this.onRunSnapshot,
     this.onScoreWithoutPhoto,
@@ -160,6 +162,10 @@ class PhotoScoringView extends StatefulWidget {
   /// The long-press lens's size — the user's setting, defaulting
   /// to large.
   final LensSize lensSize;
+
+  /// Equivalent arrow-shaft diameter of the impact marker, in
+  /// millimetres.
+  final double markerDiameterMm;
 
   /// Whether failures explain themselves: the technical reason joins
   /// the status text, and stack traces reach the console. Wired from
@@ -1139,6 +1145,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                     pending: _pending,
                     promotable: _promotable,
                     proposalColor: theme.colorScheme.primary,
+                    markerDiameterMm: widget.markerDiameterMm,
                   ),
                 ),
               ),
@@ -1873,6 +1880,7 @@ class _PhotoOverlayPainter extends CustomPainter {
     required this.pending,
     required this.promotable,
     required this.proposalColor,
+    this.markerDiameterMm = defaultImpactMarkerDiameterMm,
   });
 
   /// Calibration taps, in photo-pixel space.
@@ -1890,6 +1898,12 @@ class _PhotoOverlayPainter extends CustomPainter {
   final List<ArrowCandidate> pending;
   final List<ArrowCandidate> promotable;
   final Color proposalColor;
+
+  /// Equivalent arrow-shaft diameter. The painter measures the
+  /// local photo-to-widget scale at each marker, so the same
+  /// physical arrow stays the same size across the face even under
+  /// perspective.
+  final double markerDiameterMm;
 
   // -- Per-painter caches -------------------------------------------------
   // The lens reuses one painter instance across a drag (the
@@ -1935,10 +1949,6 @@ class _PhotoOverlayPainter extends CustomPainter {
       ..color = const Color(0xE6FFFFFF);
   }
 
-  Paint? _fillDimmed;
-  Paint? _fillBright;
-  Paint? _strokeDimmed;
-  Paint? _strokeBright;
   Paint? _proposalPaint;
   Paint? _crossPaint;
 
@@ -2091,21 +2101,14 @@ class _PhotoOverlayPainter extends CustomPainter {
   }) {
     final (px, py) = toPhoto.apply(x, y);
     final center = display.toWidget(Offset(px, py));
-    final fill = dimmed
-        ? (_fillDimmed ??= Paint()..color = const Color(0x55212121))
-        : (_fillBright ??= Paint()..color = const Color(0xEEFAFAFA));
-    final stroke = dimmed
-        ? (_strokeDimmed ??= Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = const Color(0x55212121))
-        : (_strokeBright ??= Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = const Color(0xEE212121));
-    canvas
-      ..drawCircle(center, 5, fill)
-      ..drawCircle(center, 5, stroke);
+    final normalized = impactMarkerNormalizedRadius(
+      face,
+      diameterMm: markerDiameterMm,
+    );
+    final (edgeX, edgeY) = toPhoto.apply(x + normalized, y);
+    final edge = display.toWidget(Offset(edgeX, edgeY));
+    final radius = math.max((edge - center).distance, minImpactMarkerRadiusPx);
+    paintImpactMarker(canvas, center, radius, dimmed: dimmed);
   }
 
   /// A pending proposal: an outlined circle the size of a hole, in
@@ -2133,5 +2136,6 @@ class _PhotoOverlayPainter extends CustomPainter {
       oldDelegate.currentArrows != currentArrows ||
       oldDelegate.knownHoles != knownHoles ||
       oldDelegate.pending != pending ||
-      oldDelegate.promotable != promotable;
+      oldDelegate.promotable != promotable ||
+      oldDelegate.markerDiameterMm != markerDiameterMm;
 }

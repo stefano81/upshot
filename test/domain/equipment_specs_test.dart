@@ -16,7 +16,12 @@ void main() {
           braceHeightIn: 8.9,
         ),
         recurve: RecurveSpecs(riser: 'Hoyt XR', limbs: 'WNS', tillerIn: 0.2),
-        arrow: ArrowSpecs(shaft: 'X10', spine: 500, pointWeightGr: 100),
+        arrow: ArrowSpecs(
+          shaft: 'X10',
+          spine: 500,
+          pointWeightGr: 100,
+          diameterMm: 5.6,
+        ),
         notes: 'tuned 2026-12',
       );
       final decoded = decodeEquipmentSpecs(encodeEquipmentSpecs(specs))!;
@@ -33,6 +38,7 @@ void main() {
       expect(decoded.arrow.shaft, 'X10');
       expect(decoded.arrow.spine, 500);
       expect(decoded.arrow.pointWeightGr, 100);
+      expect(decoded.arrow.diameterMm, 5.6);
       expect(decoded.notes, 'tuned 2026-12');
     });
 

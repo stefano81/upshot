@@ -135,6 +135,24 @@ class AppLocalizationsIt extends AppLocalizations {
       'Quanto è grande il cerchio della lente quando piazzi le frecce con una pressione prolungata.';
 
   @override
+  String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
+
+  @override
+  String impactMarkerSizeValue(String value) {
+    return '$value mm';
+  }
+
+  @override
+  String get impactMarkerSizeDescription =>
+      'Impact-marker size when the session\'s equipment has no measured arrow diameter. Common sizes: 4, 5, 6 and 6.5 mm; large aluminum/indoor shafts reach 10.7 mm.';
+
+  @override
+  String get impactMarkerSizeReset => 'Reset to 6.0 mm';
+
+  @override
+  String get fieldArrowDiameter => 'Arrow diameter';
+
+  @override
   String get languageTitle => 'Lingua';
 
   @override

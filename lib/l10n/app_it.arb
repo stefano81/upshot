@@ -22,6 +22,18 @@
   "lensSizeLarge": "Grande",
   "lensSizeExtraLarge": "Molto grande",
   "lensSizeDescription": "Quanto è grande il cerchio della lente quando piazzi le frecce con una pressione prolungata.",
+  "impactMarkerSizeTitle": "Equivalent arrow shaft size",
+  "impactMarkerSizeValue": "{value} mm",
+  "@impactMarkerSizeValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "impactMarkerSizeDescription": "Impact-marker size when the session's equipment has no measured arrow diameter. Common sizes: 4, 5, 6 and 6.5 mm; large aluminum/indoor shafts reach 10.7 mm.",
+  "impactMarkerSizeReset": "Reset to 6.0 mm",
+  "fieldArrowDiameter": "Arrow diameter",
   "languageTitle": "Lingua",
   "languageLabel": "Lingua",
   "languageSystemDefault": "Predefinita di sistema",
