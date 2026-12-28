@@ -814,6 +814,25 @@ class RimSynthetic(Dataset):
         return self.length
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
+        # Labels: the warped rim's photo-frame extremes, the manual
+        # -tap convention (rationale on _scene_and_warp).
+        scene, h, face_size = self._scene_and_warp(index)
+        center = (face_size - 1) / 2
+        keypoints = warped_rim_extremes(h, (center, center), center) / (
+            self.canvas - 1
+        )
+        return scene, keypoints
+
+    def _scene_and_warp(
+        self, index: int
+    ) -> tuple[torch.Tensor, torch.Tensor, int]:
+        """The rendered scene, the exact face→photo homography its
+        pixels went through, and the face's pixel size — the shared
+        construction behind every label convention (RimSynthetic's
+        photo-frame extremes, RingPointsSynthetic's ray points).
+        Deterministic per index: the same index in the
+        same-configured dataset or subclass yields the identical
+        scene and warp."""
         generator = torch.Generator().manual_seed(self.seed * 100003 + index)
         face_size = int(
             torch.randint(
@@ -898,16 +917,139 @@ class RimSynthetic(Dataset):
                 scene.unsqueeze(0), self.impulse_share, generator
             ).squeeze(0)
 
-        # Labels: the warped rim's photo-frame extremes — the same
-        # convention as the manual taps and the zone-seed boxes, so
-        # rotation and keystone leave nothing unobservable in the
-        # label. At zero rotation and keystone these coincide with
-        # the canonical rim points mapped through h.
-        center = (face_size - 1) / 2
-        keypoints = warped_rim_extremes(h, (center, center), center) / (
-            self.canvas - 1
+        return scene, h, face_size
+
+
+def _conic_ray_points(
+    h: torch.Tensor,
+    face_center: tuple[float, float],
+    radius: float,
+    count: int,
+    anchor_deg: float = -90.0,
+) -> torch.Tensor:
+    """[count] points on the warped ring's image, at equal photo
+    angles around the image conic's center from [anchor_deg] —
+    #183's label convention.
+
+    The most photo-observable ring sampling there is: the conic
+    center and equal ray angles are image structure (unlike
+    canonical phases, which a rotationally symmetric face does not
+    show), every point is exactly on the ring (a ray from an
+    ellipse's center meets it once in each direction), and at zero
+    rotation and keystone the anchor-up set coincides with the
+    top/right/bottom/left extremes — the convention degenerates to
+    the production one in the frontal case. Closed form: along a
+    ray from the center the conic equation reduces to
+    t²·(dᵀAd) + q(center) = 0, so t = sqrt(−q(c)/(dᵀAd)). The
+    algebra runs in float64 (photo-scale conics are ill-conditioned
+    in float32); the return is float32 pixels, the label convention
+    of the other datasets. Raises ValueError when the warped ring
+    is not an ellipse (the vanishing line crosses it).
+    """
+    double_h = h.double()
+    cx, cy = face_center
+    circle = torch.tensor(
+        [
+            [1.0, 0.0, -cx],
+            [0.0, 1.0, -cy],
+            [-cx, -cy, cx * cx + cy * cy - radius * radius],
+        ],
+        dtype=torch.float64,
+    )
+    inverse = torch.linalg.inv(double_h)
+    conic = inverse.T @ circle @ inverse
+    block, linear = conic[:2, :2], conic[:2, 2]
+    center = torch.linalg.solve(block, -linear)
+    homogeneous = torch.cat([center, torch.ones(1, dtype=torch.float64)])
+    at_center = float(homogeneous @ conic @ homogeneous)
+    if at_center >= 0:
+        raise ValueError(
+            "the warped ring is not an ellipse; no ray points exist"
         )
-        return scene, keypoints
+    angles = math.radians(anchor_deg) + torch.linspace(
+        0.0, 2 * math.pi, count + 1, dtype=torch.float64
+    )[:-1]
+    directions = torch.stack([angles.cos(), angles.sin()], dim=1)
+    quadratic = (directions @ block * directions).sum(dim=1)
+    distances = torch.sqrt(-at_center / quadratic)
+    points = center + distances[:, None] * directions
+    return points.to(torch.float32)
+
+
+class RingPointsSynthetic(RimSynthetic):
+    """Task B examples for the M-point ring convention (#183):
+    the same scenes as [RimSynthetic] (identical index → identical
+    scene and warp), labeled with [points_per_ring] ray points on
+    the rim AND on an inner ring — the ≥6-per-ring sampling the
+    geometry gate measured as the ambiguity threshold for the
+    incidence solver, where 4-per-ring admits spurious branches.
+
+    Labels: (2, points_per_ring, 2) floats in [0, 1] — ring 0 is
+    the rim, ring 1 the inner ring at [inner_radius] of the face
+    radius (the appearance profile's ranked candidate, 0.8 =
+    the 10-zone black/white boundary by default). The exact
+    face→photo homography rides along as the ground truth the
+    through-solver evaluation needs. Channel k of each ring is the
+    point at anchor + 2πk/M photo angle — a photo-observable
+    target, so per-channel correspondence supervision is
+    well-posed (no rotation hallucination), and the decoded set
+    feeds the incidence solver directly.
+    """
+
+    def __init__(
+        self,
+        length: int,
+        canvas: int = 512,
+        face_size_range: tuple[int, int] = (200, 420),
+        rotation_deg: float = 20.0,
+        keystone: float = 0.15,
+        impulse_share: float = 0.0,
+        seed: int = 0,
+        points_per_ring: int = 8,
+        inner_radius: float = 0.8,
+    ):
+        super().__init__(
+            length,
+            canvas=canvas,
+            face_size_range=face_size_range,
+            rotation_deg=rotation_deg,
+            keystone=keystone,
+            impulse_share=impulse_share,
+            seed=seed,
+        )
+        self.points_per_ring = points_per_ring
+        self.inner_radius = inner_radius
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __getitem__(
+        self, index: int
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        scene, h, face_size = self._scene_and_warp(index)
+        center = (face_size - 1) / 2
+        points = torch.stack(
+            [
+                _conic_ray_points(
+                    h, (center, center), center * radius, self.points_per_ring
+                )
+                for radius in (1.0, self.inner_radius)
+            ]
+        ) / (self.canvas - 1)
+        # The ground-truth homography, normalized to the unit-rim
+        # convention the geometry library speaks: face space with
+        # the rim at radius 1.0 (so the inner ring sits at
+        # [inner_radius]). _scene_and_warp's h maps face *pixels*
+        # (rim at `center` px); compose with the unit→pixel map.
+        unit_from_pixels = torch.tensor(
+            [
+                [center, 0.0, center],
+                [0.0, center, center],
+                [0.0, 0.0, 1.0],
+            ],
+            dtype=torch.float32,
+        )
+        return scene, points, h @ unit_from_pixels
 
 
 def _punch_sheet_holes(

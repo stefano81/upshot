@@ -8,6 +8,7 @@ import torch
 
 from data.synthetic import (
     ArrowSynthetic,
+    RingPointsSynthetic,
     RimSynthetic,
     SheetSynthetic,
     _apply_h,
@@ -833,3 +834,92 @@ def test_sheet_synthetic_deterministic() -> None:
 def test_sheet_synthetic_rejects_unknown_arrangement() -> None:
     with pytest.raises(ValueError, match="unknown spot arrangement"):
         SheetSynthetic(length=1, arrangements=("diagonal",))
+
+
+class TestRingPointsSynthetic:
+    """#183's M-point ring labels: exact, spread, photo-observable,
+    and paired with RimSynthetic's scenes index-for-index."""
+
+    def test_paired_scenes_match_rim_synthetic(self) -> None:
+        rim = RimSynthetic(4, seed=3)
+        rings = RingPointsSynthetic(4, seed=3)
+        for index in range(4):
+            scene_rim, _ = rim[index]
+            scene_rings, _, _ = rings[index]
+            assert torch.equal(scene_rim, scene_rings)
+
+    def test_labels_shape_and_range(self) -> None:
+        rings = RingPointsSynthetic(3, seed=0, points_per_ring=6,
+                                    inner_radius=0.8)
+        scene, points, h = rings[1]
+        assert points.shape == (2, 6, 2)
+        assert points.dtype == torch.float32
+        assert float(points.min()) >= 0.0
+        assert float(points.max()) <= 1.0
+        assert h.shape == (3, 3)
+
+    def test_labels_are_exactly_on_the_rings(self) -> None:
+        # Back-mapped through the unit-normalized ground truth, the
+        # rim ring sits at radius 1.0 and the inner ring at
+        # inner_radius — to label precision, not approximation.
+        rings = RingPointsSynthetic(4, seed=5)
+        for index in range(4):
+            scene, points, h = rings[index]
+            canvas = scene.shape[-1] - 1
+            pixels = points.reshape(-1, 2).double() * canvas
+            hom = torch.cat(
+                [pixels, torch.ones(len(pixels), 1, dtype=torch.float64)],
+                dim=1,
+            )
+            inverse = torch.linalg.inv(h.double())
+            back = hom @ inverse.T
+            back = back[:, :2] / back[:, 2:3]
+            radii = back.norm(dim=1).reshape(2, -1)
+            assert float((radii[0] - 1.0).abs().max()) < 1e-4
+            assert float((radii[1] - 0.8).abs().max()) < 1e-4
+
+    def test_labels_spread_over_the_ring(self) -> None:
+        # Equal photo angles from the conic center: the largest
+        # angular gap stays near the even spacing 2π/M (keystone
+        # perturbs it, but not by much at the default range).
+        rings = RingPointsSynthetic(4, seed=7, points_per_ring=8)
+        for index in range(4):
+            scene, points, h = rings[index]
+            canvas = scene.shape[-1] - 1
+            ring = points[0].double() * canvas
+            center = ring.mean(dim=0)
+            angles = torch.sort(
+                torch.atan2(ring[:, 1] - center[1], ring[:, 0] - center[0])
+            ).values
+            gaps = torch.diff(
+                torch.cat([angles, angles[:1] + 2 * math.pi])
+            )
+            assert float(gaps.max()) < 2.5 * 2 * math.pi / 8
+
+    def test_frontal_scenes_degenerate_to_the_extremes(self) -> None:
+        # No rotation, no keystone: the anchor-up ray points ARE
+        # the top/right/bottom/left points of the (circular) rim —
+        # the convention collapses to the production one.
+        rings = RingPointsSynthetic(
+            4, seed=9, rotation_deg=0.0, keystone=0.0, points_per_ring=4
+        )
+        scene, points, h = rings[0]
+        scene, h_pixels, face_size = rings._scene_and_warp(0)
+        center = (face_size - 1) / 2
+        canonical = torch.tensor(
+            [[center, 0.0], [2 * center, center],
+             [center, 2 * center], [0.0, center]],
+            dtype=torch.float32,
+        )
+        hom = torch.cat([canonical, torch.ones(4, 1)], dim=1) @ h_pixels.T
+        mapped = hom[:, :2] / hom[:, 2:3]
+        ray = points[0] * (rings.canvas - 1)
+        assert float((mapped - ray).abs().max()) < 1e-3
+
+    def test_deterministic_per_index(self) -> None:
+        rings = RingPointsSynthetic(2, seed=11)
+        scene_a, points_a, h_a = rings[0]
+        scene_b, points_b, h_b = rings[0]
+        assert torch.equal(scene_a, scene_b)
+        assert torch.equal(points_a, points_b)
+        assert torch.equal(h_a, h_b)
