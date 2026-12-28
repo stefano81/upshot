@@ -372,6 +372,7 @@ Widget _targetSection(
   final lensSize = settings?.lensSize ?? LensSize.large;
   final markerDiameterMm = impactMarkerDiameterFor(
     session.equipment?.specs?.arrow,
+    fallback: settings?.impactMarkerDiameterMm ?? defaultImpactMarkerDiameterMm,
   );
   Widget faceView() => TargetFaceView(
     face: _effectiveFace(session),

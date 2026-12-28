@@ -269,6 +269,15 @@ Future<void> _expectFixedSegments(
   List<String> labels,
 ) async {
   final control = find.byKey(key);
+  // Later settings sections can push a control past the lazy list's
+  // built range; scroll it into existence before measuring it.
+  if (control.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      control,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(control);
   await tester.pumpAndSettle();
   final controlRect = tester.getRect(control);
@@ -1345,6 +1354,46 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('lens-preview-lens')), findsNothing);
+  });
+
+  testWidgets('the marker-size slider persists and previews', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('marker-size-slider')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('marker-size-slider')),
+    );
+    await tester.pumpAndSettle();
+
+    final slider = tester.widget<Slider>(
+      find.byKey(const ValueKey('marker-size-slider')),
+    );
+    expect(slider.value, 6.0);
+    expect(find.text('6.0 mm'), findsOneWidget);
+    expect(find.byKey(const ValueKey('marker-preview')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const ValueKey('marker-size-reset')))
+          .onPressed,
+      isNull,
+    );
+
+    slider.onChanged!(6.5);
+    await tester.pumpAndSettle();
+
+    expect(find.text('6.5 mm'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble('scoring.impactMarkerDiameterMm'), 6.5);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('marker-size-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('marker-size-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('6.0 mm'), findsOneWidget);
+    expect(prefs.getDouble('scoring.impactMarkerDiameterMm'), 6.0);
   });
 
   testWidgets('a stored language override localizes the whole app', (

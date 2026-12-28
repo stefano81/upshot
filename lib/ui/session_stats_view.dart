@@ -46,6 +46,8 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
     final settings = ref.watch(settingsProvider).value;
     final markerDiameterMm = impactMarkerDiameterFor(
       session.equipment?.specs?.arrow,
+      fallback:
+          settings?.impactMarkerDiameterMm ?? defaultImpactMarkerDiameterMm,
     );
     final multiSegment =
         session.round != null && session.round!.segments.length > 1;

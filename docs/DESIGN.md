@@ -354,6 +354,25 @@ measured against the same scenario.
 
 ## Decided
 
+- **Impact markers are equivalent arrow shafts, not face fractions**
+  (2026-12-28, #165). The painted marker represents the arrow's hole,
+  so its size is a physical diameter in millimetres and the same
+  arrow occupies a larger relative area on a 40 cm face than on a
+  122 cm face. The settings control is labelled "equivalent arrow
+  shaft size" and spans 4.0–10.7 mm in 0.1 mm steps: 4 mm covers
+  micro/ultra-micro target and hunting shafts, 5–6.5 mm the common
+  small-diameter, reduced and standard hunting classes, and the top
+  of the range the large aluminum/indoor shafts such as 27/64 in
+  (about 10.7 mm). The default is 6.0 mm. An optional
+  `ArrowSpecs.diameterMm` measured on the session's equipment wins
+  over the setting; free-text shaft models are never parsed for it.
+  Multi-spot sheets use the individual spot diameter (20 cm on the
+  40 cm sheets), and the photo overlay measures local
+  photo-to-widget scale through the homography so perspective does
+  not change the physical size. A 1.5 px radius floor exists only
+  for legibility on small previews and large faces. Scoring
+  coordinates, tap targets and the line-breaker rule are unaffected:
+  the shaft radius used for line breaking is a separate concept.
 - **No public dataset publication** (2026-12-25, #142).
   Contributed images and recognition records are used only for
   operator-controlled recognition training and evaluation. They are

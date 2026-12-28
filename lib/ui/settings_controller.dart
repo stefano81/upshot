@@ -35,6 +35,7 @@ import '../recognition/open_cv_engine.dart';
 import '../recognition/peak_engine.dart';
 import '../recognition/rim_estimator.dart';
 
+import 'impact_marker.dart';
 import 'magnifier_lens.dart';
 
 /// Which hole-detection engine proposes arrows.
@@ -109,6 +110,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.languageCode,
     this.lensSize = LensSize.large,
+    this.impactMarkerDiameterMm = defaultImpactMarkerDiameterMm,
     this.developerMode = defaultDeveloperMode,
     this.keepPhotosOnDevice = false,
     this.recognitionDataConsent = false,
@@ -149,6 +151,11 @@ class AppSettings {
   /// plus margin) is the default; the setting is words, the
   /// pixel mapping lives with the lens.
   final LensSize lensSize;
+
+  /// Equivalent arrow-shaft diameter for impact markers, in
+  /// millimetres. Used when the session's equipment profile has no
+  /// measured arrow diameter; an explicit equipment value wins.
+  final double impactMarkerDiameterMm;
 
   /// Whether the app shows its work: failures report their
   /// technical reason in the UI (status chips, snackbars) and their
@@ -247,6 +254,7 @@ class AppSettings {
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
+    double? impactMarkerDiameterMm,
     bool? developerMode,
     bool? keepPhotosOnDevice,
     bool? recognitionDataConsent,
@@ -264,6 +272,8 @@ class AppSettings {
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
     lensSize: lensSize ?? this.lensSize,
+    impactMarkerDiameterMm:
+        impactMarkerDiameterMm ?? this.impactMarkerDiameterMm,
     developerMode: developerMode ?? this.developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice ?? this.keepPhotosOnDevice,
     recognitionDataConsent:
@@ -289,6 +299,7 @@ class AppSettings {
     themeMode: themeMode,
     languageCode: code,
     lensSize: lensSize,
+    impactMarkerDiameterMm: impactMarkerDiameterMm,
     developerMode: developerMode,
     keepPhotosOnDevice: keepPhotosOnDevice,
     recognitionDataConsent: recognitionDataConsent,
@@ -353,6 +364,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
   static const _lensSizeKey = 'scoring.lensSize';
+  static const _impactMarkerDiameterKey = 'scoring.impactMarkerDiameterMm';
   static const _developerKey = 'debug.developerMode';
   static const _keepPhotosKey = 'debug.keepPhotos';
   static const _consentKey = 'recognition.dataConsent';
@@ -423,6 +435,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       lensSize:
           LensSize.values.asNameMap()[prefs.getString(_lensSizeKey)] ??
           LensSize.large,
+      impactMarkerDiameterMm:
+          prefs.getDouble(_impactMarkerDiameterKey) ??
+          defaultImpactMarkerDiameterMm,
       developerMode:
           prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
       keepPhotosOnDevice: prefs.getBool(_keepPhotosKey) ?? false,
@@ -478,6 +493,13 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setLensSize(LensSize lensSize) => _mutate(
     (settings) => settings.copyWith(lensSize: lensSize),
     (prefs) => prefs.setString(_lensSizeKey, lensSize.name),
+  );
+
+  /// Sets the equivalent arrow-shaft diameter used for impact
+  /// markers when the equipment profile has no measured diameter.
+  Future<void> setImpactMarkerDiameterMm(double value) => _mutate(
+    (settings) => settings.copyWith(impactMarkerDiameterMm: value),
+    (prefs) => prefs.setDouble(_impactMarkerDiameterKey, value),
   );
 
   Future<void> setDeveloperMode(bool value) => _mutate(

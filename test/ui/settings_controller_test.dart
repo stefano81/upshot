@@ -7,6 +7,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upshot/ui/impact_marker.dart';
 import 'package:upshot/ui/settings_controller.dart';
 
 void main() {
@@ -139,5 +140,22 @@ void main() {
       neural.copyWith(calibration: CalibrationMode.manual).calibration,
       CalibrationMode.manual,
     );
+  });
+
+  test('impact marker diameter defaults and persists', () async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(
+      (await container.read(settingsProvider.future)).impactMarkerDiameterMm,
+      defaultImpactMarkerDiameterMm,
+    );
+
+    await container
+        .read(settingsProvider.notifier)
+        .setImpactMarkerDiameterMm(5.6);
+    expect(container.read(settingsProvider).value?.impactMarkerDiameterMm, 5.6);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble('scoring.impactMarkerDiameterMm'), 5.6);
   });
 }

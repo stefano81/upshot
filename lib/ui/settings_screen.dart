@@ -12,11 +12,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import '../db/backup.dart';
 import '../db/database.dart';
+import '../domain/rounds.dart';
+import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import '../service/admin_gate.dart';
 import 'about_screen.dart';
 import 'admin_screen.dart';
 import 'enrollment_screen.dart';
+import 'impact_marker.dart';
 import 'magnifier_lens.dart';
 import 'photo_scoring_help.dart';
 import 'session_controller.dart';
@@ -377,6 +380,79 @@ class SettingsScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       Text(
                         l10n.lensSizeDescription,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SettingsSection(
+              label: l10n.impactMarkerSizeTitle,
+              children: [
+                Padding(
+                  padding: SettingsSection.blockPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n.impactMarkerSizeValue(
+                              settings.impactMarkerDiameterMm.toStringAsFixed(
+                                1,
+                              ),
+                            ),
+                            key: const ValueKey('marker-size-value'),
+                            style: theme.textTheme.labelLarge,
+                          ),
+                          TextButton(
+                            key: const ValueKey('marker-size-reset'),
+                            onPressed:
+                                settings.impactMarkerDiameterMm ==
+                                    defaultImpactMarkerDiameterMm
+                                ? null
+                                : () => ref
+                                      .read(settingsProvider.notifier)
+                                      .setImpactMarkerDiameterMm(
+                                        defaultImpactMarkerDiameterMm,
+                                      ),
+                            child: Text(l10n.impactMarkerSizeReset),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        key: const ValueKey('marker-size-slider'),
+                        min: minImpactMarkerDiameterMm,
+                        max: maxImpactMarkerDiameterMm,
+                        divisions:
+                            ((maxImpactMarkerDiameterMm -
+                                        minImpactMarkerDiameterMm) /
+                                    0.1)
+                                .round(),
+                        value: settings.impactMarkerDiameterMm
+                            .clamp(
+                              minImpactMarkerDiameterMm,
+                              maxImpactMarkerDiameterMm,
+                            )
+                            .toDouble(),
+                        label: l10n.impactMarkerSizeValue(
+                          settings.impactMarkerDiameterMm.toStringAsFixed(1),
+                        ),
+                        onChanged: (value) => ref
+                            .read(settingsProvider.notifier)
+                            .setImpactMarkerDiameterMm(value),
+                      ),
+                      const SizedBox(height: 12),
+                      _MarkerPreview(
+                        key: const ValueKey('marker-preview'),
+                        diameterMm: settings.impactMarkerDiameterMm,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.impactMarkerSizeDescription,
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -906,4 +982,93 @@ class _StaleConsentPromptState extends ConsumerState<_StaleConsentPrompt> {
     }
     return const SizedBox.shrink();
   }
+}
+
+/// The marker-size preview: the same equivalent shaft on a 40 cm
+/// face and a 122 cm face, so the physical scaling is visible at a
+/// glance.
+class _MarkerPreview extends StatelessWidget {
+  const _MarkerPreview({super.key, required this.diameterMm});
+
+  final double diameterMm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _MarkerPreviewFace(face: face40Single, diameterMm: diameterMm),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _MarkerPreviewFace(
+            face: metricFace122,
+            diameterMm: diameterMm,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MarkerPreviewFace extends StatelessWidget {
+  const _MarkerPreviewFace({required this.face, required this.diameterMm});
+
+  final TargetFace face;
+  final double diameterMm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 112,
+          child: CustomPaint(
+            painter: _MarkerPreviewPainter(face: face, diameterMm: diameterMm),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          face.name,
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class _MarkerPreviewPainter extends CustomPainter {
+  const _MarkerPreviewPainter({required this.face, required this.diameterMm});
+
+  final TargetFace face;
+  final double diameterMm;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = math.min(size.width, size.height) / 2 * 0.9;
+    for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
+      canvas.drawCircle(
+        center,
+        radius * face.zoneOuterRadiusFraction(zone),
+        Paint()..color = faceRingColor(face, face.zoneValue(zone)),
+      );
+    }
+    final markerRadius = impactMarkerRadius(
+      radius,
+      face,
+      diameterMm: diameterMm,
+    );
+    paintImpactMarker(
+      canvas,
+      center + Offset(radius * 0.35, -radius * 0.2),
+      markerRadius,
+      dimmed: false,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MarkerPreviewPainter oldDelegate) =>
+      oldDelegate.face != face || oldDelegate.diameterMm != diameterMm;
 }
