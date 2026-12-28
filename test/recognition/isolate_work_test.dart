@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/photos/homography.dart';
+import 'package:upshot/photos/rectify.dart';
 import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
@@ -478,4 +479,102 @@ void main() {
       expect(found.candidates, isEmpty);
     });
   });
+
+  group(
+    'verifySpotCalibration — the composed measure → correct → re-verify loop',
+    () {
+      // #184's characterization: the loop the accept gate and the
+      // arbitration share, pinned end-to-end on the painted face —
+      // the correction applied and reported, the scale ceiling, and
+      // the relax-on-failure property (an uncorrectable calibration
+      // is judged exactly as without the loop).
+      final photo = img.decodeImage(
+        paintedFacePhotoBytes(face40Single, rimPx: 100, canvasPx: 400),
+      )!;
+      Homography circleLock(
+        double cx,
+        double cy,
+        double r,
+      ) => Homography.fromPointPairs([
+        HomographyPointPair(photoX: cx, photoY: cy - r, faceX: 0, faceY: -1),
+        HomographyPointPair(photoX: cx + r, photoY: cy, faceX: 1, faceY: 0),
+        HomographyPointPair(photoX: cx, photoY: cy + r, faceX: 0, faceY: 1),
+        HomographyPointPair(photoX: cx - r, photoY: cy, faceX: -1, faceY: 0),
+      ]);
+
+      test(
+        'a scale-displaced lock is corrected, and the correction is reported',
+        () {
+          // The rim locked 15% too large — the field's uniform scale
+          // error. The loop corrects it: the verdict passes, the
+          // arbitration's "less correction needed" signal carries the
+          // injected magnitude, and the run record keeps the
+          // PROPOSER's homography (refinement stays a detection-time
+          // correction, never a rewritten candidate).
+          final wrong = circleLock(200, 200, 115);
+          final verification = verifySpotCalibration(
+            photo,
+            face40Single,
+            wrong,
+            resolution: 512,
+            spot: 0,
+          );
+          expect(
+            verification.layout.verdict,
+            LayoutVerdict.pass,
+            reason: verification.layout.reason,
+          );
+          expect(verification.accepted, isTrue);
+          expect(verification.refinementScaleError, closeTo(0.15, 0.03));
+          // The candidate the run record keeps is the proposer's, not
+          // the refined transform.
+          expect(verification.homography.matrix, wrong.matrix);
+        },
+      );
+
+      test('a correction beyond the scale ceiling is not applied', () {
+        // The rim locked on an inner ring (r=60 where the rim is
+        // 100): the displacement agrees on one scale, but the
+        // correction (|s − 1| = 0.4) exceeds the 0.25 ceiling — the
+        // candidate is judged as-is, no correction reported.
+        final inner = circleLock(200, 200, 60);
+        final verification = verifySpotCalibration(
+          photo,
+          face40Single,
+          inner,
+          resolution: 512,
+          spot: 0,
+        );
+        expect(verification.refinementScaleError, 0.0);
+        expect(verification.layout.verdict, LayoutVerdict.mismatch);
+        expect(verification.accepted, isFalse);
+      });
+
+      test('an offset rim lock is left uncorrected (relax on failure)', () {
+        // A rim lock 15 px off-center: the boundary displacement is
+        // directional, not a single scale — the fitter's null
+        // condition. The loop must leave the candidate exactly as
+        // the initial check judged it, which is the design's safety
+        // property: a correction that cannot help is never forced.
+        final offset = circleLock(215, 195, 100);
+        final initial = checkLayout(
+          rectifyToFace(photo, offset, resolution: 512),
+          face40Single,
+        );
+        final verification = verifySpotCalibration(
+          photo,
+          face40Single,
+          offset,
+          resolution: 512,
+          spot: 0,
+        );
+        expect(verification.refinementScaleError, 0.0);
+        expect(
+          verification.layout.verdict,
+          initial.verdict,
+          reason: '${initial.reason} → ${verification.layout.reason}',
+        );
+      });
+    },
+  );
 }
