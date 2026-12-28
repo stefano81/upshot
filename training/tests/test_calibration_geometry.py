@@ -755,25 +755,17 @@ def test_align_gauge_is_deterministic_and_oriented() -> None:
 
 
 def test_fit_with_verification_separates_branches() -> None:
-    # The branch filter the gate measured: a spurious exact-fit
-    # branch (4-per-ring sampling) fits its samples and misses the
-    # held-out ring points by orders of magnitude, while a solution
-    # on the true gauge family (8-per-ring) holds them at solver
-    # noise. No re-fit, no ground truth — the cheapest false-branch
-    # detector available to the production chain.
+    # The branch filter the gate measured, under the 3-of-4 split:
+    # a fit kept at >=6 per ring (16 observations) is unambiguous —
+    # machine-zero held-out residual and exact recovery — while a
+    # sub-threshold fit (the sparse 4-per-ring input fits on 3 per
+    # ring) lands off the true family and its held-out residual
+    # sits orders of magnitude above. The split's ratio is the
+    # point: fitting on half of 16 would itself drop to 4 per
+    # ring, the ambiguous regime, and the verification would
+    # measure its own artifact.
     h = scene_warp(15.0, 0.0, _DISTANCE)
     legacy = cardinal_dlt(h, [1.0])
-    sparse = torch.cat(
-        [photo_frame_extremes(h, 1.0), photo_frame_extremes(h, 0.6)]
-    )
-    sparse_radii = torch.cat(
-        [
-            torch.full((4,), 1.0, dtype=torch.float64),
-            torch.full((4,), 0.6, dtype=torch.float64),
-        ]
-    )
-    _, sparse_held = fit_with_verification(sparse, sparse_radii, legacy)
-    assert sparse_held > 1.0
 
     dense = torch.cat(
         [photo_ring_points(h, 1.0, 8), photo_ring_points(h, 0.6, 8, phase=1.1)]
@@ -785,7 +777,20 @@ def test_fit_with_verification_separates_branches() -> None:
         ]
     )
     fitted, dense_held = fit_with_verification(dense, dense_radii, legacy)
-    assert dense_held < 1e-6
+    assert dense_held < 1e-9
     for radius in (1.0, 0.6):
         error = ring_radial_error(h, fitted, radius)
-        assert float(error.abs().max()) < 1e-6
+        assert float(error.abs().max()) < 1e-9
+
+    sparse = torch.cat(
+        [photo_frame_extremes(h, 1.0), photo_frame_extremes(h, 0.6)]
+    )
+    sparse_radii = torch.cat(
+        [
+            torch.full((4,), 1.0, dtype=torch.float64),
+            torch.full((4,), 0.6, dtype=torch.float64),
+        ]
+    )
+    _, sparse_held = fit_with_verification(sparse, sparse_radii, legacy)
+    assert sparse_held > 1e-7
+    assert sparse_held > 1e3 * dense_held

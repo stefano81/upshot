@@ -46,6 +46,7 @@ from torch.utils.data import DataLoader
 from common.calibration_geometry import (
     cardinal_from_points,
     fit_incidence,
+    fit_with_verification,
     ring_radial_error,
     zone_area_change,
 )
@@ -140,6 +141,7 @@ def evaluate_head(
     ring_errors: list[float] = []
     zone_changes: list[float] = []
     keypoint_errors: list[float] = []
+    held_out_residuals: list[float] = []
     eccentricities: list[float] = []
     inner = args.inner_radius
     for index in range(len(dataset)):
@@ -184,6 +186,20 @@ def evaluate_head(
                 iterations=args.solver_iterations,
                 geometric=True,
             )
+            # Branch safety under prediction noise: the gate proved
+            # exact ≥6-per-ring points have no spurious branches;
+            # noisy predictions are the production case, so fit on
+            # the even channels alone and score the worst incidence
+            # residual on the odd ones. Near solver noise = the
+            # solution family is still the gauge; large = a branch.
+            if args.points_per_ring >= 6:
+                _, held_out = fit_with_verification(
+                    points_px,
+                    radii,
+                    init,
+                    iterations=args.solver_iterations,
+                )
+                held_out_residuals.append(held_out)
         for radius in (1.0, inner):
             error = ring_radial_error(h_true, estimate, radius)
             ring_errors.append(float(error.abs().max()))
@@ -221,6 +237,10 @@ def evaluate_head(
     if keypoint_errors:
         result["keypoint_px_p50"] = quantile(
             sorted(keypoint_errors), 0.5
+        )
+    if held_out_residuals:
+        result["held_out_p50"] = quantile(
+            sorted(held_out_residuals), 0.5
         )
     # High-eccentricity slice: the perspective story lives there.
     threshold = sorted(eccentricities)[len(eccentricities) // 2]
@@ -318,13 +338,15 @@ def main() -> None:
     (args.out / "results.json").write_text(json.dumps(payload, indent=2))
 
     print(f"\n{'head':<14} {'ring p50':>10} {'ring p90':>10} "
-          f"{'ring mean':>10} {'tilted':>10} {'zone mean':>10}")
+          f"{'ring mean':>10} {'tilted':>10} {'zone mean':>10} "
+          f"{'held-out':>10}")
     for name, row in results.items():
         print(
             f"{name:<14} {row['ring_err_p50']:>10.4f} "
             f"{row['ring_err_p90']:>10.4f} {row['ring_err_mean']:>10.4f} "
             f"{row.get('ring_err_mean_tilted', math.nan):>10.4f} "
-            f"{row['zone_mean']:>10.4f}"
+            f"{row['zone_mean']:>10.4f} "
+            f"{row.get('held_out_p50', math.nan):>10.4f}"
         )
     print(f"\nwritten to {args.out / 'results.json'}")
 

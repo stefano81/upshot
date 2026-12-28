@@ -770,30 +770,42 @@ def fit_with_verification(
     iterations: int = 100,
     geometric: bool = True,
 ) -> tuple[torch.Tensor, float]:
-    """The branch filter the geometry gate measured: fit on the
-    even-indexed observations and score the worst incidence
-    residual on the odd-indexed ones.
+    """The branch filter the geometry gate measured: fit on three
+    of every four observations and score the worst incidence
+    residual on the held-out fourth.
 
-    The interleave matters — channel k of a ring sits at photo
-    angle anchor + 360k/M, so the even channels ALONE span every
-    direction; a contiguous half would be a semicircular arc, the
-    ill-conditioned case the coverage gate exists to refuse. A
-    solution on the true gauge family fits the held-out points
-    equally well; a spurious branch fits its samples and misses
-    the ring between them, so the held-out residual separates the
-    two by orders of magnitude — cheap, no re-fit, no ground
-    truth.
+    Both halves of the split matter. The interleave: channel k of
+    a ring sits at photo angle anchor + 360k/M, so any modulus
+    subset spans every direction — a contiguous block would be an
+    arc, the ill-conditioned case the coverage gate refuses. And
+    the 3-of-4 ratio: fitting on half of a 16-point set leaves
+    4 per ring, which is *itself* the branch-ambiguous regime the
+    gate measured — the verification would measure its own
+    artifact. Three of four keeps the fit at ≥6 per ring (the
+    unambiguous threshold) while holding out a full spread of
+    verification points. A solution on the true gauge family fits
+    the held-out points equally well; a spurious branch fits its
+    samples and misses the ring between them, so the held-out
+    residual separates the two — cheap, no ground truth.
     """
     count = len(photo)
-    even = torch.arange(count) % 2 == 0
+    fit_mask = torch.arange(count) % 4 != 3
+    verify_mask = ~fit_mask
+    if int(verify_mask.sum()) < 2:
+        raise ValueError(
+            "verification needs at least two held-out points; "
+            f"got {int(verify_mask.sum())} from {count} observations"
+        )
     fitted, _ = fit_incidence(
-        photo[even],
-        radii[even],
+        photo[fit_mask],
+        radii[fit_mask],
         init,
         restarts=1,
         iterations=iterations,
         geometric=geometric,
     )
     params = (fitted / fitted[2, 2]).flatten()[:8]
-    held_out = geometric_incidence_residuals(params, photo[~even], radii[~even])
+    held_out = geometric_incidence_residuals(
+        params, photo[verify_mask], radii[verify_mask]
+    )
     return fitted, float(held_out.abs().max())
