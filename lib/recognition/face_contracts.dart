@@ -21,6 +21,19 @@ import '../domain/target_face.dart';
 
 import 'wa_ink.dart';
 
+/// The WA ink-anchor's accepted window, as a fraction of the rim
+/// ([low], [high] around the measured anchor/rim ratio) — measured
+/// rim/anchor 1.69–1.76 across the debug photos. The appearance
+/// profile carries it per face type; the gradient-voting
+/// estimator's constructor defaults reference this same constant,
+/// so the tuned value has exactly one home (#186's threading).
+const double waAnchorLow = 0.625;
+const double waAnchorHigh = 0.53;
+const ({double low, double high}) waAnchorWindow = (
+  low: waAnchorLow,
+  high: waAnchorHigh,
+);
+
 /// Pure geometric data: what fits and verifies consume. No
 /// appearance, no scoring, no execution.
 class FaceGeometry {

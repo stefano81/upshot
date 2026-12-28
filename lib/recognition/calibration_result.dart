@@ -31,6 +31,43 @@ import 'sheet_calibration.dart';
 /// fields.
 const String kCalibrationConventionVersion = 'rim-keypoints-v1';
 
+/// The verification dimensions (#186): what a calibration is
+/// judged on, each with its owner in today's code. The vocabulary
+/// #180's false-accept categories report against — a wrong answer
+/// is refused by a dimension, and the dimension names the fix.
+///
+/// The constraint sets stay separate by design, each in its own
+/// module: face-level ring constraints (boundary_refine's uniform
+/// scale), sheet-level layout constraints (the sheet fit's joint
+/// hypotheses), per-spot local constraints (the sheet fit's
+/// refinement cascade). Observed-vs-derived evidence is preserved
+/// throughout — a derived spot is never independent evidence
+/// (recognitionWork's requireLayoutPass gate: a spot placed by
+/// geometry alone must earn a pass, a rim-seen or hand-tapped spot
+/// tolerates can't-verify).
+enum CalibrationDimension {
+  /// The ring geometry lands where the face paints it — the layout
+  /// check's boundary-displacement measurement (#62).
+  geometry,
+
+  /// The face is the color family the checks can measure — the
+  /// layout check's step-aside, the appearance profile's
+  /// metricColorFamily.
+  faceType,
+
+  /// The right physical target and the right spot — the selection
+  /// (#63/#102) and the sheet fit's candidate-to-layout matching.
+  spotIdentity,
+
+  /// The spots index in the printed reading order — the sheet
+  /// fit's layout hypotheses.
+  ordering,
+
+  /// The zone table the scoring rules imply — the expected
+  /// boundaries derived from the face contracts' geometry.
+  scoringLayout,
+}
+
 /// One point observation a producer emitted before any fit
 /// (docs/CALIBRATION_GEOMETRY.md §3.5). V1 producers: manual taps
 /// (unconstrained points); ring-anchored observations join as the

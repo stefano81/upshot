@@ -59,6 +59,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import '../photos/homography.dart';
+import 'face_contracts.dart';
 import 'ring_fit.dart';
 import 'wa_ink.dart';
 
@@ -172,8 +173,8 @@ class GradientVotingEstimator {
     this.maxVoters = 60000,
     this.centerPeakRatioMin = 3.0,
     this.rimBackgroundFactor = 4.0,
-    this.anchorLow = 0.625,
-    this.anchorHigh = 0.53,
+    this.anchorLow = waAnchorLow,
+    this.anchorHigh = waAnchorHigh,
     this.rimBand = 0.08,
     this.fitIterations = 3,
     this.minArcFraction = 0.2,
