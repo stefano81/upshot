@@ -34,6 +34,8 @@ import torch
 from common.calibration_geometry import (
     CARDINAL,
     cardinal_dlt,
+    conic_pair_rectify,
+    fit_conic,
     fit_incidence,
     incidence_residuals,
     photo_frame_extremes,
@@ -323,3 +325,151 @@ def test_cardinal_convention_exact_for_similarity() -> None:
             # extremes and the pixel-scale DLT conditioning.
             assert float(error.abs().max()) < 1e-5, (rotation_deg, radius)
         assert zone_area_change(similarity, cardinal) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# The dense reference: two-conic rectification (#182).
+# ---------------------------------------------------------------------------
+
+
+def _conic_observation(
+    h: torch.Tensor,
+    radius_outer: float,
+    radius_inner: float,
+    samples: int = 200,
+    noise: float = 0.0,
+    seed: int = 0,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """The two ring conics a perfect (or noisy) edge detector would
+    produce: dense ring samples, optionally perturbed with Gaussian
+    pixel noise."""
+    generator = torch.Generator().manual_seed(seed)
+    points = []
+    for radius, phase in ((radius_outer, 0.0), (radius_inner, 0.7)):
+        sample = photo_ring_points(h, radius, samples, phase=phase)
+        if noise > 0:
+            sample = sample + noise * torch.randn(
+                samples, 2, generator=generator
+            )
+        points.append(sample)
+    return fit_conic(points[0]), fit_conic(points[1])
+
+
+def test_conic_pair_recovers_exactly() -> None:
+    # The stratified construction is exact on noise-free rings: the
+    # closed form recovers the true transform across the tilt/
+    # azimuth/distance grid and both template inner-ring candidates,
+    # with every consistency residual at machine zero. This is the
+    # reference the production conic path is validated against.
+    for inner in (0.8, 0.6):
+        for tilt in (10.0, 25.0, 45.0):
+            for azimuth in (0.0, 40.0):
+                for distance in (2.0, 5.0):
+                    h = scene_warp(tilt, azimuth, distance)
+                    outer, inner_conic = _conic_observation(h, 1.0, inner)
+                    result = conic_pair_rectify(
+                        outer, inner_conic, 1.0, inner
+                    )
+                    assert result.homography is not None
+                    for radius in (1.0, inner):
+                        error = ring_radial_error(h, result.homography, radius)
+                        assert float(error.abs().max()) < 1e-9, (
+                            inner,
+                            tilt,
+                            azimuth,
+                            distance,
+                        )
+                    assert zone_area_change(h, result.homography) == 0.0
+                    assert result.coaxiality_error < 1e-8
+                    assert result.center_gap < 1e-8
+                    assert abs(result.radius_ratio_error) < 1e-8
+                    assert result.eigenvalue_ratio_error < 1e-8
+
+
+def test_conic_pair_consistency_fires_on_wrong_inner_radius() -> None:
+    # The wrong-ring signature: claiming 0.8 where the photo shows
+    # 0.6 moves the radius-ratio residual by the full mismatch and
+    # the pencil's eigenvalue ratio by its own independent margin —
+    # two separate detectors of the same mistake.
+    h = scene_warp(30.0, 15.0, _DISTANCE)
+    outer, inner_conic = _conic_observation(h, 1.0, 0.6)
+    result = conic_pair_rectify(outer, inner_conic, 1.0, 0.8)
+    assert result.radius_ratio_error < -0.15
+    assert result.eigenvalue_ratio_error > 0.5
+
+
+def test_conic_pair_consistency_fires_on_swapped_rings() -> None:
+    # Passing the inner conic as the outer: co-axiality still holds
+    # (the rings are genuinely concentric), so the identity error
+    # must be caught by the radius/eigenvalue residuals instead.
+    h = scene_warp(30.0, 15.0, _DISTANCE)
+    outer, inner_conic = _conic_observation(h, 1.0, 0.6)
+    result = conic_pair_rectify(inner_conic, outer, 1.0, 0.6)
+    assert result.eigenvalue_ratio_error > 0.5
+
+
+def test_conic_pair_refuses_non_concentric_rings() -> None:
+    # Two circles that are not concentric are not a recoverable
+    # ring pair: the construction refuses rather than producing a
+    # plausible transform. (A shifted inner circle approximates a
+    # mis-detected ring or a different target's ring.)
+    h = scene_warp(20.0, 10.0, _DISTANCE)
+    shift = torch.tensor(
+        [
+            [1.0, 0.0, 40.0],
+            [0.0, 1.0, 25.0],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=torch.float64,
+    ) @ h
+    outer = fit_conic(photo_ring_points(h, 1.0, 200))
+    shifted_inner = fit_conic(photo_ring_points(shift, 0.6, 200, phase=0.7))
+    result = conic_pair_rectify(outer, shifted_inner, 1.0, 0.6)
+    assert result.homography is None
+
+
+def test_conic_pair_noise() -> None:
+    # Realistic edge noise: 0.5-1 px Gaussian on each sample point
+    # leaves the closed-form recovery far inside the layout check's
+    # tolerance, with consistency residuals small enough to gate on
+    # (exact: machine zero; wrong rings: 0.15+; noise: below 0.02).
+    h = scene_warp(35.0, 20.0, _DISTANCE)
+    for sigma in (0.5, 1.0):
+        outer, inner_conic = _conic_observation(
+            h, 1.0, 0.6, samples=400, noise=sigma, seed=3
+        )
+        result = conic_pair_rectify(outer, inner_conic, 1.0, 0.6)
+        assert result.homography is not None, sigma
+        error = max(
+            float(ring_radial_error(h, result.homography, 1.0).abs().max()),
+            float(ring_radial_error(h, result.homography, 0.6).abs().max()),
+        )
+        assert error < 5e-3, sigma
+        assert zone_area_change(h, result.homography) < 0.01, sigma
+        assert result.coaxiality_error < 0.02, sigma
+        assert abs(result.radius_ratio_error) < 0.02, sigma
+        assert result.eigenvalue_ratio_error < 0.02, sigma
+
+
+def test_conic_pair_beats_cardinal_on_zone_impact() -> None:
+    # The headline, with noise: at 30 deg tilt and 0.5 px edge
+    # noise the conic reference moves under 1% of zone assignments
+    # where the cardinal convention moves over 40% — the scoring
+    # impact the whole construction exists to remove.
+    h = scene_warp(30.0, 22.5, _DISTANCE)
+    outer, inner_conic = _conic_observation(
+        h, 1.0, 0.6, samples=400, noise=0.5, seed=5
+    )
+    result = conic_pair_rectify(outer, inner_conic, 1.0, 0.6)
+    assert result.homography is not None
+    assert zone_area_change(h, result.homography) < 0.01
+    cardinal = cardinal_dlt(h, [1.0])
+    assert zone_area_change(h, cardinal) > 0.40
+
+
+def test_fit_conic_rejects_too_few_points() -> None:
+    # A conic has five degrees of freedom; fewer points cannot
+    # determine one and the fit says so instead of inventing one.
+    points = photo_ring_points(scene_warp(30.0, 0.0, _DISTANCE), 1.0, 4)
+    with pytest.raises(ValueError):
+        fit_conic(points)

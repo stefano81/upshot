@@ -44,6 +44,7 @@ Findings this module exists to pin (test_calibration_geometry.py):
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 import torch
 
@@ -51,7 +52,10 @@ from data.synthetic import warped_rim_extremes
 
 __all__ = [
     "CARDINAL",
+    "ConicPairResult",
     "cardinal_dlt",
+    "conic_pair_rectify",
+    "fit_conic",
     "fit_incidence",
     "incidence_residuals",
     "photo_ring_points",
@@ -307,3 +311,198 @@ def zone_area_change(
         ).long()
 
     return float((zone(points) != zone(estimated)).float().mean())
+
+
+# ---------------------------------------------------------------------------
+# The dense reference: two-conic rectification (#182).
+#
+# Closed-form, stratified: the pencil of the two fitted ring conics
+# carries the projective structure, the shared shape matrix the
+# metric structure (the classical concentric-conic rectification,
+# CALIBRATION_GEOMETRY.md §3.2), with the pencil solved as a
+# generalized eigenproblem rather than a determinant-polynomial
+# root search — the eigenvalues of Q_outer·Q_inner⁻¹ come out to
+# solver precision where extrapolated cubics lose the double root.
+# ---------------------------------------------------------------------------
+
+
+class ConicPairResult(NamedTuple):
+    """The two-conic rectification outcome: the transform (photo→
+    face, None when the input is not a recoverable ring pair) and
+    the consistency residuals a caller gates on — each machine-zero
+    on exact concentric rings, each growing with the failure it
+    names (a swapped ring identity, a non-concentric pair, noise).
+    """
+
+    homography: torch.Tensor | None
+    #: relative error of ring 2's normalized quadratic block
+    #: against ring 1's — non-zero when the pair is not co-axial.
+    coaxiality_error: float
+    #: distance between the two ellipse centers, in face radii.
+    center_gap: float
+    #: ring 2's implied radius minus its claimed radius, in face
+    #: radii — the wrong-inner-ring signature.
+    radius_ratio_error: float
+    #: |eigenvalue ratio − (R1/R2)²| relative — the pencil's own
+    #: check on ring identity, independent of the fit above.
+    eigenvalue_ratio_error: float
+
+
+def fit_conic(points: torch.Tensor) -> torch.Tensor:
+    """Least-squares conic through [points] (N, 2), Hartley-
+    normalized for conditioning, oriented so the quadratic block
+    is positive-definite (any real ellipse admits exactly one of
+    the two orientations). Throws ValueError for fewer than five
+    points; an arbitrary orientation for degenerate fits."""
+    if len(points) < 5:
+        raise ValueError(f"conic fit needs >=5 points, got {len(points)}")
+    centroid = points.mean(dim=0)
+    spread = (points - centroid).norm(dim=1).mean()
+    scale = math.sqrt(2.0) / spread
+    normalizer = torch.tensor(
+        [
+            [scale, 0.0, -scale * centroid[0]],
+            [0.0, scale, -scale * centroid[1]],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=torch.float64,
+    )
+    normalized = _map_points(normalizer, points)
+    x, y = normalized[:, 0], normalized[:, 1]
+    design = torch.stack(
+        [x * x, x * y, y * y, x, y, torch.ones_like(x)], dim=1
+    )
+    _, _, vt = torch.linalg.svd(design)
+    a, b, c, d, e, f = vt[-1]
+    conic_normalized = torch.tensor(
+        [[a, b / 2, d / 2], [b / 2, c, e / 2], [d / 2, e / 2, f]]
+    )
+    conic = normalizer.T @ conic_normalized @ normalizer
+    if float(conic[:2, :2].trace()) < 0:
+        conic = -conic
+    return conic
+
+
+def _ellipse_center(conic: torch.Tensor) -> torch.Tensor:
+    """The center of an ellipse given as a point-conic matrix."""
+    return torch.linalg.solve(conic[:2, :2], -conic[:2, 2])
+
+
+def conic_pair_rectify(
+    conic_outer: torch.Tensor,
+    conic_inner: torch.Tensor,
+    radius_outer: float,
+    radius_inner: float,
+) -> ConicPairResult:
+    """The reference rectification: photo→face homography from the
+    fitted conics of two concentric rings, plus the consistency
+    residuals. Stratified construction:
+
+    1. **Pencil (projective).** The eigenvalues of
+       Q_outer·Q_inner⁻¹ are {simple, double, double}; the simple
+       one's eigenvector is the vanishing line, and
+       simple/double = (R_outer/R_inner)² — a ring-identity check
+       that costs nothing.
+    2. **Affine.** Mapping the vanishing line to infinity turns
+       the rings into concentric co-axial ellipses; their centers
+       must coincide (center_gap) and quadratic blocks be
+       proportional (coaxiality_error).
+    3. **Metric.** Whitening ring 1's centered shape matrix
+       (eigendecomposition) makes it a circle; the scale that puts
+       it at [radius_outer] fixes similarity. Ring 2 then lands at
+       sqrt(f2/f1)·radius_outer — which must equal its claimed
+       radius (radius_ratio_error).
+
+    Returns a null homography with infinite residuals when the
+    pair is not a recoverable concentric-ring image (hyperbolic
+    conic after projective removal, singular pencil). The caller
+    gates on the residuals; a wrong answer is refused, not
+    smoothed. For the polish stage (#182's edge-pixel refinement)
+    compose with [fit_incidence], seeded from this homography.
+    """
+    failure = ConicPairResult(None, math.inf, math.inf, math.inf, math.inf)
+    try:
+        pencil = conic_outer @ torch.linalg.inv(conic_inner)
+    except torch.linalg.LinAlgError:
+        return failure
+    eigenvalues, eigenvectors = torch.linalg.eig(pencil)
+    values = eigenvalues.real
+    vectors = eigenvectors.real
+    # The simple eigenvalue: the one farthest from its nearest
+    # neighbor (the other two form the near-double pair).
+    gaps = [
+        min(abs(values[i] - values[j]) for j in range(3) if j != i)
+        for i in range(3)
+    ]
+    simple = max(range(3), key=lambda i: gaps[i])
+    double = [i for i in range(3) if i != simple]
+    if float(values[double[0]] * values[double[1]]) == 0.0:
+        return failure
+    eigenvalue_ratio = float(values[simple] / values[double[0]])
+    claimed_ratio = (radius_outer / radius_inner) ** 2
+    eigenvalue_ratio_error = (
+        abs(eigenvalue_ratio - claimed_ratio) / claimed_ratio
+    )
+    vanishing_line = vectors[:, simple]
+    if float(vanishing_line[2]) == 0.0:
+        return failure
+
+    # Affine: vanishing line to infinity.
+    projective = torch.eye(3, dtype=torch.float64)
+    projective[2, :] = vanishing_line
+    inverse = torch.linalg.inv(projective)
+    outer_affine = inverse.T @ conic_outer @ inverse
+    inner_affine = inverse.T @ conic_inner @ inverse
+    center_outer = _ellipse_center(outer_affine)
+    center_inner = _ellipse_center(inner_affine)
+    center_gap = float((center_outer - center_inner).norm()) / radius_outer
+
+    translate = torch.eye(3, dtype=torch.float64)
+    translate[0, 2] = -center_outer[0]
+    translate[1, 2] = -center_outer[1]
+    inverse_translate = torch.linalg.inv(translate)
+    outer_centered = inverse_translate.T @ outer_affine @ inverse_translate
+    inner_centered = inverse_translate.T @ inner_affine @ inverse_translate
+    block, constant = outer_centered[:2, :2], float(outer_centered[2, 2])
+    block_eigenvalues, block_rotation = torch.linalg.eigh(block)
+    if float(block_eigenvalues[0]) <= 0 or constant >= 0:
+        # Not a real ellipse once the projective part is removed:
+        # the vanishing-line candidate is wrong or the input is
+        # not a ring pair. Refuse.
+        return failure
+
+    # Ring-2 co-axiality, on the common orientation.
+    block_inner = inner_centered[:2, :2]
+    scale_inner = float(block[0, 0] / block_inner[0, 0])
+    coaxiality_error = float(
+        (scale_inner * block_inner - block).norm() / block.norm()
+    )
+
+    # Metric: whiten ring 1 to a circle at radius_outer.
+    metric = torch.zeros(3, 3, dtype=torch.float64)
+    metric[:2, :2] = torch.diag(torch.sqrt(block_eigenvalues)) @ (
+        block_rotation.T
+    )
+    metric[2, 2] = 1.0
+    metric[:2, :2] *= radius_outer / math.sqrt(-constant)
+    homography = metric @ translate @ projective
+    homography = homography / homography[2, 2]
+
+    inner_constant = scale_inner * float(inner_centered[2, 2])
+    if inner_constant >= 0:
+        return ConicPairResult(
+            homography,
+            coaxiality_error,
+            center_gap,
+            math.inf,
+            eigenvalue_ratio_error,
+        )
+    implied_inner = math.sqrt(inner_constant / constant) * radius_outer
+    radius_ratio_error = implied_inner - radius_inner
+    return ConicPairResult(
+        homography,
+        coaxiality_error,
+        center_gap,
+        radius_ratio_error,
+        eigenvalue_ratio_error,
+    )
