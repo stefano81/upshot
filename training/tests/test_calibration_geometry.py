@@ -34,11 +34,14 @@ import torch
 from common.calibration_geometry import (
     CARDINAL,
     cardinal_dlt,
+    cardinal_from_points,
     conic_distance,
     conic_pair_rectify,
     fit_conic,
     fit_conic_robust,
+    align_gauge,
     fit_incidence,
+    fit_with_verification,
     geometric_incidence_residuals,
     incidence_residuals,
     photo_frame_extremes,
@@ -690,3 +693,99 @@ def test_fit_conic_robust_rejects_too_few_points() -> None:
     points = photo_ring_points(scene_warp(30.0, 0.0, _DISTANCE), 1.0, 4)
     with pytest.raises(ValueError):
         fit_conic_robust(points)
+
+
+def test_cardinal_from_points_matches_extremes_dlt() -> None:
+    # The given-points cardinal DLT is the same estimator
+    # cardinal_dlt runs on true extremes — the initializer for
+    # incidence fits seeded from a predicted cardinal-direction
+    # subset (#183's evaluation path).
+    h = scene_warp(30.0, 20.0, _DISTANCE)
+    extremes = photo_frame_extremes(h, 1.0)
+    estimate = cardinal_from_points(extremes)
+    reference = cardinal_dlt(h, [1.0])
+    for radius in (1.0, 0.6):
+        a = ring_radial_error(h, estimate, radius)
+        b = ring_radial_error(h, reference, radius)
+        assert float((a - b).abs().max()) < 1e-9
+
+
+def test_align_gauge_recovers_gauge_members() -> None:
+    # A rotation composed with the true photo→face transform is
+    # indistinguishable to radial scoring but rotates the overlay;
+    # align_gauge must map it back onto the reference exactly, by
+    # comparing mapped points (never matrix coefficients, never a
+    # pinned cardinal — either would smuggle the correspondence
+    # convention back in as a gauge).
+    h = scene_warp(35.0, 25.0, _DISTANCE)
+    truth = torch.linalg.inv(h)
+    truth = truth / truth[2, 2]
+    for angle_deg in (37.0, -113.0):
+        angle = math.radians(angle_deg)
+        rotation = torch.tensor(
+            [
+                [math.cos(angle), -math.sin(angle), 0.0],
+                [math.sin(angle), math.cos(angle), 0.0],
+                [0.0, 0.0, 1.0],
+            ],
+            dtype=torch.float64,
+        )
+        aligned = align_gauge(rotation @ truth, truth)
+        assert float((aligned - truth).abs().max()) < 1e-9, angle_deg
+        # Radial scoring is untouched — the gauge is presentation.
+        error = ring_radial_error(h, aligned, 1.0)
+        assert float(error.abs().max()) < 1e-9
+
+
+def test_align_gauge_is_deterministic_and_oriented() -> None:
+    h = scene_warp(20.0, 40.0, _DISTANCE)
+    truth = torch.linalg.inv(h)
+    truth = truth / truth[2, 2]
+    rotation = torch.tensor(
+        [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+        dtype=torch.float64,
+    )
+    first = align_gauge(rotation @ truth, truth)
+    second = align_gauge(rotation @ truth, truth)
+    assert torch.equal(first, second)
+    # Orientation-preserving by construction (the reflection branch
+    # exists only to refuse a reflection the SVD might offer).
+    embedded = first @ torch.linalg.inv(truth)
+    assert float(torch.linalg.det(embedded[:2, :2])) > 0.999
+
+
+def test_fit_with_verification_separates_branches() -> None:
+    # The branch filter the gate measured: a spurious exact-fit
+    # branch (4-per-ring sampling) fits its samples and misses the
+    # held-out ring points by orders of magnitude, while a solution
+    # on the true gauge family (8-per-ring) holds them at solver
+    # noise. No re-fit, no ground truth — the cheapest false-branch
+    # detector available to the production chain.
+    h = scene_warp(15.0, 0.0, _DISTANCE)
+    legacy = cardinal_dlt(h, [1.0])
+    sparse = torch.cat(
+        [photo_frame_extremes(h, 1.0), photo_frame_extremes(h, 0.6)]
+    )
+    sparse_radii = torch.cat(
+        [
+            torch.full((4,), 1.0, dtype=torch.float64),
+            torch.full((4,), 0.6, dtype=torch.float64),
+        ]
+    )
+    _, sparse_held = fit_with_verification(sparse, sparse_radii, legacy)
+    assert sparse_held > 1.0
+
+    dense = torch.cat(
+        [photo_ring_points(h, 1.0, 8), photo_ring_points(h, 0.6, 8, phase=1.1)]
+    )
+    dense_radii = torch.cat(
+        [
+            torch.full((8,), 1.0, dtype=torch.float64),
+            torch.full((8,), 0.6, dtype=torch.float64),
+        ]
+    )
+    fitted, dense_held = fit_with_verification(dense, dense_radii, legacy)
+    assert dense_held < 1e-6
+    for radius in (1.0, 0.6):
+        error = ring_radial_error(h, fitted, radius)
+        assert float(error.abs().max()) < 1e-6

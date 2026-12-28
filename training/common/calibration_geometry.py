@@ -54,12 +54,15 @@ __all__ = [
     "CARDINAL",
     "ConicPairResult",
     "cardinal_dlt",
+    "cardinal_from_points",
     "conic_pair_rectify",
     "RobustConic",
     "conic_distance",
+    "align_gauge",
     "fit_conic",
     "fit_conic_robust",
     "fit_incidence",
+    "fit_with_verification",
     "geometric_incidence_residuals",
     "incidence_residuals",
     "photo_ring_points",
@@ -188,6 +191,18 @@ def cardinal_dlt(h: torch.Tensor, radii: list[float]) -> torch.Tensor:
     src = torch.cat([photo_frame_extremes(h, r) for r in radii])
     dst = torch.cat([CARDINAL * r for r in radii])
     return _dlt(src, dst)
+
+
+def cardinal_from_points(points: torch.Tensor, radius: float = 1.0) -> torch.Tensor:
+    """The cardinal DLT over four *given* photo points in
+    top/right/bottom/left order — the initializer for incidence
+    fits seeded from a predicted cardinal-direction subset (the
+    ray-point convention's anchor-up channels) rather than from
+    true extremes. No ground truth involved: whatever four points
+    the predictor offers at the cardinal directions, paired with
+    the canonical cardinals, is the legacy-style starting estimate
+    the production chain would provide."""
+    return _dlt(points, CARDINAL * radius)
 
 
 def incidence_residuals(
@@ -697,3 +712,88 @@ def conic_pair_rectify(
         radius_ratio_error,
         eigenvalue_ratio_error,
     )
+
+
+def align_gauge(
+    estimate: torch.Tensor,
+    reference: torch.Tensor,
+    radii: tuple[float, ...] = (1.0, 0.75, 0.5),
+    samples_per_ring: int = 48,
+) -> torch.Tensor:
+    """The deterministic rotational gauge (spec §3.1): the
+    orientation-preserving 2-D rotation R minimizing
+    ‖R·(H_estimate x) − (H_reference x)‖² over photo points
+    sampled across the visible face — ring points at [radii],
+    inverse-mapped through the reference so both transforms see the
+    same pixels. Returns R ∘ [estimate].
+
+    Compares mapped POINTS, never raw matrix coefficients (scale
+    and parameterization ambiguities); never pins an observed
+    extreme to a canonical cardinal (that would reintroduce the
+    correspondence convention as a gauge). Harmless to radial
+    scoring by construction — the gate's rotation-invariance test —
+    so this is presentation (overlay orientation) and
+    comparability, not correctness.
+    """
+    both = torch.stack([estimate, reference])
+    if float(both[0][2, 2]) == 0 or float(both[1][2, 2]) == 0:
+        raise ValueError("transforms must be h33-normalized")
+    photo = torch.cat(
+        [
+            _map_points(torch.linalg.inv(reference), ring_points(r, samples_per_ring))
+            for r in radii
+        ]
+    )
+    hom = torch.cat([photo, torch.ones(len(photo), 1, dtype=torch.float64)], dim=1)
+    mapped_estimate = (hom @ estimate.T)[:, :2] / (hom @ estimate.T)[:, 2:3]
+    mapped_reference = (hom @ reference.T)[:, :2] / (hom @ reference.T)[:, 2:3]
+    # Closed-form Procrustes (column convention): the rotation R
+    # with R·a ≈ b maximizes tr(R · Σ b aᵀ), so factor the
+    # reference-major covariance — the estimate-major order yields
+    # the transpose instead.
+    covariance = mapped_reference.T @ mapped_estimate
+    u, _, vt = torch.linalg.svd(covariance)
+    rotation = u @ vt
+    if float(torch.linalg.det(rotation)) < 0:
+        vt[-1] = -vt[-1]
+        rotation = u @ vt
+    embedded = torch.eye(3, dtype=torch.float64)
+    embedded[:2, :2] = rotation
+    aligned = embedded @ estimate
+    return aligned / aligned[2, 2]
+
+
+def fit_with_verification(
+    photo: torch.Tensor,
+    radii: torch.Tensor,
+    init: torch.Tensor,
+    iterations: int = 100,
+    geometric: bool = True,
+) -> tuple[torch.Tensor, float]:
+    """The branch filter the geometry gate measured: fit on the
+    even-indexed observations and score the worst incidence
+    residual on the odd-indexed ones.
+
+    The interleave matters — channel k of a ring sits at photo
+    angle anchor + 360k/M, so the even channels ALONE span every
+    direction; a contiguous half would be a semicircular arc, the
+    ill-conditioned case the coverage gate exists to refuse. A
+    solution on the true gauge family fits the held-out points
+    equally well; a spurious branch fits its samples and misses
+    the ring between them, so the held-out residual separates the
+    two by orders of magnitude — cheap, no re-fit, no ground
+    truth.
+    """
+    count = len(photo)
+    even = torch.arange(count) % 2 == 0
+    fitted, _ = fit_incidence(
+        photo[even],
+        radii[even],
+        init,
+        restarts=1,
+        iterations=iterations,
+        geometric=geometric,
+    )
+    params = (fitted / fitted[2, 2]).flatten()[:8]
+    held_out = geometric_incidence_residuals(params, photo[~even], radii[~even])
+    return fitted, float(held_out.abs().max())
