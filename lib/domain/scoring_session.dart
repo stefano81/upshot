@@ -17,7 +17,9 @@ enum SessionPhase {
   /// The scoring round (or free practice).
   scoring,
 
-  /// Every arrow of the round has been scored.
+  /// The session is closed: every arrow of the round was scored, or
+  /// the shooter explicitly ended it (#164). The summary view
+  /// distinguishes the two.
   complete,
 }
 
@@ -103,6 +105,7 @@ class ScoringSession {
     this.newFaceFromEnd,
     this.arrows = const [],
     this.freeEndLengths = const [],
+    this.ended = false,
   }) : assert(
          (round == null) != (freeSpec == null),
          'exactly one of round or freeSpec must be set',
@@ -174,6 +177,7 @@ class ScoringSession {
     int? newFaceFromEnd,
     List<ScoredArrow> arrows = const [],
     List<int> freeEndLengths = const [],
+    bool ended = false,
   }) => ScoringSession._(
     id: id,
     startedAt: startedAt,
@@ -191,6 +195,7 @@ class ScoringSession {
     newFaceFromEnd: newFaceFromEnd,
     arrows: arrows,
     freeEndLengths: freeEndLengths,
+    ended: ended,
   );
 
   /// Stable identity (UUID), sync-friendly per docs/DESIGN.md.
@@ -217,6 +222,13 @@ class ScoringSession {
 
   /// Whether the transition into scoring has happened.
   final bool scoringStarted;
+
+  /// Whether the shooter explicitly ended the session before its
+  /// natural completion (#164). An ended session is final: it stays
+  /// readable in history and statistics, but cannot be resumed or
+  /// modified. Distinct from [isComplete], which means every arrow
+  /// of the round was shot.
+  final bool ended;
 
   /// Whether the faces were changed after practice; decides whether
   /// practice holes stay known holes (see [endsForHoleTracking]).
@@ -277,8 +289,11 @@ class ScoringSession {
   bool get inPractice => hasPractice && !scoringStarted;
 
   SessionPhase get phase {
+    // Ended is a closed, read-only state even when the round is
+    // incomplete; the summary view handles both closed states.
+    if (ended || isComplete) return SessionPhase.complete;
     if (inPractice) return SessionPhase.practice;
-    return isComplete ? SessionPhase.complete : SessionPhase.scoring;
+    return SessionPhase.scoring;
   }
 
   // -- Round geometry -------------------------------------------------------
@@ -443,11 +458,7 @@ class ScoringSession {
   String? get roundName => round?.name;
 
   /// Total scoring ends across all segments; null for free practice.
-  int? get totalEnds {
-    final round = this.round;
-    if (round == null) return null;
-    return round.segments.fold<int>(0, (sum, segment) => sum + segment.ends);
-  }
+  int? get totalEnds => round?.totalEnds;
 
   /// True once every arrow of the round has been scored.
   bool get isComplete => round != null && arrows.length >= round!.arrowCount;
@@ -492,17 +503,7 @@ class ScoringSession {
           ? arrows.length ~/ arrowsPerEnd!
           : freeEndLengths.length;
     }
-    var remaining = arrows.length;
-    var completed = 0;
-    for (final segment in round!.segments) {
-      if (remaining >= segment.arrowCount) {
-        completed += segment.ends;
-        remaining -= segment.arrowCount;
-        continue;
-      }
-      return completed + remaining ~/ segment.arrowsPerEnd;
-    }
-    return completed;
+    return round!.completedEndsForArrowCount(arrows.length);
   }
 
   /// Zero-based index of the end currently being shot.
@@ -676,6 +677,7 @@ class ScoringSession {
   /// it. Extra arrows beyond the configured practice end count are
   /// allowed (the count is guidance from the organizer, not a cap).
   ScoringSession addArrow(ScoredArrow arrow) {
+    if (ended) return this;
     if (inPractice) {
       return _copy(practiceArrows: [...practiceArrows, arrow]);
     }
@@ -691,6 +693,7 @@ class ScoringSession {
   /// current end empty reopens the last declared end first (#106):
   /// the boundary goes with the arrow it closed on.
   ScoringSession undo() {
+    if (ended) return this;
     if (inPractice) {
       if (practiceArrows.isEmpty) return this;
       return _copy(
@@ -715,16 +718,21 @@ class ScoringSession {
   /// (the count advances the end itself) and for an empty end
   /// (nothing to close).
   ScoringSession declareEnd() {
-    if (arrowsPerEnd != null || currentEndArrows.isEmpty) return this;
+    if (ended || arrowsPerEnd != null || currentEndArrows.isEmpty) return this;
     return _copy(freeEndLengths: [...freeEndLengths, currentEndArrows.length]);
   }
 
   /// The explicit practice→scoring transition. No-op once scoring has
   /// started (or when there is no practice phase).
   ScoringSession beginScoring({required bool faceChanged}) {
-    if (!inPractice) return this;
+    if (ended || !inPractice) return this;
     return _copy(scoringStarted: true, faceChangedAfterPractice: faceChanged);
   }
+
+  /// Ends the session for good (#164): the score stays exactly as it
+  /// is, but no further arrows or transitions are accepted. The
+  /// session remains readable in history and statistics.
+  ScoringSession end() => ended ? this : _copy(ended: true);
 
   /// Fresh paper was mounted from scoring end [newFaceFromEnd] on —
   /// hole tracking resets there. Set mid-session by the new-paper
@@ -753,7 +761,7 @@ class ScoringSession {
   /// face-changed flag), and an earlier marker is never pushed
   /// later: paper reality is the earliest boundary.
   ScoringSession markNewFace() {
-    if (inPractice) return this;
+    if (ended || inPractice) return this;
     final from = completedEndCount + (currentEndArrows.isEmpty ? 0 : 1);
     final existing = newFaceFromEnd;
     return _copy(
@@ -768,6 +776,7 @@ class ScoringSession {
     bool? faceChangedAfterPractice,
     int? newFaceFromEnd,
     List<int>? freeEndLengths,
+    bool? ended,
   }) => ScoringSession._(
     id: id,
     startedAt: startedAt,
@@ -786,5 +795,6 @@ class ScoringSession {
     newFaceFromEnd: newFaceFromEnd ?? this.newFaceFromEnd,
     arrows: arrows ?? this.arrows,
     freeEndLengths: freeEndLengths ?? this.freeEndLengths,
+    ended: ended ?? this.ended,
   );
 }

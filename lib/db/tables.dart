@@ -82,6 +82,11 @@ class Sessions extends Table {
   BoolColumn get autoBeginScoring =>
       boolean().withDefault(const Constant(false))();
 
+  /// Whether the shooter explicitly ended the session before its
+  /// natural completion (#164). Defaults false: pre-#164 rows keep
+  /// their existing park/resume behavior.
+  BoolColumn get ended => boolean().withDefault(const Constant(false))();
+
   TextColumn get equipmentId => text().nullable()();
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get createdAt => dateTime()();

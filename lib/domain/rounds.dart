@@ -48,6 +48,29 @@ class RoundDefinition {
   int get arrowCount =>
       segments.fold(0, (sum, segment) => sum + segment.arrowCount);
 
+  /// Total scoring ends across all segments.
+  int get totalEnds => segments.fold(0, (sum, segment) => sum + segment.ends);
+
+  /// Completed scoring ends represented by [arrowCount] scoring
+  /// arrows. Mirrors the session's segment-aware chunking: a full
+  /// segment contributes all its ends, and a partial segment
+  /// contributes only its full ends. Used by history to show an
+  /// ended round's progress without loading every arrow.
+  int completedEndsForArrowCount(int arrowCount) {
+    var remaining = arrowCount;
+    var completed = 0;
+    for (final segment in segments) {
+      if (remaining >= segment.arrowCount) {
+        completed += segment.ends;
+        remaining -= segment.arrowCount;
+        continue;
+      }
+      if (remaining <= 0) return completed;
+      return completed + remaining ~/ segment.arrowsPerEnd;
+    }
+    return completed;
+  }
+
   /// Highest achievable total (10 per arrow on all metric faces;
   /// derived per segment so future field faces with maxValue 6 are
   /// correct too).

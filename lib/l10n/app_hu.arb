@@ -597,6 +597,23 @@
   "newPaperDialogBody": "A lyukkövetés nullázódik: az új célon lévő nyilak már nem egyeznek a korábban lőtt lyukakkal. A folyamatban lévő menet nyilai a régi célon maradnak.",
   "markNewPaper": "Új cél megjelölése",
   "endSession": "Munkamenet befejezése",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Munkamenet-műveletek",
   "undoLastArrow": "Utolsó nyíl visszavonása",
   "duplicateSpotMiss": "Mellélőés dupla spot miatt: {notation} volt, M-t ér",

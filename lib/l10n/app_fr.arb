@@ -613,6 +613,23 @@
   "newPaperDialogBody": "Le suivi des trous repart de zéro : les flèches sur le blason neuf ne correspondent plus aux trous d'avant. Les flèches déjà dans la volée en cours restent sur l'ancien blason.",
   "markNewPaper": "Marquer le blason neuf",
   "endSession": "Terminer la session",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Actions de session",
   "undoLastArrow": "Annuler la dernière flèche",
   "duplicateSpotMiss": "Manqué pour spot doublé : était {notation}, vaut M",

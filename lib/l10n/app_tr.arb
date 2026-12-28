@@ -597,6 +597,23 @@
   "newPaperDialogBody": "Delik takibi sıfırlanır: yeni hedefteki oklar önceden açılan deliklerle eşleşmez. Geçerli serideki oklar eski hedefte kalır.",
   "markNewPaper": "Yeni hedefi işaretle",
   "endSession": "Seansı bitir",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Seans işlemleri",
   "undoLastArrow": "Son oku geri al",
   "duplicateSpotMiss": "Çift spot kaçı: {notation} idi, M değer",

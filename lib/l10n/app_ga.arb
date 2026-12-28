@@ -613,6 +613,23 @@
   "newPaperDialogBody": "Athshocraíonn rianú na dtoll: ní mheaitseálann saighde ar an bpáipéar nua le toill a scaoileadh roimhe. Fanann saighde atá sa deireadh reatha ar an seanchaipéar.",
   "markNewPaper": "Marcáil páipéar nua",
   "endSession": "Cuir deireadh leis an seisiún",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Gníomhartha seisiúin",
   "undoLastArrow": "Cealaigh an tsaoighead dheireanach",
   "duplicateSpotMiss": "Doite de bharr spóta dúbailte: bhí {notation}, scórann M",

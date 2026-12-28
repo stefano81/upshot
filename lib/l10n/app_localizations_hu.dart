@@ -1089,6 +1089,30 @@ class AppLocalizationsHu extends AppLocalizations {
   String get endSession => 'Munkamenet befejezése';
 
   @override
+  String get sessionEnded => 'Session ended';
+
+  @override
+  String get historyEnded => 'Ended';
+
+  @override
+  String historyEndedProgress(int completed, int total) {
+    return 'Ended · $completed/$total ends';
+  }
+
+  @override
+  String get endSessionDialogTitle => 'End session?';
+
+  @override
+  String get endSessionDialogBody =>
+      'This session will be final. You can review its score and statistics, but you won\'t be able to resume shooting or add arrows.';
+
+  @override
+  String get endSessionConfirm => 'End session';
+
+  @override
+  String get done => 'Done';
+
+  @override
   String get sessionActionsTooltip => 'Munkamenet-műveletek';
 
   @override

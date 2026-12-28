@@ -428,6 +428,33 @@ void main() {
     expect(free.canResume, isTrue);
   });
 
+  test('ended sessions are final in history and restore', () async {
+    var session = ScoringSession.forRound(wa18mRecurve, id: 'ended-1');
+    for (var i = 0; i < 4; i++) {
+      session = session.addArrow(const ScoredArrow(value: 9));
+    }
+    session = session.end();
+    await repo.syncSession(session);
+
+    final restored = await repo.loadSession('ended-1');
+    expect(restored, isNotNull);
+    expect(restored!.ended, isTrue);
+    expect(restored.arrows, hasLength(4));
+    expect(restored.completedEndCount, 1);
+    expect(
+      restored.addArrow(const ScoredArrow(value: 10)).arrows,
+      hasLength(4),
+    );
+    expect(restored.undo().arrows, hasLength(4));
+
+    final summary = (await repo.watchSessionSummaries().first).single;
+    expect(summary.ended, isTrue);
+    expect(summary.canResume, isFalse);
+    expect(summary.isIncompleteRound, isFalse);
+    expect(summary.completedEndCount, 1);
+    expect(summary.totalEnds, 20);
+  });
+
   test('photos attach per end and a retake replaces', () async {
     var session = ScoringSession.forRound(wa18mRecurve, id: 'photo-1');
     session = session.addArrow(const ScoredArrow(value: 10));

@@ -364,10 +364,23 @@ class SessionController extends Notifier<ScoringSession?> {
   }
 
   /// Parks the live session (#105): the stored session stays —
-  /// history lists unfinished rounds with one-tap resume, complete
-  /// ones reopen in the summary — and the app returns to the start
-  /// screen. The system back gesture parks the same way.
+  /// history lists unfinished rounds with one-tap resume, while
+  /// complete and explicitly ended sessions reopen in their
+  /// read-only summary — and the app returns to the start screen.
+  /// The system back gesture parks the same way.
   void parkSession() => state = null;
+
+  /// Ends the session for good (#164): the score is preserved, but
+  /// no further arrows or transitions are accepted. The session
+  /// stays open in its read-only summary; history and statistics
+  /// remain available after parking. Back/park is the resumable
+  /// path — this is the final one.
+  void endSession() {
+    final session = state;
+    if (session == null || session.ended) return;
+    state = session.end();
+    _persist();
+  }
 
   /// Records fresh paper from the next arrowless end: hole tracking
   /// resets there, and the run records' corpus-quality flag follows.
@@ -505,8 +518,9 @@ class SessionController extends Notifier<ScoringSession?> {
   }
 
   /// Loads a stored session into the active slot: incomplete rounds
-  /// resume exactly where they stopped, complete ones reopen in the
-  /// summary view — the phase machine picks the right screen.
+  /// resume exactly where they stopped; complete and explicitly
+  /// ended sessions reopen in the read-only summary — the phase
+  /// machine picks the right screen.
   Future<void> openSession(String id) async {
     final session = await ref.read(repositoryProvider).loadSession(id);
     if (session != null) state = session;

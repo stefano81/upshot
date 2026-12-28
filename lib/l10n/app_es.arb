@@ -597,6 +597,23 @@
   "newPaperDialogBody": "El seguimiento de agujeros se reinicia: las flechas en la cara nueva ya no coinciden con agujeros anteriores. Las flechas ya en la tanda actual se quedan en la cara vieja.",
   "markNewPaper": "Marcar cara nueva",
   "endSession": "Terminar sesión",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Acciones de sesión",
   "undoLastArrow": "Deshacer última flecha",
   "duplicateSpotMiss": "Fallo por spot duplicado: era {notation}, vale M",

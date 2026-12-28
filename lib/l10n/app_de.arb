@@ -597,6 +597,23 @@
   "newPaperDialogBody": "Die Lochverfolgung startet neu: Pfeile auf der neuen Auflage passen nicht mehr zu zuvor geschossenen Löchern. Pfeile der laufenden Pass bleiben auf der alten Auflage.",
   "markNewPaper": "Neue Auflage markieren",
   "endSession": "Session beenden",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Session-Aktionen",
   "undoLastArrow": "Letzten Pfeil zurücknehmen",
   "duplicateSpotMiss": "Spiegelspot-Fehlschuss: war {notation}, zählt M",

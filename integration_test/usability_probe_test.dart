@@ -280,6 +280,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('end-session-menu')));
         await _settle(tester, rounds: 4);
         await tester.tap(find.text('End session'));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.byKey(const ValueKey('end-session-confirm')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('ended-done')));
         await _settle(tester);
 
         // The longest face name in the scoring app bar.
@@ -305,6 +309,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('end-session-menu')));
         await _settle(tester, rounds: 4);
         await tester.tap(find.text('End session'));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.byKey(const ValueKey('end-session-confirm')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('ended-done')));
         await _settle(tester);
 
         // Seeded session: grouping stats and replay.
@@ -337,6 +345,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('end-session-menu')));
         await _settle(tester, rounds: 4);
         await tester.tap(find.text('End session'));
+        await _settle(tester, rounds: 4);
+        await tester.tap(find.byKey(const ValueKey('end-session-confirm')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const ValueKey('ended-done')));
         await _settle(tester);
 
         // Restore before the binding's end-of-test check; the

@@ -613,6 +613,23 @@
   "newPaperDialogBody": "Il tracciamento dei fori si azzera: le frecce sul foglio nuovo non corrispondono più ai fori precedenti. Le frecce già nella volée in corso restano sul foglio vecchio.",
   "markNewPaper": "Segna foglio nuovo",
   "endSession": "Termina sessione",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Azioni della sessione",
   "undoLastArrow": "Annulla ultima freccia",
   "duplicateSpotMiss": "Fallo per doppio spot: era {notation}, vale M",

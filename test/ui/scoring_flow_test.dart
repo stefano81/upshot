@@ -103,6 +103,17 @@ Future<void> startRound(
   await tester.pumpAndSettle();
 }
 
+/// Ends the live session through the menu and its confirmation (#164),
+/// leaving the read-only summary on screen.
+Future<void> endSessionFinal(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('end-session-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('End session'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('end-session-confirm')));
+  await tester.pumpAndSettle();
+}
+
 /// The #132 matrix buckets. Kept here so coordinate-mapping tests can
 /// run at the same logical sizes as the emulator probe.
 const _matrixBuckets = <String, Size>{
@@ -134,12 +145,11 @@ Future<void> _expectLensEquivalence(WidgetTester tester) async {
   final tapped = repo.sessions.values.single.currentEndArrows.single;
 
   // Between sessions: end through the menu (a second pumpApp
-  // would reuse the container and its live session). The input
-  // mode is an app preference — it survives the switch, no
-  // second toggle.
-  await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('End session'));
+  // would reuse the container and its live session), then Done
+  // back to home. The input mode is an app preference — it
+  // survives the switch, no second toggle.
+  await endSessionFinal(tester);
+  await tester.tap(find.byKey(const ValueKey('ended-done')));
   await tester.pumpAndSettle();
   await startRound(tester);
   await tester.pumpAndSettle();
@@ -787,8 +797,10 @@ void main() {
     );
   });
 
-  testWidgets('ended sessions appear in history and resume', (tester) async {
-    await pumpApp(tester);
+  testWidgets('ended sessions are final and read-only in history', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
     await startRound(tester);
 
     // Score one end of 29 (10, 10, 9 — no X ring at 18 m, #17).
@@ -799,14 +811,29 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pad-9')));
     await tester.pumpAndSettle();
 
-    // End the session via the app bar menu.
+    // Cancel keeps the session live.
     await tester.tap(find.byKey(const ValueKey('end-session-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('End session'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('end-session-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
+    expect(repo.sessions.values.single.ended, isFalse);
 
-    // The history tile is below the fold. No X count segment: the
-    // 18 m face has no X ring (#17).
+    // Confirming ends it for good and opens the read-only summary.
+    await endSessionFinal(tester);
+    expect(find.text('Session ended'), findsOneWidget);
+    expect(find.text('Ended · 1/20 ends'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ended-done')), findsOneWidget);
+    final ended = repo.sessions.values.single;
+    expect(ended.ended, isTrue);
+    expect(ended.addArrow(const ScoredArrow(value: 10)).arrows.length, 3);
+    expect(ended.undo().arrows.length, 3);
+
+    // Done returns home; the history tile shows the final state.
+    await tester.tap(find.byKey(const ValueKey('ended-done')));
+    await tester.pumpAndSettle();
     final historyTile = find.textContaining('29 pts');
     await tester.scrollUntilVisible(
       historyTile,
@@ -815,12 +842,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(historyTile, findsOneWidget);
+    expect(find.text('Ended · 1/20 ends'), findsOneWidget);
 
-    // Tapping it resumes the session exactly where it stopped.
+    // Tapping it opens the summary, not a resumable scoring screen.
     await tester.tap(historyTile);
     await tester.pumpAndSettle();
-    expect(find.text('End 2/20'), findsOneWidget);
-    expect(find.text('End 1'), findsOneWidget);
+    expect(find.text('Session ended'), findsOneWidget);
+    expect(find.text('End 2/20'), findsNothing);
+    expect(find.byKey(const ValueKey('ended-done')), findsOneWidget);
+
+    // Back from the read-only summary returns home; it does not
+    // resurrect the ended session.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-new-session')), findsOneWidget);
   });
 
   testWidgets('history flags incomplete rounds but not free practice', (
@@ -1223,10 +1258,8 @@ void main() {
     );
     expect(find.byKey(const ValueKey('line-breaker-toggle')), findsNothing);
 
-    // End and resume: the rule travels with the session.
-    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('End session'));
+    // Park with Back and resume: the rule travels with the session.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(repo.sessions.values.single.lineBreaker, isFalse);
 
@@ -1289,10 +1322,9 @@ void main() {
     expect(session.arrows.single.value, 10);
     expect(session.arrows.single.isX, isTrue);
 
-    // End and resume: the ruleset travels with the session.
-    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('End session'));
+    // Park with Back and resume: the ruleset travels with the
+    // session.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(repo.sessions.values.single.hasXRing, isTrue);
 
@@ -1357,10 +1389,10 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
-    // Reopen: the sheet pre-fills with the setup just shot.
-    await tester.tap(find.byKey(const ValueKey('end-session-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('End session'));
+    // Reopen: end for good, Done home, and the sheet pre-fills
+    // with the setup just shot.
+    await endSessionFinal(tester);
+    await tester.tap(find.byKey(const ValueKey('ended-done')));
     await tester.pumpAndSettle();
     await openSheet();
     expect(find.text('WA 122 cm (10-zone)'), findsOneWidget);

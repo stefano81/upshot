@@ -1781,6 +1781,48 @@ abstract class AppLocalizations {
   /// **'End session'**
   String get endSession;
 
+  /// No description provided for @sessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Session ended'**
+  String get sessionEnded;
+
+  /// No description provided for @historyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get historyEnded;
+
+  /// No description provided for @historyEndedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended · {completed}/{total} ends'**
+  String historyEndedProgress(int completed, int total);
+
+  /// No description provided for @endSessionDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End session?'**
+  String get endSessionDialogTitle;
+
+  /// No description provided for @endSessionDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session will be final. You can review its score and statistics, but you won\'t be able to resume shooting or add arrows.'**
+  String get endSessionDialogBody;
+
+  /// No description provided for @endSessionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get endSessionConfirm;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
   /// No description provided for @sessionActionsTooltip.
   ///
   /// In en, this message translates to:

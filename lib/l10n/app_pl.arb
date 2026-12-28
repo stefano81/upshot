@@ -597,6 +597,23 @@
   "newPaperDialogBody": "Śledzenie dziur startuje od nowa: strzały na nowej tarczy nie pasują już do wcześniejszych dziur. Strzały już w bieżącej serii zostają na starej tarczy.",
   "markNewPaper": "Oznacz nową tarczę",
   "endSession": "Zakończ sesję",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Akcje sesji",
   "undoLastArrow": "Cofnij ostatnią strzałę",
   "duplicateSpotMiss": "Pudło za podwójny spot: było {notation}, liczy się M",

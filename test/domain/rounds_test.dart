@@ -162,6 +162,34 @@ void main() {
       }
     });
 
+    test('completed end counts follow segment boundaries', () {
+      const multi = RoundDefinition(
+        id: 'multi-ends',
+        name: 'multi',
+        segments: [
+          RoundSegment(
+            distanceM: 70,
+            face: metricFace122,
+            ends: 2,
+            arrowsPerEnd: 3,
+          ),
+          RoundSegment(
+            distanceM: 50,
+            face: metricFace80,
+            ends: 2,
+            arrowsPerEnd: 2,
+          ),
+        ],
+      );
+      expect(multi.totalEnds, 4);
+      expect(multi.completedEndsForArrowCount(0), 0);
+      expect(multi.completedEndsForArrowCount(3), 1);
+      expect(multi.completedEndsForArrowCount(6), 2);
+      expect(multi.completedEndsForArrowCount(8), 3);
+      expect(multi.completedEndsForArrowCount(10), 4);
+      expect(multi.completedEndsForArrowCount(12), 4);
+    });
+
     test('seeded rounds have stable unique ids', () {
       final ids = standardRounds.map((round) => round.id).toSet();
       expect(ids.length, standardRounds.length);

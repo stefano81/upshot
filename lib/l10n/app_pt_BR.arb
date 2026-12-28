@@ -597,6 +597,23 @@
   "newPaperDialogBody": "O rastreamento de furos reinicia: as flechas no alvo novo não correspondem mais aos furos anteriores. As flechas já na série atual ficam no alvo antigo.",
   "markNewPaper": "Marcar alvo novo",
   "endSession": "Encerrar sessão",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Ações da sessão",
   "undoLastArrow": "Desfazer última flecha",
   "duplicateSpotMiss": "Erro por spot duplicado: era {notation}, vale M",

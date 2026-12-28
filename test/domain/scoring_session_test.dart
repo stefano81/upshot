@@ -613,6 +613,57 @@ void main() {
     });
   });
 
+  group('ended sessions (#164)', () {
+    test('ending freezes the score and blocks every transition', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'ended');
+      session = session.addArrow(const ScoredArrow(value: 9));
+      final ended = session.end();
+
+      expect(ended.ended, isTrue);
+      expect(ended.phase, SessionPhase.complete);
+      expect(ended.stats.total, 9);
+      expect(ended.addArrow(const ScoredArrow(value: 10)).arrows, hasLength(1));
+      expect(ended.undo().arrows, hasLength(1));
+      expect(ended.declareEnd().freeEndLengths, isEmpty);
+      expect(ended.beginScoring(faceChanged: true).scoringStarted, isTrue);
+      expect(ended.markNewFace().newFaceFromEnd, isNull);
+      expect(ended.end(), same(ended));
+    });
+
+    test('ending during practice is final too', () {
+      var session = ScoringSession.forRound(
+        wa18mRecurve,
+        id: 'practice-ended',
+        practiceEnds: 2,
+      );
+      session = session.addArrow(const ScoredArrow(value: 8));
+      final ended = session.end();
+      expect(ended.inPractice, isTrue);
+      expect(ended.phase, SessionPhase.complete);
+      expect(
+        ended.addArrow(const ScoredArrow(value: 7)).practiceArrows,
+        hasLength(1),
+      );
+    });
+
+    test('restore preserves the ended state', () {
+      final restored = ScoringSession.restore(
+        id: 'restored-ended',
+        startedAt: DateTime(2026, 12, 28),
+        round: wa18mRecurve,
+        scoringStarted: true,
+        arrows: const [ScoredArrow(value: 10)],
+        ended: true,
+      );
+      expect(restored.ended, isTrue);
+      expect(restored.phase, SessionPhase.complete);
+      expect(
+        restored.addArrow(const ScoredArrow(value: 9)).arrows,
+        hasLength(1),
+      );
+    });
+  });
+
   group('field practice (#26)', () {
     test('a 20 cm end scores only the lowest arrow', () {
       var session = ScoringSession.forFreePractice(

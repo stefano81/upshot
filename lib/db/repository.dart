@@ -49,6 +49,9 @@ class SessionSummary {
     required this.arrowCount,
     required this.roundArrowCount,
     required this.scoringStarted,
+    this.ended = false,
+    this.completedEndCount = 0,
+    this.totalEnds,
   });
 
   final String id;
@@ -82,20 +85,34 @@ class SessionSummary {
   /// False while the session never left its practice phase.
   final bool scoringStarted;
 
-  /// A round session that can still be shot (or has not left
-  /// practice); free practice is always resumable.
+  /// Whether the shooter explicitly ended the session (#164). Ended
+  /// sessions are final: history and statistics stay readable, but
+  /// there is no resume path.
+  final bool ended;
+
+  /// Completed scoring ends, for the ended-history progress label.
+  final int completedEndCount;
+
+  /// Total scoring ends of the round; null for free practice.
+  final int? totalEnds;
+
+  /// A session that can still be shot: not ended, and either free
+  /// practice, a round with arrows left, or one still in practice.
   bool get canResume =>
-      roundArrowCount == null ||
-      arrowCount < roundArrowCount! ||
-      !scoringStarted;
+      !ended &&
+      (roundArrowCount == null ||
+          arrowCount < roundArrowCount! ||
+          !scoringStarted);
 
   bool get isComplete =>
       roundArrowCount != null && arrowCount >= roundArrowCount!;
 
   /// A declared round that was not finished — including one that
-  /// never left its practice phase. Free practice declares no arrow
-  /// count and is never incomplete.
-  bool get isIncompleteRound => roundArrowCount != null && !isComplete;
+  /// never left its practice phase. Ended sessions are final, not
+  /// incomplete; free practice declares no arrow count and is never
+  /// incomplete.
+  bool get isIncompleteRound =>
+      !ended && roundArrowCount != null && !isComplete;
 }
 
 abstract class SessionRepository {
@@ -317,6 +334,7 @@ class DriftSessionRepository implements SessionRepository {
               xRing: Value(session.xRing),
               autoBeginScoring: Value(session.autoBeginScoring),
               newFaceFromEnd: Value(session.newFaceFromEnd),
+              ended: Value(session.ended),
               equipmentId: Value(session.equipment?.id),
               date: Value(existing?.date ?? session.startedAt),
               createdAt: Value(createdAt),
@@ -471,6 +489,7 @@ class DriftSessionRepository implements SessionRepository {
       newFaceFromEnd: row.newFaceFromEnd,
       arrows: scoringArrows,
       freeEndLengths: unlimited ? freeEndLengths : const [],
+      ended: row.ended,
     );
   }
 
@@ -622,6 +641,7 @@ class DriftSessionRepository implements SessionRepository {
           sessions.freeArrowsPerEnd,
           sessions.scoringStarted,
           sessions.xRing,
+          sessions.ended,
           ends.id,
           arrows.value,
           arrows.isX,
@@ -662,6 +682,8 @@ class DriftSessionRepository implements SessionRepository {
             freeFaceName: isFree ? face.name : null,
             roundArrowCount: round?.arrowCount,
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
+            ended: row.read(sessions.ended) ?? false,
+            freeArrowsPerEnd: row.read(sessions.freeArrowsPerEnd),
             spotCount: face?.spotCount ?? 1,
             // The session's X rule: the override when the shooter
             // chose one, otherwise the face's own ring.
@@ -711,19 +733,31 @@ class DriftSessionRepository implements SessionRepository {
       }
       final result = [
         for (final entry in header.entries)
-          SessionSummary(
-            id: entry.key,
-            date: entry.value.date,
-            roundName: entry.value.roundName,
-            freeDistanceM: entry.value.freeDistanceM,
-            freeFaceName: entry.value.freeFaceName,
-            total: aggregates[entry.key]!.total,
-            xCount: aggregates[entry.key]!.xCount,
-            hasXRing: entry.value.hasXRing,
-            arrowCount: aggregates[entry.key]!.arrowCount,
-            roundArrowCount: entry.value.roundArrowCount,
-            scoringStarted: entry.value.scoringStarted,
-          ),
+          () {
+            final arrowCount = aggregates[entry.key]!.arrowCount;
+            final round = entry.value.round;
+            final freeArrowsPerEnd = entry.value.freeArrowsPerEnd;
+            return SessionSummary(
+              id: entry.key,
+              date: entry.value.date,
+              roundName: entry.value.roundName,
+              freeDistanceM: entry.value.freeDistanceM,
+              freeFaceName: entry.value.freeFaceName,
+              total: aggregates[entry.key]!.total,
+              xCount: aggregates[entry.key]!.xCount,
+              hasXRing: entry.value.hasXRing,
+              arrowCount: arrowCount,
+              roundArrowCount: entry.value.roundArrowCount,
+              scoringStarted: entry.value.scoringStarted,
+              ended: entry.value.ended,
+              completedEndCount: round != null
+                  ? round.completedEndsForArrowCount(arrowCount)
+                  : freeArrowsPerEnd != null
+                  ? arrowCount ~/ freeArrowsPerEnd
+                  : arrowsByEnd[entry.key]?.length ?? 0,
+              totalEnds: round?.totalEnds,
+            );
+          }(),
       ]..sort((a, b) => b.date.compareTo(a.date));
       return result;
     });
@@ -753,6 +787,8 @@ class _SessionHeader {
     required this.freeFaceName,
     required this.roundArrowCount,
     required this.scoringStarted,
+    required this.ended,
+    required this.freeArrowsPerEnd,
     required this.spotCount,
     required this.hasXRing,
   });
@@ -764,6 +800,8 @@ class _SessionHeader {
   final String? freeFaceName;
   final int? roundArrowCount;
   final bool scoringStarted;
+  final bool ended;
+  final int? freeArrowsPerEnd;
 
   /// Spot count of the session's face; drives the duplicate-spot
   /// rule when folding the summary totals (1 = never penalized).

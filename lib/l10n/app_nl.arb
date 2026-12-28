@@ -597,6 +597,23 @@
   "newPaperDialogBody": "Gatregistratie begint opnieuw: pijlen op het nieuwe blazoen matchen niet langer met eerder gemaakte gaten. Pijlen die al in de lopende beurt zitten blijven op het oude blazoen.",
   "markNewPaper": "Nieuw blazoen markeren",
   "endSession": "Sessie beëindigen",
+  "sessionEnded": "Session ended",
+  "historyEnded": "Ended",
+  "historyEndedProgress": "Ended · {completed}/{total} ends",
+  "@historyEndedProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endSessionDialogTitle": "End session?",
+  "endSessionDialogBody": "This session will be final. You can review its score and statistics, but you won't be able to resume shooting or add arrows.",
+  "endSessionConfirm": "End session",
+  "done": "Done",
   "sessionActionsTooltip": "Sessieacties",
   "undoLastArrow": "Laatste pijl ongedaan maken",
   "duplicateSpotMiss": "Mis door dubbele spot: was {notation}, telt M",

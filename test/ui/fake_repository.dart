@@ -120,6 +120,7 @@ class FakeSessionRepository implements SessionRepository {
         autoBeginScoring: session.autoBeginScoring,
         newFaceFromEnd: session.newFaceFromEnd,
         arrows: session.arrows,
+        ended: session.ended,
       );
 
   @override
@@ -223,6 +224,9 @@ class FakeSessionRepository implements SessionRepository {
         arrowCount: session.stats.arrowCount,
         roundArrowCount: session.round?.arrowCount,
         scoringStarted: session.scoringStarted,
+        ended: session.ended,
+        completedEndCount: session.completedEndCount,
+        totalEnds: session.totalEnds,
       ),
   ];
 }

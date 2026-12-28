@@ -337,14 +337,28 @@ class HomeScreen extends ConsumerWidget {
     }
   }
 
-  /// History status, three-way: complete rounds get the check,
-  /// unfinished declared rounds show their scored-vs-declared
-  /// progress (a round that never left practice says so), and free
-  /// practice — which declares no arrow count — is never flagged as
-  /// incomplete.
+  /// History status: ended sessions are final and show their
+  /// completed-end progress (#164); naturally complete rounds get
+  /// the check; unfinished declared rounds show their
+  /// scored-vs-declared progress (a round that never left practice
+  /// says so); free practice — which declares no arrow count — is
+  /// never flagged as incomplete.
   Widget _historyStatus(BuildContext context, SessionSummary summary) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    if (summary.ended) {
+      return Text(
+        summary.totalEnds != null
+            ? l10n.historyEndedProgress(
+                summary.completedEndCount,
+                summary.totalEnds!,
+              )
+            : l10n.historyEnded,
+        style: theme.textTheme.labelMedium?.apply(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
     if (summary.isComplete) {
       return const Icon(Symbols.check_circle_rounded);
     }

@@ -504,6 +504,16 @@ measured against the same scenario.
   into a declared end — one undo press reopens it. Run records
   carry `arrowsPerEnd: null` for the unlimited setting; a chosen
   count records the count.
+- **Ending a session is final, parking is not** (2026-12-28, #164).
+  Back parks the live session and history resumes it; the explicit
+  **End session** action is a separate, confirmed transition that
+  sets `Sessions.ended` (schema v9) and opens a read-only summary.
+  Ended sessions keep their score, including a partial current end,
+  and remain in history/statistics with completed-end progress
+  (`Ended · 5/6 ends`), but accept no further arrows or transitions
+  and expose no resume path. The migration defaults `ended` to
+  false, so pre-#164 sessions keep their existing park/resume
+  behavior. Free practice uses the same final-end action.
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
   interface; the original sketch used presigned URLs minted by a

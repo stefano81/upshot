@@ -840,7 +840,7 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
     tooltip: AppLocalizations.of(context)!.sessionActionsTooltip,
     onSelected: (value) {
       if (value == 'end') {
-        ref.read(sessionProvider.notifier).parkSession();
+        unawaited(_confirmEndSession(context, ref));
       } else if (value == 'stats') {
         final session = ref.read(sessionProvider);
         if (session == null) return;
@@ -873,6 +873,35 @@ Widget _endSessionMenu(BuildContext context, WidgetRef ref) {
       ];
     },
   );
+}
+
+/// The final-end confirmation (#164): ending is irreversible, unlike
+/// Back/park, so it must be a deliberate choice. The session stays
+/// readable in its summary; only further scoring is closed.
+Future<void> _confirmEndSession(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.endSessionDialogTitle),
+      content: Text(l10n.endSessionDialogBody),
+      actions: [
+        TextButton(
+          key: const ValueKey('end-session-cancel'),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('end-session-confirm'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.endSessionConfirm),
+        ),
+      ],
+    ),
+  );
+  if (confirmed ?? false) {
+    ref.read(sessionProvider.notifier).endSession();
+  }
 }
 
 /// Fresh paper confirmation: the marker resets hole tracking, so a
@@ -1513,7 +1542,15 @@ class _SummaryView extends ConsumerWidget {
               session.face.radiusCm;
     return Scaffold(
       appBar: AppBar(
-        title: Text(session.roundName!),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            sessionAppBarTitleFor(l10n, session),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
         actions: [
           IconButton(
             key: const ValueKey('open-session-stats'),
@@ -1535,7 +1572,20 @@ class _SummaryView extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  Text(l10n.roundComplete, style: theme.textTheme.titleLarge),
+                  Text(
+                    session.ended ? l10n.sessionEnded : l10n.roundComplete,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  if (session.ended && session.totalEnds != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.historyEndedProgress(
+                        session.completedEndCount,
+                        session.totalEnds!,
+                      ),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text('${stats.total}', style: theme.textTheme.displayMedium),
                   const SizedBox(height: 4),
@@ -1556,7 +1606,7 @@ class _SummaryView extends ConsumerWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
-                  _PersonalBest(session: session),
+                  if (!session.ended) _PersonalBest(session: session),
                   if (session.equipment != null) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -1595,32 +1645,40 @@ class _SummaryView extends ConsumerWidget {
               // Chronological, like a paper scorecard — the live
               // strip during shooting is newest-first on purpose,
               // but a finished round reads top-down.
-              child: _EndsStrip(
-                ends: session.completedEnds,
-                face: session.face,
-              ),
+              // stats.ends includes a partial current end, which an
+              // ended session may legitimately carry.
+              child: _EndsStrip(ends: stats.ends, face: session.face),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: () =>
-                          ref.read(sessionProvider.notifier).restartRound(),
-                      child: Text(l10n.restartRound),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
+              child: session.ended
+                  ? FilledButton(
+                      key: const ValueKey('ended-done'),
                       onPressed: () =>
                           ref.read(sessionProvider.notifier).parkSession(),
-                      child: Text(l10n.newSessionTitle),
+                      child: Text(l10n.done),
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.tonal(
+                            onPressed: () => ref
+                                .read(sessionProvider.notifier)
+                                .restartRound(),
+                            child: Text(l10n.restartRound),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => ref
+                                .read(sessionProvider.notifier)
+                                .parkSession(),
+                            child: Text(l10n.newSessionTitle),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
