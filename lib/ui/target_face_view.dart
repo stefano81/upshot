@@ -190,6 +190,14 @@ class _TargetFaceViewState extends State<TargetFaceView> {
                   focal: _lensFocal,
                   contentSize: contentSize,
                   size: widget.lensSize,
+                  // The ghost hole uses the same physical geometry
+                  // as the placed marker, so the preview matches the
+                  // shot the release will create.
+                  contentMarkerRadius: impactMarkerRadius(
+                    layout.radius,
+                    widget.face,
+                    diameterMm: widget.markerDiameterMm,
+                  ),
                   // The same painter, re-rendered: vector content,
                   // crisp at any magnification. The crosshair stays
                   // glued to the focal point even when the clamps

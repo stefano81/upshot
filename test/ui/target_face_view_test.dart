@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/ui/impact_marker.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/target_face_view.dart';
 
@@ -226,5 +227,26 @@ void main() {
     );
     await gesture.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the lens ghost uses the physical marker radius', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: metricFace122,
+          currentArrows: const [],
+          knownHoles: const [],
+          markerDiameterMm: 6,
+          onArrow: (value, isX, spot, x, y, source) {},
+        ),
+      ),
+    );
+
+    final overlay = tester.widget<LensOverlay>(find.byType(LensOverlay));
+    final layout = SpotLayout.of(const Size(400, 400), metricFace122);
+    expect(
+      overlay.contentMarkerRadius,
+      impactMarkerRadius(layout.radius, metricFace122, diameterMm: 6),
+    );
   });
 }

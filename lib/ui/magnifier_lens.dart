@@ -29,6 +29,8 @@ import 'package:flutter/gestures.dart'
     show LongPressGestureRecognizer, TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
 
+import 'impact_marker.dart';
+
 /// The lens's slot in a surface's Stack. It listens to [focal] and
 /// rebuilds only itself while the press drags — the surface beneath
 /// (the photo's decode, the overlay's paths, the semantics nodes)
@@ -53,6 +55,7 @@ class LensOverlay extends StatefulWidget {
     required this.size,
     required this.child,
     this.excludeSemantics = false,
+    this.contentMarkerRadius,
   });
 
   /// The crosshair's position while the press holds, null when the
@@ -73,6 +76,12 @@ class LensOverlay extends StatefulWidget {
   /// surface's transient decoration does; the painted face's lens
   /// keeps the tree it always had.
   final bool excludeSemantics;
+
+  /// Radius in content pixels of the arrow hole a release will
+  /// create, or null when the surface has no physical marker scale
+  /// (the photo lens). The crosshair draws it at [MagnifierLens.scale]
+  /// so the preview matches the placed marker.
+  final double? contentMarkerRadius;
 
   @override
   State<LensOverlay> createState() => _LensOverlayState();
@@ -110,6 +119,7 @@ class _LensOverlayState extends State<LensOverlay> {
           focalPoint: focal,
           contentSize: widget.contentSize,
           diameter: widget.size.diameter,
+          contentMarkerRadius: widget.contentMarkerRadius,
           child: child!,
         );
         return Positioned(
@@ -326,6 +336,7 @@ class MagnifierLens extends StatelessWidget {
     required this.child,
     required this.diameter,
     this.scale = 3.0,
+    this.contentMarkerRadius,
   });
 
   /// The effective point, in [child]'s coordinate space — what the
@@ -349,6 +360,11 @@ class MagnifierLens extends StatelessWidget {
   /// Lens diameter, logical pixels — a [LensSize] diameter. The
   /// caller positions with it (and the matching lift).
   final double diameter;
+
+  /// Radius in content pixels of the arrow hole a release will
+  /// create. Null hides the ghost marker; the crosshair still
+  /// marks the exact point.
+  final double? contentMarkerRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -404,7 +420,11 @@ class MagnifierLens extends StatelessWidget {
                   child: child,
                 ),
               ),
-              const _Crosshair(),
+              _Crosshair(
+                holeRadius: contentMarkerRadius == null
+                    ? null
+                    : contentMarkerRadius! * scale,
+              ),
             ],
           ),
         ),
@@ -547,27 +567,41 @@ class _LensGestureDetectorState extends State<LensGestureDetector> {
   }
 }
 
-/// The + at the lens center, naming the effective point — where
-/// the release will land. Four bold arms around a central gap, so
-/// the mark points at the hit without covering it: the hole being
-/// aimed at stays visible. A white stroke over a dark under-stroke
-/// reads on any face color, gold or black.
+/// The crosshair at the lens center, naming the exact point a
+/// release will hit. When the surface has a physical marker scale,
+/// a ghost of the arrow hole is drawn in the middle and the arms'
+/// gap grows around it. The arms are muted light grey over a dark
+/// under-stroke, so they read on any face color without competing
+/// with the hole.
 class _Crosshair extends StatelessWidget {
-  const _Crosshair();
+  const _Crosshair({this.holeRadius});
+
+  /// The ghost hole's radius in lens pixels, already magnified.
+  final double? holeRadius;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.infinite, painter: _CrosshairPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.infinite,
+    painter: _CrosshairPainter(holeRadius: holeRadius),
+  );
 }
 
 class _CrosshairPainter extends CustomPainter {
+  const _CrosshairPainter({this.holeRadius});
+
+  final double? holeRadius;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    // One arm: from `gap` out to `reach` of center, along
-    // [direction]. The gap keeps the marked point itself visible.
-    const gap = 7.0;
-    const reach = 22.0;
+    final hole = holeRadius ?? 0;
+    // Keep the arms clear of the ghost: the default gap suits a
+    // bare crosshair, and it grows by a margin around the hole.
+    final gap = math.max(7.0, hole + 4);
+    final reach = gap + 15;
+    if (hole > 0) {
+      paintImpactMarker(canvas, center, hole, dimmed: false);
+    }
     void stroke(Offset direction, double strokeWidth, Color color) {
       final paint = Paint()
         ..strokeWidth = strokeWidth
@@ -588,10 +622,11 @@ class _CrosshairPainter extends CustomPainter {
     ];
     for (final direction in directions) {
       stroke(direction, 5, Colors.black54); // the under-stroke
-      stroke(direction, 2, Colors.white);
+      stroke(direction, 2, const Color(0xFFD8D8D8));
     }
   }
 
   @override
-  bool shouldRepaint(_CrosshairPainter oldDelegate) => false;
+  bool shouldRepaint(_CrosshairPainter oldDelegate) =>
+      oldDelegate.holeRadius != holeRadius;
 }
