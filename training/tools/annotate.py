@@ -33,7 +33,16 @@ STATUSES = {
     "base-audit": {"unreviewed", "clean", "reject", "skip"},
     "hole-eval": {"unreviewed", "ok", "reject", "skip"},
     "rim-eval": {"unreviewed", "ok", "reject", "skip"},
+    "image-annotation": {"unreviewed", "ok", "reject", "skip"},
 }
+FACE_TYPES = {
+    "single",
+    "spot",
+    "3spot-vertical",
+    "3spot-triangular",
+    "ifaa5-spot",
+}
+SINGLE_FACE_TYPES = {"single", "spot"}
 MAX_POST_BYTES = 2 << 20
 
 
@@ -66,6 +75,7 @@ class AnnotationStore:
         initial = item.get("initial", {})
         return {
             "status": initial.get("status", "unreviewed"),
+            "face_type": item.get("face_type", "single"),
             "holes": initial.get("holes", []),
             "damage": initial.get("damage", []),
             "rim": initial.get("rim", []),
@@ -79,7 +89,10 @@ class AnnotationStore:
             merged.append(
                 {
                     **item,
-                    "annotation": annotation or self._default(item),
+                    "annotation": {
+                        "face_type": item.get("face_type", "single"),
+                        **(annotation or self._default(item)),
+                    },
                 }
             )
         return merged
@@ -90,14 +103,19 @@ class AnnotationStore:
         if status not in allowed:
             raise ValueError(f"invalid status: {status!r}")
         width, height = item["width"], item["height"]
+        face_type = payload.get(
+            "face_type", item.get("face_type", "single")
+        )
+        if face_type not in FACE_TYPES:
+            raise ValueError(f"invalid face type: {face_type!r}")
 
         holes = []
         for hole in payload.get("holes", []):
             if not isinstance(hole, list) or len(hole) != 3:
                 raise ValueError("hole must be [spot, x, y]")
             spot, x, y = hole
-            if not isinstance(spot, int) or not 0 <= spot <= 2:
-                raise ValueError("hole spot must be 0, 1 or 2")
+            if not isinstance(spot, int) or not 0 <= spot <= 4:
+                raise ValueError("hole spot must be 0..4")
             if not (_finite(x) and _finite(y)):
                 raise ValueError("hole coordinates must be finite")
             if not (0 <= x < width and 0 <= y < height):
@@ -109,8 +127,8 @@ class AnnotationStore:
             if not isinstance(box, list) or len(box) != 5:
                 raise ValueError("damage must be [spot, x, y, width, height]")
             spot, x, y, w, h = box
-            if not isinstance(spot, int) or not 0 <= spot <= 2:
-                raise ValueError("damage spot must be 0, 1 or 2")
+            if not isinstance(spot, int) or not 0 <= spot <= 4:
+                raise ValueError("damage spot must be 0..4")
             if not all(_finite(value) for value in (x, y, w, h)):
                 raise ValueError("damage coordinates must be finite")
             if w <= 0 or h <= 0:
@@ -121,12 +139,29 @@ class AnnotationStore:
                 raise ValueError("damage box extends outside image")
             damage.append([spot, float(x), float(y), float(w), float(h)])
 
-        rim = []
         raw_rim = payload.get("rim", [])
-        if raw_rim:
-            if not isinstance(raw_rim, list) or len(raw_rim) != 4:
-                raise ValueError("rim must have four points or be empty")
-            for point in raw_rim:
+        if not isinstance(raw_rim, list):
+            raise ValueError("rim must be a list")
+        single_face = face_type in SINGLE_FACE_TYPES
+        is_flat = (
+            bool(raw_rim)
+            and isinstance(raw_rim[0], list)
+            and len(raw_rim[0]) == 2
+            and isinstance(raw_rim[0][0], (int, float))
+        )
+        raw_groups = [raw_rim] if is_flat else raw_rim
+        if single_face:
+            raw_groups = raw_groups[:1]
+        else:
+            max_groups = 5 if face_type == "ifaa5-spot" else 3
+            if len(raw_groups) > max_groups:
+                raise ValueError("too many rim groups for this face type")
+        groups = []
+        for group in raw_groups:
+            if not isinstance(group, list) or len(group) > 4:
+                raise ValueError("each rim group must have at most four points")
+            points = []
+            for point in group:
                 if not isinstance(point, list) or len(point) != 2:
                     raise ValueError("rim point must be [x, y]")
                 x, y = point
@@ -134,13 +169,16 @@ class AnnotationStore:
                     raise ValueError("rim coordinates must be finite")
                 if not (0 <= x < width and 0 <= y < height):
                     raise ValueError("rim point outside image")
-                rim.append([float(x), float(y)])
+                points.append([float(x), float(y)])
+            groups.append(points)
+        rim = groups[0] if single_face and groups else groups
 
         note = payload.get("note", "")
         if not isinstance(note, str) or len(note) > 2000:
             raise ValueError("note must be a string of at most 2000 chars")
         return {
             "status": status,
+            "face_type": face_type,
             "holes": holes,
             "damage": damage,
             "rim": rim,

@@ -8,6 +8,7 @@ from PIL import Image
 from tools.annotation_pack import (
     build_base_manifest,
     build_eval_manifest,
+    build_images_manifest,
     build_taskb_manifest,
     source_id_for,
     write_pack,
@@ -128,6 +129,18 @@ def test_taskb_pack_orders_rim_in_photo_frame(tmp_path) -> None:
         [50 * 0.64, 90 * 0.64],
         [10 * 0.64, 50 * 0.64],
     ]
+
+
+def test_images_pack_uses_given_paths(tmp_path) -> None:
+    first = tmp_path / "first.jpg"
+    second = tmp_path / "second.jpg"
+    _image(first)
+    _image(second)
+    manifest = build_images_manifest([first, second])
+    assert manifest["kind"] == "image-annotation"
+    assert len(manifest["items"]) == 2
+    assert manifest["items"][0]["face_type"] == "single"
+    assert manifest["items"][0]["initial"]["rim"] == []
 
 
 def test_write_pack_remaps_annotations_by_image_path(tmp_path) -> None:

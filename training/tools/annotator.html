@@ -42,11 +42,21 @@
   <button id="modeHole" title="Add hole centers (H)">Hole (H)</button>
   <button id="modeDamage" title="Draw damage boxes (D)">Damage (D)</button>
   <button id="modeRim" title="Place four rim points (R)">Rim (R)</button>
+  <span>Face:</span>
+  <select id="faceType" title="Face type for this image">
+    <option value="single">single</option>
+    <option value="spot">single 5-zone spot</option>
+    <option value="3spot-vertical">3-spot vertical</option>
+    <option value="3spot-triangular">3-spot triangular</option>
+    <option value="ifaa5-spot">IFAA 5-spot (dice)</option>
+  </select>
   <span>Spot:</span>
   <select id="spot">
     <option value="0">0</option>
     <option value="1">1</option>
     <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
   </select>
   <button id="zoomOut" title="Zoom out">−</button>
   <button id="zoomFit" title="Fit (F)">Fit</button>
@@ -75,6 +85,8 @@
       Click to add a hole. Drag for a damage box. Click a gray
       suggestion to accept it. Right-click or Delete removes the
       selected annotation. Ctrl/Cmd+S saves.
+      IFAA 5-spot numbering: 0 = center, 1 = top-left, 2 = top-right,
+      3 = bottom-left, 4 = bottom-right.
     </p>
   </div>
 </div>
@@ -85,11 +97,12 @@ const ctx = canvas.getContext('2d');
 const mag = $('magnifier');
 const mctx = mag.getContext('2d');
 const viewport = $('viewport');
-const colors = ['#ff4040', '#40c040', '#4080ff'];
+const colors = ['#ff4040', '#40c040', '#4080ff', '#ffb040', '#c060ff'];
 const statuses = {
   'base-audit': ['unreviewed', 'clean', 'reject', 'skip'],
   'hole-eval': ['unreviewed', 'ok', 'reject', 'skip'],
   'rim-eval': ['unreviewed', 'ok', 'reject', 'skip'],
+  'image-annotation': ['unreviewed', 'ok', 'reject', 'skip'],
 };
 let manifest = null;
 let items = [];
@@ -101,6 +114,7 @@ let mode = 'hole';
 let selected = null;
 let drag = null;
 let dragRim = null;
+let rimGroups = [];
 let saveTimer = null;
 let dirty = false;
 
@@ -110,7 +124,11 @@ async function init() {
   const response = await fetch('/api/manifest');
   manifest = await response.json();
   items = manifest.items;
-  setMode(manifest.kind === 'rim-eval' ? 'rim' : 'hole');
+  setMode(
+    manifest.kind === 'rim-eval' || manifest.kind === 'image-annotation'
+      ? 'rim'
+      : 'hole',
+  );
   const status = $('status');
   status.innerHTML = '';
   for (const value of statuses[manifest.kind]) {
@@ -127,7 +145,12 @@ async function init() {
     annotation().note = event.target.value;
     scheduleSave();
   });
-  $('spot').addEventListener('change', () => {});
+  $('spot').addEventListener('change', () => draw());
+  $('faceType').addEventListener('change', () => {
+    annotation().face_type = $('faceType').value;
+    updateFaceControls();
+    changed();
+  });
   $('prev').onclick = () => show(index - 1);
   $('next').onclick = () => show(index + 1);
   $('saveNext').onclick = saveAndNext;
@@ -146,6 +169,38 @@ async function init() {
     if (dirty) navigator.sendBeacon('/api/save', JSON.stringify(payload()));
   });
   show(0);
+}
+
+function normalizeRim(raw) {
+  if (!raw || !raw.length) return [];
+  if (typeof raw[0][0] === 'number') return [raw];
+  return raw;
+}
+
+function spotForPoint(x, y) {
+  // Holes are marked across the sheet while the spot selector stays
+  // where it was; the nearest rim group is the reliable assignment.
+  if (rimGroups.length <= 1) return Number($('spot').value) || 0;
+  let best = 0;
+  let bestDistance = Infinity;
+  rimGroups.forEach((group, spot) => {
+    if (!group.length) return;
+    const cx = group.reduce((sum, point) => sum + point[0], 0) / group.length;
+    const cy = group.reduce((sum, point) => sum + point[1], 0) / group.length;
+    const distance = (x - cx) ** 2 + (y - cy) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = spot;
+    }
+  });
+  return best;
+}
+
+function updateFaceControls() {
+  const faceType = $('faceType').value;
+  const single = faceType === 'single' || faceType === 'spot';
+  $('spot').disabled = single;
+  if (single) $('spot').value = '0';
 }
 
 function setMode(value) {
@@ -167,8 +222,11 @@ async function show(nextIndex) {
   $('counter').textContent = `${index + 1} / ${items.length}`;
   $('itemId').textContent = `${current.id} · ${current.source_id}`;
   $('status').value = annotation().status;
+  $('faceType').value = annotation().face_type || current.face_type || 'single';
   $('spot').value = String(current.spot);
   $('note').value = annotation().note || '';
+  rimGroups = normalizeRim(annotation().rim);
+  updateFaceControls();
   document.title = `${current.id} — annotator`;
   image = new Image();
   image.onload = () => { fit(); updateSidebar(); };
@@ -249,9 +307,11 @@ function draw() {
       ctx.strokeRect(x - 2 / zoom, y - 2 / zoom, w + 4 / zoom, h + 4 / zoom);
     }
   });
-  const rim = ann.rim || [];
-  if (rim.length) {
-    ctx.strokeStyle = '#00e5ff';
+  const labels = ['T', 'R', 'B', 'L'];
+  rimGroups.forEach((rim, spot) => {
+    if (!rim.length) return;
+    const color = colors[spot] || '#00e5ff';
+    ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(1, 1.5 / zoom);
     ctx.beginPath();
     ctx.moveTo(rim[0][0], rim[0][1]);
@@ -260,20 +320,23 @@ function draw() {
     }
     if (rim.length === 4) ctx.closePath();
     ctx.stroke();
-    const labels = ['T', 'R', 'B', 'L'];
     rim.forEach(([x, y], i) => {
-      cross(x, y, '#00e5ff', radius);
-      ctx.fillStyle = '#00e5ff';
+      cross(x, y, color, radius);
+      ctx.fillStyle = color;
       ctx.font = `${Math.max(11, 13 / zoom)}px system-ui`;
-      ctx.fillText(labels[i], x + radius + 2, y - radius - 2);
-      if (selected && selected.type === 'rim' && selected.index === i) {
+      const label = rimGroups.length > 1 ? `${spot}${labels[i]}` : labels[i];
+      ctx.fillText(label, x + radius + 2, y - radius - 2);
+      if (
+        selected && selected.type === 'rim' &&
+        selected.spot === spot && selected.index === i
+      ) {
         ctx.strokeStyle = '#fff';
         ctx.setLineDash([4 / zoom, 3 / zoom]);
         ctx.beginPath(); ctx.arc(x, y, radius + 3 / zoom, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
     });
-  }
+  });
   if (drag && drag.current) {
     const [x0, y0] = drag.start;
     const [x1, y1] = drag.current;
@@ -296,10 +359,16 @@ function hitTest(x, y) {
   const ann = annotation();
   const tolerance = Math.max(6, 10 / zoom);
   if (mode === 'rim') {
-    const rim = ann.rim || [];
-    for (let i = rim.length - 1; i >= 0; i--) {
-      if (Math.hypot(rim[i][0] - x, rim[i][1] - y) <= tolerance) {
-        return { type: 'rim', index: i };
+    const currentSpot = Number($('spot').value);
+    const order = [currentSpot, 0, 1, 2, 3, 4].filter(
+      (spot, index, all) => all.indexOf(spot) === index,
+    );
+    for (const spot of order) {
+      const rim = rimGroups[spot] || [];
+      for (let i = rim.length - 1; i >= 0; i--) {
+        if (Math.hypot(rim[i][0] - x, rim[i][1] - y) <= tolerance) {
+          return { type: 'rim', spot, index: i };
+        }
       }
     }
   }
@@ -329,14 +398,18 @@ function onMouseDown(event) {
   if (event.button !== 0) return;
   const [x, y] = toImage(event);
   if (mode === 'rim') {
+    const spot = Number($('spot').value);
     const hit = hitTest(x, y);
     if (hit && hit.type === 'rim') {
       selected = hit;
-      dragRim = hit.index;
-    } else if (annotation().rim.length < 4) {
-      annotation().rim.push([x, y]);
-      selected = { type: 'rim', index: annotation().rim.length - 1 };
-      changed();
+      dragRim = hit;
+    } else {
+      const group = rimGroups[spot] || (rimGroups[spot] = []);
+      if (group.length < 4) {
+        group.push([x, y]);
+        selected = { type: 'rim', spot, index: group.length - 1 };
+        changed();
+      }
     }
     return;
   }
@@ -354,7 +427,7 @@ function onMouseDown(event) {
     selected = hit;
     draw();
   } else {
-    annotation().holes.push([Number($('spot').value), x, y]);
+    annotation().holes.push([spotForPoint(x, y), x, y]);
     selected = { type: 'hole', index: annotation().holes.length - 1 };
     changed();
   }
@@ -365,7 +438,7 @@ function onMouseMove(event) {
   $('coords').textContent = `x ${x.toFixed(1)}, y ${y.toFixed(1)}`;
   drawMagnifier(x, y);
   if (dragRim !== null) {
-    annotation().rim[dragRim] = [x, y];
+    rimGroups[dragRim.spot][dragRim.index] = [x, y];
     draw();
   } else if (drag) {
     drag.current = [x, y];
@@ -385,7 +458,7 @@ function onMouseUp() {
   const x = Math.min(x0, x1), y = Math.min(y0, y1);
   const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
   if (w >= 2 && h >= 2) {
-    annotation().damage.push([Number($('spot').value), x, y, w, h]);
+    annotation().damage.push([spotForPoint(x, y), x, y, w, h]);
     selected = { type: 'damage', index: annotation().damage.length - 1 };
     changed();
   }
@@ -407,7 +480,9 @@ function removeSelected() {
   if (!selected) return;
   if (selected.type === 'hole') annotation().holes.splice(selected.index, 1);
   if (selected.type === 'damage') annotation().damage.splice(selected.index, 1);
-  if (selected.type === 'rim') annotation().rim.splice(selected.index, 1);
+  if (selected.type === 'rim') {
+    rimGroups[selected.spot].splice(selected.index, 1);
+  }
   selected = null;
   changed();
 }
@@ -447,9 +522,13 @@ function updateSidebar() {
     `<li>#${i + 1} spot ${d[0]} ${d[3].toFixed(0)}×${d[4].toFixed(0)}` +
     `<button data-damage="${i}">×</button></li>`,
   ).join('');
-  $('rim').innerHTML = (ann.rim || []).map((p, i) =>
-    `<li>${['T', 'R', 'B', 'L'][i]} (${p[0].toFixed(1)}, ${p[1].toFixed(1)})` +
-    `<button data-rim="${i}">×</button></li>`,
+  const labels = ['T', 'R', 'B', 'L'];
+  $('rim').innerHTML = rimGroups.map((group, spot) =>
+    group.map((p, i) =>
+      `<li>${rimGroups.length > 1 ? `spot ${spot} ` : ''}${labels[i]} ` +
+      `(${p[0].toFixed(1)}, ${p[1].toFixed(1)})` +
+      `<button data-rim-spot="${spot}" data-rim-index="${i}">×</button></li>`,
+    ).join(''),
   ).join('');
   document.querySelectorAll('[data-hole]').forEach(button => {
     button.onclick = () => {
@@ -465,9 +544,10 @@ function updateSidebar() {
       changed();
     };
   });
-  document.querySelectorAll('[data-rim]').forEach(button => {
+  document.querySelectorAll('[data-rim-spot]').forEach(button => {
     button.onclick = () => {
-      ann.rim.splice(Number(button.dataset.rim), 1);
+      const spot = Number(button.dataset.rimSpot);
+      rimGroups[spot].splice(Number(button.dataset.rimIndex), 1);
       selected = null;
       changed();
     };
@@ -483,12 +563,15 @@ function updateSidebar() {
 }
 
 function payload() {
+  const faceType = annotation().face_type || 'single';
+  const single = faceType === 'single' || faceType === 'spot';
   return {
     id: current.id,
     status: annotation().status,
+    face_type: faceType,
     holes: annotation().holes,
     damage: annotation().damage,
-    rim: annotation().rim || [],
+    rim: single ? (rimGroups[0] || []) : rimGroups,
     note: annotation().note || '',
   };
 }

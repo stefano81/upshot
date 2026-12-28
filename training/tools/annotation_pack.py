@@ -216,6 +216,52 @@ def _photo_frame_rim(points) -> list[list[float]]:
     return [list(top), list(right), list(bottom), list(left)]
 
 
+def build_images_manifest(
+    paths: list[Path], *, kind: str = "image-annotation"
+) -> dict[str, object]:
+    """A pack from arbitrary local images, classified while annotating.
+
+    New photos have no calibration pre-load. The annotator lets the
+    user mark each image as single, vertical 3-spot, or triangular
+    3-spot and records rim/hole/damage geometry per spot.
+    """
+    images = []
+    for path in paths:
+        if path.is_dir():
+            images.extend(
+                sorted(
+                    candidate
+                    for candidate in path.rglob("*")
+                    if candidate.suffix.lower()
+                    in {".jpg", ".jpeg", ".png", ".webp"}
+                )
+            )
+        elif path.is_file():
+            images.append(path)
+    items = []
+    for path in images:
+        item = _item(
+            f"image-{len(items):03d}",
+            path,
+            face_type=(
+                "ifaa5-spot"
+                if "ifaa" in (part.lower() for part in path.parts)
+                else "single"
+            ),
+            source_id=source_id_for(path),
+            spot=0,
+        )
+        item["initial"] = {
+            "status": "unreviewed",
+            "holes": [],
+            "damage": [],
+            "rim": [],
+            "note": "",
+        }
+        items.append(item)
+    return {"version": 1, "kind": kind, "items": items}
+
+
 def build_taskb_manifest(
     debug_root: Path, *, limit: int = 60, split: str = "test"
 ) -> dict[str, object]:
@@ -324,17 +370,24 @@ def write_pack(manifest: dict[str, object], out_dir: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pack", choices=("bases", "eval", "taskb"))
+    parser.add_argument(
+        "pack", choices=("bases", "eval", "taskb", "images")
+    )
     parser.add_argument("--debug-root", type=Path, default=DEFAULT_DEBUG_ROOT)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("paths", nargs="*")
     args = parser.parse_args()
 
     if args.pack == "bases":
         manifest = build_base_manifest(args.debug_root)
     elif args.pack == "eval":
         manifest = build_eval_manifest(args.debug_root)
-    else:
+    elif args.pack == "taskb":
         manifest = build_taskb_manifest(args.debug_root)
+    else:
+        if not args.paths:
+            parser.error("images requires at least one path")
+        manifest = build_images_manifest([Path(path) for path in args.paths])
     path = write_pack(manifest, args.out)
     print(f"wrote {len(manifest['items'])} items -> {path}")
 

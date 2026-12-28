@@ -11,7 +11,7 @@ from PIL import Image
 from tools.annotate import AnnotationStore, AnnotatorServer, Handler
 
 
-def _manifest(tmp_path, kind="hole-eval") -> None:
+def _manifest(tmp_path, kind="hole-eval", face_type="single") -> None:
     image = tmp_path / "image.png"
     Image.fromarray(np.zeros((64, 64, 3), dtype=np.uint8)).save(image)
     (tmp_path / "manifest.json").write_text(
@@ -23,7 +23,7 @@ def _manifest(tmp_path, kind="hole-eval") -> None:
                     {
                         "id": "item-0",
                         "path": str(image),
-                        "face_type": "single",
+                        "face_type": face_type,
                         "source_id": "source",
                         "spot": 0,
                         "width": 64,
@@ -81,13 +81,61 @@ def test_rim_points_persist_and_export(tmp_path) -> None:
     assert record["rim"] == rim
 
 
-def test_rim_requires_four_points(tmp_path) -> None:
+def test_rim_rejects_too_many_points(tmp_path) -> None:
     _manifest(tmp_path, kind="rim-eval")
     store = AnnotationStore(tmp_path / "manifest.json")
-    with pytest.raises(ValueError, match="four points"):
+    with pytest.raises(ValueError, match="at most four points"):
         store.save_item(
-            {"id": "item-0", "status": "ok", "rim": [[1, 2], [3, 4]]}
+            {
+                "id": "item-0",
+                "status": "ok",
+                "rim": [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]],
+            }
         )
+
+
+def test_multispot_rim_groups_round_trip(tmp_path) -> None:
+    _manifest(tmp_path, kind="image-annotation", face_type="3spot-triangular")
+    store = AnnotationStore(tmp_path / "manifest.json")
+    rim = [
+        [[1, 2], [3, 4], [5, 6], [7, 8]],
+        [[9, 10], [11, 12], [13, 14], [15, 16]],
+        [],
+    ]
+    annotation = store.save_item(
+        {
+            "id": "item-0",
+            "status": "ok",
+            "face_type": "3spot-triangular",
+            "rim": rim,
+        }
+    )
+    assert annotation["rim"] == rim
+    reloaded = AnnotationStore(tmp_path / "manifest.json")
+    assert reloaded.merged_items()[0]["annotation"]["rim"] == rim
+
+
+def test_ifaa_five_spot_rim_groups_round_trip(tmp_path) -> None:
+    _manifest(tmp_path, kind="image-annotation", face_type="ifaa5-spot")
+    store = AnnotationStore(tmp_path / "manifest.json")
+    rim = [
+        [[1, 2], [3, 4], [5, 6], [7, 8]],
+        [[9, 10], [11, 12], [13, 14], [15, 16]],
+        [],
+        [],
+        [],
+    ]
+    annotation = store.save_item(
+        {
+            "id": "item-0",
+            "status": "ok",
+            "face_type": "ifaa5-spot",
+            "rim": rim,
+        }
+    )
+    assert annotation["rim"] == rim
+    reloaded = AnnotationStore(tmp_path / "manifest.json")
+    assert reloaded.merged_items()[0]["annotation"]["rim"] == rim
 
 
 def test_base_audit_accepts_clean_status(tmp_path) -> None:
