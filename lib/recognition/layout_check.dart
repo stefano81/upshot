@@ -41,6 +41,7 @@ import 'dart:math' as math;
 import 'package:image/image.dart' as img;
 
 import '../domain/target_face.dart';
+import 'face_contracts.dart';
 
 /// One expected color boundary: [color] becomes dominant at [at]
 /// (a fraction of the face radius).
@@ -179,20 +180,6 @@ class SpotLayoutCheck {
 /// on the rectified canvas where the rim is the canvas edge: the
 /// black and white bands are part of what must be verified on
 /// 10-zone faces.
-const Map<String, (int, int, int)> _zonePalette = {
-  'G': (255, 214, 10), // gold (10/9)
-  'R': (227, 28, 35), // red (8/7)
-  'B': (0, 158, 224), // blue (6/5)
-  'K': (24, 24, 24), // black (4/3)
-  'W': (248, 248, 242), // white (2/1)
-};
-
-/// The classification tolerance wa_ink has proven on the real debug
-/// photos: shading and JPEG must not break it.
-const double _tolerance = 80.0;
-
-const List<String> _paletteOrder = ['G', 'R', 'B', 'K', 'W'];
-
 /// The boundaries the metric family implies for [face]: gold ends
 /// at 2/zoneCount, red at 4/zoneCount, blue at its ink-run end,
 /// black (10-zone faces only) at 8/zoneCount. White begins where
@@ -210,10 +197,19 @@ List<LayoutBoundary> expectedBoundaries(TargetFace face) {
   return boundaries;
 }
 
-String? _classify(int r, int g, int b) {
+/// Classifies a pixel against [palette] within [tolerance] — the
+/// appearance profile's data, threaded from the face type (#185);
+/// the palette no longer lives here as an anonymous WA constant.
+String? _classify(
+  int r,
+  int g,
+  int b,
+  Map<String, (int, int, int)> palette,
+  double tolerance,
+) {
   String? best;
-  var bestDistance = _tolerance;
-  for (final entry in _zonePalette.entries) {
+  var bestDistance = tolerance;
+  for (final entry in palette.entries) {
     final (zr, zg, zb) = entry.value;
     final d = math.sqrt(
       (r - zr) * (r - zr) + (g - zg) * (g - zg) + (b - zb) * (b - zb),
@@ -233,6 +229,7 @@ LayoutCheckResult checkLayout(
   TargetFace face, {
   LayoutCheckThresholds thresholds = const LayoutCheckThresholds(),
 }) {
+  final profile = FaceAppearanceProfile.of(face);
   final expected = expectedBoundaries(face);
   if (layoutCheckStepsAside(face)) {
     return LayoutCheckResult(
@@ -286,7 +283,14 @@ LayoutCheckResult checkLayout(
         }
         final p = rectified.getPixel(x, y);
         final label =
-            _classify(p.r.round(), p.g.round(), p.b.round()) ?? 'other';
+            _classify(
+              p.r.round(),
+              p.g.round(),
+              p.b.round(),
+              profile.zonePalette,
+              profile.inkTolerance,
+            ) ??
+            'other';
         counts[label] = (counts[label] ?? 0) + 1;
         total++;
         if (label == 'other') unclassifiable++;
@@ -386,8 +390,8 @@ LayoutCheckResult checkLayout(
   final expectedColors = {'G', ...expected.map((b) => b.color)};
   final measuredOrder = measured.keys.where(expectedColors.contains).toList();
   for (var i = 1; i < measuredOrder.length; i++) {
-    if (_paletteOrder.indexOf(measuredOrder[i]) <=
-        _paletteOrder.indexOf(measuredOrder[i - 1])) {
+    if (profile.paletteOrder.indexOf(measuredOrder[i]) <=
+        profile.paletteOrder.indexOf(measuredOrder[i - 1])) {
       return result(
         verdict: LayoutVerdict.mismatch,
         reason: 'color order inverted: ${measuredOrder.join('→')}',
