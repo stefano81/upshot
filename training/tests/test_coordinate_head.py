@@ -124,3 +124,34 @@ def test_regression_head_overfits_small_synthetic_set() -> None:
         optimizer.step()
     assert measure() < initial
     assert measure() < 0.10
+
+def test_multi_point_heads() -> None:
+    """#183: both head families extend from 4 points to 2M (two
+    rings x M ray points) — the parameterization the ring-point
+    convention trains on."""
+    coordinate = RimCoordinateNet(points=16)
+    keypoints, x_logits, y_logits = coordinate(torch.randn(2, 3, 512, 512))
+    assert keypoints.shape == (2, 16, 2)
+    assert x_logits.shape == (2, 16, 512)
+    assert y_logits.shape == (2, 16, 512)
+    assert float(keypoints.min()) >= 0.0
+    assert float(keypoints.max()) <= 1.0
+
+    regression = RimRegressionNet(points=16)
+    points = regression(torch.randn(2, 3, 512, 512))
+    assert points.shape == (2, 16, 2)
+    assert float(points.min()) >= 0.0
+    assert float(points.max()) <= 1.0
+
+
+def test_multi_point_coordinate_loss() -> None:
+    """The soft-label loss is point-count agnostic; 16 channels
+    train under the same objective as 4."""
+    loss_fn = CoordinateLoss(bins=64)
+    target = torch.rand(2, 16, 2)
+    x_logits = torch.randn(2, 16, 64)
+    y_logits = torch.randn(2, 16, 64)
+    loss, parts = loss_fn(x_logits, y_logits, target)
+    assert loss.shape == ()
+    assert float(loss) > 0.0
+    assert set(parts) == {"x", "y"}

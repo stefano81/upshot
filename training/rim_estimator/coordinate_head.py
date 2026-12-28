@@ -38,13 +38,13 @@ def coordinate_expectation(logits: torch.Tensor) -> torch.Tensor:
 class RimCoordinateNet(nn.Module):
     """SimCC-style 1-D coordinate classification for four rim points."""
 
-    def __init__(self, width: float = 1.0, bins: int = 512):
+    def __init__(self, width: float = 1.0, bins: int = 512, points: int = 4):
         super().__init__()
         self.bins = bins
         self.backbone = TinyFpn(width)
         cin = self.backbone.out_channels
-        self.x_head = nn.Conv1d(cin, 4, kernel_size=1)
-        self.y_head = nn.Conv1d(cin, 4, kernel_size=1)
+        self.x_head = nn.Conv1d(cin, points, kernel_size=1)
+        self.y_head = nn.Conv1d(cin, points, kernel_size=1)
 
     def forward(
         self, x: torch.Tensor
@@ -73,7 +73,7 @@ class RimRegressionNet(nn.Module):
     """Direct normalized-coordinate regression from coarse spatial
     features. A deliberately simple baseline for the readout study."""
 
-    def __init__(self, width: float = 1.0, hidden: int = 64):
+    def __init__(self, width: float = 1.0, hidden: int = 64, points: int = 4):
         super().__init__()
         self.backbone = TinyFpn(width)
         cin = self.backbone.out_channels
@@ -82,13 +82,13 @@ class RimRegressionNet(nn.Module):
             nn.Flatten(),
             nn.Linear(cin * 4 * 4, hidden),
             nn.ReLU6(inplace=True),
-            nn.Linear(hidden, 8),
+            nn.Linear(hidden, 2 * points),
             nn.Sigmoid(),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         features = self.pool(self.backbone(x))
-        return self.head(features).reshape(-1, 4, 2)
+        return self.head(features).reshape(-1, self.head[-2].out_features // 2, 2)
 
 
 class CoordinateLoss(nn.Module):
@@ -166,3 +166,15 @@ if __name__ == "__main__":
     net = RimRegressionNet()
     assert net(torch.randn(2, 3, 512, 512)).shape == (2, 4, 2)
     print("  regression output shape OK")
+    for net in (
+        RimCoordinateNet(points=16),
+        RimRegressionNet(points=16),
+    ):
+        params = sum(p.numel() for p in net.parameters())
+        out = (
+            net(torch.randn(1, 3, 512, 512))[0]
+            if isinstance(net, RimCoordinateNet)
+            else net(torch.randn(1, 3, 512, 512))
+        )
+        assert out.shape[-2:] == (16, 2), out.shape
+        print(f"  16-point {type(net).__name__}: {params:,} params OK")
