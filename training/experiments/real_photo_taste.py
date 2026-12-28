@@ -19,6 +19,13 @@ Three rows on the same photos:
   only (the reported #183 configuration), predicting on real
   photos zero-shot; predictions through the same incidence
   solver. The new pipeline end-to-end.
+- ``simcc-16-ft`` (with --finetune-epochs) — the same head after
+  fine-tuning on the pack's train split: real photos only (no
+  synthetic mixing — shared BatchNorm statistics were measured to
+  hurt both domains), ray-point labels derived exactly from the
+  recorded homographies, faces grouped by round so the held-out
+  rounds stay held out. The plan's pretrain→fine-tune recipe,
+  applied to the measured synthetic→real gap.
 
 Overlays (predicted points, fitted rim, ground-truth rim) are
 written for human eyeballs — the harness reports numbers, the
@@ -26,7 +33,7 @@ overlays carry the visual verdict.
 
 Usage (from training/):
   uv run python -m experiments.real_photo_taste
-  uv run python -m experiments.real_photo_taste --epochs 8
+  uv run python -m experiments.real_photo_taste --finetune-epochs 6
 """
 
 from __future__ import annotations
@@ -125,9 +132,47 @@ def fit_pipeline(
     return estimate
 
 
+class RealPackTrain(torch.utils.data.Dataset):
+    """The pack's train split as (photo, ray-point labels): real
+    photographs, labels exact from the recorded homographies. The
+    split policy holds out whole rounds, so fine-tuning faces and
+    evaluation faces are disjoint."""
+
+    def __init__(self, pack: Path, per_ring: int, inner: float):
+        self.pack = pack
+        self.per_ring = per_ring
+        self.inner = inner
+        self.samples = [
+            json.loads(line)
+            for line in open(pack / "samples.jsonl")
+            if json.loads(line)["face_type"] == "single"
+            and json.loads(line)["split"] == "train"
+        ]
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, index: int):
+        sample = self.samples[index]
+        photo = load_photo(self.pack / sample["photo"])
+        photo_to_spot = torch.tensor(
+            sample["photo_to_spot"], dtype=torch.float64
+        )
+        canvas = photo.shape[-1] - 1
+        points = torch.stack(
+            [
+                ray_points_from_homography(photo_to_spot, radius, self.per_ring)
+                for radius in (1.0, self.inner)
+            ]
+        ).float() / canvas
+        return photo, points
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=8)
+    parser.add_argument("--finetune-epochs", type=int, default=0)
+    parser.add_argument("--finetune-lr", type=float, default=3e-4)
     parser.add_argument("--train-size", type=int, default=2400)
     parser.add_argument("--points-per-ring", type=int, default=8)
     parser.add_argument("--inner-radius", type=float, default=0.8)
@@ -178,6 +223,35 @@ def main() -> None:
         "oracle-rays": [],
         "simcc-16": [],
     }
+    fine_tuned = None
+    if args.finetune_epochs > 0:
+        rows["simcc-16-ft"] = []
+    if args.finetune_epochs > 0:
+        # Fine-tune on real photos only, from the pretrained state,
+        # at a lower rate — then evaluate both states on the same
+        # held-out samples.
+        import copy
+
+        fine_tuned = copy.deepcopy(model)
+        real_train = RealPackTrain(args.pack, per_ring, args.inner_radius)
+        print(f"fine-tuning on {len(real_train)} real train samples")
+        real_loader = DataLoader(real_train, batch_size=8, shuffle=True)
+
+        def real_step(current, batch):
+            images = batch[0].to(args.device)
+            target = batch[1].to(args.device).reshape(images.shape[0], -1, 2)
+            _, x_logits, y_logits = current(images)
+            return loss_fn(x_logits, y_logits, target)
+
+        Trainer(
+            fine_tuned,
+            real_step,
+            lr=args.finetune_lr,
+            epochs=args.finetune_epochs,
+            device=args.device,
+        ).fit(real_loader)
+        fine_tuned.eval()
+
     args.out.mkdir(parents=True, exist_ok=True)
     with torch.no_grad():
         for sample in singles:
@@ -210,13 +284,23 @@ def main() -> None:
                 evaluate_estimate(photo_to_spot, oracle_fit, inner)
             )
 
-            # The new pipeline, zero-shot.
-            pred = model(photo.unsqueeze(0).to(args.device))[0].cpu()
-            pred_px = pred.reshape(-1, 2).double() * (photo.shape[-1] - 1)
-            fitted = fit_pipeline(pred_px, inner, per_ring)
-            rows["simcc-16"].append(
-                evaluate_estimate(photo_to_spot, fitted, inner)
-            )
+            # The new pipeline, zero-shot and (when requested)
+            # fine-tuned on the pack's train split.
+            for name, head in (
+                ("simcc-16", model),
+                *(() if fine_tuned is None else (("simcc-16-ft", fine_tuned),)),
+            ):
+                pred = head(photo.unsqueeze(0).to(args.device))[0].cpu()
+                pred_px = pred.reshape(-1, 2).double() * (photo.shape[-1] - 1)
+                fitted = fit_pipeline(pred_px, inner, per_ring)
+                rows[name].append(
+                    evaluate_estimate(photo_to_spot, fitted, inner)
+                )
+                if name == "simcc-16":
+                    zero_shot_fit = fitted
+                    zero_shot_points = pred_px
+            fitted = zero_shot_fit
+            pred_px = zero_shot_points
 
             # Overlay: predictions and fitted rim against the
             # recorded rim, for the human eyeball.
