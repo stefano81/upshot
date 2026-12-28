@@ -11,10 +11,10 @@
 /// native resolution, which is expected and fine.
 ///
 /// Positioning is the caller's: a `Positioned` in the surface's
-/// Stack, the lens centered `lift` above the focal point so the
-/// finger never covers the crosshair. Not clamped in v1 — pointing
-/// at the very top of a surface lets the lens overflow the view;
-/// that region is background in practice.
+/// Stack. The shared [placeLens] keeps the lens clear of the finger
+/// — above the focal point when it fits, below near the top edge —
+/// and clamps it to the surface, so the contact point no longer
+/// covers the crosshair.
 ///
 /// [LensGestureDetector] is the lens's gesture half: the tap and
 /// the fast press-and-hold that opens it. [LensSize] is its size
@@ -38,7 +38,14 @@ import 'package:material_ui/material_ui.dart';
 /// [child] is the surface's content, handed to the magnifier; it is
 /// built by the surface, so it refreshes when the surface does (a
 /// new calibration, a confirmed arrow), never on a focal change.
-class LensOverlay extends StatelessWidget {
+///
+/// Placement is relative to the contact point: above it when there
+/// is room, below it near the top edge, and to the roomier side when
+/// neither vertical slot fits. The lens stays inside [contentSize]
+/// where the surface can hold it. The magnified content still centers
+/// on [focal], so moving the lens never moves the crosshair or the
+/// point placed on release.
+class LensOverlay extends StatefulWidget {
   const LensOverlay({
     super.key,
     required this.focal,
@@ -68,35 +75,244 @@ class LensOverlay extends StatelessWidget {
   final bool excludeSemantics;
 
   @override
+  State<LensOverlay> createState() => _LensOverlayState();
+}
+
+class _LensOverlayState extends State<LensOverlay> {
+  /// The side used on the previous focal update. Keeping it across
+  /// the drag is what gives placement its hysteresis.
+  LensSide? _side;
+
+  @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Offset?>(
-      valueListenable: focal,
+      valueListenable: widget.focal,
       // Built once per surface build and reused across the drag:
       // the magnifier re-renders it, but the widget — and the
       // element subtree under it — is the same one.
-      child: child,
+      child: widget.child,
       builder: (context, focal, child) {
-        if (focal == null) return const SizedBox.shrink();
+        if (focal == null) {
+          _side = null;
+          return const SizedBox.shrink();
+        }
+        final placement = placeLens(
+          focal: focal,
+          bounds: widget.contentSize,
+          diameter: widget.size.diameter,
+          // The lift carries the diameter/2 + clearance; the
+          // placement only needs the clearance itself.
+          clearance: widget.size.lift - widget.size.diameter / 2,
+          previousSide: _side,
+        );
+        _side = placement.side;
         final lens = MagnifierLens(
           focalPoint: focal,
-          contentSize: contentSize,
-          diameter: size.diameter,
+          contentSize: widget.contentSize,
+          diameter: widget.size.diameter,
           child: child!,
         );
         return Positioned(
-          left: (focal.dx - size.diameter / 2).clamp(
-            0,
-            math.max(0, contentSize.width - size.diameter),
-          ),
-          top: (focal.dy - size.lift - size.diameter / 2).clamp(
-            0,
-            math.max(0, contentSize.height - size.diameter),
-          ),
-          child: excludeSemantics ? ExcludeSemantics(child: lens) : lens,
+          left: placement.rect.left,
+          top: placement.rect.top,
+          child: widget.excludeSemantics ? ExcludeSemantics(child: lens) : lens,
         );
       },
     );
   }
+}
+
+/// Which side of the focal point the lens sits on.
+enum LensSide { above, below, left, right }
+
+/// The chosen lens rectangle and the side it was placed on.
+class LensPlacement {
+  const LensPlacement({required this.rect, required this.side});
+
+  final Rect rect;
+  final LensSide side;
+}
+
+/// Preferred clearance between the lens and the contact point,
+/// logical pixels.
+const double lensFingerClearance = 40;
+
+/// Minimum clearance that still counts as "not under the finger".
+/// Placement prefers the full [lensFingerClearance], but a clamped
+/// lens with this much gap is still usable; below it the lens flips
+/// to the other side.
+const double minLensFingerClearance = 24;
+
+/// Extra clearance above the minimum required before a lens that
+/// flipped below is allowed to flip back. Without it a drag along
+/// the threshold would oscillate between the two positions.
+const double _switchBackMargin = 16;
+
+/// Places a lens of [diameter] around [focal] inside [bounds],
+/// preferring [clearance] between the contact point and the lens and
+/// requiring at least [minLensFingerClearance].
+///
+/// Vertical placement is preferred: above, then below. When neither
+/// fits, the roomier horizontal side wins. All candidates are
+/// clamped to the surface; if none can fit, the one with the most
+/// clearance from the focal point is used.
+///
+/// [previousSide] provides hysteresis: a below placement only flips
+/// back above once the above slot has [minLensFingerClearance] plus
+/// [_switchBackMargin] of clearance.
+LensPlacement placeLens({
+  required Offset focal,
+  required Size bounds,
+  required double diameter,
+  required double clearance,
+  LensSide? previousSide,
+}) {
+  final maxLeft = math.max(0.0, bounds.width - diameter);
+  final maxTop = math.max(0.0, bounds.height - diameter);
+  double clampX(double x) => x.clamp(0.0, maxLeft).toDouble();
+  double clampY(double y) => y.clamp(0.0, maxTop).toDouble();
+
+  final aboveTop = focal.dy - clearance - diameter;
+  final belowTop = focal.dy + clearance;
+  final leftLeft = focal.dx - clearance - diameter;
+  final rightLeft = focal.dx + clearance;
+
+  final above = Rect.fromLTWH(
+    clampX(focal.dx - diameter / 2),
+    clampY(aboveTop),
+    diameter,
+    diameter,
+  );
+  final below = Rect.fromLTWH(
+    clampX(focal.dx - diameter / 2),
+    clampY(belowTop),
+    diameter,
+    diameter,
+  );
+  final left = Rect.fromLTWH(
+    clampX(leftLeft),
+    clampY(focal.dy - diameter / 2),
+    diameter,
+    diameter,
+  );
+  final right = Rect.fromLTWH(
+    clampX(rightLeft),
+    clampY(focal.dy - diameter / 2),
+    diameter,
+    diameter,
+  );
+
+  // The clamped rects are what actually render, so measure
+  // clearance against them: a lens can lose part of its preferred
+  // gap at an edge and still stay clear of the finger.
+  final aboveClearance = focal.dy - above.bottom;
+  final belowClearance = below.top - focal.dy;
+  final leftClearance = focal.dx - left.right;
+  final rightClearance = right.left - focal.dx;
+
+  final fitsSurface = diameter <= bounds.width && diameter <= bounds.height;
+  final aboveFits = fitsSurface && aboveClearance >= minLensFingerClearance;
+  final belowFits = fitsSurface && belowClearance >= minLensFingerClearance;
+  final leftFits = fitsSurface && leftClearance >= minLensFingerClearance;
+  final rightFits = fitsSurface && rightClearance >= minLensFingerClearance;
+
+  LensSide? preferred;
+  if (aboveFits) {
+    preferred = LensSide.above;
+  } else if (belowFits) {
+    preferred = LensSide.below;
+  } else if (leftFits && rightFits) {
+    // The roomier side keeps the lens farther from the finger.
+    preferred = rightClearance >= leftClearance
+        ? LensSide.right
+        : LensSide.left;
+  } else if (rightFits) {
+    preferred = LensSide.right;
+  } else if (leftFits) {
+    preferred = LensSide.left;
+  }
+
+  var chosen = preferred;
+  if (chosen == LensSide.above &&
+      previousSide == LensSide.below &&
+      belowFits &&
+      aboveClearance < minLensFingerClearance + _switchBackMargin) {
+    // Stay below until the above slot has real slack, not just one
+    // pixel: a drag along the threshold must not oscillate.
+    chosen = LensSide.below;
+  } else if (chosen != null &&
+      previousSide != null &&
+      _isSide(chosen) &&
+      _isSide(previousSide) &&
+      ((previousSide == LensSide.left && leftFits) ||
+          (previousSide == LensSide.right && rightFits))) {
+    // Both horizontal candidates fit; keep the one already shown.
+    chosen = previousSide;
+  }
+
+  if (chosen != null) {
+    return LensPlacement(
+      rect: _rectFor(chosen, above, below, left, right),
+      side: chosen,
+    );
+  }
+
+  // No candidate fits with clearance. Pick the clamped rectangle
+  // that keeps the contact point farthest away.
+  final candidates = <(LensSide, Rect)>[
+    (LensSide.above, above),
+    (LensSide.below, below),
+    (LensSide.right, right),
+    (LensSide.left, left),
+  ];
+  var best = candidates.first;
+  var bestClearance = _pointRectDistance(focal, best.$2);
+  for (final candidate in candidates.skip(1)) {
+    final distance = _pointRectDistance(focal, candidate.$2);
+    if (distance > bestClearance) {
+      best = candidate;
+      bestClearance = distance;
+    }
+  }
+  // A drag through a region with no clear slot must not jump back
+  // to the default side: keep the previous one when it is within a
+  // few pixels of the best available clearance.
+  if (previousSide != null) {
+    final previous = candidates.firstWhere(
+      (candidate) => candidate.$1 == previousSide,
+    );
+    if (_pointRectDistance(focal, previous.$2) >= bestClearance - 4) {
+      best = previous;
+    }
+  }
+  return LensPlacement(rect: best.$2, side: best.$1);
+}
+
+bool _isSide(LensSide side) => side == LensSide.left || side == LensSide.right;
+
+Rect _rectFor(LensSide side, Rect above, Rect below, Rect left, Rect right) {
+  switch (side) {
+    case LensSide.above:
+      return above;
+    case LensSide.below:
+      return below;
+    case LensSide.left:
+      return left;
+    case LensSide.right:
+      return right;
+  }
+}
+
+double _pointRectDistance(Offset point, Rect rect) {
+  final dx = math.max(
+    rect.left - point.dx,
+    math.max(0.0, point.dx - rect.right),
+  );
+  final dy = math.max(
+    rect.top - point.dy,
+    math.max(0.0, point.dy - rect.bottom),
+  );
+  return math.sqrt(dx * dx + dy * dy);
 }
 
 /// The magnifier overlay. Pure presentation: no gestures, no
@@ -215,10 +431,11 @@ enum LensSize {
   /// Lens diameter, logical pixels.
   final double diameter;
 
-  /// How far the lens floats above the focal point. Grows with
-  /// the diameter so the finger's clearance below the circle
-  /// (lift − diameter / 2) stays at forty pixels.
-  double get lift => diameter / 2 + 40;
+  /// How far the lens center floats above the focal point when
+  /// placed above. Grows with the diameter so the finger's
+  /// clearance below the circle (lift − diameter / 2) stays at
+  /// forty pixels.
+  double get lift => diameter / 2 + lensFingerClearance;
 }
 
 /// The lens's gesture half (#61): a quick tap, and a fast
