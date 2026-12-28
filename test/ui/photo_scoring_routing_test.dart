@@ -24,9 +24,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/photos/homography.dart';
 import 'package:upshot/recognition/auto_calibration.dart';
+import 'package:upshot/recognition/calibration_agreement.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
+import 'package:upshot/recognition/layout_check.dart';
 import 'package:upshot/recognition/rim_estimator.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
@@ -92,9 +95,17 @@ Widget _harness(PhotoScoringView view) => MaterialApp(
   ),
 );
 
+Homography _circleLock(double cx, double cy, double r) =>
+    Homography.fromPointPairs([
+      HomographyPointPair(photoX: cx, photoY: cy - r, faceX: 0, faceY: -1),
+      HomographyPointPair(photoX: cx + r, photoY: cy, faceX: 1, faceY: 0),
+      HomographyPointPair(photoX: cx, photoY: cy + r, faceX: 0, faceY: 1),
+      HomographyPointPair(photoX: cx - r, photoY: cy, faceX: -1, faceY: 0),
+    ]);
+
 PhotoScoringView _view(
   CalibrationMode mode, {
-  required _RecordingRunner runner,
+  required RecognitionRunner runner,
   TargetFace face = metricFace122,
   Uint8List? photo,
   bool armLearned = false,
@@ -112,6 +123,32 @@ PhotoScoringView _view(
   onArrow: (_, _, _, _, _, _) {},
 );
 
+/// A runner returning a crafted result for the FIRST work call
+/// (the calibration), real results afterwards — the escalation
+/// tests need a contested winner the real estimators would not
+/// produce on a clean painted face.
+class _CraftedRunner {
+  _CraftedRunner(this.first);
+  final Object? first;
+  final List<String> kinds = [];
+  var _used = false;
+
+  Future<T> call<T>(FutureOr<T> Function() work) async {
+    final real = await Future.sync(work);
+    kinds.add(switch (real) {
+      SheetEstimateResult() => 'sheet',
+      ArbitratedCalibrationResult() => 'arbitrated',
+      AutoCalibrationResult() => 'single',
+      _ => 'other',
+    });
+    if (!_used && first != null) {
+      _used = true;
+      return first! as T;
+    }
+    return real;
+  }
+}
+
 void main() {
   testWidgets('a multi-spot face routes to the sheet fit', (tester) async {
     final runner = _RecordingRunner();
@@ -119,7 +156,7 @@ void main() {
       _harness(
         _view(
           CalibrationMode.auto,
-          runner: runner,
+          runner: runner.call,
           face: face40Triple,
           photo: _Fixtures.sheetPhoto,
           armLearned: true,
@@ -142,7 +179,7 @@ void main() {
   ) async {
     final runner = _RecordingRunner();
     await tester.pumpWidget(
-      _harness(_view(CalibrationMode.auto, runner: runner)),
+      _harness(_view(CalibrationMode.auto, runner: runner.call)),
     );
     await tester.pumpAndSettle();
 
@@ -159,7 +196,7 @@ void main() {
     testWidgets('the forced $mode mode keeps the single chain', (tester) async {
       final runner = _RecordingRunner();
       await tester.pumpWidget(
-        _harness(_view(mode, runner: runner, armLearned: true)),
+        _harness(_view(mode, runner: runner.call, armLearned: true)),
       );
       await tester.pumpAndSettle();
 
@@ -175,4 +212,63 @@ void main() {
 
   singleChainRoutes(CalibrationMode.contour);
   singleChainRoutes(CalibrationMode.neural);
+
+  CalibrationCandidate contested(SpotLayoutVerdict verdict) {
+    final classical = _circleLock(200, 200, 100);
+    final neural = _circleLock(200, 200, 125);
+    return CalibrationCandidate(
+      stage: AutoCalibrationStage.rimContour,
+      homography: classical,
+      accepted: true,
+      verdict: verdict,
+      geometricDisagreement: geometricDisagreement(classical, neural),
+    );
+  }
+
+  testWidgets('a contested winner without a pass falls back to manual', (
+    tester,
+  ) async {
+    // The dim-photo case the policy exists for: both proposers
+    // accepted but unverifiable, transforms incompatible. The
+    // flow must NOT proceed on the tie-break — recognition never
+    // starts, the manual calibration takes over.
+    final runner = _CraftedRunner(
+      ArbitratedCalibrationResult(
+        candidates: [contested(SpotLayoutVerdict.cantVerify)],
+        winner: contested(SpotLayoutVerdict.cantVerify),
+      ),
+    );
+    await tester.pumpWidget(
+      _harness(_view(CalibrationMode.auto, runner: runner.call)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(runner.kinds, ['arbitrated']);
+    // The manual-calibration prompt is the way out (the same
+    // surface every auto failure lands on).
+    expect(find.byKey(const ValueKey('calibration-prompt')), findsNothing);
+    expect(find.textContaining('calibrat', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('a contested winner with a pass proceeds, flagged', (
+    tester,
+  ) async {
+    // Independent evidence resolves the conflict: a pass verdict
+    // on the winner means the gate verified the geometry — the
+    // disagreement is recorded, the flow continues into
+    // recognition.
+    final runner = _CraftedRunner(
+      ArbitratedCalibrationResult(
+        candidates: [contested(SpotLayoutVerdict.pass)],
+        winner: contested(SpotLayoutVerdict.pass),
+      ),
+    );
+    await tester.pumpWidget(
+      _harness(_view(CalibrationMode.auto, runner: runner.call)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(runner.kinds.first, 'arbitrated');
+    expect(runner.kinds, contains('other')); // recognition ran
+  });
 }

@@ -418,9 +418,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           );
         }
         // #186's both-pass-but-disagree policy: a contested winner
-        // is logged, never silently selected. The user-facing
-        // escalation (manual confirmation on unresolved conflict)
-        // is the follow-up flow work.
+        // is logged, never silently selected.
         final disagreement = dual.winner?.geometricDisagreement;
         if (disagreement != null) {
           debugPrint(
@@ -448,6 +446,30 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _noteAutoFailure(
           widget.developerMode && failureReason != null
               ? l10n.autoCalibrationFailedReason(failureReason)
+              : l10n.autoCalibrationFailed,
+        );
+        return;
+      }
+      // #186's escalation: a contested winner whose verdict is not
+      // a pass has no independent evidence resolving the conflict
+      // — the proposers disagree and neither was verified, so the
+      // tie-break alone would be deciding between incompatible
+      // transforms. Require the manual calibration (the dim-photo
+      // case). A contested winner WITH a pass verdict proceeds:
+      // the pass is the independent evidence, the flag records
+      // the disagreement.
+      final winner = dual?.winner;
+      if (arbitrated &&
+          winner != null &&
+          winner.geometricDisagreement != null &&
+          winner.verdict != SpotLayoutVerdict.pass) {
+        _noteAutoFailure(
+          widget.developerMode
+              ? l10n.autoCalibrationFailedReason(
+                  'estimates disagreed by '
+                  '${winner.geometricDisagreement!.toStringAsFixed(3)} '
+                  'face radii',
+                )
               : l10n.autoCalibrationFailed,
         );
         return;
