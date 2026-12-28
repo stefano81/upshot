@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:upshot/app_info.dart';
+import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/recognition/engine.dart';
@@ -1373,7 +1374,9 @@ void main() {
     );
     expect(slider.value, 6.0);
     expect(find.text('6.0 mm'), findsOneWidget);
-    expect(find.byKey(const ValueKey('marker-preview')), findsOneWidget);
+    // The preview is transient now: it appears above the slider
+    // while dragging, not as a permanent block below it.
+    expect(find.byKey(const ValueKey('marker-preview')), findsNothing);
     expect(
       tester
           .widget<TextButton>(find.byKey(const ValueKey('marker-size-reset')))
@@ -1394,6 +1397,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('6.0 mm'), findsOneWidget);
     expect(prefs.getDouble('scoring.impactMarkerDiameterMm'), 6.0);
+  });
+
+  testWidgets('the marker-size slider shows a transient preview popup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('marker-size-slider')),
+      200,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('marker-size-slider')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('marker-size-popup')), findsNothing);
+
+    final center = tester.getCenter(
+      find.byKey(const ValueKey('marker-size-slider')),
+    );
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(80, 0));
+    await tester.pump();
+
+    final popup = find.byKey(const ValueKey('marker-size-popup'));
+    expect(popup, findsOneWidget);
+    // The popup floats clear of the slider: above it when there
+    // is room, below it when the slider is at the top of the
+    // viewport.
+    expect(
+      tester
+          .getRect(popup)
+          .overlaps(
+            tester.getRect(find.byKey(const ValueKey('marker-size-slider'))),
+          ),
+      isFalse,
+    );
+    expect(find.byKey(const ValueKey('marker-preview')), findsOneWidget);
+    expect(find.byKey(const ValueKey('marker-popup-value')), findsOneWidget);
+    expect(
+      find.descendant(of: popup, matching: find.text(face40Single.name)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: popup, matching: find.text(metricFace122.name)),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('marker-popup-value')))
+          .data,
+      isNot('6.0 mm'),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('marker-size-popup')), findsNothing);
+    expect(find.byKey(const ValueKey('marker-preview')), findsNothing);
   });
 
   testWidgets('a stored language override localizes the whole app', (

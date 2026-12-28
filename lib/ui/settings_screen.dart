@@ -423,32 +423,11 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      Slider(
-                        key: const ValueKey('marker-size-slider'),
-                        min: minImpactMarkerDiameterMm,
-                        max: maxImpactMarkerDiameterMm,
-                        divisions:
-                            ((maxImpactMarkerDiameterMm -
-                                        minImpactMarkerDiameterMm) /
-                                    0.1)
-                                .round(),
-                        value: settings.impactMarkerDiameterMm
-                            .clamp(
-                              minImpactMarkerDiameterMm,
-                              maxImpactMarkerDiameterMm,
-                            )
-                            .toDouble(),
-                        label: l10n.impactMarkerSizeValue(
-                          settings.impactMarkerDiameterMm.toStringAsFixed(1),
-                        ),
+                      _MarkerSizeSlider(
+                        value: settings.impactMarkerDiameterMm,
                         onChanged: (value) => ref
                             .read(settingsProvider.notifier)
                             .setImpactMarkerDiameterMm(value),
-                      ),
-                      const SizedBox(height: 12),
-                      _MarkerPreview(
-                        key: const ValueKey('marker-preview'),
-                        diameterMm: settings.impactMarkerDiameterMm,
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -982,6 +961,170 @@ class _StaleConsentPromptState extends ConsumerState<_StaleConsentPrompt> {
     }
     return const SizedBox.shrink();
   }
+}
+
+/// The impact-marker diameter slider. While it is dragged, a
+/// transient bubble above it shows the live value and the same
+/// equivalent shaft on a 40 cm and a 122 cm face — the two cases
+/// whose relative marker size differs most. The bubble exists only
+/// between onChangeStart and onChangeEnd.
+class _MarkerSizeSlider extends StatefulWidget {
+  const _MarkerSizeSlider({required this.value, required this.onChanged});
+
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_MarkerSizeSlider> createState() => _MarkerSizeSliderState();
+}
+
+class _MarkerSizeSliderState extends State<_MarkerSizeSlider> {
+  static const double _maxBubbleWidth = 340;
+
+  OverlayEntry? _entry;
+  ValueNotifier<double>? _diameter;
+
+  void _removePreview() {
+    _entry?.remove();
+    _entry = null;
+    _diameter?.dispose();
+    _diameter = null;
+  }
+
+  void _startPreview(double value) {
+    _removePreview();
+    final overlay = Overlay.of(context);
+    final overlayBox = overlay.context.findRenderObject()! as RenderBox;
+    final sliderBox = context.findRenderObject()! as RenderBox;
+    final topLeft = sliderBox.localToGlobal(Offset.zero, ancestor: overlayBox);
+    final width = math.max(
+      0.0,
+      math.min(_maxBubbleWidth, overlayBox.size.width - 32),
+    );
+    final notifier = _diameter = ValueNotifier(value);
+    _entry = OverlayEntry(
+      builder: (context) => ValueListenableBuilder<double>(
+        valueListenable: notifier,
+        builder: (context, diameter, _) => IgnorePointer(
+          child: CustomSingleChildLayout(
+            delegate: _MarkerPopupLayout(
+              sliderTopLeft: topLeft,
+              sliderSize: sliderBox.size,
+            ),
+            child: _MarkerPreviewBubble(diameterMm: diameter, width: width),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_entry!);
+  }
+
+  @override
+  void dispose() {
+    _removePreview();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Slider(
+      key: const ValueKey('marker-size-slider'),
+      min: minImpactMarkerDiameterMm,
+      max: maxImpactMarkerDiameterMm,
+      divisions: ((maxImpactMarkerDiameterMm - minImpactMarkerDiameterMm) / 0.1)
+          .round(),
+      value: widget.value
+          .clamp(minImpactMarkerDiameterMm, maxImpactMarkerDiameterMm)
+          .toDouble(),
+      label: l10n.impactMarkerSizeValue(widget.value.toStringAsFixed(1)),
+      onChanged: (value) {
+        _diameter?.value = value;
+        widget.onChanged(value);
+      },
+      onChangeStart: _startPreview,
+      onChangeEnd: (_) => _removePreview(),
+    );
+  }
+}
+
+/// The transient marker-size popup: live value above the two face
+/// previews.
+class _MarkerPreviewBubble extends StatelessWidget {
+  const _MarkerPreviewBubble({required this.diameterMm, required this.width});
+
+  final double diameterMm;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return SizedBox(
+      width: width,
+      child: Material(
+        key: const ValueKey('marker-size-popup'),
+        elevation: 8,
+        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.impactMarkerSizeValue(diameterMm.toStringAsFixed(1)),
+                key: const ValueKey('marker-popup-value'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _MarkerPreview(
+                key: const ValueKey('marker-preview'),
+                diameterMm: diameterMm,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Places the marker popup above the slider when it fits, and
+/// below it otherwise, centered horizontally and kept on-screen.
+/// The delegate sees the bubble's laid-out size, so there is no
+/// estimated height to drift with font scale.
+class _MarkerPopupLayout extends SingleChildLayoutDelegate {
+  const _MarkerPopupLayout({
+    required this.sliderTopLeft,
+    required this.sliderSize,
+  });
+
+  final Offset sliderTopLeft;
+  final Size sliderSize;
+
+  static const double _margin = 8;
+  static const double _gap = 16;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(constraints.biggest);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final aboveTop = sliderTopLeft.dy - childSize.height - _gap;
+    final belowTop = sliderTopLeft.dy + sliderSize.height + _gap;
+    final maxTop = math.max(_margin, size.height - childSize.height - _margin);
+    final top = aboveTop >= _margin ? aboveTop : math.min(belowTop, maxTop);
+    final maxLeft = math.max(_margin, size.width - childSize.width - _margin);
+    final left = ((size.width - childSize.width) / 2).clamp(_margin, maxLeft);
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(_MarkerPopupLayout oldDelegate) =>
+      sliderTopLeft != oldDelegate.sliderTopLeft ||
+      sliderSize != oldDelegate.sliderSize;
 }
 
 /// The marker-size preview: the same equivalent shaft on a 40 cm
