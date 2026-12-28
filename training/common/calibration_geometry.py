@@ -677,8 +677,19 @@ def conic_pair_rectify(
         # not a ring pair. Refuse.
         return failure
 
-    # Ring-2 co-axiality, on the common orientation.
+    # Ring-2 co-axiality, on the common orientation. A degenerate
+    # inner block (an adversarially engineered input — estimator
+    # output dies at the outer's ellipse check first) refuses
+    # rather than dividing by zero.
     block_inner = inner_centered[:2, :2]
+    if float(block_inner[0, 0]) == 0.0:
+        return ConicPairResult(
+            homography,
+            math.inf,
+            center_gap,
+            math.inf,
+            eigenvalue_ratio_error,
+        )
     scale_inner = float(block[0, 0] / block_inner[0, 0])
     coaxiality_error = float(
         (scale_inner * block_inner - block).norm() / block.norm()

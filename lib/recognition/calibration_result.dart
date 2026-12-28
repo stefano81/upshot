@@ -323,7 +323,13 @@ class CalibrationResult {
   factory CalibrationResult.fromSheet(SheetEstimateResult result) =>
       CalibrationResult(
         producer: 'sheetFit',
-        transform: result.spots.isEmpty ? null : result.spots.first.homography,
+        // [transform] is the single-spot convenience; a sheet
+        // result's calibrations live in [spots] (per-spot, with
+        // provenance) — exposing one spot's transform as *the*
+        // transform would invite misuse.
+        transform: result.spots.length == 1
+            ? result.spots.single.homography
+            : null,
         spots: [
           for (final spot in result.spots)
             CalibrationSpotResult(
