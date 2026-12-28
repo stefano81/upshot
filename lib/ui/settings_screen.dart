@@ -1127,9 +1127,11 @@ class _MarkerPopupLayout extends SingleChildLayoutDelegate {
       sliderSize != oldDelegate.sliderSize;
 }
 
-/// The marker-size preview: the same equivalent shaft on a 40 cm
-/// face and a 122 cm face, so the physical scaling is visible at a
-/// glance.
+/// The marker-size preview: a close-up of the yellow center ring
+/// on a 40 cm face and a 122 cm face. The whole-face preview made
+/// the physical marker sub-pixel, so the slider appeared to do
+/// nothing; the close-up keeps the same physical ratio at a
+/// visible scale.
 class _MarkerPreview extends StatelessWidget {
   const _MarkerPreview({super.key, required this.diameterMm});
 
@@ -1190,25 +1192,29 @@ class _MarkerPreviewPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final radius = math.min(size.width, size.height) / 2 * 0.9;
-    for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
-      canvas.drawCircle(
-        center,
-        radius * face.zoneOuterRadiusFraction(zone),
-        Paint()..color = faceRingColor(face, face.zoneValue(zone)),
-      );
-    }
-    final markerRadius = impactMarkerRadius(
-      radius,
-      face,
-      diameterMm: diameterMm,
+    final yellowRadius = math.min(size.width, size.height) / 2 * 0.82;
+    final yellowFraction = face.zoneOuterRadiusFraction(0);
+    // The yellow center is the marker's backdrop, so the white
+    // fill and dark rim stay readable. A thin dark edge separates
+    // the close-up from the popup surface.
+    canvas.drawCircle(
+      center,
+      yellowRadius + 1,
+      Paint()..color = const Color(0x33000000),
     );
-    paintImpactMarker(
-      canvas,
-      center + Offset(radius * 0.35, -radius * 0.2),
-      markerRadius,
-      dimmed: false,
+    canvas.drawCircle(
+      center,
+      yellowRadius,
+      Paint()..color = faceRingColor(face, face.zoneValue(0)),
     );
+    // Physical ratio without the on-face legibility floor: at
+    // preview scale the floor would pin every slider value to the
+    // same size. The close-up itself provides the magnification.
+    final markerRadius =
+        yellowRadius *
+        impactMarkerNormalizedRadius(face, diameterMm: diameterMm) /
+        yellowFraction;
+    paintImpactMarker(canvas, center, markerRadius, dimmed: false);
   }
 
   @override
