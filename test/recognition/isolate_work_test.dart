@@ -9,6 +9,7 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/photos/homography.dart';
 import 'package:upshot/photos/rectify.dart';
 import 'package:upshot/recognition/auto_calibration.dart';
+import 'package:upshot/recognition/calibration_agreement.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/layout_check.dart';
@@ -110,14 +111,21 @@ void main() {
   );
 
   group('pickCalibrationWinner', () {
-    final homography = _identityHomography();
+    Homography circleHomography(double cx, double cy, double r) =>
+        Homography.fromPointPairs([
+          HomographyPointPair(photoX: cx, photoY: cy - r, faceX: 0, faceY: -1),
+          HomographyPointPair(photoX: cx + r, photoY: cy, faceX: 1, faceY: 0),
+          HomographyPointPair(photoX: cx, photoY: cy + r, faceX: 0, faceY: 1),
+          HomographyPointPair(photoX: cx - r, photoY: cy, faceX: -1, faceY: 0),
+        ]);
     CalibrationCandidate classical({
       bool accepted = true,
       double scale = 0,
       SpotLayoutVerdict? verdict,
+      Homography? homography,
     }) => CalibrationCandidate(
       stage: AutoCalibrationStage.rimContour,
-      homography: homography,
+      homography: homography ?? circleHomography(200, 200, 100),
       accepted: accepted,
       refinementScaleError: scale,
       verdict: verdict,
@@ -126,9 +134,10 @@ void main() {
       bool accepted = true,
       double scale = 0,
       SpotLayoutVerdict? verdict,
+      Homography? homography,
     }) => CalibrationCandidate(
       stage: AutoCalibrationStage.learnedRim,
-      homography: homography,
+      homography: homography ?? circleHomography(200, 200, 100),
       accepted: accepted,
       refinementScaleError: scale,
       verdict: verdict,
@@ -183,6 +192,51 @@ void main() {
         ])?.stage,
         AutoCalibrationStage.rimContour,
       );
+    });
+
+    test('agreeing accepted candidates carry no conflict flag', () {
+      // Both accepted, geometry within the tolerance (locks one
+      // pixel apart): today's selection, unflagged — the policy
+      // changes nothing for agreeing candidates.
+      expect(
+        pickCalibrationWinner([
+          classical(homography: circleHomography(200, 200, 100)),
+          neural(homography: circleHomography(200, 200, 101)),
+        ])?.geometricDisagreement,
+        isNull,
+      );
+    });
+
+    test('contested accepted candidates are flagged, never silent', () {
+      // The dim-photo case the policy exists for: both read
+      // can't-verify (both accepted), the transforms disagree
+      // beyond the boundary tolerance — the tie-break alone would
+      // silently pick one. The winner still emerges (the classical
+      // incumbent, by the existing order) but carries the measured
+      // conflict for the record.
+      final classicalH = circleHomography(200, 200, 100);
+      final neuralH = circleHomography(200, 200, 125);
+      final winner = pickCalibrationWinner([
+        classical(
+          homography: classicalH,
+          verdict: SpotLayoutVerdict.cantVerify,
+        ),
+        neural(homography: neuralH, verdict: SpotLayoutVerdict.cantVerify),
+      ]);
+      expect(winner?.stage, AutoCalibrationStage.rimContour);
+      expect(winner?.geometricDisagreement, isNotNull);
+      expect(
+        winner?.geometricDisagreement,
+        greaterThan(kCalibrationDisagreementTolerance),
+      );
+    });
+
+    test('a winner running alone is never flagged', () {
+      final winner = pickCalibrationWinner([
+        neural(accepted: false),
+        classical(),
+      ]);
+      expect(winner?.geometricDisagreement, isNull);
     });
 
     test('only the learned proposer produced → it', () {

@@ -417,6 +417,17 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
             '${candidate.accepted ? ' (accepted)' : ''}',
           );
         }
+        // #186's both-pass-but-disagree policy: a contested winner
+        // is logged, never silently selected. The user-facing
+        // escalation (manual confirmation on unresolved conflict)
+        // is the follow-up flow work.
+        final disagreement = dual.winner?.geometricDisagreement;
+        if (disagreement != null) {
+          debugPrint(
+            'calibration winner CONTESTED: geometric disagreement '
+            '$disagreement face radii',
+          );
+        }
       }
       // The selection ran regardless of the chain's outcome — a
       // failed attempt's selection is exactly the interesting

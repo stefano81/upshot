@@ -28,6 +28,7 @@ import '../photos/photo_processing.dart' show decodePhotoBytes;
 import '../photos/rectify.dart';
 import 'auto_calibration.dart';
 import 'boundary_refine.dart';
+import 'calibration_agreement.dart';
 import 'engine.dart';
 import 'layout_check.dart';
 import 'rim_estimator.dart';
@@ -81,6 +82,7 @@ class CalibrationCandidate {
     this.refinementScaleError = 0,
     this.verdict,
     this.failureReason,
+    this.geometricDisagreement,
   });
 
   /// Which proposer: `learnedRim` or the classical chain's stage.
@@ -98,6 +100,28 @@ class CalibrationCandidate {
 
   /// The gate's final verdict, null when the proposer declined.
   final SpotLayoutVerdict? verdict;
+
+  /// When the winner was chosen over another ACCEPTED candidate
+  /// whose scoring geometry disagrees beyond the conflict
+  /// threshold (#186's both-pass-but-disagree policy): the measured
+  /// worst radial disagreement, in face units. Null: no conflict —
+  /// the winner agreed with every other accepted candidate, or ran
+  /// alone. The flag makes a contested selection visible instead
+  /// of silent; the escalation it feeds is the follow-up flow
+  /// work.
+  final double? geometricDisagreement;
+
+  /// The same candidate with the disagreement flag set (#186).
+  CalibrationCandidate withGeometricDisagreement(double value) =>
+      CalibrationCandidate(
+        stage: stage,
+        homography: homography,
+        accepted: accepted,
+        refinementScaleError: refinementScaleError,
+        verdict: verdict,
+        failureReason: failureReason,
+        geometricDisagreement: value,
+      );
 
   /// Why the proposer declined, when it did.
   final String? failureReason;
@@ -172,7 +196,29 @@ CalibrationCandidate? pickCalibrationWinner(
       if (a.stage == b.stage) return 0;
       return a.stage == AutoCalibrationStage.learnedRim ? 1 : -1;
     });
-    return accepted.first;
+    var winner = accepted.first;
+    // #186's both-pass-but-disagree policy: a winner chosen over
+    // another accepted candidate whose scoring geometry disagrees
+    // beyond the layout check's own boundary tolerance is
+    // CONTESTED — the selection is made visible, never silent.
+    // The realistic case is the dim photo where both read
+    // can't-verify (both accepted) and the tie-break alone would
+    // decide between incompatible transforms.
+    if (winner.homography != null && accepted.length > 1) {
+      var worstConflict = 0.0;
+      for (final other in accepted.skip(1)) {
+        if (other.homography == null) continue;
+        final conflict = geometricDisagreement(
+          winner.homography!,
+          other.homography!,
+        );
+        if (conflict > worstConflict) worstConflict = conflict;
+      }
+      if (worstConflict > kCalibrationDisagreementTolerance) {
+        winner = winner.withGeometricDisagreement(worstConflict);
+      }
+    }
+    return winner;
   }
   // Neither passed the gate — hand the classical candidate to the
   // existing mismatch path (its telemetry is the richer one).
