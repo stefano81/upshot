@@ -44,7 +44,7 @@ Findings this module exists to pin (test_calibration_geometry.py):
 from __future__ import annotations
 
 import math
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 import torch
 
@@ -55,8 +55,12 @@ __all__ = [
     "ConicPairResult",
     "cardinal_dlt",
     "conic_pair_rectify",
+    "RobustConic",
+    "conic_distance",
     "fit_conic",
+    "fit_conic_robust",
     "fit_incidence",
+    "geometric_incidence_residuals",
     "incidence_residuals",
     "photo_ring_points",
     "photo_frame_extremes",
@@ -198,6 +202,50 @@ def incidence_residuals(
     return (mapped * mapped).sum(dim=1) - radii * radii
 
 
+def geometric_incidence_residuals(
+    params: torch.Tensor, photo: torch.Tensor, radii: torch.Tensor
+) -> torch.Tensor:
+    """The incidence constraint as a first-order photo-space
+    distance (Sampson form): |q| / ‖∇q‖ with q the ring's implicit
+    equation in photo coordinates under the candidate transform.
+    Unlike the algebraic residual, whose magnitude grows with the
+    distance from the face center (r² − R² ≈ 2R·Δr), this weights
+    a pixel of noise equally wherever it lands — the property the
+    polish stage needs when the observations are noisy pixels
+    rather than exact points.
+
+    Measured caveat (tests pin it): on clean Gaussian noise the
+    closed-form conic construction already averages the noise, so
+    polishing with this loss is neutral; it earns its place after
+    a contaminated front-end, where the conic fits carry residual
+    bias the direct fit can remove.
+    """
+    h = torch.cat([params, torch.ones(1, dtype=torch.float64)]).reshape(3, 3)
+    hom = torch.cat(
+        [photo, torch.ones(len(photo), 1, dtype=torch.float64)], dim=1
+    )
+    mapped = hom @ h.T
+    q = (
+        mapped[:, 0] ** 2
+        + mapped[:, 1] ** 2
+        - radii * radii * mapped[:, 2] ** 2
+    )
+    # ∇q in inhomogeneous photo coordinates: 2·(D·u) dotted with
+    # the first two columns of h (D = diag(1, 1, −R²) per point).
+    scaled = mapped * torch.stack(
+        [
+            torch.ones_like(radii),
+            torch.ones_like(radii),
+            -radii * radii,
+        ],
+        dim=1,
+    )
+    gradient_x = 2 * (scaled * h[:, 0]).sum(dim=1)
+    gradient_y = 2 * (scaled * h[:, 1]).sum(dim=1)
+    norm = torch.sqrt(gradient_x**2 + gradient_y**2).clamp(min=1e-12)
+    return q / norm
+
+
 def fit_incidence(
     photo: torch.Tensor,
     radii: torch.Tensor,
@@ -206,12 +254,23 @@ def fit_incidence(
     iterations: int = 300,
     jitter: float = 0.02,
     seed: int = 0,
+    geometric: bool = False,
 ) -> tuple[torch.Tensor, float]:
     """Levenberg–Marquardt on the incidence residuals, multi-start
     around the [init] estimate (the production initializer is the
     cardinal fit), returning the best-cost transform (h33 = 1) and
-    its residual cost. Deterministic: restart jitter draws from a
-    seeded generator."""
+    its residual cost. [geometric] selects the Sampson-distance
+    residual over the algebraic one. Deterministic: restart jitter
+    draws from a seeded generator."""
+    residual_fn = (
+        geometric_incidence_residuals
+        if geometric
+        else incidence_residuals
+    )
+
+    def residuals(params: torch.Tensor) -> torch.Tensor:
+        return residual_fn(params, photo, radii)
+
     base = (init / init[2, 2]).flatten()[:8].clone()
     generator = torch.Generator().manual_seed(seed)
     best_params: torch.Tensor | None = None
@@ -224,9 +283,7 @@ def fit_incidence(
             + jitter
             * torch.randn(8, generator=generator, dtype=torch.float64)
         )
-        params, cost = _lm(
-            params, photo, radii, iterations=iterations
-        )
+        params, cost = _lm(residuals, params, iterations=iterations)
         if cost < best_cost:
             best_params, best_cost = params, cost
     assert best_params is not None
@@ -235,20 +292,18 @@ def fit_incidence(
 
 
 def _lm(
+    residuals: Callable[[torch.Tensor], torch.Tensor],
     params: torch.Tensor,
-    photo: torch.Tensor,
-    radii: torch.Tensor,
     iterations: int,
 ) -> tuple[torch.Tensor, float]:
-    """One Levenberg–Marquardt run: damped Gauss–Newton steps with
-    adaptive lambda, accepted only on cost decrease."""
+    """One Levenberg–Marquardt run over [residuals]: damped
+    Gauss–Newton steps with adaptive lambda, accepted only on
+    cost decrease."""
     lam = 1e-3
-    residual = incidence_residuals(params, photo, radii)
+    residual = residuals(params)
     cost = float(residual @ residual)
     for _ in range(iterations):
-        jacobian = torch.autograd.functional.jacobian(
-            lambda p: incidence_residuals(p, photo, radii), params
-        )
+        jacobian = torch.autograd.functional.jacobian(residuals, params)
         normal = jacobian.T @ jacobian
         gradient = jacobian.T @ residual
         damping = lam * torch.diag(torch.diag(normal).clamp(min=1e-12))
@@ -258,7 +313,7 @@ def _lm(
             lam *= 10
             continue
         candidate = params + step
-        candidate_residual = incidence_residuals(candidate, photo, radii)
+        candidate_residual = residuals(candidate)
         candidate_cost = float(candidate_residual @ candidate_residual)
         if candidate_cost < cost:
             params, residual, cost = (
@@ -381,6 +436,142 @@ def fit_conic(points: torch.Tensor) -> torch.Tensor:
     if float(conic[:2, :2].trace()) < 0:
         conic = -conic
     return conic
+
+
+class RobustConic(NamedTuple):
+    """The robust front-end's outcome: the fitted conic (None when
+    no consensus survives — fewer than five inliers at every
+    draw), the inlier share of the input, the inliers' angular
+    coverage around the fitted center (1.0 for a full ring; an
+    occluded arc reports the fraction it actually spans — a fit
+    from a short arc is ill-conditioned and the caller gates on
+    this), and the robust scale (MAD-based) of the inliers'
+    distances in pixels."""
+
+    conic: torch.Tensor | None
+    inlier_fraction: float
+    coverage: float
+    residual_scale: float
+
+
+def conic_distance(conic: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
+    """First-order (Sampson) distance from each point to the conic,
+    in pixels: |q| / ‖∇q‖ with q the conic's implicit equation.
+    Exact zero on the conic; the gradient normalization keeps a
+    pixel of error worth one pixel wherever it lands."""
+    hom = torch.cat(
+        [points, torch.ones(len(points), 1, dtype=torch.float64)], dim=1
+    )
+    q = (hom @ conic * hom).sum(dim=1)
+    block, linear = conic[:2, :2], conic[:2, 2]
+    gradient = 2 * (points @ block.T + linear)
+    return q.abs() / gradient.norm(dim=1).clamp(min=1e-12)
+
+
+def _fit_conic_weighted(
+    points: torch.Tensor, weights: torch.Tensor
+) -> torch.Tensor:
+    """Weighted least-squares conic (Hartley-normalized), the
+    refit kernel of the robust front-end."""
+    total = weights.sum()
+    centroid = (points * weights[:, None]).sum(dim=0) / total
+    spread = (
+        ((points - centroid) ** 2).sum(dim=1) * weights
+    ).sum() / total
+    scale = math.sqrt(2.0 / spread.clamp(min=1e-30))
+    normalizer = torch.tensor(
+        [
+            [scale, 0.0, -scale * centroid[0]],
+            [0.0, scale, -scale * centroid[1]],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=torch.float64,
+    )
+    normalized = _map_points(normalizer, points)
+    x, y = normalized[:, 0], normalized[:, 1]
+    rows = torch.stack(
+        [x * x, x * y, y * y, x, y, torch.ones_like(x)], dim=1
+    )
+    design = rows * weights[:, None].sqrt()
+    _, _, vt = torch.linalg.svd(design)
+    a, b, c, d, e, f = vt[-1]
+    conic_normalized = torch.tensor(
+        [[a, b / 2, d / 2], [b / 2, c, e / 2], [d / 2, e / 2, f]]
+    )
+    conic = normalizer.T @ conic_normalized @ normalizer
+    if float(conic[:2, :2].trace()) < 0:
+        conic = -conic
+    return conic
+
+
+def fit_conic_robust(
+    points: torch.Tensor,
+    seed: int = 0,
+    ransac_draws: int = 24,
+    refine_rounds: int = 3,
+) -> RobustConic:
+    """Outlier-rejected conic fit for contaminated ring evidence:
+    arrow shafts crossing the band, shadows, torn-paper streaks,
+    decoy circles from a neighboring face. RANSAC-seeded (random
+    five-point conics scored by inlier count at a generous band,
+    3% of the cloud's spread), then MAD-thresholded refits on the
+    consensus. Deterministic under [seed].
+
+    Measured (tests pin it): with 28% shaft contamination and 41%
+    shaft-plus-decoy contamination of a noisy ring, the fit tracks
+    the clean ring to the noise scale, the inlier share reports
+    the contamination, and full rings read coverage ≈ 1 while an
+    occluded half-arc reads ≈ 0.5.
+    """
+    if len(points) < 5:
+        raise ValueError(
+            f"robust conic fit needs >=5 points, got {len(points)}"
+        )
+    generator = torch.Generator().manual_seed(seed)
+    spread = (points - points.mean(dim=0)).norm(dim=1).mean()
+    band = 0.03 * float(spread)
+    best_conic: torch.Tensor | None = None
+    best_count = 4
+    for _ in range(ransac_draws):
+        draw = torch.randint(0, len(points), (5,), generator=generator)
+        try:
+            candidate = _fit_conic_weighted(
+                points[draw], torch.ones(5, dtype=torch.float64)
+            )
+        except (torch.linalg.LinAlgError, RuntimeError):
+            continue
+        count = int((conic_distance(candidate, points) < band).sum())
+        if count > best_count:
+            best_conic, best_count = candidate, count
+    if best_conic is None:
+        return RobustConic(None, 0.0, 0.0, math.inf)
+
+    weights = (conic_distance(best_conic, points) < band).double()
+    conic = best_conic
+    for _ in range(refine_rounds):
+        if weights.sum() < 5:
+            return RobustConic(None, 0.0, 0.0, math.inf)
+        conic = _fit_conic_weighted(points, weights)
+        distances = conic_distance(conic, points)
+        inlier_distances = distances[weights > 0.5]
+        scale = 1.4826 * float(inlier_distances.median())
+        weights = (distances < max(3.0 * scale, 1e-9)).double()
+    final_distances = conic_distance(conic, points)
+    inliers = points[weights > 0.5]
+    inlier_distances = final_distances[weights > 0.5]
+    residual_scale = 1.4826 * float(inlier_distances.median())
+    # Angular coverage: the largest gap between consecutive inlier
+    # angles around the fitted center. A full ring leaves only
+    # sampling gaps; an occluded arc leaves the occlusion.
+    center = _ellipse_center(conic)
+    angles = torch.sort(
+        torch.atan2(inliers[:, 1] - center[1], inliers[:, 0] - center[0])
+    ).values
+    gaps = torch.diff(torch.cat([angles, angles[:1] + 2 * math.pi]))
+    coverage = 1.0 - float(gaps.max()) / (2 * math.pi)
+    return RobustConic(
+        conic, float(weights.mean()), coverage, residual_scale
+    )
 
 
 def _ellipse_center(conic: torch.Tensor) -> torch.Tensor:

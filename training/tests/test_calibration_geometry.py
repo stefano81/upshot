@@ -34,9 +34,12 @@ import torch
 from common.calibration_geometry import (
     CARDINAL,
     cardinal_dlt,
+    conic_distance,
     conic_pair_rectify,
     fit_conic,
+    fit_conic_robust,
     fit_incidence,
+    geometric_incidence_residuals,
     incidence_residuals,
     photo_frame_extremes,
     photo_ring_points,
@@ -473,3 +476,217 @@ def test_fit_conic_rejects_too_few_points() -> None:
     points = photo_ring_points(scene_warp(30.0, 0.0, _DISTANCE), 1.0, 4)
     with pytest.raises(ValueError):
         fit_conic(points)
+
+
+# ---------------------------------------------------------------------------
+# The robust front-end and the geometric polish (#182).
+# ---------------------------------------------------------------------------
+
+
+def _shaft(
+    h: torch.Tensor,
+    through_face: tuple[float, float],
+    direction_deg: float,
+    length_face: float,
+    count: int,
+    sigma: float,
+    seed: int,
+) -> torch.Tensor:
+    """An arrow shaft's edge evidence: points along a line crossing
+    the face — on the ring only where it crosses, off it everywhere
+    else. The contamination a real contour detector feeds the
+    front-end."""
+    from common.calibration_geometry import _map_points
+
+    generator = torch.Generator().manual_seed(seed)
+    anchor = _map_points(h, torch.tensor([list(through_face)]))[0]
+    angle = math.radians(direction_deg)
+    direction = torch.tensor(
+        [math.cos(angle), math.sin(angle)], dtype=torch.float64
+    )
+    extent = (
+        torch.linspace(-length_face, length_face, count, dtype=torch.float64)
+        * float((h[0, 0] + h[1, 1]).abs() / 2)
+    )
+    points = anchor + extent[:, None] * direction[None, :]
+    return points + sigma * torch.randn(count, 2, generator=generator)
+
+
+def test_robust_conic_tracks_ring_under_shaft_contamination() -> None:
+    # 28% of the evidence is a shaft crossing the ring. The
+    # RANSAC-seeded fit tracks the clean ring to the noise scale,
+    # and the inlier share reports the contamination rather than
+    # hiding it.
+    h = scene_warp(35.0, 20.0, _DISTANCE)
+    generator = torch.Generator().manual_seed(7)
+    ring = photo_ring_points(h, 1.0, 400) + 0.5 * torch.randn(
+        400, 2, generator=generator
+    )
+    shaft = _shaft(h, (0.1, -0.2), 34.0, 1.2, 160, 0.5, 8)
+    result = fit_conic_robust(torch.cat([ring, shaft]), seed=3)
+    assert result.conic is not None
+    assert 0.6 < result.inlier_fraction < 0.85
+    assert result.coverage > 0.95
+    assert float(conic_distance(result.conic, ring).mean()) < 3.0
+
+
+def test_robust_conic_survives_decoy_circle() -> None:
+    # 41% contamination with a shaft AND a full decoy circle from a
+    # neighboring face: the majority consensus still wins, the fit
+    # still tracks the true ring.
+    h = scene_warp(35.0, 20.0, _DISTANCE)
+    generator = torch.Generator().manual_seed(7)
+    ring = photo_ring_points(h, 1.0, 400) + 0.5 * torch.randn(
+        400, 2, generator=generator
+    )
+    shaft = _shaft(h, (0.1, -0.2), 34.0, 1.2, 160, 0.5, 8)
+    shifted = torch.tensor(
+        [[1.0, 0.0, 150.0], [0.0, 1.0, -90.0], [0.0, 0.0, 1.0]],
+        dtype=torch.float64,
+    ) @ h
+    decoy = photo_ring_points(shifted, 0.5, 120, phase=0.3) + 0.5 * (
+        torch.randn(120, 2, generator=generator)
+    )
+    result = fit_conic_robust(torch.cat([ring, shaft, decoy]), seed=3)
+    assert result.conic is not None
+    assert 0.45 < result.inlier_fraction < 0.75
+    assert result.coverage > 0.95
+    assert float(conic_distance(result.conic, ring).mean()) < 3.0
+
+
+def test_robust_conic_reports_arc_coverage() -> None:
+    # An occluded half-arc is exactly the ill-conditioned case the
+    # coverage field exists to flag: the fit may look plausible,
+    # but the evidence spans half the ring and the caller must
+    # know. Full rings read ~1; the half-arc reads ~0.5.
+    h = scene_warp(30.0, 10.0, _DISTANCE)
+    generator = torch.Generator().manual_seed(9)
+    full = photo_ring_points(h, 1.0, 400) + 0.3 * torch.randn(
+        400, 2, generator=generator
+    )
+    arc = photo_ring_points(h, 1.0, 200, phase=0.7)[100:]
+    arc = arc + 0.3 * torch.randn(len(arc), 2, generator=generator)
+    full_result = fit_conic_robust(full, seed=4)
+    arc_result = fit_conic_robust(arc, seed=4)
+    assert full_result.coverage > 0.95
+    assert 0.3 < arc_result.coverage < 0.7
+
+
+def test_conic_pair_end_to_end_contaminated() -> None:
+    # The full reference pipeline under contamination: a shaft
+    # crossing the outer ring (23% of its evidence), pixel noise on
+    # both rings, robust front-ends, closed-form rectification, and
+    # the geometric polish on the surviving inlier evidence. The
+    # zone impact stays under 1% where the cardinal convention
+    # moves 26-58% on clean geometry alone.
+    h = scene_warp(35.0, 20.0, _DISTANCE)
+    generator = torch.Generator().manual_seed(11)
+    sigma = 0.5
+    outer = photo_ring_points(h, 1.0, 400) + sigma * torch.randn(
+        400, 2, generator=generator
+    )
+    inner = photo_ring_points(h, 0.6, 400, phase=0.7) + sigma * (
+        torch.randn(400, 2, generator=generator)
+    )
+    shaft = _shaft(h, (-0.1, 0.15), 120.0, 0.8, 120, sigma, 12)
+    contaminated = torch.cat([outer, shaft])
+    outer_fit = fit_conic_robust(contaminated, seed=5)
+    inner_fit = fit_conic_robust(inner, seed=6)
+    assert outer_fit.conic is not None
+    assert inner_fit.conic is not None
+    assert outer_fit.coverage > 0.95
+    assert 0.7 < outer_fit.inlier_fraction < 0.9
+    result = conic_pair_rectify(
+        outer_fit.conic, inner_fit.conic, 1.0, 0.6
+    )
+    assert result.homography is not None
+    # The polish consumes the inlier evidence, selected the way the
+    # production flow would: within 3 robust scales of each fitted
+    # conic.
+    outer_inliers = contaminated[
+        conic_distance(outer_fit.conic, contaminated)
+        < 3 * outer_fit.residual_scale
+    ]
+    inner_inliers = inner[
+        conic_distance(inner_fit.conic, inner) < 3 * inner_fit.residual_scale
+    ]
+    photo = torch.cat([outer_inliers, inner_inliers])
+    radii = torch.cat(
+        [
+            torch.full((len(outer_inliers),), 1.0, dtype=torch.float64),
+            torch.full((len(inner_inliers),), 0.6, dtype=torch.float64),
+        ]
+    )
+    polished, _ = fit_incidence(
+        photo, radii, result.homography, restarts=1, geometric=True
+    )
+    for radius in (1.0, 0.6):
+        error = ring_radial_error(h, polished, radius)
+        assert float(error.abs().max()) < 3e-3, radius
+    assert zone_area_change(h, polished) < 0.01
+
+
+def test_geometric_polish_is_neutral_on_clean_noise() -> None:
+    # The measured negative finding, pinned: on clean Gaussian
+    # noise the closed-form conic construction already averages
+    # the evidence, so the geometric polish neither helps nor
+    # hurts much (the algebraic polish, by contrast, doubles the
+    # error by over-weighting far-from-center points). The guard
+    # is that the polish path stays sane, not that it wins.
+    h = scene_warp(35.0, 20.0, _DISTANCE)
+    generator = torch.Generator().manual_seed(1)
+    outer = photo_ring_points(h, 1.0, 400) + 0.5 * torch.randn(
+        400, 2, generator=generator
+    )
+    inner = photo_ring_points(h, 0.6, 400, phase=0.7) + 0.5 * (
+        torch.randn(400, 2, generator=generator)
+    )
+    result = conic_pair_rectify(
+        fit_conic(outer), fit_conic(inner), 1.0, 0.6
+    )
+    assert result.homography is not None
+    photo = torch.cat([outer, inner])
+    radii = torch.cat(
+        [
+            torch.full((400,), 1.0, dtype=torch.float64),
+            torch.full((400,), 0.6, dtype=torch.float64),
+        ]
+    )
+    polished, _ = fit_incidence(
+        photo, radii, result.homography, restarts=1, geometric=True
+    )
+
+    def worst(transform: torch.Tensor) -> float:
+        return max(
+            float(ring_radial_error(h, transform, 1.0).abs().max()),
+            float(ring_radial_error(h, transform, 0.6).abs().max()),
+        )
+
+    assert worst(polished) < 1.5 * worst(result.homography)
+
+
+def test_geometric_residuals_zero_on_exact_rings() -> None:
+    # Sanity for the Sampson form: exact ring points under the
+    # true transform give zero geometric residuals (the implicit
+    # equation vanishes on the curve), so the loss is grounded
+    # before its gradient normalization ever matters.
+    h = scene_warp(40.0, 15.0, _DISTANCE)
+    photo = torch.cat(
+        [photo_ring_points(h, 1.0, 32), photo_ring_points(h, 0.6, 32)]
+    )
+    radii = torch.cat(
+        [
+            torch.full((32,), 1.0, dtype=torch.float64),
+            torch.full((32,), 0.6, dtype=torch.float64),
+        ]
+    )
+    truth = torch.linalg.inv(h)
+    params = (truth / truth[2, 2]).flatten()[:8]
+    residuals = geometric_incidence_residuals(params, photo, radii)
+    assert float(residuals.abs().max()) < 1e-6
+
+
+def test_fit_conic_robust_rejects_too_few_points() -> None:
+    points = photo_ring_points(scene_warp(30.0, 0.0, _DISTANCE), 1.0, 4)
+    with pytest.raises(ValueError):
+        fit_conic_robust(points)
