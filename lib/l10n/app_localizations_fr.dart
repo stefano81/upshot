@@ -1717,6 +1717,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reflectionProgressNo => 'No';
 
   @override
+  String reflectionProgressSummary(String progress) {
+    return 'Progress: $progress';
+  }
+
+  @override
   String get reflectionWentWellTitle => 'What went well?';
 
   @override
