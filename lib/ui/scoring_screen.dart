@@ -24,6 +24,7 @@ import 'magnifier_lens.dart';
 import 'photo_scoring_help.dart';
 import 'photo_scoring_view.dart';
 import 'session_controller.dart';
+import 'session_reflection_screen.dart';
 import 'session_stats_view.dart';
 import 'session_title.dart';
 import 'settings_controller.dart';
@@ -1647,6 +1648,10 @@ class _SummaryView extends ConsumerWidget {
               // stats.ends includes a partial current end, which an
               // ended session may legitimately carry.
               child: _EndsStrip(ends: stats.ends, face: session.face),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SessionReflectionCard(sessionId: session.id),
             ),
             Padding(
               padding: const EdgeInsets.all(16),

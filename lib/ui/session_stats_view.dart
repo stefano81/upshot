@@ -6,6 +6,7 @@ import '../domain/stats.dart';
 import '../l10n/app_localizations.dart';
 import 'impact_density_view.dart';
 import 'impact_marker.dart';
+import 'session_reflection_screen.dart';
 import 'session_replay_view.dart';
 import 'session_title.dart';
 import 'settings_controller.dart';
@@ -123,6 +124,8 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
                   ),
                 ),
             ],
+            const SizedBox(height: 16),
+            SessionReflectionCard(sessionId: session.id),
             const SizedBox(height: 16),
             // The face section (#78): the impacts, three ways to read
             // them. Points is the familiar marker face; grouping the

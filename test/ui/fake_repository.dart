@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:upshot/db/repository.dart';
 import 'package:upshot/domain/equipment.dart';
 import 'package:upshot/domain/scoring_session.dart';
+import 'package:upshot/domain/session_reflection.dart';
 
 /// Timer-free repository for widget tests: drift's real-async
 /// internals do not run under flutter_test's fake-async clock, so the
@@ -208,6 +209,27 @@ class FakeSessionRepository implements SessionRepository {
   Stream<List<SessionSummary>> watchSessionSummaries() async* {
     yield _summaries();
     yield* _summariesController.stream;
+  }
+
+  final reflections = <String, SessionReflection>{};
+  final _reflectionController = StreamController<String>.broadcast();
+
+  @override
+  Future<SessionReflection?> loadSessionReflection(String sessionId) async =>
+      reflections[sessionId];
+
+  @override
+  Stream<SessionReflection?> watchSessionReflection(String sessionId) async* {
+    yield reflections[sessionId];
+    yield* _reflectionController.stream
+        .where((id) => id == sessionId)
+        .map((id) => reflections[id]);
+  }
+
+  @override
+  Future<void> saveSessionReflection(SessionReflection reflection) async {
+    reflections[reflection.sessionId] = reflection;
+    _reflectionController.add(reflection.sessionId);
   }
 
   List<SessionSummary> _summaries() => [

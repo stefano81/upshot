@@ -13,6 +13,7 @@ import '../domain/equipment.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../domain/session_reflection.dart';
 import '../photos/photo_processing.dart';
 import '../photos/photo_store.dart';
 import '../photos/run_record.dart';
@@ -209,6 +210,12 @@ final equipmentProfilesProvider = StreamProvider<List<EquipmentProfile>>(
 final sessionSummariesProvider = StreamProvider<List<SessionSummary>>(
   (ref) => ref.watch(repositoryProvider).watchSessionSummaries(),
 );
+
+/// Watches a session's subjective reflection, if any.
+final sessionReflectionProvider =
+    StreamProvider.family<SessionReflection?, String>((ref, sessionId) {
+      return ref.watch(repositoryProvider).watchSessionReflection(sessionId);
+    });
 
 /// All stored sessions, in full, for cross-session comparison —
 /// stats trends, and the round summary's personal-best countback
