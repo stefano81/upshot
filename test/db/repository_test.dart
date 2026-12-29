@@ -9,6 +9,7 @@ import 'package:upshot/domain/equipment_specs.dart';
 import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
+import 'package:upshot/domain/session_reflection.dart';
 
 void main() {
   late AppDatabase db;
@@ -532,6 +533,41 @@ void main() {
       expect(await repo.deleteSession('nope'), isEmpty);
     },
   );
+
+  test('a reflection round-trips and is deleted with its session', () async {
+    await repo.syncSession(ScoringSession.forRound(wa18mRecurve, id: 'ref-1'));
+    final createdAt = DateTime(2026, 3, 1, 10, 30);
+    await repo.saveSessionReflection(
+      SessionReflection(
+        sessionId: 'ref-1',
+        feeling: ReflectionFeeling.good,
+        fitness: ReflectionFitness.high,
+        mainFocus: ReflectionFocus.technique,
+        focusDetails: 'Release',
+        progress: ReflectionProgress.some,
+        whatWentWell: 'Steady ends',
+        whatCouldBeImproved: 'Follow-through',
+        notes: 'Felt controlled',
+        createdAt: createdAt,
+        modifiedAt: createdAt,
+      ),
+    );
+
+    final loaded = await repo.loadSessionReflection('ref-1');
+    expect(loaded, isNotNull);
+    expect(loaded!.feeling, ReflectionFeeling.good);
+    expect(loaded.fitness, ReflectionFitness.high);
+    expect(loaded.mainFocus, ReflectionFocus.technique);
+    expect(loaded.focusDetails, 'Release');
+    expect(loaded.progress, ReflectionProgress.some);
+    expect(loaded.whatWentWell, 'Steady ends');
+    expect(loaded.whatCouldBeImproved, 'Follow-through');
+    expect(loaded.notes, 'Felt controlled');
+    expect(loaded.createdAt, createdAt);
+
+    await repo.deleteSession('ref-1');
+    expect(await repo.loadSessionReflection('ref-1'), isNull);
+  });
 
   test('the line-breaker rule round-trips', () async {
     await repo.syncSession(

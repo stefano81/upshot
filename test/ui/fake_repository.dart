@@ -136,6 +136,7 @@ class FakeSessionRepository implements SessionRepository {
   @override
   Future<List<String>> deleteSession(String id) async {
     final session = sessions.remove(id);
+    if (reflections.remove(id) != null) _reflectionController.add(id);
     if (session == null) return const [];
     final endIds = {
       for (final record in session.endRecords)
