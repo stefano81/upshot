@@ -375,27 +375,13 @@ void main() {
     // Switched on, the recognition controls and the sliders appear
     // — the developer-mode content sits below the fold in the test
     // viewport. (The M0 record switch retired with #44 — recording
-    // follows consent.)
+    // follows consent. The calibration mode picker retired with the
+    // Task B simplification: automatic is the only behavior, taps
+    // the built-in fallback.)
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
-    // The recognition engine's controls live inside developer mode
-    // now — the pipeline stages first.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-      200,
-    );
-    expect(find.text('Face alignment'), findsOneWidget);
-    expect(find.text('Impact detection'), findsOneWidget);
-    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    expect(calibrationButton.selected, {CalibrationMode.auto});
-    expect(calibrationButton.segments.map((segment) => segment.value), [
-      CalibrationMode.manual,
-      CalibrationMode.auto,
-      CalibrationMode.contour,
-      CalibrationMode.neural,
-    ]);
+    // The calibration picker is gone entirely — nothing to select.
+    expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('engine-choice')),
       200,
@@ -436,12 +422,12 @@ void main() {
     expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
   });
 
-  testWidgets('the pre-split calibration storage migrates to one mode', (
+  testWidgets('the stored calibration mode is retired, not read', (
     tester,
   ) async {
-    // Before the split: automatic + the learned pipeline in its own
-    // key. It must come back as the single neural mode, and the old
-    // key must be folded away.
+    // The mode picker is gone (automatic is the only behavior): a
+    // stored value from before the removal is dropped on load, and
+    // the picker it once fed does not exist.
     SharedPreferences.setMockInitialValues({
       'recognition.calibration': 'automatic',
       'recognition.taskBPipeline': 'learned',
@@ -459,16 +445,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-      200,
-    );
-
-    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    expect(calibrationButton.selected, {CalibrationMode.neural});
+    expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('recognition.calibration'), isFalse);
     expect(prefs.containsKey('recognition.taskBPipeline'), isFalse);
   });
 
@@ -492,15 +471,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-      200,
-    );
-
-    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    expect(calibrationButton.selected, {CalibrationMode.auto});
+    expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('recognition.calibration'), isFalse);
   });
 
   testWidgets('the About screen names the build and links the repo', (
@@ -1220,16 +1193,12 @@ void main() {
         'Holes',
         'AI',
       ]);
-      await _expectFixedSegments(tester, const ValueKey('calibration-choice'), [
-        'Manual',
-        'Auto',
-        'Contour',
-        'Neural',
-      ]);
+      // The calibration selector retired with the Task B
+      // simplification — three selectors carry the geometry contract.
     });
   }
 
-  testWidgets('photo-scoring help is reachable from both sections', (
+  testWidgets('photo-scoring help is reachable from the impact section', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'debug.developerMode': true});
@@ -1250,16 +1219,10 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('alignment-help')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.byKey(const ValueKey('alignment-help')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('alignment-help')));
-    await tester.pumpAndSettle();
-    expect(find.text('Photo scoring help'), findsOneWidget);
+    // The alignment-help entry retired with the calibration block
+    // (help stays reachable from the impact section above and from
+    // the photo-scoring flow itself).
+    expect(find.byKey(const ValueKey('alignment-help')), findsNothing);
   });
 
   testWidgets('the theme choice persists and reloads', (tester) async {
@@ -1558,18 +1521,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Holes'));
     await tester.pumpAndSettle();
-    // Automatic is the default now — the persistence exercise
-    // switches away from it.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-      -200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Manual'));
-    await tester.pumpAndSettle();
+    // The calibration picker retired with the Task B simplification
+    // — the persistence exercise continues with the unit system.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('unit-system-choice')),
       -200,
@@ -1622,7 +1575,9 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'holes');
-    expect(prefs.getString('recognition.calibration'), 'manual');
+    // The calibration key is retired on load — nothing writes it
+    // anymore (the picker is gone).
+    expect(prefs.containsKey('recognition.calibration'), isFalse);
     expect(prefs.getString('units.system'), 'metric');
     expect(prefs.getBool('debug.developerMode'), isFalse);
     expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
@@ -1652,14 +1607,6 @@ void main() {
           find.byKey(const ValueKey('engine-choice')),
         );
     expect(engineButton.selected, {RecognitionEngineChoice.holes});
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('calibration-choice')),
-      -200,
-    );
-    final calibrationButton = tester.widget<SegmentedButton<CalibrationMode>>(
-      find.byKey(const ValueKey('calibration-choice')),
-    );
-    expect(calibrationButton.selected, {CalibrationMode.manual});
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('unit-system-choice')),
       -200,

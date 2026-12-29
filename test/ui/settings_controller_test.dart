@@ -131,15 +131,20 @@ void main() {
     );
   });
 
-  test('calibration defaults to auto and survives copies', () {
-    expect(const AppSettings().calibration, CalibrationMode.auto);
-    const neural = AppSettings(calibration: CalibrationMode.neural);
-    expect(neural.copyWith().calibration, CalibrationMode.neural);
-    expect(neural.withLanguageCode('it').calibration, CalibrationMode.neural);
-    expect(
-      neural.copyWith(calibration: CalibrationMode.manual).calibration,
-      CalibrationMode.manual,
-    );
+  test('a stored calibration mode is retired, not resurrected', () async {
+    // The mode picker is gone (automatic is the only behavior): a
+    // stored value from before the removal must be dropped, not
+    // interpreted.
+    SharedPreferences.setMockInitialValues({
+      'recognition.calibration': 'contour',
+      'recognition.taskBPipeline': 'learned',
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(settingsProvider.future);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('recognition.calibration'), isFalse);
+    expect(prefs.containsKey('recognition.taskBPipeline'), isFalse);
   });
 
   test('impact marker diameter defaults and persists', () async {

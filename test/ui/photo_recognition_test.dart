@@ -11,10 +11,12 @@ import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/isolate_work.dart';
+import 'package:upshot/recognition/sheet_calibration.dart';
 import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
-import 'package:upshot/ui/settings_controller.dart';
 
 import '../recognition/synthetic_face.dart';
 
@@ -173,6 +175,21 @@ class _ThrowingEngine implements ArrowRecognitionEngine {
   }
 }
 
+/// The manual-flow tests' runner: automatic calibration FAILS (the
+/// calibration work hands back a null result), exactly as a photo
+/// that defeats the automatic path does in production — the manual
+/// four-tap fallback is what those tests exercise. Recognition and
+/// every other work still runs, inline.
+Future<T> _runAutoFails<T>(FutureOr<T> Function() work) async {
+  final result = await Future.sync(work);
+  return switch (result) {
+    ArbitratedCalibrationResult() ||
+    AutoCalibrationResult() ||
+    SheetEstimateResult() => null as T,
+    _ => result,
+  };
+}
+
 /// Keeps one PhotoScoringView mounted while the parent-side state
 /// (arrows of the end, arrows remaining) changes — as the scoring
 /// screen would.
@@ -188,6 +205,7 @@ class _FlowHarness extends StatefulWidget {
     this.recordRuns = false,
     this.onRunSnapshot,
     this.onScoreWithoutPhoto,
+    this.runWork = _runAutoFails,
   });
 
   final ArrowRecognitionEngine engine;
@@ -214,6 +232,11 @@ class _FlowHarness extends StatefulWidget {
   final bool recordRuns;
   final void Function(RunSnapshot snapshot)? onRunSnapshot;
 
+  /// How the harness runs recognition work. Defaults to the
+  /// manual-flow runner (automatic calibration fails, taps take
+  /// over); the automatic-flow tests pass the real inline runner.
+  final RecognitionRunner runWork;
+
   @override
   State<_FlowHarness> createState() => _FlowHarnessState();
 }
@@ -228,7 +251,6 @@ class _FlowHarnessState extends State<_FlowHarness> {
   List<ScoredArrow> arrows = const [];
   late int remaining = widget.remainingArrows;
   late ArrowRecognitionEngine engine = widget.engine;
-  CalibrationMode calibrationMode = CalibrationMode.manual;
 
   /// The scoring screen's photo-scoring switch, mirrored: #103's
   /// fallback exit flips it and the painted face takes over.
@@ -238,12 +260,10 @@ class _FlowHarnessState extends State<_FlowHarness> {
   /// would when the settings load or change.
   void update({
     ArrowRecognitionEngine? engine,
-    CalibrationMode? calibrationMode,
     List<ScoredArrow>? arrows,
     int? remaining,
   }) => setState(() {
     this.engine = engine ?? this.engine;
-    this.calibrationMode = calibrationMode ?? this.calibrationMode;
     this.arrows = arrows ?? this.arrows;
     this.remaining = remaining ?? this.remaining;
   });
@@ -270,7 +290,6 @@ class _FlowHarnessState extends State<_FlowHarness> {
                     knownHolesForRecognition: widget.knownHolesForRecognition,
                     remainingArrows: remaining,
                     engine: engine,
-                    calibrationMode: calibrationMode,
                     developerMode: widget.developerMode,
                     recordRuns: widget.recordRuns,
                     onRunSnapshot: widget.onRunSnapshot,
@@ -278,7 +297,7 @@ class _FlowHarnessState extends State<_FlowHarness> {
                       setState(() => photoScoring = false);
                       widget.onScoreWithoutPhoto?.call();
                     },
-                    runWork: _runInline,
+                    runWork: widget.runWork,
                     onArrow: widget.onArrow,
                   )
                 : const SizedBox(key: ValueKey('painted-face-fallback')),
@@ -307,6 +326,7 @@ _FlowHarness _harness(
   bool recordRuns = false,
   void Function(RunSnapshot snapshot)? onRunSnapshot,
   VoidCallback? onScoreWithoutPhoto,
+  RecognitionRunner runWork = _runAutoFails,
 }) => _FlowHarness(
   engine: engine ?? _FakeEngine([_newCandidate, _knownCandidate]),
   remainingArrows: remainingArrows,
@@ -317,6 +337,7 @@ _FlowHarness _harness(
   recordRuns: recordRuns,
   onRunSnapshot: onRunSnapshot,
   onScoreWithoutPhoto: onScoreWithoutPhoto,
+  runWork: runWork,
   onArrow: (value, isX, spot, x, y, source) {
     capture
       ..value = value
@@ -763,7 +784,6 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -831,7 +851,6 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -882,7 +901,6 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.contour,
                 runWork: _runInline,
                 onArrow: (value, isX, spot, x, y, source) {
                   capture
@@ -962,7 +980,6 @@ void main() {
                 engine: _FakeEngine([
                   const ArrowCandidate(spot: 0, x: 0, y: 0),
                 ]),
-                calibrationMode: CalibrationMode.contour,
                 runWork: gated,
                 onArrow: (value, isX, spot, x, y, source) {},
               ),
@@ -1085,19 +1102,19 @@ void main() {
         remainingArrows: 1,
         recordRuns: true,
         onRunSnapshot: snapshots.add,
+        runWork: _runInline,
       ),
     );
     // Automatic calibration: the selection runs with the chain —
     // the painted 122 cm face is the only target in frame, so the
     // pool's winner is its rim, type-verified.
-    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
 
     // Confirm the proposal and complete the end around the run.
     await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
     await tester.pumpAndSettle();
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
     state.update(
       arrows: [
         ScoredArrow(
@@ -1143,11 +1160,10 @@ void main() {
         face: face40Triple,
         remainingArrows: 1,
         recordRuns: true,
+        runWork: _runInline,
         onRunSnapshot: snapshots.add,
       ),
     );
-    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     // The user's sheet won: calibrated, no question, no failure.
@@ -1161,6 +1177,7 @@ void main() {
     // nodes) sits over the sheets themselves.
     await tester.tapAt(_viewRect(tester).topLeft + const Offset(30, 30));
     await tester.pumpAndSettle();
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
     state.update(
       arrows: [
         ScoredArrow(
@@ -1197,11 +1214,10 @@ void main() {
         photoBytes: _twoFacesPhoto(),
         remainingArrows: 1,
         recordRuns: true,
+        runWork: _runInline,
         onRunSnapshot: snapshots.add,
       ),
     );
-    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
-    state.update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     // The question is up: the prompt, a numbered circle per
@@ -1237,6 +1253,7 @@ void main() {
     // Confirm the proposal and complete the end around the run.
     await tester.tapAt(_viewRect(tester).topLeft + const Offset(230, 180));
     await tester.pumpAndSettle();
+    final state = tester.state<_FlowHarnessState>(find.byType(_FlowHarness));
     state.update(
       arrows: [
         ScoredArrow(
@@ -1421,7 +1438,7 @@ void main() {
 
   testWidgets('a single face calibrates without the diagram', (tester) async {
     final capture = _CapturedArrow();
-    await tester.pumpWidget(_harness(capture));
+    await tester.pumpWidget(_harness(capture, runWork: _runInline));
     expect(find.byKey(const ValueKey('sheet-tap-diagram')), findsNothing);
     expect(find.byKey(const ValueKey('recognition-status')), findsOneWidget);
   });
@@ -1527,9 +1544,13 @@ void main() {
     expect(capture.y, closeTo(0.2, 0.01));
   });
 
-  testWidgets('the calibration mode arriving late still auto-calibrates', (
+  testWidgets('a painted face auto-calibrates on mount, no taps', (
     tester,
   ) async {
+    // The mode picker is gone: automatic calibration is the only
+    // behavior, so it runs on mount unconditionally — the premise
+    // this test used to guard (a manual loading default flipped by
+    // a late settings arrival) no longer exists.
     final capture = _CapturedArrow();
     await tester.pumpWidget(
       _harness(
@@ -1537,17 +1558,9 @@ void main() {
         engine: _FakeEngine([_newCandidate]),
         remainingArrows: 2,
         photoBytes: _paintedFacePhoto(),
+        runWork: _runInline,
       ),
     );
-
-    // Mounted with the loading default (manual): the four-tap prompt.
-    expect(find.textContaining('top edge'), findsOneWidget);
-
-    // The saved preference arrives: automatic mode kicks in without
-    // any taps.
-    tester
-        .state<_FlowHarnessState>(find.byType(_FlowHarness))
-        .update(calibrationMode: CalibrationMode.contour);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);

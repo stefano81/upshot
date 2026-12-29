@@ -24,7 +24,6 @@ import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
 import 'impact_marker.dart';
 import 'magnifier_lens.dart';
-import 'settings_controller.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
 /// recognition proposals (docs/DESIGN.md, "Input strategy").
@@ -98,7 +97,6 @@ class PhotoScoringView extends StatefulWidget {
     required this.knownHolesForRecognition,
     required this.remainingArrows,
     required this.engine,
-    required this.calibrationMode,
     this.learnedRim,
     this.developerMode = false,
     this.recordRuns = false,
@@ -149,14 +147,9 @@ class PhotoScoringView extends StatefulWidget {
   /// the provider).
   final ArrowRecognitionEngine engine;
 
-  /// How the calibration is obtained: automatic ring estimation
-  /// first (contour or neural, falling back to manual taps when it
-  /// fails), or manual four-point taps only.
-  final CalibrationMode calibrationMode;
-
-  /// The alternative single-face learned aligner, when the neural
-  /// calibration is selected. Null keeps the contour chain;
-  /// multi-spot faces ignore it.
+  /// The learned single-face proposer, when its asset is ready.
+  /// Null keeps the classical chain alone; multi-spot faces ignore
+  /// it (the sheet fit owns their geometry).
   final RimEstimator? learnedRim;
 
   /// The long-press lens's size — the user's setting, defaulting
@@ -314,13 +307,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   void initState() {
     super.initState();
     _photoInfo = _decodeInfo(widget.photoBytes);
-    if (widget.calibrationMode.isAutomatic) {
-      // Post-frame: the run reports its failures through
-      // localizations, which cannot be resolved from initState.
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_autoCalibrate()),
-      );
-    }
+    // Automatic calibration always runs — the only behavior; the
+    // manual four-tap flow is its fallback, not a mode. Post-frame:
+    // the run reports its failures through localizations, which
+    // cannot be resolved from initState.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_autoCalibrate()),
+    );
   }
 
   /// Automatic calibration: estimate the homography from the face's
@@ -385,30 +378,16 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         unawaited(_startRecognition());
         return;
       }
-      // Auto runs both proposers and arbitrates them through the
-      // verify/refine gate; the forced modes keep the single chain.
-      final arbitrated = widget.calibrationMode == CalibrationMode.auto;
-      final single = arbitrated
-          ? null
-          : await widget.runWork(
-              faceCalibrationWork(bytes, face, learned: widget.learnedRim),
-            );
-      final dual = arbitrated
-          ? await widget.runWork(
-              arbitratedCalibrationWork(
-                bytes,
-                face,
-                learned: widget.learnedRim,
-              ),
-            )
-          : null;
+      // Both proposers run and arbitrate through the verify/refine
+      // gate — the single automatic path.
+      final dual = await widget.runWork(
+        arbitratedCalibrationWork(bytes, face, learned: widget.learnedRim),
+      );
       if (!mounted) return;
-      final selection = arbitrated ? dual?.selection : single?.selection;
-      final homography = arbitrated ? dual?.homography : single?.homography;
-      final stage = arbitrated ? dual?.stage : single?.stage;
-      final failureReason = arbitrated
-          ? dual?.failureReason
-          : single?.failureReason;
+      final selection = dual?.selection;
+      final homography = dual?.homography;
+      final stage = dual?.stage;
+      final failureReason = dual?.failureReason;
       if (dual != null && widget.developerMode) {
         for (final candidate in dual.candidates) {
           debugPrint(
@@ -459,8 +438,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // the pass is the independent evidence, the flag records
       // the disagreement.
       final winner = dual?.winner;
-      if (arbitrated &&
-          winner != null &&
+      if (winner != null &&
           winner.geometricDisagreement != null &&
           winner.verdict != SpotLayoutVerdict.pass) {
         _noteAutoFailure(
@@ -602,17 +580,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       });
     }
     // Settings load asynchronously, so the view can mount with the
-    // loading defaults (any engine, manual calibration) before the
-    // saved selection arrives — react when it does.
+    // loading defaults (any engine) before the saved selection
+    // arrives — react when it does.
     if (oldWidget.engine != widget.engine && _spotHomographies != null) {
       // Proposals from the previous engine must not linger: they
       // would misattribute arrows to the wrong provider.
       unawaited(_startRecognition());
-    }
-    if (oldWidget.calibrationMode != widget.calibrationMode &&
-        widget.calibrationMode.isAutomatic &&
-        _spotHomographies == null) {
-      unawaited(_autoCalibrate());
     }
     // The end completed around the current run: its leftover
     // proposals are implicit acceptances now. Count-discipline

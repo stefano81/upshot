@@ -59,30 +59,6 @@ enum RecognitionEngineChoice {
   ai,
 }
 
-/// How the photo's perspective calibration is obtained. The
-/// automatic modes differ in what proposes the rim — the classical
-/// contour chain, the learned neural head, or both — then share the
-/// same refinement and fall back to manual taps when unconvinced.
-enum CalibrationMode {
-  /// The four-point tap calibration (the correction UI).
-  manual,
-
-  /// Both proposers run and the verify/refine gate arbitrates: the
-  /// candidate needing less correction wins. The default.
-  auto,
-
-  /// Automatic ring estimation by the classical chain: contour →
-  /// gradient vote → zone profile.
-  contour,
-
-  /// Automatic ring estimation by the learned coordinate head, then
-  /// the same refinement and verification. Experimental.
-  neural;
-
-  /// Whether this mode estimates the calibration from the photo.
-  bool get isAutomatic => this != CalibrationMode.manual;
-}
-
 /// How measurements are *displayed*. Equipment specs always store
 /// in canonical imperial units (lb, inch, grains — how gear is
 /// marked); this preference only converts for display, so
@@ -91,21 +67,14 @@ enum UnitSystem { imperial, metric }
 
 /// The app settings, as a whole.
 class AppSettings {
-  /// The calibration default, single-sourced: the persisted
-  /// setting's constructor default and the view-layer's
-  /// loading-time fallback both read this, so they cannot drift
-  /// (#110 — they did once: automatic here, manual there).
-  static const CalibrationMode defaultCalibration = CalibrationMode.auto;
-
-  /// The impact-detection default, single-sourced like
-  /// [defaultCalibration]: the constructor and the load-time fallback
-  /// both read it, so a fresh install and a corrupted preference agree.
+  /// The impact-detection default, single-sourced: the constructor
+  /// and the load-time fallback both read it, so a fresh install
+  /// and a corrupted preference agree.
   static const RecognitionEngineChoice defaultEngine =
       RecognitionEngineChoice.hybrid;
 
   const AppSettings({
     this.engine = defaultEngine,
-    this.calibration = defaultCalibration,
     this.unitSystem = UnitSystem.imperial,
     this.themeMode = ThemeMode.system,
     this.languageCode,
@@ -132,7 +101,6 @@ class AppSettings {
   static const int consentTextVersion = 3;
 
   final RecognitionEngineChoice engine;
-  final CalibrationMode calibration;
 
   /// Display units for measurements (equipment specs today).
   final UnitSystem unitSystem;
@@ -250,7 +218,6 @@ class AppSettings {
 
   AppSettings copyWith({
     RecognitionEngineChoice? engine,
-    CalibrationMode? calibration,
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
@@ -268,7 +235,6 @@ class AppSettings {
     bool? firstRunHintDismissed,
   }) => AppSettings(
     engine: engine ?? this.engine,
-    calibration: calibration ?? this.calibration,
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
     lensSize: lensSize ?? this.lensSize,
@@ -294,7 +260,6 @@ class AppSettings {
   /// cannot express.
   AppSettings withLanguageCode(String? code) => AppSettings(
     engine: engine,
-    calibration: calibration,
     unitSystem: unitSystem,
     themeMode: themeMode,
     languageCode: code,
@@ -360,6 +325,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _engineKey = 'recognition.engine';
   static const _calibrationKey = 'recognition.calibration';
   static const _taskBPipelineKey = 'recognition.taskBPipeline';
+
   static const _unitsKey = 'units.system';
   static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
@@ -391,31 +357,15 @@ class SettingsController extends AsyncNotifier<AppSettings> {
         AppSettings.defaultEngine;
   }
 
-  /// Reads the calibration mode, migrating the pre-split storage:
-  /// `recognition.calibration` held manual/automatic and the
-  /// automatic pipeline lived in its own `recognition.taskBPipeline`
-  /// key.
-  static CalibrationMode _loadCalibration(SharedPreferences prefs) {
-    final stored = prefs.getString(_calibrationKey);
-    final mode = CalibrationMode.values.asNameMap()[stored];
-    if (mode != null) return mode;
-    // 'automatic' no longer names a mode — it splits by the old
-    // pipeline key: learned stays neural, everything else becomes
-    // the arbitrated default (what the old automatic now means).
-    // Absent or corrupt values land on the default.
-    if (stored == 'automatic') {
-      return prefs.getString(_taskBPipelineKey) == 'learned'
-          ? CalibrationMode.neural
-          : CalibrationMode.auto;
-    }
-    return AppSettings.defaultCalibration;
-  }
-
   @override
   Future<AppSettings> build() async {
     final prefs = await SharedPreferences.getInstance();
-    final calibration = _loadCalibration(prefs);
-    // The migration above folded the old pipeline key into the mode.
+    // The calibration mode picker is gone (automatic is the only
+    // behavior, taps the built-in fallback): retire the stored keys
+    // so stale values never resurrect a mode.
+    if (prefs.containsKey(_calibrationKey)) {
+      await prefs.remove(_calibrationKey);
+    }
     if (prefs.containsKey(_taskBPipelineKey)) {
       await prefs.remove(_taskBPipelineKey);
     }
@@ -423,7 +373,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       // asNameMap + fallback: a stale or corrupted value must not
       // crash startup — it just falls back to the default.
       engine: _loadEngine(prefs),
-      calibration: calibration,
       unitSystem:
           UnitSystem.values.asNameMap()[prefs.getString(_unitsKey)] ??
           UnitSystem.imperial,
@@ -459,11 +408,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setEngine(RecognitionEngineChoice engine) => _mutate(
     (settings) => settings.copyWith(engine: engine),
     (prefs) => prefs.setString(_engineKey, engine.name),
-  );
-
-  Future<void> setCalibration(CalibrationMode calibration) => _mutate(
-    (settings) => settings.copyWith(calibration: calibration),
-    (prefs) => prefs.setString(_calibrationKey, calibration.name),
   );
 
   Future<void> setUnitSystem(UnitSystem unitSystem) => _mutate(
@@ -687,17 +631,10 @@ final rimModelBytesProvider = FutureProvider<Uint8List>(
   (ref) => loadLearnedRimModelAsset(),
 );
 
-/// The learned single-face estimator when the neural or arbitrated
-/// calibration is selected and its asset is ready. Null means the
-/// contour chain runs alone — the forced-contour mode, and the
-/// loading/error fallback.
+/// The learned single-face estimator when its asset is ready —
+/// automatic calibration's second proposer (a decline falls through
+/// to the classical chain). Null while loading or on error.
 final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
-  final settings = ref.watch(settingsProvider).value;
-  final calibration = settings?.calibration;
-  if (calibration != CalibrationMode.neural &&
-      calibration != CalibrationMode.auto) {
-    return null;
-  }
   final model = ref.watch(rimModelBytesProvider);
   return model.maybeWhen(
     data: (bytes) => LearnedRimEstimator(inference: learnedRimInference(bytes)),

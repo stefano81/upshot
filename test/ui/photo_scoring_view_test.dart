@@ -8,9 +8,11 @@ import 'package:upshot/domain/session.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/l10n/delegates.dart';
 import 'package:upshot/photos/run_record.dart';
+import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
+import 'package:upshot/recognition/isolate_work.dart';
+import 'package:upshot/recognition/sheet_calibration.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
-import 'package:upshot/ui/settings_controller.dart';
 
 import '../recognition/synthetic_face.dart';
 
@@ -33,7 +35,21 @@ Widget _harness(PhotoScoringView view) => MaterialApp(
 
 /// Widget tests run under fake-async, which cannot host the real
 /// isolates the app runs recognition in.
-Future<T> _runInline<T>(FutureOr<T> Function() work) => Future.sync(work);
+/// The manual-flow tests' runner: automatic calibration FAILS (the
+/// runner hands the calibration work a null result), exactly as a
+/// photo that defeats the automatic path does in production — the
+/// manual four-tap fallback is what these tests exercise. Every
+/// other work (recognition) runs for real, inline — widget tests
+/// cannot host the app's real isolates.
+Future<T> _runAutoFails<T>(FutureOr<T> Function() work) async {
+  final result = await Future.sync(work);
+  return switch (result) {
+    ArbitratedCalibrationResult() ||
+    AutoCalibrationResult() ||
+    SheetEstimateResult() => null as T,
+    _ => result,
+  };
+}
 
 /// An engine that finds nothing, successfully — the plain
 /// tap-to-score flow with recognition in the loop.
@@ -82,8 +98,7 @@ PhotoScoringView _view(
   onRunSnapshot: onRunSnapshot,
   onHelp: onHelp,
   engine: engine,
-  calibrationMode: CalibrationMode.manual,
-  runWork: _runInline,
+  runWork: _runAutoFails,
   onArrow: onArrow,
 );
 

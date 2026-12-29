@@ -10,12 +10,6 @@
     "description": "Impact-detection engine segment label; the description carries the experimental marker."
   },
   "engineAiDescription": "AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.",
-  "calibrationManual": "Manual",
-  "calibrationAuto": "Auto",
-  "calibrationContour": "Contour",
-  "calibrationNeural": "Neural",
-  "calibrationDescription": "Manual: tap the outer ring's four extremes. Auto: run both detectors and keep the verified best. Contour: find the rings by their edges. Neural: a trained network places the rim points. Automatic modes refine the same way and fall back to manual taps when not confident.",
-  "calibrationNeuralNote": "Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.",
   "photoHelpTitle": "Photo scoring help",
   "photoHelpIntro": "Photo scoring is optional. Manual scoring works the same whether or not you use a photo.",
   "photoHelpAlignmentTitle": "Face alignment",
@@ -1047,6 +1041,5 @@
       }
     }
   },
-  "taskASectionTitle": "Impact detection",
-  "taskBSectionTitle": "Face alignment"
+  "taskASectionTitle": "Impact detection"
 }

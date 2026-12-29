@@ -33,7 +33,6 @@ import 'package:upshot/recognition/layout_check.dart';
 import 'package:upshot/recognition/rim_estimator.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
-import 'package:upshot/ui/settings_controller.dart';
 
 import '../recognition/synthetic_face.dart';
 
@@ -103,8 +102,7 @@ Homography _circleLock(double cx, double cy, double r) =>
       HomographyPointPair(photoX: cx - r, photoY: cy, faceX: -1, faceY: 0),
     ]);
 
-PhotoScoringView _view(
-  CalibrationMode mode, {
+PhotoScoringView _view({
   required RecognitionRunner runner,
   TargetFace face = metricFace122,
   Uint8List? photo,
@@ -117,7 +115,6 @@ PhotoScoringView _view(
   knownHolesForRecognition: const [],
   remainingArrows: 6,
   engine: const _NoopEngine(),
-  calibrationMode: mode,
   learnedRim: armLearned ? const _DecliningRimEstimator() : null,
   runWork: runner.call,
   onArrow: (_, _, _, _, _, _) {},
@@ -155,7 +152,6 @@ void main() {
     await tester.pumpWidget(
       _harness(
         _view(
-          CalibrationMode.auto,
           runner: runner.call,
           face: face40Triple,
           photo: _Fixtures.sheetPhoto,
@@ -174,13 +170,11 @@ void main() {
     expect(runner.kinds, isNot(contains('single')));
   });
 
-  testWidgets('a single-spot face in Auto routes to the arbitrated chain', (
+  testWidgets('a single-spot face routes to the arbitrated chain', (
     tester,
   ) async {
     final runner = _RecordingRunner();
-    await tester.pumpWidget(
-      _harness(_view(CalibrationMode.auto, runner: runner.call)),
-    );
+    await tester.pumpWidget(_harness(_view(runner: runner.call)));
     await tester.pumpAndSettle();
 
     // Both proposers behind the verify/refine gate: the result the
@@ -188,30 +182,6 @@ void main() {
     expect(runner.kinds.first, 'arbitrated');
     expect(runner.kinds, isNot(contains('sheet')));
   });
-
-  // One testWidgets per mode: the post-frame auto-calibration
-  // kickoff does not survive being re-pumped inside a single
-  // testWidgets body, and per-mode tests name their subject.
-  void singleChainRoutes(CalibrationMode mode) {
-    testWidgets('the forced $mode mode keeps the single chain', (tester) async {
-      final runner = _RecordingRunner();
-      await tester.pumpWidget(
-        _harness(_view(mode, runner: runner.call, armLearned: true)),
-      );
-      await tester.pumpAndSettle();
-
-      // One chain, classical stages (the armed learned estimator
-      // declines, falling through as documented) — the A/B seam
-      // the arbitration replaced for Auto but keeps for forcing.
-      expect(runner.kinds, isNotEmpty, reason: '$mode');
-      expect(runner.kinds.first, 'single', reason: '$mode');
-      expect(runner.kinds, isNot(contains('sheet')), reason: '$mode');
-      expect(runner.kinds, isNot(contains('arbitrated')), reason: '$mode');
-    });
-  }
-
-  singleChainRoutes(CalibrationMode.contour);
-  singleChainRoutes(CalibrationMode.neural);
 
   CalibrationCandidate contested(SpotLayoutVerdict verdict) {
     final classical = _circleLock(200, 200, 100);
@@ -238,9 +208,7 @@ void main() {
         winner: contested(SpotLayoutVerdict.cantVerify),
       ),
     );
-    await tester.pumpWidget(
-      _harness(_view(CalibrationMode.auto, runner: runner.call)),
-    );
+    await tester.pumpWidget(_harness(_view(runner: runner.call)));
     await tester.pumpAndSettle();
 
     expect(runner.kinds, ['arbitrated']);
@@ -263,9 +231,7 @@ void main() {
         winner: contested(SpotLayoutVerdict.pass),
       ),
     );
-    await tester.pumpWidget(
-      _harness(_view(CalibrationMode.auto, runner: runner.call)),
-    );
+    await tester.pumpWidget(_harness(_view(runner: runner.call)));
     await tester.pumpAndSettle();
 
     expect(runner.kinds.first, 'arbitrated');
