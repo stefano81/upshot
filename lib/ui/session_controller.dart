@@ -211,9 +211,10 @@ final sessionSummariesProvider = StreamProvider<List<SessionSummary>>(
   (ref) => ref.watch(repositoryProvider).watchSessionSummaries(),
 );
 
-/// Watches a session's subjective reflection, if any.
-final sessionReflectionProvider =
-    StreamProvider.family<SessionReflection?, String>((ref, sessionId) {
+/// Watches a session's subjective reflection, if any. Auto-dispose:
+/// a session's stream lives only while its card is on screen.
+final sessionReflectionProvider = StreamProvider.autoDispose
+    .family<SessionReflection?, String>((ref, sessionId) {
       return ref.watch(repositoryProvider).watchSessionReflection(sessionId);
     });
 
