@@ -18,7 +18,7 @@
   "photoHelpImpactBody": "Proposes arrow holes in the aligned photo. You confirm, move, or dismiss every proposal; nothing is scored without your confirmation. If detection fails, keep scoring manually.",
   "photoHelpManualTitle": "Manual paths",
   "photoHelpManualBody": "Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.",
-  "photoHelpTechnicalTitle": "Engines and alignment modes",
+  "photoHelpTechnicalTitle": "Impact-detection engines",
   "helpTooltip": "Help",
   "unitsTitle": "Units",
   "unitsImperial": "Imperial",

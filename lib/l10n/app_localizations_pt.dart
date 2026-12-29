@@ -33,26 +33,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'IA: o compacto motor neuronal ensinado pelo AnyUp — experimental. Treinado com faces sintéticas; em fotografias reais fica atrás do motor atual na avaliação proxy atual, por isso cada proposta tem de ser confirmada.';
 
   @override
-  String get calibrationManual => 'Manual';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automática';
-
-  @override
-  String get calibrationNeural => 'Neuronal';
-
-  @override
-  String get calibrationDescription =>
-      'Manual: toque nos quatro extremos do anel externo. Automática: detecta os anéis pela foto; volta aos toques manuais quando a detecção não é confiável o bastante.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimental: apenas faces individuais; o 3-spot usa o ajuste da folha. Recorre à cadeia de contornos quando o modelo não está disponível.';
-
-  @override
   String get photoHelpTitle => 'Ajuda da pontuação por fotografia';
 
   @override
@@ -1691,9 +1671,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Deteção de impactos';
-
-  @override
-  String get taskBSectionTitle => 'Alinhamento da face';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -1722,26 +1699,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get engineAiDescription =>
       'IA: o compacto motor neural treinado com AnyUp — experimental. Treinado com faces sintéticas; em fotos reais, fica atrás do motor atual na avaliação proxy atual, portanto cada proposta precisa de confirmação.';
-
-  @override
-  String get calibrationManual => 'Manual';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automática';
-
-  @override
-  String get calibrationNeural => 'Neural';
-
-  @override
-  String get calibrationDescription =>
-      'Manual: toque nos quatro extremos do anel externo. Automática: detecta os anéis pela foto; volta aos toques manuais quando a detecção não é confiável o bastante.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimental: apenas faces individuais; o 3-spot usa o ajuste da folha. Volta à cadeia de contornos quando o modelo não está disponível.';
 
   @override
   String get photoHelpTitle => 'Ajuda da pontuação por foto';
@@ -3382,7 +3339,4 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get taskASectionTitle => 'Detecção de impactos';
-
-  @override
-  String get taskBSectionTitle => 'Alinhamento da face';
 }

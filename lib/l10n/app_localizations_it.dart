@@ -33,26 +33,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'IA: il compatto motore neurale addestrato con AnyUp — sperimentale. Addestrato su facce sintetiche; sulle foto reali è indietro rispetto al motore principale nella valutazione proxy attuale, quindi ogni proposta richiede conferma.';
 
   @override
-  String get calibrationManual => 'Manuale';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatica';
-
-  @override
-  String get calibrationNeural => 'Neurale';
-
-  @override
-  String get calibrationDescription =>
-      'Manuale: tocca i quattro estremi dell\'anello esterno. Automatica: rileva gli anelli dalla foto; torna ai tocchi manuali quando il rilevamento non è abbastanza affidabile.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Sperimentale: solo facce singole; il 3-spot usa l\'adattamento del foglio. Ripiega sulla catena dei contorni quando il modello non è disponibile.';
-
-  @override
   String get photoHelpTitle => 'Guida al punteggio su foto';
 
   @override
@@ -1695,7 +1675,4 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Rilevamento degli impatti';
-
-  @override
-  String get taskBSectionTitle => 'Allineamento della faccia';
 }

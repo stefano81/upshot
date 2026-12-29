@@ -33,26 +33,6 @@ class AppLocalizationsCs extends AppLocalizations {
       'AI: kompaktní neuronový engine vytrénovaný pomocí AnyUp — experimentální. Trénovaný na syntetických terčích; na reálných fotografiích zaostává za stávajícím enginem v aktuálním proxy hodnocení, proto je nutné každý návrh potvrdit.';
 
   @override
-  String get calibrationManual => 'Ruční';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatická';
-
-  @override
-  String get calibrationNeural => 'Neuronální';
-
-  @override
-  String get calibrationDescription =>
-      'Ruční: klepněte na čtyři krajní body vnějšího kruhu. Automatická: rozpozná kruhy z fotky; vrátí se k ručním klepnutím, když rozpoznání není dost jisté.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimentální: pouze jednotlivé terče; 3-spot používá proložení archem. Pokud model není dostupný, přepne zpět na řetězec obrysů.';
-
-  @override
   String get photoHelpTitle => 'Nápověda k bodování podle fotografie';
 
   @override
@@ -1696,7 +1676,4 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Detekce zásahů';
-
-  @override
-  String get taskBSectionTitle => 'Zarovnání terče';
 }

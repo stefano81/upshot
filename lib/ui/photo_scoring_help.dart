@@ -60,16 +60,6 @@ Future<void> showPhotoScoringHelp(BuildContext context) {
                     l10n.engineAiDescription,
                     style: theme.textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.calibrationDescription,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.calibrationNeuralNote,
-                    style: theme.textTheme.bodySmall,
-                  ),
                 ],
               ),
             ],

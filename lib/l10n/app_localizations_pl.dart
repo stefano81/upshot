@@ -33,26 +33,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'AI: kompaktowy silnik neuronowy nauczony przez AnyUp — eksperymentalny. Wytrenowany na syntetycznych tarczach; na prawdziwych zdjęciach wypada gorzej od obecnego silnika w bieżącej ocenie proxy, więc każda propozycja wymaga potwierdzenia.';
 
   @override
-  String get calibrationManual => 'Ręczna';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatyczna';
-
-  @override
-  String get calibrationNeural => 'Neuronowy';
-
-  @override
-  String get calibrationDescription =>
-      'Ręczna: dotknij czterech skrajnych punktów zewnętrznego pierścienia. Automatyczna: wykrywa pierścienie ze zdjęcia; wraca do dotknięć ręcznych, gdy wykrycie nie jest wystarczająco pewne.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Eksperymentalne: tylko pojedyncze tarcze; 3-spot używa dopasowania arkusza. Wraca do łańcucha konturów, gdy model jest niedostępny.';
-
-  @override
   String get photoHelpTitle => 'Pomoc punktacji na zdjęciu';
 
   @override
@@ -1699,7 +1679,4 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Wykrywanie trafień';
-
-  @override
-  String get taskBSectionTitle => 'Wyrównanie tarczy';
 }

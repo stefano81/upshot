@@ -33,26 +33,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'YZ: AnyUp ile öğretilmiş kompakt sinirsel motor — deneysel. Sentetik hedef yüzleriyle eğitildi; gerçek fotoğraflarda mevcut proxy değerlendirmesinde geçerli motorun gerisinde kalıyor, bu nedenle her öneri onaylanmalı.';
 
   @override
-  String get calibrationManual => 'Manuel';
-
-  @override
-  String get calibrationAuto => 'Otomatik';
-
-  @override
-  String get calibrationContour => 'Otomatik';
-
-  @override
-  String get calibrationNeural => 'Sinirsel';
-
-  @override
-  String get calibrationDescription =>
-      'Manuel: dış halkanın dört ucuna dokun. Otomatik: halkaları fotoğraftan algılar; algılama yeterince güvenilir değilse manuel dokunuşlara döner.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Deneysel: yalnızca tek hedef yüzleri; 3-spot sayfa uyumunu kullanır. Model kullanılamadığında kontur zincirine geri döner.';
-
-  @override
   String get photoHelpTitle => 'Fotoğrafla puanlama yardımı';
 
   @override
@@ -1687,7 +1667,4 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'İsabet algılama';
-
-  @override
-  String get taskBSectionTitle => 'Hedef yüzü hizalama';
 }

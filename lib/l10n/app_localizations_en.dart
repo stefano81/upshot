@@ -33,26 +33,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.';
 
   @override
-  String get calibrationManual => 'Manual';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Contour';
-
-  @override
-  String get calibrationNeural => 'Neural';
-
-  @override
-  String get calibrationDescription =>
-      'Manual: tap the outer ring\'s four extremes. Auto: run both detectors and keep the verified best. Contour: find the rings by their edges. Neural: a trained network places the rim points. Automatic modes refine the same way and fall back to manual taps when not confident.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.';
-
-  @override
   String get photoHelpTitle => 'Photo scoring help';
 
   @override
@@ -81,7 +61,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manual scoring, manual calibration, and correcting proposals are supported paths, not error states.';
 
   @override
-  String get photoHelpTechnicalTitle => 'Engines and alignment modes';
+  String get photoHelpTechnicalTitle => 'Impact-detection engines';
 
   @override
   String get helpTooltip => 'Help';
@@ -1680,7 +1660,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Impact detection';
-
-  @override
-  String get taskBSectionTitle => 'Face alignment';
 }

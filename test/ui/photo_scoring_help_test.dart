@@ -45,7 +45,9 @@ void main() {
     expect(find.textContaining('Peak:'), findsOneWidget);
     expect(find.textContaining('Holes:'), findsOneWidget);
     expect(find.textContaining('AI:'), findsOneWidget);
-    expect(find.textContaining('Contour:'), findsOneWidget);
-    expect(find.textContaining('Neural:'), findsOneWidget);
+    // The calibration mode descriptions retired with the picker —
+    // the engines are the technical section's whole content now.
+    expect(find.textContaining('Contour:'), findsNothing);
+    expect(find.textContaining('Neural:'), findsNothing);
   });
 }

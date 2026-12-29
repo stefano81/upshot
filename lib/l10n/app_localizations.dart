@@ -158,42 +158,6 @@ abstract class AppLocalizations {
   /// **'AI: the compact AnyUp-taught neural engine — experimental. Trained on synthetic faces; on real photos it trails the incumbent in the current proxy eval, so every proposal needs confirmation.'**
   String get engineAiDescription;
 
-  /// No description provided for @calibrationManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual'**
-  String get calibrationManual;
-
-  /// No description provided for @calibrationAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get calibrationAuto;
-
-  /// No description provided for @calibrationContour.
-  ///
-  /// In en, this message translates to:
-  /// **'Contour'**
-  String get calibrationContour;
-
-  /// No description provided for @calibrationNeural.
-  ///
-  /// In en, this message translates to:
-  /// **'Neural'**
-  String get calibrationNeural;
-
-  /// No description provided for @calibrationDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual: tap the outer ring\'s four extremes. Auto: run both detectors and keep the verified best. Contour: find the rings by their edges. Neural: a trained network places the rim points. Automatic modes refine the same way and fall back to manual taps when not confident.'**
-  String get calibrationDescription;
-
-  /// No description provided for @calibrationNeuralNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental: single faces only; 3-spot uses the sheet fit. Falls back to the contour chain when the model is unavailable.'**
-  String get calibrationNeuralNote;
-
   /// No description provided for @photoHelpTitle.
   ///
   /// In en, this message translates to:
@@ -245,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoHelpTechnicalTitle.
   ///
   /// In en, this message translates to:
-  /// **'Engines and alignment modes'**
+  /// **'Impact-detection engines'**
   String get photoHelpTechnicalTitle;
 
   /// No description provided for @helpTooltip.
@@ -2713,12 +2677,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Impact detection'**
   String get taskASectionTitle;
-
-  /// No description provided for @taskBSectionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Face alignment'**
-  String get taskBSectionTitle;
 }
 
 class _AppLocalizationsDelegate

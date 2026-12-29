@@ -33,26 +33,6 @@ class AppLocalizationsGa extends AppLocalizations {
       'IS: an t-inneall néarach dlúth a mhúin AnyUp — turgnamhach. Oilte ar aghaidheanna sintéiseacha; ar fhíorghrianghraif tá sé taobh thiar den inneall reatha sa mheastóireacht seachfhreastalaí reatha, mar sin ní mór gach moladh a dheimhniú.';
 
   @override
-  String get calibrationManual => 'Lámhleabhar';
-
-  @override
-  String get calibrationAuto => 'Uath';
-
-  @override
-  String get calibrationContour => 'Uathoibríoch';
-
-  @override
-  String get calibrationNeural => 'Néarach';
-
-  @override
-  String get calibrationDescription =>
-      'Lámhleabhar: tapáil na ceithre foirceann den fháinne seachtrach. Uathoibríoch: aimsigh na fáinní ón ngrianghraf; titfidh sé ar ais ar thapálacha láimhe nuair nach bhfuil an t-aimsithe dóighiúil go leor.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Turgnamhach: aghaidheanna aonair amháin; úsáideann 3-spot feistiú na bileoige. Titeann sé ar ais ar shlabhra na gcomhriantaíní nuair nach bhfuil an tsamhail ar fáil.';
-
-  @override
   String get photoHelpTitle => 'Cabhair scórála grianghraf';
 
   @override
@@ -1708,7 +1688,4 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Brath tionchair';
-
-  @override
-  String get taskBSectionTitle => 'Ailíniú aghaidhe';
 }

@@ -33,26 +33,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'AI: de compacte, met AnyUp getrainde neurale engine — experimenteel. Getraind op synthetische blazoenen; op echte foto\'s blijft hij in de huidige proxy-evaluatie achter op de bestaande engine, dus elk voorstel moet worden bevestigd.';
 
   @override
-  String get calibrationManual => 'Handmatig';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatisch';
-
-  @override
-  String get calibrationNeural => 'Neuraal';
-
-  @override
-  String get calibrationDescription =>
-      'Handmatig: tik op de vier uiterste punten van de buitenring. Automatisch: detecteert de ringen uit de foto; valt terug op handmatige tikken als de detectie niet zeker genoeg is.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimenteel: alleen afzonderlijke blazoenen; 3-spot gebruikt de bladfit. Valt terug op de contourketen als het model niet beschikbaar is.';
-
-  @override
   String get photoHelpTitle => 'Hulp bij fotoscoren';
 
   @override
@@ -1691,7 +1671,4 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Inslagsdetectie';
-
-  @override
-  String get taskBSectionTitle => 'Blazoenuitlijning';
 }

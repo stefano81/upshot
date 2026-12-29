@@ -33,26 +33,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'KI: die kompakte, mit AnyUp trainierte neuronale Engine – experimentell. Mit synthetischen Auflagen trainiert; auf echten Fotos liegt sie in der aktuellen Proxy-Auswertung hinter der bisherigen Engine, daher muss jeder Vorschlag bestätigt werden.';
 
   @override
-  String get calibrationManual => 'Manuell';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatisch';
-
-  @override
-  String get calibrationNeural => 'Neuronal';
-
-  @override
-  String get calibrationDescription =>
-      'Manuell: die vier äußersten Punkte des Außenrings antippen. Automatisch: Ringe aus dem Foto erkennen; fällt auf manuelles Antippen zurück, wenn die Erkennung nicht sicher genug ist.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimentell: nur einzelne Auflagen; 3-Spot verwendet die Blatt-Anpassung. Fällt auf die Konturkette zurück, wenn das Modell nicht verfügbar ist.';
-
-  @override
   String get photoHelpTitle => 'Hilfe zur Fotowertung';
 
   @override
@@ -1695,7 +1675,4 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Treffererkennung';
-
-  @override
-  String get taskBSectionTitle => 'Ausrichtung der Auflage';
 }

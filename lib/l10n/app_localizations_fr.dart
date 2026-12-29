@@ -33,26 +33,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'IA : le moteur neuronal compact entraîné avec AnyUp — expérimental. Entraîné sur des blasons synthétiques ; sur les photos réelles, il reste derrière le moteur actuel dans l’évaluation proxy en cours, chaque proposition doit donc être confirmée.';
 
   @override
-  String get calibrationManual => 'Manuel';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatique';
-
-  @override
-  String get calibrationNeural => 'Neuronal';
-
-  @override
-  String get calibrationDescription =>
-      'Manuel : touchez les quatre extrémités de l\'anneau extérieur. Automatique : détecte les anneaux depuis la photo ; repasse aux touches manuelles quand la détection n\'est pas assez fiable.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Expérimental : faces simples uniquement ; le 3-spot utilise l’ajustement de la feuille. Bascule sur la chaîne de contours si le modèle est indisponible.';
-
-  @override
   String get photoHelpTitle => 'Aide au marquage photo';
 
   @override
@@ -1694,7 +1674,4 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Détection des impacts';
-
-  @override
-  String get taskBSectionTitle => 'Alignement du blason';
 }

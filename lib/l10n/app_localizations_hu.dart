@@ -33,26 +33,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'MI: az AnyUp által tanított kompakt neurális motor — kísérleti. Szintetikus céltárcsákon tanítva; valós fényképeken az aktuális proxy kiértékelésben elmarad a jelenlegi motortól, ezért minden javaslatot meg kell erősíteni.';
 
   @override
-  String get calibrationManual => 'Kézi';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automatikus';
-
-  @override
-  String get calibrationNeural => 'Neurális';
-
-  @override
-  String get calibrationDescription =>
-      'Kézi: koppints a külső gyűrű négy szélső pontjára. Automatikus: a gyűrűket a fotóból ismeri fel; kézi koppintásokra esik vissza, ha a felismerés nem elég biztos.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Kísérleti: csak önálló céltárcsák; a 3-spot az ívillesztést használja. Ha a modell nem érhető el, visszaáll a kontúrláncra.';
-
-  @override
   String get photoHelpTitle => 'A fotós pontozás súgója';
 
   @override
@@ -1689,7 +1669,4 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Találatészlelés';
-
-  @override
-  String get taskBSectionTitle => 'Céltárcsa igazítása';
 }

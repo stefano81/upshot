@@ -33,26 +33,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'IA: el compacto motor neuronal entrenado con AnyUp — experimental. Entrenado con caras sintéticas; en fotos reales queda por detrás del motor vigente en la evaluación proxy actual, así que cada propuesta requiere confirmación.';
 
   @override
-  String get calibrationManual => 'Manual';
-
-  @override
-  String get calibrationAuto => 'Auto';
-
-  @override
-  String get calibrationContour => 'Automática';
-
-  @override
-  String get calibrationNeural => 'Neuronal';
-
-  @override
-  String get calibrationDescription =>
-      'Manual: toca los cuatro extremos del anillo exterior. Automática: detecta los anillos en la foto; vuelve a los toques manuales cuando la detección no es fiable.';
-
-  @override
-  String get calibrationNeuralNote =>
-      'Experimental: solo caras individuales; el 3-spot usa el ajuste de la hoja. Vuelve a la cadena de contornos cuando el modelo no está disponible.';
-
-  @override
   String get photoHelpTitle => 'Ayuda de puntuación con foto';
 
   @override
@@ -1693,7 +1673,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Detección de impactos';
-
-  @override
-  String get taskBSectionTitle => 'Alineación de la cara';
 }
