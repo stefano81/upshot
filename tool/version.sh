@@ -19,7 +19,8 @@
 #
 # No argument selects HEAD (a dev build). A tag argument names that
 # release exactly (distance 0, the tag's own build number), which is
-# what tool/release.sh builds; a commit-ish selects that point.
+# what tool/release.sh builds when given that tag; a commit-ish selects
+# that point.
 
 set -euo pipefail
 

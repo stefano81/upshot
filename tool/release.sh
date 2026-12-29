@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 #
-# Build a signed Android App Bundle for a release tag:
+# Build a signed Android App Bundle:
 #
 #     tool/release.sh [vX.Y.Z]
 #
-# With no argument the nearest tag reachable from HEAD is used. The
-# build identity comes from tool/version.sh, the same derivation CI
-# uses. Secrets are read from the environment, or from the gitignored
-# .env at the repository root when present:
+# With no argument the current source is built with HEAD's development
+# identity: the nearest tag plus its distance, and HEAD's commit count.
+# An explicit tag keeps that release's identity. The build identity
+# comes from tool/version.sh, the same derivation CI uses. Secrets are
+# read from the environment, or from the gitignored .env at the
+# repository root when present:
 #
 #   KEYSTORE_PASSWORD  the upload keystore's password
 #   KEY_PASSWORD       the upload key's password
@@ -30,21 +32,16 @@ fi
 : "${KEY_PASSWORD:?set KEY_PASSWORD in .env or the environment}"
 : "${APP_TOKEN:?set APP_TOKEN in .env or the environment}"
 
-# The release tag: the first argument, or the nearest tag reachable
-# from HEAD.
-tag=${1:-}
-if [[ -z "$tag" ]]; then
-  tag=$(git describe --tags --abbrev=0 HEAD 2>/dev/null) || {
-    echo "usage: $0 [vX.Y.Z] — or run in a repository with a tag" >&2
-    exit 1
-  }
-fi
-
+# No argument selects HEAD (a development build); an explicit tag
+# names that release exactly.
+#
 # `source <(...)` silently yields nothing under macOS's Bash 3.2;
 # capture first, then source via stdin (and propagate failures).
-version_env=$(tool/version.sh "$tag")
+version_env=$(tool/version.sh "${1:-HEAD}")
 # shellcheck source=/dev/null
 source /dev/stdin <<<"$version_env"
+
+echo "release.sh: building $BUILD_NAME ($BUILD_NUMBER)"
 
 keystore=${UPSHOT_KEYSTORE_FILE:-$repo_root/upshot-upload.jks}
 if [[ ! -f "$keystore" ]]; then
