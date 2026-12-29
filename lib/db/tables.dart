@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/equipment.dart';
 import '../domain/session.dart';
+import '../domain/session_reflection.dart';
 import 'equipment_type_converter.dart';
 
 // Re-exported for the generated `database.g.dart`, which references
@@ -144,4 +145,23 @@ class Photos extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Subjective reflection recorded for a completed shooting session.
+@DataClassName('SessionReflectionRow')
+class SessionReflections extends Table {
+  TextColumn get sessionId => text()();
+  TextColumn get feeling => textEnum<ReflectionFeeling>().nullable()();
+  TextColumn get fitness => textEnum<ReflectionFitness>().nullable()();
+  TextColumn get mainFocus => textEnum<ReflectionFocus>().nullable()();
+  TextColumn get focusDetails => text().nullable()();
+  TextColumn get progress => textEnum<ReflectionProgress>().nullable()();
+  TextColumn get whatWentWell => text().nullable()();
+  TextColumn get whatCouldBeImproved => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get modifiedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {sessionId};
 }

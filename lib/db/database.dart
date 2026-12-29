@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../domain/equipment.dart';
 import '../domain/session.dart';
+import '../domain/session_reflection.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -14,7 +15,16 @@ part 'database.g.dart';
 /// The app database. Android/iOS get a file-backed SQLite database in
 /// the app documents directory; tests construct one over an in-memory
 /// connection ([AppDatabase.connect]).
-@DriftDatabase(tables: [EquipmentProfiles, Sessions, Ends, Arrows, Photos])
+@DriftDatabase(
+  tables: [
+    EquipmentProfiles,
+    Sessions,
+    Ends,
+    Arrows,
+    Photos,
+    SessionReflections,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -67,10 +77,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(sessions, sessions.autoBeginScoring);
       }
       if (from < 9) {
-        // v9: the explicit ended state (#164). Defaults false, so
-        // every pre-#164 session keeps its current park/resume
-        // behavior; only sessions ended from here on are final.
+        // v9: the explicit ended state (#164) and session reflections (#spec).
         await m.addColumn(sessions, sessions.ended);
+        await m.createTable(sessionReflections);
       }
     },
   );

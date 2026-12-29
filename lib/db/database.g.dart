@@ -2979,6 +2979,744 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
   }
 }
 
+class $SessionReflectionsTable extends SessionReflections
+    with TableInfo<$SessionReflectionsTable, SessionReflectionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionReflectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReflectionFeeling?, String>
+  feeling =
+      GeneratedColumn<String>(
+        'feeling',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ReflectionFeeling?>(
+        $SessionReflectionsTable.$converterfeelingn,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReflectionFitness?, String>
+  fitness =
+      GeneratedColumn<String>(
+        'fitness',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ReflectionFitness?>(
+        $SessionReflectionsTable.$converterfitnessn,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReflectionFocus?, String>
+  mainFocus =
+      GeneratedColumn<String>(
+        'main_focus',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ReflectionFocus?>(
+        $SessionReflectionsTable.$convertermainFocusn,
+      );
+  static const VerificationMeta _focusDetailsMeta = const VerificationMeta(
+    'focusDetails',
+  );
+  @override
+  late final GeneratedColumn<String> focusDetails = GeneratedColumn<String>(
+    'focus_details',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReflectionProgress?, String>
+  progress =
+      GeneratedColumn<String>(
+        'progress',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ReflectionProgress?>(
+        $SessionReflectionsTable.$converterprogressn,
+      );
+  static const VerificationMeta _whatWentWellMeta = const VerificationMeta(
+    'whatWentWell',
+  );
+  @override
+  late final GeneratedColumn<String> whatWentWell = GeneratedColumn<String>(
+    'what_went_well',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _whatCouldBeImprovedMeta =
+      const VerificationMeta('whatCouldBeImproved');
+  @override
+  late final GeneratedColumn<String> whatCouldBeImproved =
+      GeneratedColumn<String>(
+        'what_could_be_improved',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedAt = GeneratedColumn<DateTime>(
+    'modified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessionId,
+    feeling,
+    fitness,
+    mainFocus,
+    focusDetails,
+    progress,
+    whatWentWell,
+    whatCouldBeImproved,
+    notes,
+    createdAt,
+    modifiedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'session_reflections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionReflectionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('focus_details')) {
+      context.handle(
+        _focusDetailsMeta,
+        focusDetails.isAcceptableOrUnknown(
+          data['focus_details']!,
+          _focusDetailsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('what_went_well')) {
+      context.handle(
+        _whatWentWellMeta,
+        whatWentWell.isAcceptableOrUnknown(
+          data['what_went_well']!,
+          _whatWentWellMeta,
+        ),
+      );
+    }
+    if (data.containsKey('what_could_be_improved')) {
+      context.handle(
+        _whatCouldBeImprovedMeta,
+        whatCouldBeImproved.isAcceptableOrUnknown(
+          data['what_could_be_improved']!,
+          _whatCouldBeImprovedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('modified_at')) {
+      context.handle(
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessionId};
+  @override
+  SessionReflectionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionReflectionRow(
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      feeling: $SessionReflectionsTable.$converterfeelingn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}feeling'],
+        ),
+      ),
+      fitness: $SessionReflectionsTable.$converterfitnessn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}fitness'],
+        ),
+      ),
+      mainFocus: $SessionReflectionsTable.$convertermainFocusn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}main_focus'],
+        ),
+      ),
+      focusDetails: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}focus_details'],
+      ),
+      progress: $SessionReflectionsTable.$converterprogressn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}progress'],
+        ),
+      ),
+      whatWentWell: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}what_went_well'],
+      ),
+      whatCouldBeImproved: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}what_could_be_improved'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SessionReflectionsTable createAlias(String alias) {
+    return $SessionReflectionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ReflectionFeeling, String, String>
+  $converterfeeling = const EnumNameConverter<ReflectionFeeling>(
+    ReflectionFeeling.values,
+  );
+  static JsonTypeConverter2<ReflectionFeeling?, String?, String?>
+  $converterfeelingn = JsonTypeConverter2.asNullable($converterfeeling);
+  static JsonTypeConverter2<ReflectionFitness, String, String>
+  $converterfitness = const EnumNameConverter<ReflectionFitness>(
+    ReflectionFitness.values,
+  );
+  static JsonTypeConverter2<ReflectionFitness?, String?, String?>
+  $converterfitnessn = JsonTypeConverter2.asNullable($converterfitness);
+  static JsonTypeConverter2<ReflectionFocus, String, String>
+  $convertermainFocus = const EnumNameConverter<ReflectionFocus>(
+    ReflectionFocus.values,
+  );
+  static JsonTypeConverter2<ReflectionFocus?, String?, String?>
+  $convertermainFocusn = JsonTypeConverter2.asNullable($convertermainFocus);
+  static JsonTypeConverter2<ReflectionProgress, String, String>
+  $converterprogress = const EnumNameConverter<ReflectionProgress>(
+    ReflectionProgress.values,
+  );
+  static JsonTypeConverter2<ReflectionProgress?, String?, String?>
+  $converterprogressn = JsonTypeConverter2.asNullable($converterprogress);
+}
+
+class SessionReflectionRow extends DataClass
+    implements Insertable<SessionReflectionRow> {
+  final String sessionId;
+  final ReflectionFeeling? feeling;
+  final ReflectionFitness? fitness;
+  final ReflectionFocus? mainFocus;
+  final String? focusDetails;
+  final ReflectionProgress? progress;
+  final String? whatWentWell;
+  final String? whatCouldBeImproved;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime modifiedAt;
+  const SessionReflectionRow({
+    required this.sessionId,
+    this.feeling,
+    this.fitness,
+    this.mainFocus,
+    this.focusDetails,
+    this.progress,
+    this.whatWentWell,
+    this.whatCouldBeImproved,
+    this.notes,
+    required this.createdAt,
+    required this.modifiedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['session_id'] = Variable<String>(sessionId);
+    if (!nullToAbsent || feeling != null) {
+      map['feeling'] = Variable<String>(
+        $SessionReflectionsTable.$converterfeelingn.toSql(feeling),
+      );
+    }
+    if (!nullToAbsent || fitness != null) {
+      map['fitness'] = Variable<String>(
+        $SessionReflectionsTable.$converterfitnessn.toSql(fitness),
+      );
+    }
+    if (!nullToAbsent || mainFocus != null) {
+      map['main_focus'] = Variable<String>(
+        $SessionReflectionsTable.$convertermainFocusn.toSql(mainFocus),
+      );
+    }
+    if (!nullToAbsent || focusDetails != null) {
+      map['focus_details'] = Variable<String>(focusDetails);
+    }
+    if (!nullToAbsent || progress != null) {
+      map['progress'] = Variable<String>(
+        $SessionReflectionsTable.$converterprogressn.toSql(progress),
+      );
+    }
+    if (!nullToAbsent || whatWentWell != null) {
+      map['what_went_well'] = Variable<String>(whatWentWell);
+    }
+    if (!nullToAbsent || whatCouldBeImproved != null) {
+      map['what_could_be_improved'] = Variable<String>(whatCouldBeImproved);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['modified_at'] = Variable<DateTime>(modifiedAt);
+    return map;
+  }
+
+  SessionReflectionsCompanion toCompanion(bool nullToAbsent) {
+    return SessionReflectionsCompanion(
+      sessionId: Value(sessionId),
+      feeling: feeling == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feeling),
+      fitness: fitness == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fitness),
+      mainFocus: mainFocus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mainFocus),
+      focusDetails: focusDetails == null && nullToAbsent
+          ? const Value.absent()
+          : Value(focusDetails),
+      progress: progress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(progress),
+      whatWentWell: whatWentWell == null && nullToAbsent
+          ? const Value.absent()
+          : Value(whatWentWell),
+      whatCouldBeImproved: whatCouldBeImproved == null && nullToAbsent
+          ? const Value.absent()
+          : Value(whatCouldBeImproved),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      modifiedAt: Value(modifiedAt),
+    );
+  }
+
+  factory SessionReflectionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionReflectionRow(
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      feeling: $SessionReflectionsTable.$converterfeelingn.fromJson(
+        serializer.fromJson<String?>(json['feeling']),
+      ),
+      fitness: $SessionReflectionsTable.$converterfitnessn.fromJson(
+        serializer.fromJson<String?>(json['fitness']),
+      ),
+      mainFocus: $SessionReflectionsTable.$convertermainFocusn.fromJson(
+        serializer.fromJson<String?>(json['mainFocus']),
+      ),
+      focusDetails: serializer.fromJson<String?>(json['focusDetails']),
+      progress: $SessionReflectionsTable.$converterprogressn.fromJson(
+        serializer.fromJson<String?>(json['progress']),
+      ),
+      whatWentWell: serializer.fromJson<String?>(json['whatWentWell']),
+      whatCouldBeImproved: serializer.fromJson<String?>(
+        json['whatCouldBeImproved'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      modifiedAt: serializer.fromJson<DateTime>(json['modifiedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sessionId': serializer.toJson<String>(sessionId),
+      'feeling': serializer.toJson<String?>(
+        $SessionReflectionsTable.$converterfeelingn.toJson(feeling),
+      ),
+      'fitness': serializer.toJson<String?>(
+        $SessionReflectionsTable.$converterfitnessn.toJson(fitness),
+      ),
+      'mainFocus': serializer.toJson<String?>(
+        $SessionReflectionsTable.$convertermainFocusn.toJson(mainFocus),
+      ),
+      'focusDetails': serializer.toJson<String?>(focusDetails),
+      'progress': serializer.toJson<String?>(
+        $SessionReflectionsTable.$converterprogressn.toJson(progress),
+      ),
+      'whatWentWell': serializer.toJson<String?>(whatWentWell),
+      'whatCouldBeImproved': serializer.toJson<String?>(whatCouldBeImproved),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'modifiedAt': serializer.toJson<DateTime>(modifiedAt),
+    };
+  }
+
+  SessionReflectionRow copyWith({
+    String? sessionId,
+    Value<ReflectionFeeling?> feeling = const Value.absent(),
+    Value<ReflectionFitness?> fitness = const Value.absent(),
+    Value<ReflectionFocus?> mainFocus = const Value.absent(),
+    Value<String?> focusDetails = const Value.absent(),
+    Value<ReflectionProgress?> progress = const Value.absent(),
+    Value<String?> whatWentWell = const Value.absent(),
+    Value<String?> whatCouldBeImproved = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? modifiedAt,
+  }) => SessionReflectionRow(
+    sessionId: sessionId ?? this.sessionId,
+    feeling: feeling.present ? feeling.value : this.feeling,
+    fitness: fitness.present ? fitness.value : this.fitness,
+    mainFocus: mainFocus.present ? mainFocus.value : this.mainFocus,
+    focusDetails: focusDetails.present ? focusDetails.value : this.focusDetails,
+    progress: progress.present ? progress.value : this.progress,
+    whatWentWell: whatWentWell.present ? whatWentWell.value : this.whatWentWell,
+    whatCouldBeImproved: whatCouldBeImproved.present
+        ? whatCouldBeImproved.value
+        : this.whatCouldBeImproved,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    modifiedAt: modifiedAt ?? this.modifiedAt,
+  );
+  SessionReflectionRow copyWithCompanion(SessionReflectionsCompanion data) {
+    return SessionReflectionRow(
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      feeling: data.feeling.present ? data.feeling.value : this.feeling,
+      fitness: data.fitness.present ? data.fitness.value : this.fitness,
+      mainFocus: data.mainFocus.present ? data.mainFocus.value : this.mainFocus,
+      focusDetails: data.focusDetails.present
+          ? data.focusDetails.value
+          : this.focusDetails,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      whatWentWell: data.whatWentWell.present
+          ? data.whatWentWell.value
+          : this.whatWentWell,
+      whatCouldBeImproved: data.whatCouldBeImproved.present
+          ? data.whatCouldBeImproved.value
+          : this.whatCouldBeImproved,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionReflectionRow(')
+          ..write('sessionId: $sessionId, ')
+          ..write('feeling: $feeling, ')
+          ..write('fitness: $fitness, ')
+          ..write('mainFocus: $mainFocus, ')
+          ..write('focusDetails: $focusDetails, ')
+          ..write('progress: $progress, ')
+          ..write('whatWentWell: $whatWentWell, ')
+          ..write('whatCouldBeImproved: $whatCouldBeImproved, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('modifiedAt: $modifiedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    sessionId,
+    feeling,
+    fitness,
+    mainFocus,
+    focusDetails,
+    progress,
+    whatWentWell,
+    whatCouldBeImproved,
+    notes,
+    createdAt,
+    modifiedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionReflectionRow &&
+          other.sessionId == this.sessionId &&
+          other.feeling == this.feeling &&
+          other.fitness == this.fitness &&
+          other.mainFocus == this.mainFocus &&
+          other.focusDetails == this.focusDetails &&
+          other.progress == this.progress &&
+          other.whatWentWell == this.whatWentWell &&
+          other.whatCouldBeImproved == this.whatCouldBeImproved &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.modifiedAt == this.modifiedAt);
+}
+
+class SessionReflectionsCompanion
+    extends UpdateCompanion<SessionReflectionRow> {
+  final Value<String> sessionId;
+  final Value<ReflectionFeeling?> feeling;
+  final Value<ReflectionFitness?> fitness;
+  final Value<ReflectionFocus?> mainFocus;
+  final Value<String?> focusDetails;
+  final Value<ReflectionProgress?> progress;
+  final Value<String?> whatWentWell;
+  final Value<String?> whatCouldBeImproved;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> modifiedAt;
+  final Value<int> rowid;
+  const SessionReflectionsCompanion({
+    this.sessionId = const Value.absent(),
+    this.feeling = const Value.absent(),
+    this.fitness = const Value.absent(),
+    this.mainFocus = const Value.absent(),
+    this.focusDetails = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.whatWentWell = const Value.absent(),
+    this.whatCouldBeImproved = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SessionReflectionsCompanion.insert({
+    required String sessionId,
+    this.feeling = const Value.absent(),
+    this.fitness = const Value.absent(),
+    this.mainFocus = const Value.absent(),
+    this.focusDetails = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.whatWentWell = const Value.absent(),
+    this.whatCouldBeImproved = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime modifiedAt,
+    this.rowid = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       createdAt = Value(createdAt),
+       modifiedAt = Value(modifiedAt);
+  static Insertable<SessionReflectionRow> custom({
+    Expression<String>? sessionId,
+    Expression<String>? feeling,
+    Expression<String>? fitness,
+    Expression<String>? mainFocus,
+    Expression<String>? focusDetails,
+    Expression<String>? progress,
+    Expression<String>? whatWentWell,
+    Expression<String>? whatCouldBeImproved,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? modifiedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sessionId != null) 'session_id': sessionId,
+      if (feeling != null) 'feeling': feeling,
+      if (fitness != null) 'fitness': fitness,
+      if (mainFocus != null) 'main_focus': mainFocus,
+      if (focusDetails != null) 'focus_details': focusDetails,
+      if (progress != null) 'progress': progress,
+      if (whatWentWell != null) 'what_went_well': whatWentWell,
+      if (whatCouldBeImproved != null)
+        'what_could_be_improved': whatCouldBeImproved,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (modifiedAt != null) 'modified_at': modifiedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SessionReflectionsCompanion copyWith({
+    Value<String>? sessionId,
+    Value<ReflectionFeeling?>? feeling,
+    Value<ReflectionFitness?>? fitness,
+    Value<ReflectionFocus?>? mainFocus,
+    Value<String?>? focusDetails,
+    Value<ReflectionProgress?>? progress,
+    Value<String?>? whatWentWell,
+    Value<String?>? whatCouldBeImproved,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? modifiedAt,
+    Value<int>? rowid,
+  }) {
+    return SessionReflectionsCompanion(
+      sessionId: sessionId ?? this.sessionId,
+      feeling: feeling ?? this.feeling,
+      fitness: fitness ?? this.fitness,
+      mainFocus: mainFocus ?? this.mainFocus,
+      focusDetails: focusDetails ?? this.focusDetails,
+      progress: progress ?? this.progress,
+      whatWentWell: whatWentWell ?? this.whatWentWell,
+      whatCouldBeImproved: whatCouldBeImproved ?? this.whatCouldBeImproved,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      modifiedAt: modifiedAt ?? this.modifiedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (feeling.present) {
+      map['feeling'] = Variable<String>(
+        $SessionReflectionsTable.$converterfeelingn.toSql(feeling.value),
+      );
+    }
+    if (fitness.present) {
+      map['fitness'] = Variable<String>(
+        $SessionReflectionsTable.$converterfitnessn.toSql(fitness.value),
+      );
+    }
+    if (mainFocus.present) {
+      map['main_focus'] = Variable<String>(
+        $SessionReflectionsTable.$convertermainFocusn.toSql(mainFocus.value),
+      );
+    }
+    if (focusDetails.present) {
+      map['focus_details'] = Variable<String>(focusDetails.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<String>(
+        $SessionReflectionsTable.$converterprogressn.toSql(progress.value),
+      );
+    }
+    if (whatWentWell.present) {
+      map['what_went_well'] = Variable<String>(whatWentWell.value);
+    }
+    if (whatCouldBeImproved.present) {
+      map['what_could_be_improved'] = Variable<String>(
+        whatCouldBeImproved.value,
+      );
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (modifiedAt.present) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionReflectionsCompanion(')
+          ..write('sessionId: $sessionId, ')
+          ..write('feeling: $feeling, ')
+          ..write('fitness: $fitness, ')
+          ..write('mainFocus: $mainFocus, ')
+          ..write('focusDetails: $focusDetails, ')
+          ..write('progress: $progress, ')
+          ..write('whatWentWell: $whatWentWell, ')
+          ..write('whatCouldBeImproved: $whatCouldBeImproved, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2988,6 +3726,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EndsTable ends = $EndsTable(this);
   late final $ArrowsTable arrows = $ArrowsTable(this);
   late final $PhotosTable photos = $PhotosTable(this);
+  late final $SessionReflectionsTable sessionReflections =
+      $SessionReflectionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2998,6 +3738,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ends,
     arrows,
     photos,
+    sessionReflections,
   ];
 }
 
@@ -4471,6 +5212,360 @@ typedef $$PhotosTableProcessedTableManager =
       Photo,
       PrefetchHooks Function()
     >;
+typedef $$SessionReflectionsTableCreateCompanionBuilder =
+    SessionReflectionsCompanion Function({
+      required String sessionId,
+      Value<ReflectionFeeling?> feeling,
+      Value<ReflectionFitness?> fitness,
+      Value<ReflectionFocus?> mainFocus,
+      Value<String?> focusDetails,
+      Value<ReflectionProgress?> progress,
+      Value<String?> whatWentWell,
+      Value<String?> whatCouldBeImproved,
+      Value<String?> notes,
+      required DateTime createdAt,
+      required DateTime modifiedAt,
+      Value<int> rowid,
+    });
+typedef $$SessionReflectionsTableUpdateCompanionBuilder =
+    SessionReflectionsCompanion Function({
+      Value<String> sessionId,
+      Value<ReflectionFeeling?> feeling,
+      Value<ReflectionFitness?> fitness,
+      Value<ReflectionFocus?> mainFocus,
+      Value<String?> focusDetails,
+      Value<ReflectionProgress?> progress,
+      Value<String?> whatWentWell,
+      Value<String?> whatCouldBeImproved,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> modifiedAt,
+      Value<int> rowid,
+    });
+
+class $$SessionReflectionsTableFilterComposer
+    extends Composer<_$AppDatabase, $SessionReflectionsTable> {
+  $$SessionReflectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReflectionFeeling?, ReflectionFeeling, String>
+  get feeling => $composableBuilder(
+    column: $table.feeling,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReflectionFitness?, ReflectionFitness, String>
+  get fitness => $composableBuilder(
+    column: $table.fitness,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReflectionFocus?, ReflectionFocus, String>
+  get mainFocus => $composableBuilder(
+    column: $table.mainFocus,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get focusDetails => $composableBuilder(
+    column: $table.focusDetails,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ReflectionProgress?,
+    ReflectionProgress,
+    String
+  >
+  get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get whatWentWell => $composableBuilder(
+    column: $table.whatWentWell,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get whatCouldBeImproved => $composableBuilder(
+    column: $table.whatCouldBeImproved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SessionReflectionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SessionReflectionsTable> {
+  $$SessionReflectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get feeling => $composableBuilder(
+    column: $table.feeling,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fitness => $composableBuilder(
+    column: $table.fitness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mainFocus => $composableBuilder(
+    column: $table.mainFocus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get focusDetails => $composableBuilder(
+    column: $table.focusDetails,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get whatWentWell => $composableBuilder(
+    column: $table.whatWentWell,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get whatCouldBeImproved => $composableBuilder(
+    column: $table.whatCouldBeImproved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SessionReflectionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SessionReflectionsTable> {
+  $$SessionReflectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReflectionFeeling?, String> get feeling =>
+      $composableBuilder(column: $table.feeling, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReflectionFitness?, String> get fitness =>
+      $composableBuilder(column: $table.fitness, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReflectionFocus?, String> get mainFocus =>
+      $composableBuilder(column: $table.mainFocus, builder: (column) => column);
+
+  GeneratedColumn<String> get focusDetails => $composableBuilder(
+    column: $table.focusDetails,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ReflectionProgress?, String> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<String> get whatWentWell => $composableBuilder(
+    column: $table.whatWentWell,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get whatCouldBeImproved => $composableBuilder(
+    column: $table.whatCouldBeImproved,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SessionReflectionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SessionReflectionsTable,
+          SessionReflectionRow,
+          $$SessionReflectionsTableFilterComposer,
+          $$SessionReflectionsTableOrderingComposer,
+          $$SessionReflectionsTableAnnotationComposer,
+          $$SessionReflectionsTableCreateCompanionBuilder,
+          $$SessionReflectionsTableUpdateCompanionBuilder,
+          (
+            SessionReflectionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SessionReflectionsTable,
+              SessionReflectionRow
+            >,
+          ),
+          SessionReflectionRow,
+          PrefetchHooks Function()
+        > {
+  $$SessionReflectionsTableTableManager(
+    _$AppDatabase db,
+    $SessionReflectionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionReflectionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionReflectionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionReflectionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sessionId = const Value.absent(),
+                Value<ReflectionFeeling?> feeling = const Value.absent(),
+                Value<ReflectionFitness?> fitness = const Value.absent(),
+                Value<ReflectionFocus?> mainFocus = const Value.absent(),
+                Value<String?> focusDetails = const Value.absent(),
+                Value<ReflectionProgress?> progress = const Value.absent(),
+                Value<String?> whatWentWell = const Value.absent(),
+                Value<String?> whatCouldBeImproved = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> modifiedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionReflectionsCompanion(
+                sessionId: sessionId,
+                feeling: feeling,
+                fitness: fitness,
+                mainFocus: mainFocus,
+                focusDetails: focusDetails,
+                progress: progress,
+                whatWentWell: whatWentWell,
+                whatCouldBeImproved: whatCouldBeImproved,
+                notes: notes,
+                createdAt: createdAt,
+                modifiedAt: modifiedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sessionId,
+                Value<ReflectionFeeling?> feeling = const Value.absent(),
+                Value<ReflectionFitness?> fitness = const Value.absent(),
+                Value<ReflectionFocus?> mainFocus = const Value.absent(),
+                Value<String?> focusDetails = const Value.absent(),
+                Value<ReflectionProgress?> progress = const Value.absent(),
+                Value<String?> whatWentWell = const Value.absent(),
+                Value<String?> whatCouldBeImproved = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime modifiedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SessionReflectionsCompanion.insert(
+                sessionId: sessionId,
+                feeling: feeling,
+                fitness: fitness,
+                mainFocus: mainFocus,
+                focusDetails: focusDetails,
+                progress: progress,
+                whatWentWell: whatWentWell,
+                whatCouldBeImproved: whatCouldBeImproved,
+                notes: notes,
+                createdAt: createdAt,
+                modifiedAt: modifiedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SessionReflectionsTable, SessionReflectionRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SessionReflectionsTable,
+                    SessionReflectionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SessionReflectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SessionReflectionsTable,
+      SessionReflectionRow,
+      $$SessionReflectionsTableFilterComposer,
+      $$SessionReflectionsTableOrderingComposer,
+      $$SessionReflectionsTableAnnotationComposer,
+      $$SessionReflectionsTableCreateCompanionBuilder,
+      $$SessionReflectionsTableUpdateCompanionBuilder,
+      (
+        SessionReflectionRow,
+        BaseReferences<
+          _$AppDatabase,
+          $SessionReflectionsTable,
+          SessionReflectionRow
+        >,
+      ),
+      SessionReflectionRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4484,4 +5579,6 @@ class $AppDatabaseManager {
       $$ArrowsTableTableManager(_db, _db.arrows);
   $$PhotosTableTableManager get photos =>
       $$PhotosTableTableManager(_db, _db.photos);
+  $$SessionReflectionsTableTableManager get sessionReflections =>
+      $$SessionReflectionsTableTableManager(_db, _db.sessionReflections);
 }

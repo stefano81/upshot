@@ -2629,6 +2629,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Impact detection'**
   String get taskASectionTitle;
+
+  /// No description provided for @sessionReflectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Reflection'**
+  String get sessionReflectionTitle;
+
+  /// No description provided for @sessionReflectionAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reflection'**
+  String get sessionReflectionAddButton;
+
+  /// No description provided for @sessionReflectionEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit reflection'**
+  String get sessionReflectionEditButton;
+
+  /// No description provided for @sessionReflectionViewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'View reflection'**
+  String get sessionReflectionViewButton;
+
+  /// No description provided for @sessionReflectionOptionalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'All text fields are optional.'**
+  String get sessionReflectionOptionalNote;
+
+  /// No description provided for @reflectionFeelingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How did you feel today?'**
+  String get reflectionFeelingTitle;
+
+  /// No description provided for @reflectionFeelingGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Great'**
+  String get reflectionFeelingGreat;
+
+  /// No description provided for @reflectionFeelingGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get reflectionFeelingGood;
+
+  /// No description provided for @reflectionFeelingOkay.
+  ///
+  /// In en, this message translates to:
+  /// **'Okay'**
+  String get reflectionFeelingOkay;
+
+  /// No description provided for @reflectionFeelingBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad'**
+  String get reflectionFeelingBad;
+
+  /// No description provided for @reflectionFitnessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your fitness / energy?'**
+  String get reflectionFitnessTitle;
+
+  /// No description provided for @reflectionFitnessHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get reflectionFitnessHigh;
+
+  /// No description provided for @reflectionFitnessGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get reflectionFitnessGood;
+
+  /// No description provided for @reflectionFitnessLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get reflectionFitnessLow;
+
+  /// No description provided for @reflectionFitnessExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Exhausted'**
+  String get reflectionFitnessExhausted;
+
+  /// No description provided for @reflectionFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What was your main focus?'**
+  String get reflectionFocusTitle;
+
+  /// No description provided for @reflectionFocusTechnique.
+  ///
+  /// In en, this message translates to:
+  /// **'Technique'**
+  String get reflectionFocusTechnique;
+
+  /// No description provided for @reflectionFocusConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get reflectionFocusConsistency;
+
+  /// No description provided for @reflectionFocusMental.
+  ///
+  /// In en, this message translates to:
+  /// **'Mental focus'**
+  String get reflectionFocusMental;
+
+  /// No description provided for @reflectionFocusScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring / performance'**
+  String get reflectionFocusScoring;
+
+  /// No description provided for @reflectionFocusPhysical.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical training'**
+  String get reflectionFocusPhysical;
+
+  /// No description provided for @reflectionFocusOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reflectionFocusOther;
+
+  /// No description provided for @reflectionFocusDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus details'**
+  String get reflectionFocusDetailsLabel;
+
+  /// No description provided for @reflectionProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you make progress?'**
+  String get reflectionProgressTitle;
+
+  /// No description provided for @reflectionProgressYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get reflectionProgressYes;
+
+  /// No description provided for @reflectionProgressSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Some'**
+  String get reflectionProgressSome;
+
+  /// No description provided for @reflectionProgressNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get reflectionProgressNo;
+
+  /// No description provided for @reflectionWentWellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What went well?'**
+  String get reflectionWentWellTitle;
+
+  /// No description provided for @reflectionImprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What could be improved?'**
+  String get reflectionImprovedTitle;
+
+  /// No description provided for @reflectionNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get reflectionNotesTitle;
+
+  /// No description provided for @saveReflection.
+  ///
+  /// In en, this message translates to:
+  /// **'Save reflection'**
+  String get saveReflection;
 }
 
 class _AppLocalizationsDelegate

@@ -1620,4 +1620,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskASectionTitle => 'Impact detection';
+
+  @override
+  String get sessionReflectionTitle => 'Session Reflection';
+
+  @override
+  String get sessionReflectionAddButton => 'Add reflection';
+
+  @override
+  String get sessionReflectionEditButton => 'Edit reflection';
+
+  @override
+  String get sessionReflectionViewButton => 'View reflection';
+
+  @override
+  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+
+  @override
+  String get reflectionFeelingTitle => 'How did you feel today?';
+
+  @override
+  String get reflectionFeelingGreat => 'Great';
+
+  @override
+  String get reflectionFeelingGood => 'Good';
+
+  @override
+  String get reflectionFeelingOkay => 'Okay';
+
+  @override
+  String get reflectionFeelingBad => 'Bad';
+
+  @override
+  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+
+  @override
+  String get reflectionFitnessHigh => 'High';
+
+  @override
+  String get reflectionFitnessGood => 'Good';
+
+  @override
+  String get reflectionFitnessLow => 'Low';
+
+  @override
+  String get reflectionFitnessExhausted => 'Exhausted';
+
+  @override
+  String get reflectionFocusTitle => 'What was your main focus?';
+
+  @override
+  String get reflectionFocusTechnique => 'Technique';
+
+  @override
+  String get reflectionFocusConsistency => 'Consistency';
+
+  @override
+  String get reflectionFocusMental => 'Mental focus';
+
+  @override
+  String get reflectionFocusScoring => 'Scoring / performance';
+
+  @override
+  String get reflectionFocusPhysical => 'Physical training';
+
+  @override
+  String get reflectionFocusOther => 'Other';
+
+  @override
+  String get reflectionFocusDetailsLabel => 'Focus details';
+
+  @override
+  String get reflectionProgressTitle => 'Did you make progress?';
+
+  @override
+  String get reflectionProgressYes => 'Yes';
+
+  @override
+  String get reflectionProgressSome => 'Some';
+
+  @override
+  String get reflectionProgressNo => 'No';
+
+  @override
+  String get reflectionWentWellTitle => 'What went well?';
+
+  @override
+  String get reflectionImprovedTitle => 'What could be improved?';
+
+  @override
+  String get reflectionNotesTitle => 'Notes';
+
+  @override
+  String get saveReflection => 'Save reflection';
 }

@@ -8,6 +8,7 @@ import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/scoring_session.dart';
 import 'package:upshot/domain/session.dart';
 import 'package:upshot/l10n/delegates.dart';
+import 'package:upshot/ui/session_controller.dart';
 import 'package:upshot/ui/session_stats_view.dart';
 
 import 'fake_repository.dart';
@@ -47,6 +48,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -108,6 +112,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -177,6 +184,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -293,6 +303,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -332,6 +345,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -369,6 +385,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

@@ -5,6 +5,7 @@ import '../domain/equipment_specs.dart';
 import '../domain/rounds.dart';
 import '../domain/scoring_session.dart';
 import '../domain/session.dart';
+import '../domain/session_reflection.dart';
 import 'database.dart';
 
 /// Persists sessions and equipment.
@@ -164,6 +165,15 @@ abstract class SessionRepository {
 
   /// All stored sessions, newest first, with scoring aggregates.
   Stream<List<SessionSummary>> watchSessionSummaries();
+
+  /// Loads the reflection for a session, if any.
+  Future<SessionReflection?> loadSessionReflection(String sessionId);
+
+  /// Watches the reflection for a session, emitting null when none exists.
+  Stream<SessionReflection?> watchSessionReflection(String sessionId);
+
+  /// Saves or updates the reflection for a session.
+  Future<void> saveSessionReflection(SessionReflection reflection);
 
   /// Attaches a stored photo (by content hash) to an end. One photo
   /// per end: a retake replaces the previous one.
@@ -761,6 +771,72 @@ class DriftSessionRepository implements SessionRepository {
       ]..sort((a, b) => b.date.compareTo(a.date));
       return result;
     });
+  }
+
+  @override
+  Future<SessionReflection?> loadSessionReflection(String sessionId) async {
+    final row = await (_db.select(
+      _db.sessionReflections,
+    )..where((t) => t.sessionId.equals(sessionId))).getSingleOrNull();
+    if (row == null) return null;
+    return SessionReflection(
+      sessionId: row.sessionId,
+      feeling: row.feeling,
+      fitness: row.fitness,
+      mainFocus: row.mainFocus,
+      focusDetails: row.focusDetails,
+      progress: row.progress,
+      whatWentWell: row.whatWentWell,
+      whatCouldBeImproved: row.whatCouldBeImproved,
+      notes: row.notes,
+      createdAt: row.createdAt,
+      modifiedAt: row.modifiedAt,
+    );
+  }
+
+  @override
+  Stream<SessionReflection?> watchSessionReflection(String sessionId) {
+    final query = _db.select(_db.sessionReflections)
+      ..where((t) => t.sessionId.equals(sessionId));
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final row = rows.single;
+      return SessionReflection(
+        sessionId: row.sessionId,
+        feeling: row.feeling,
+        fitness: row.fitness,
+        mainFocus: row.mainFocus,
+        focusDetails: row.focusDetails,
+        progress: row.progress,
+        whatWentWell: row.whatWentWell,
+        whatCouldBeImproved: row.whatCouldBeImproved,
+        notes: row.notes,
+        createdAt: row.createdAt,
+        modifiedAt: row.modifiedAt,
+      );
+    });
+  }
+
+  @override
+  Future<void> saveSessionReflection(SessionReflection reflection) async {
+    final now = DateTime.now();
+    await _db
+        .into(_db.sessionReflections)
+        .insertOnConflictUpdate(
+          SessionReflectionsCompanion(
+            sessionId: Value(reflection.sessionId),
+            feeling: Value(reflection.feeling),
+            fitness: Value(reflection.fitness),
+            mainFocus: Value(reflection.mainFocus),
+            focusDetails: Value(reflection.focusDetails),
+            progress: Value(reflection.progress),
+            whatWentWell: Value(reflection.whatWentWell),
+            whatCouldBeImproved: Value(reflection.whatCouldBeImproved),
+            notes: Value(reflection.notes),
+            createdAt: Value(reflection.createdAt),
+            modifiedAt: Value(now),
+          ),
+        );
   }
 }
 
