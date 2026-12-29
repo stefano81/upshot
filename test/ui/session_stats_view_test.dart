@@ -435,6 +435,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(FakeSessionRepository()),
+        ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
