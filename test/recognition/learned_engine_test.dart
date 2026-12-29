@@ -181,6 +181,54 @@ void main() {
       expect(engine.id, RecognitionEngineId.learned);
     });
 
+    test('default threshold follows the face policy', () {
+      const spot = TargetFace(
+        id: 'spot',
+        name: 'Spot',
+        diameterCm: 20,
+        zoneCount: 5,
+      );
+      expect(LearnedArrowEngine.peakThresholdFor(face), 0.25);
+      expect(LearnedArrowEngine.peakThresholdFor(spot), 0.35);
+    });
+
+    test('face policy applies unless explicitly overridden', () async {
+      const size = 512;
+      const grid = 256;
+      const cell = 100 * grid + 40;
+      final heat = Float32List(grid * grid)..[cell] = 0.30;
+      final offset = Float32List(2 * grid * grid);
+      final image = img.Image(width: size, height: size, numChannels: 3);
+      image.setPixelRgb(0, 0, 255, 255, 255);
+      const spot = TargetFace(
+        id: 'spot',
+        name: 'Spot',
+        diameterCm: 20,
+        zoneCount: 5,
+      );
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (heat, offset),
+      );
+
+      expect(
+        await engine.detectArrows(RecognitionImage(image: image, face: face)),
+        isNotEmpty,
+      );
+      expect(
+        await engine.detectArrows(RecognitionImage(image: image, face: spot)),
+        isEmpty,
+      );
+
+      final override = LearnedArrowEngine(
+        inference: (_, _) async => (heat, offset),
+        peakThreshold: 0.20,
+      );
+      expect(
+        await override.detectArrows(RecognitionImage(image: image, face: spot)),
+        isNotEmpty,
+      );
+    });
+
     test('maps decoded centers to face space, sorted by confidence', () async {
       // grid 256 at input 512; peaks (row, col, value) with offsets.
       const size = 512;

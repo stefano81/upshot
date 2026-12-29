@@ -320,10 +320,10 @@ void main() {
       expect(bytes, hasLength(1634560)); // the sidecar's artifact_bytes
       expect(
         sha256.convert(bytes).toString(),
-        '4c7007bbd769d31f2610cffd22c38066a8923f6785ae1572dc9ff79940220fc2',
+        '76397a66462aa7f765fa513ac8fb6e436dd0242777c768a97a6b5e5066110ca7',
         reason:
-            'assets/models/taska2.litert must be byte-identical to '
-            'debug_out/trained/taska2.litert (the sidecar\'s artifact_sha256)',
+            'assets/models/taska-distilled.litert must be byte-identical '
+            'to the final export (the sidecar\'s artifact_sha256)',
       );
     });
   });

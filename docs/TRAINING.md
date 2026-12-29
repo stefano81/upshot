@@ -22,9 +22,10 @@ decision waits on data.
 
 B-before-A did not survive contact with the data: task A's default
 is **the hybrid** since 2026-12-24 — the classical `PeakEngine` and
-the AnyUp-distilled student (`assets/models/taska-distilled.litert`,
-short-named **AI**) run concurrently and merge candidates, with
-Peak, Holes and AI still selectable for comparison. The full
+the real-photo fine-tuned student
+(`assets/models/taska-distilled.litert`, short-named **AI**) run
+concurrently and merge candidates, with Peak, Holes and AI still
+selectable for comparison. The full
 DINOv2-S + AnyUp teacher is reproducible in `training/` but is not
 bundled (353 MB / ~305 GFLOPs); the student is 1.6 MB / ~2.4 GFLOPs.
 On the synthetic scale-aware benchmark the teacher reached
@@ -383,14 +384,16 @@ Deployment is ROADMAP Phase 3(d): the default is `HybridArrowEngine`
 — `PeakEngine` and `LearnedArrowEngine` run concurrently, their
 candidates are merged with a consensus boost, and single-engine
 candidates are kept for confirmation. The bundled artifact is the
-AnyUp-distilled student (`assets/models/taska-distilled.litert`); the
-full teacher exporter (`training/experiments/task_a_anyup_export.py`)
-and the student trainer (`task_a_distillation.py`) are both
-reproducible, but only the student ships. Peak, Holes and AI remain
+real-photo fine-tuned student
+(`assets/models/taska-distilled.litert`), produced by
+`training/experiments/task_a_final_fit.py`; the full teacher
+exporter (`task_a_anyup_export.py`) and original student trainer
+(`task_a_distillation.py`) remain reproducible, but only the student
+ships. Decode thresholds are face-dependent: 0.25 for full-size
+faces and 0.35 for 20 cm five-ring spots. Peak, Holes and AI remain
 selectable in the impact-detection settings, and every proposal
-still goes through the confirmation UI. The hybrid's real-photo
-gate is not passed: it is a coverage-oriented default, not a claim
-of state of the art.
+still goes through the confirmation UI. Fresh source-disjoint
+photos remain the release gate.
 
 ## Parked — task C: face-type detection
 

@@ -39,9 +39,9 @@ import 'package:flutter_litert/flutter_litert.dart' as litert;
 
 import 'learned_engine.dart';
 
-/// The bundled artifact: the AnyUp-distilled student exported by
-/// `training/experiments/task_a_distillation.py` (provenance and
-/// sha256 in assets/models/README.md). The 353 MB AnyUp teacher is
+/// The bundled artifact: the real-photo fine-tuned student exported by
+/// `training/experiments/task_a_final_fit.py` (provenance and sha256
+/// in assets/models/README.md). The 353 MB AnyUp teacher is
 /// deliberately not bundled — only this 1.6 MB student runs on-device.
 const String learnedModelAsset = 'assets/models/taska-distilled.litert';
 

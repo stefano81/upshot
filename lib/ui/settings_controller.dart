@@ -40,8 +40,8 @@ import 'magnifier_lens.dart';
 
 /// Which hole-detection engine proposes arrows.
 enum RecognitionEngineChoice {
-  /// `HybridArrowEngine` — classical peaks + the AnyUp-distilled AI,
-  /// candidates merged with a consensus boost. The default.
+  /// `HybridArrowEngine` — classical peaks + the real-photo
+  /// fine-tuned AI, candidates merged with a consensus boost. The default.
   hybrid,
 
   /// `PeakEngine` — disk-template peak detection.
@@ -53,9 +53,9 @@ enum RecognitionEngineChoice {
   /// per-engine stats stay honest.
   holes,
 
-  /// `LearnedArrowEngine` — task A's AnyUp-distilled neural heatmap
-  /// engine via LiteRT. Experimental; the full AnyUp teacher is a
-  /// research artifact and is never bundled.
+  /// `LearnedArrowEngine` — task A's real-photo fine-tuned neural
+  /// heatmap engine via LiteRT. Experimental; the full AnyUp teacher
+  /// is a research artifact and is never bundled.
   ai,
 }
 

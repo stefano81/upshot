@@ -5,11 +5,14 @@ from __future__ import annotations
 import json
 
 import numpy as np
+import torch
 from PIL import Image
 
 from data.annotated_dataset import (
+    AnnotatedRectifiedDataset,
     AnnotatedSpotDataset,
     AnnotatedSpotRimDataset,
+    dihedral_arrow,
 )
 
 
@@ -90,3 +93,59 @@ def test_task_b_crops_a_spot_and_maps_its_rim(tmp_path):
     assert ((points >= 0) & (points <= 1)).all()
     assert points[0, 1] < points[2, 1]  # top above bottom
     assert points[3, 0] < points[1, 0]  # left of right
+
+
+def test_rectified_base_annotations_scale_marked_holes(tmp_path):
+    image_path = tmp_path / "rectified.png"
+    Image.fromarray(np.zeros((100, 100, 3), dtype=np.uint8)).save(image_path)
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "id": "base-0",
+                        "path": str(image_path),
+                        "source_id": "source-a",
+                        "face_type": "single",
+                        "width": 100,
+                        "height": 100,
+                    }
+                ]
+            }
+        )
+    )
+    (tmp_path / "annotations.json").write_text(
+        json.dumps(
+            {
+                "items": {
+                    "base-0": {
+                        "status": "clean",
+                        "holes": [[0, 25, 50], [0, 75, 50], [0, 99, 99]],
+                        "damage": [[0, 10, 10, 5, 5]],
+                    }
+                }
+            }
+        )
+    )
+    dataset = AnnotatedRectifiedDataset(tmp_path / "manifest.json", size=64)
+    image, centers, provenance = dataset[0]
+    assert image.shape == (3, 64, 64)
+    assert provenance == "real-single"
+    # The corner mark is outside the rectified face and is excluded;
+    # the two in-face marks keep the pixel-center scaling.
+    assert centers.shape == (2, 2)
+    assert np.allclose(centers[0], [25 * 63 / 99, 50 * 63 / 99])
+    assert np.allclose(centers[1], [75 * 63 / 99, 50 * 63 / 99])
+
+
+def test_dihedral_arrow_transforms_centers_with_image():
+    image = torch.zeros(3, 4, 4)
+    image[:, 0, 1] = 1
+    centers = torch.tensor([[1.0, 0.0]])
+    turned, turned_centers = dihedral_arrow(image, centers, 1, False)
+    assert torch.equal(turned, torch.rot90(image, 1, dims=[-2, -1]))
+    assert np.allclose(turned_centers, [[0.0, 2.0]])
+
+    flipped, flipped_centers = dihedral_arrow(image, centers, 0, True)
+    assert torch.equal(flipped, torch.flip(image, dims=[-1]))
+    assert np.allclose(flipped_centers, [[2.0, 0.0]])

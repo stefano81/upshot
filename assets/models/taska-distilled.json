@@ -38,7 +38,16 @@
   },
   "decode": {
     "stride": 2,
-    "peak_threshold": 0.2,
+    "peak_threshold": 0.25,
+    "peak_threshold_policy": {
+      "default": 0.25,
+      "rules": [
+        {
+          "when": "diameterCm == 20 && zoneCount == 5",
+          "threshold": 0.35
+        }
+      ]
+    },
     "local_max_window": 3,
     "border": "clamp",
     "plateaus": "every cell >= its window max fires",
@@ -46,23 +55,24 @@
     "face_coords": "2 * px / (size - 1) - 1"
   },
   "provenance": {
-    "checkpoint": "/Users/stefano/Playground/archery-scorer/debug_out/task-a-distillation/distilled/seed-20261224/best.pt",
-    "epoch": 41,
-    "val_loss": 2.1793970465660095,
-    "val_metric": 0.6117775354416577,
+    "checkpoint": "debug_out/task-a-final/model.pt",
+    "training": "synthetic pretrain; reviewed real-photo fine-tune with synthetic replay",
+    "epoch": 53,
+    "val_loss": null,
+    "val_metric": null,
     "params": 398707,
     "width": 1.0,
     "input_size": 512,
     "torch": "2.14.1",
     "litert_torch": "0.11.1",
     "artifact_bytes": 1634560,
-    "artifact_sha256": "4c7007bbd769d31f2610cffd22c38066a8923f6785ae1572dc9ff79940220fc2"
+    "artifact_sha256": "76397a66462aa7f765fa513ac8fb6e436dd0242777c768a97a6b5e5066110ca7"
   },
   "validation": {
     "inputs": 8,
     "seed": 7,
-    "max_abs_dev_heatmap": 2.384185791015625e-07,
-    "max_abs_dev_offset": 1.6689300537109375e-06,
+    "max_abs_dev_heatmap": 5.364418029785156e-07,
+    "max_abs_dev_offset": 1.7285346984863281e-06,
     "tolerance": 1e-05,
     "passed": true
   }

@@ -94,3 +94,20 @@ def test_trainer_best_tracks_val_metric_over_loss(tmp_path) -> None:
     _, _, loss_weight = run(None)
     assert abs(loss_weight - 1.0) < 0.2
     assert abs(metric_weight - 0.5) < abs(loss_weight - 0.5)
+
+
+def test_trainer_can_freeze_batch_norm_statistics() -> None:
+    model = nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, 1))
+    batch = [(torch.ones(4, 2), torch.zeros(4, 1))]
+
+    def loss_fn(current, batch_):
+        x, y = batch_
+        return ((current(x) - y) ** 2).mean(), {}
+
+    Trainer(
+        model, loss_fn, epochs=2, freeze_bn=True
+    ).fit(batch)
+    bn = model[0]
+    assert int(bn.num_batches_tracked) == 0
+    assert torch.all(bn.running_mean == 0)
+    assert torch.all(bn.running_var == 1)

@@ -69,7 +69,7 @@ enum RecognitionEngineId {
   peak,
 
   /// The AI heatmap engine (`LearnedArrowEngine`): task A's
-  /// AnyUp-distilled `ArrowHeatmapNet` via LiteRT. Experimental.
+  /// real-photo fine-tuned `ArrowHeatmapNet` via LiteRT. Experimental.
   learned,
 
   /// Hybrid: the classical peak engine and the AI engine run

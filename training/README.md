@@ -154,6 +154,34 @@ review status autosave to `annotations.json` with a JSONL export next
 to the manifest. Source photos, manifests and annotations stay under
 the gitignored `debug_out/`; only the tool code is committed.
 
+## Real-photo Task A fine-tuning (#172)
+
+`experiments/task_a_real_finetune.py` consumes the clean base-audit
+annotations as direct hole-center labels. It groups derived
+rectifications by physical source before splitting, excludes marks
+outside the selected face, and keeps the separate reviewed 3-spot pack
+as an external check. The useful recipe is balanced synthetic replay:
+real-only fine-tuning forgets the synthetic domain and shifts the
+confidence scale.
+
+```bash
+uv run python -m experiments.task_a_real_finetune \
+  --epochs 60 --arms replay-full --replay-length 64 --lr 0.00003
+```
+
+Metrics apply the app hybrid's 5 mm duplicate-suppression radius.
+The external report includes leave-one-photo-out threshold selection;
+the synthetic control and the source-held-out base split stay visible
+so a real-photo gain cannot hide a regression elsewhere. Checkpoints
+and any exported candidate stay under `debug_out/` until the full
+Dart/Hybrid gate passes.
+
+After the split experiments have selected the recipe,
+`experiments/task_a_final_fit.py` fits all clean bases for the median
+best epoch and exports one candidate plus its face-dependent policy
+(`policy.json`). That artifact has no held-out real split; fresh
+source-disjoint photos are still the acceptance gate.
+
 ## The readout experiment (#127)
 
 `experiments/readout_comparison.py` compares the production windowed
@@ -290,21 +318,22 @@ uv run python -m experiments.task_a_anyup_export \
   --out ../debug_out/task-a-anyup-full.litert
 ```
 
-The app bundles only the distilled student (1.6 MB / ~2.4 GFLOPs):
+The app bundles only the 1.6 MB / ~2.4 GFLOP student. The original
+AnyUp-distilled artifact came from `task_a_distillation.py`; the
+current one is the all-bases final fit:
 
 ```bash
-uv run python -m experiments.task_a_distillation --epochs 60
-# -> debug_out/task-a-distillation/distilled/seed-20261224/student.litert
+uv run python -m experiments.task_a_final_fit
+# -> debug_out/task-a-final/student.litert + policy.json
 ```
 
-The distilled run trains a GT-only control and the teacher-distilled
-student on the same split, exports both, and writes their metrics
-side by side. Copy the chosen `student.litert` and its `.json`
-sidecar to `assets/models/` as `taska-distilled.litert` /
-`taska-distilled.json` and update the sha256 in
-`assets/models/README.md`. In the app the default is the **hybrid**:
-`PeakEngine` and this student run concurrently and their candidates
-are merged; Peak, Holes and AI remain selectable for comparison.
+Copy the chosen `student.litert` and its `.json` sidecar to
+`assets/models/` as `taska-distilled.litert` / `taska-distilled.json`,
+record the face-dependent thresholds in the sidecar, and update the
+sha256 in `assets/models/README.md`. In the app the default is the
+**hybrid**: `PeakEngine` and this student run concurrently and their
+candidates are merged; Peak, Holes and AI remain selectable for
+comparison.
 
 ## Rules
 

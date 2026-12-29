@@ -1,9 +1,8 @@
 /// The learned hole-detection engine: task A's `ArrowHeatmapNet`
 /// served on-device through LiteRT (docs/TRAINING.md, task A).
 ///
-/// The bundled artifact is the AnyUp-distilled student, not the
-/// 353 MB research teacher. It is an experimental developer-mode
-/// impact-detection option; every proposal still goes through the
+/// The bundled artifact is the real-photo fine-tuned student, not the
+/// 353 MB research teacher. Every proposal still goes through the
 /// confirmation UI, and the engine only reports geometry.
 ///
 /// Same contract as the classical engines (see `engine.dart`): the
@@ -25,6 +24,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../domain/target_face.dart';
 import 'engine.dart';
 
 /// The inference seam: preprocessed pixels in, head tensors out.
@@ -60,14 +60,24 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   LearnedArrowEngine({
     required this.inference,
     this.inputSize = 512,
-    this.peakThreshold = defaultPeakThreshold,
+    this.peakThreshold,
   }) : assert(inputSize > 0 && inputSize % 2 == 0);
 
-  /// The distilled artifact's production decode threshold. Must match
-  /// `decode.peak_threshold` in `assets/models/taska-distilled.json`.
+  /// The full-size-face default. Must match `decode.peak_threshold`
+  /// in `assets/models/taska-distilled.json`; 20 cm five-ring spots
+  /// use [spotPeakThreshold] through [peakThresholdFor].
   /// Paired with [isFlatImage], which rejects uniform frames before
-  /// inference — the F1-optimal 0.15 fires on a blank black face.
-  static const double defaultPeakThreshold = 0.20;
+  /// inference.
+  static const double defaultPeakThreshold = 0.25;
+
+  /// The 20 cm five-ring spot operating point.
+  static const double spotPeakThreshold = 0.35;
+
+  /// The validated operating point for [face].
+  static double peakThresholdFor(TargetFace face) =>
+      face.diameterCm == 20 && face.zoneCount == 5
+      ? spotPeakThreshold
+      : defaultPeakThreshold;
 
   @override
   RecognitionEngineId get id => RecognitionEngineId.learned;
@@ -79,9 +89,9 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   /// sidecar's `input.shape` (512 for the current export).
   final int inputSize;
 
-  /// Heatmap peak threshold; defaults to the distilled artifact's
-  /// validation-selected value.
-  final double peakThreshold;
+  /// Optional explicit heatmap peak threshold. When null, the
+  /// face-dependent policy in [peakThresholdFor] applies.
+  final double? peakThreshold;
 
   @override
   Future<List<ArrowCandidate>> detectArrows(
@@ -94,7 +104,7 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
       heatmap: heatmap,
       offset: offset,
       inputSize: inputSize,
-      peakThreshold: peakThreshold,
+      peakThreshold: peakThreshold ?? peakThresholdFor(recognition.face),
     );
     // Input-pixel → face space, the shared corner-to-corner mapping
     // (a resize maps the recognition image onto `inputSize` exactly,

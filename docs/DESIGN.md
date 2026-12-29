@@ -269,11 +269,11 @@ Entities:
   the user can mark a fresh face to reset tracking.
 
   Implementations: `HybridArrowEngine` (the default — classical
-  `PeakEngine` disk-template peaks plus the AnyUp-distilled
+  `PeakEngine` disk-template peaks plus the real-photo fine-tuned
   `LearnedArrowEngine`, run concurrently and fused at candidate
   level), `PeakEngine` alone, the Holes choice (`DartCvEngine` pure
   Dart and `OpenCvEngine` on-device OpenCV share one hole-detection
-  algorithm), and the distilled **AI** engine alone for comparison.
+  algorithm), and the fine-tuned **AI** engine alone for comparison.
   The runtime engine id records which implementation actually ran,
   keeping per-engine accuracy measurable from real sessions. The
   settings panel selects the provider deliberately, and every
@@ -394,12 +394,12 @@ measured against the same scenario.
   error to about 0.95 mm. It also exports to LiteRT, but at **353 MB
   and an estimated 305 GFLOPs per inference**: not an app download,
   not an on-device engine. The teacher therefore stays a training
-  tool. The shipped engine is the same 398,707-parameter
+  tool. The original shipped engine was the same 398,707-parameter
   `ArrowHeatmapNet` as before, trained with ground truth plus the
   teacher's soft heatmap/offset targets. The distilled student is
   1.6 MB / ~2.4 GFLOPs and exports through the existing validated
-  path. At the shipped 0.20 operating point (paired with a flat-frame
-  guard) the first synthetic comparison is effectively a tie: 0.445
+  path. At the original 0.20 operating point (paired with a flat-frame
+  guard) the first synthetic comparison was effectively a tie: 0.445
   F1 for the distilled student against 0.450 for the GT-only student.
   The real proxy-label run is worse: 0.043 F1 against the current
   engine's 0.156. The production choice is therefore a **hybrid**:
@@ -436,10 +436,22 @@ measured against the same scenario.
                                                        confirmation → scoring
   ```
 
-  The full teacher exporter (`task_a_anyup_export.py`) and the
-  student trainer (`task_a_distillation.py`) both live in `training/`;
-  only the student is bundled. Synthetic training data only — no
-  private photos are baked into either artifact.
+  The full teacher exporter (`task_a_anyup_export.py`), the original
+  student trainer (`task_a_distillation.py`), and the final-fit
+  trainer (`task_a_final_fit.py`) live in `training/`; only the
+  student is bundled. The original student was synthetic-only; the
+  current fine-tune uses reviewed real photographs but does not embed
+  them.
+
+- **Task A impact detection → real-photo fine-tuned artifact**
+  (2026-12-29). The current bundled student starts from the
+  synthetic-pretrained weights and fine-tunes on reviewed real holes
+  with balanced synthetic replay. Its decode thresholds are
+  face-dependent: 0.25 for full-size faces and 0.35 for 20 cm
+  five-ring spots. Source-grouped split experiments and the Dart
+  Hybrid harness improved the external check and all three held-out
+  real-base splits; fresh source-disjoint photos remain the release
+  gate.
 
 - **Task B calibration → arbitrated dual pipeline, Auto default**
   (2026-12-24, #127/#128 follow-up). The learned single-face head

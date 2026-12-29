@@ -446,7 +446,10 @@ def sigma_for_provenance(provenance: str) -> float:
     Real proxy labels carry no physical scale, so they keep the shipped
     2.5-cell default.
     """
-    face_mm = provenance_face_mm(provenance)
+    face_mm = {
+        "real-single": 400.0,
+        "real-spot": 200.0,
+    }.get(provenance) or provenance_face_mm(provenance)
     if face_mm is None:
         return 2.5
     hole_diameter_px = 512 * 9.3 / face_mm
@@ -529,6 +532,10 @@ def match_counts(
         return 0, len(predictions), len(truth), []
     pred = torch.tensor([(p[0], p[1]) for p in predictions])
     truth = truth.detach().float().cpu().reshape(-1, 2)
+    # collate_arrow pads shorter center lists with (-1, -1). Those are
+    # batch slots, not missed holes; counting them made recall depend on
+    # the other images' hole counts in the same batch.
+    truth = truth[(truth[:, 0] >= 0) & (truth[:, 1] >= 0)]
     # Same greedy rule as the old pair-sorting implementation, without
     # materializing P×T Python tuples: repeatedly take the current global
     # minimum, then mask its row and column. T is small (arrows per end),

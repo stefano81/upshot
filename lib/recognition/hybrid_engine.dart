@@ -1,5 +1,5 @@
 /// The hybrid impact-detection engine: classical peaks + the
-/// AnyUp-distilled AI, fused at candidate level.
+/// real-photo fine-tuned AI, fused at candidate level.
 ///
 /// Task B's hybrid arbitrates one calibration through a deterministic
 /// verify/refine gate. Task A has no equivalent verifier for a set of

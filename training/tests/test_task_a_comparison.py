@@ -174,3 +174,14 @@ def test_matcher_is_global_greedy_not_truth_order():
     tp, fp, fn, distances = match_counts(predictions, truth, tolerance_px=2.0)
     assert (tp, fp, fn) == (2, 1, 0)
     assert sorted(round(d, 3) for d in distances) == [0.0, 1.0]
+
+
+def test_matcher_ignores_collate_padding():
+    # collate_arrow pads shorter center lists with (-1, -1). Padding is
+    # a batch slot, not a missed hole; counting it made recall depend on
+    # the other images' hole counts in the same batch.
+    predictions = [(0.0, 0.0, 0.9)]
+    truth = torch.tensor([[0.0, 0.0], [-1.0, -1.0], [-1.0, -1.0]])
+    tp, fp, fn, distances = match_counts(predictions, truth, tolerance_px=1.0)
+    assert (tp, fp, fn) == (1, 0, 0)
+    assert distances == [0.0]

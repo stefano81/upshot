@@ -84,6 +84,115 @@ def _reviewed_items(manifest_path, annotations_path, status):
         yield item, annotation
 
 
+class AnnotatedRectifiedDataset(Dataset):
+    """Task A: human-marked holes on already-rectified real faces.
+
+    The base-audit pack stores images at the app's 512 px recognition
+    size, so no rim homography is needed: the marked centers are used
+    directly, scaled with the pixel-center convention when a different
+    training size is requested. ``sources`` restricts the pack to a
+    source-disjoint split; related rectifications must be grouped by
+    the caller before they reach this adapter.
+    """
+
+    def __init__(
+        self,
+        manifest_path,
+        *,
+        annotations_path=None,
+        size: int = 512,
+        status: str = "clean",
+        sources=None,
+        inside_face: bool = True,
+    ):
+        self.size = size
+        wanted = set(sources) if sources is not None else None
+        self.samples = []
+        for item, annotation in _reviewed_items(
+            manifest_path, annotations_path, status
+        ):
+            if wanted is not None and item.get("source_id") not in wanted:
+                continue
+            width = int(item.get("width") or size)
+            height = int(item.get("height") or size)
+            cx, cy = (width - 1) / 2, (height - 1) / 2
+            radius = min(cx, cy)
+            holes = []
+            for _, x, y in annotation.get("holes", []):
+                if inside_face and radius > 0:
+                    inside = (x - cx) ** 2 + (y - cy) ** 2 <= radius**2
+                    if not inside:
+                        continue
+                holes.append((float(x), float(y)))
+            self.samples.append((item, holes))
+        if not self.samples:
+            raise ValueError(f"no {status!r} rectified annotations")
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, index: int):
+        item, holes = self.samples[index]
+        image = load_image(item["path"])
+        width = int(item.get("width") or image.shape[-1])
+        height = int(item.get("height") or image.shape[-2])
+        if image.shape[-2:] != (self.size, self.size):
+            image = F.interpolate(
+                image.unsqueeze(0),
+                size=(self.size, self.size),
+                mode="bilinear",
+                align_corners=False,
+            ).squeeze(0)
+        scale = torch.tensor(
+            [
+                (self.size - 1) / max(width - 1, 1),
+                (self.size - 1) / max(height - 1, 1),
+            ],
+            dtype=torch.float32,
+        )
+        centers = torch.tensor(holes, dtype=torch.float32).reshape(-1, 2)
+        centers = centers * scale
+        return image, centers, f"real-{item.get('face_type', 'single')}"
+
+
+def dihedral_arrow(image, centers, turns: int, flip: bool):
+    """Apply a square-image dihedral transform to image and centers."""
+    if image.shape[-1] != image.shape[-2]:
+        raise ValueError("dihedral arrow augmentation requires square images")
+    size = image.shape[-1]
+    centers = centers.clone().reshape(-1, 2)
+    if flip:
+        image = torch.flip(image, dims=[-1])
+        centers[:, 0] = (size - 1) - centers[:, 0]
+    for _ in range(turns % 4):
+        image = torch.rot90(image, 1, dims=[-2, -1])
+        x = centers[:, 0].clone()
+        y = centers[:, 1].clone()
+        centers = torch.stack([y, (size - 1) - x], dim=1)
+    return image, centers
+
+
+class DihedralArrowDataset(Dataset):
+    """Call-order-seeded dihedral augmentation for Task A."""
+
+    def __init__(self, base: Dataset, seed: int = 0):
+        self.base = base
+        self.seed = seed
+        self.calls = 0
+
+    def __len__(self) -> int:
+        return len(self.base)
+
+    def __getitem__(self, index: int):
+        image, centers, provenance = self.base[index]
+        generator = torch.Generator().manual_seed(self.seed + self.calls)
+        self.calls += 1
+        turns = int(torch.randint(4, (1,), generator=generator))
+        flip = bool(torch.randint(2, (1,), generator=generator))
+        image, centers = dihedral_arrow(image, centers, turns, flip)
+        return image, centers, provenance
+
+
 class AnnotatedSpotDataset(Dataset):
     """Task A: one rectified single-spot sample per annotated rim group."""
 

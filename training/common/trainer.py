@@ -43,6 +43,7 @@ class Trainer:
         device: str = "cpu",
         checkpoint_dir: str | Path | None = None,
         val_metric: Callable[[nn.Module], float] | None = None,
+        freeze_bn: bool = False,
     ):
         self.model = model.to(device)
         self.loss_fn = loss_fn
@@ -50,6 +51,7 @@ class Trainer:
         self.device = device
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir else None
         self.val_metric = val_metric
+        self.freeze_bn = freeze_bn
         self.optimizer = torch.optim.AdamW(
             self.model.parameters(), lr=lr, weight_decay=weight_decay
         )
@@ -102,6 +104,12 @@ class Trainer:
 
     def _run_epoch(self, loader, *, train: bool) -> float:
         self.model.train(train)
+        if train and self.freeze_bn:
+            # Small real-photo fine-tunes can destabilize batch statistics;
+            # keep the pretrained normalization fixed.
+            for module in self.model.modules():
+                if isinstance(module, nn.modules.batchnorm._BatchNorm):
+                    module.eval()
         total, count = 0.0, 0
         context = torch.enable_grad() if train else torch.no_grad()
         with context:
