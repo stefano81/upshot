@@ -537,6 +537,9 @@ class DriftSessionRepository implements SessionRepository {
       await (_db.delete(_db.arrows)..where((t) => t.endId.isIn(endIds))).go();
       await (_db.delete(_db.photos)..where((t) => t.endId.isIn(endIds))).go();
       await (_db.delete(_db.ends)..where((t) => t.sessionId.equals(id))).go();
+      await (_db.delete(
+        _db.sessionReflections,
+      )..where((t) => t.sessionId.equals(id))).go();
       await (_db.delete(_db.sessions)..where((t) => t.id.equals(id))).go();
 
       // Only hashes no remaining row references are orphans.
