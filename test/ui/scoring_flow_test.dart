@@ -1140,6 +1140,33 @@ void main() {
     expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
   });
 
+  testWidgets('the countdown does not move the panel below it', (tester) async {
+    await pumpApp(tester);
+    await startRound(tester);
+
+    // The stats row sits directly below the end panel, so any
+    // height change in the panel moves it.
+    double statsTop() => tester.getTopLeft(find.text('Total')).dy;
+    final before = statsTop();
+
+    // Complete the end; the countdown appears in its reserved slot.
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-10')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pad-9')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsOneWidget);
+    expect(statsTop(), before);
+
+    // The hold expires and the next end's blank slots appear — the
+    // panel below must stay exactly where it was.
+    await tester.pumpAndSettle();
+    expect(find.text('End 2/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('end-hold-countdown')), findsNothing);
+    expect(statsTop(), before);
+  });
+
   // #39: a completed end reads like the paper scorecard — the hold
   // shows the arrows high-to-low even though they were entered
   // 9, 10, 7. Undo still pops the arrow that was entered last (the

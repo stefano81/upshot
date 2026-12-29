@@ -1102,20 +1102,26 @@ class _EndPanelState extends State<_EndPanel> {
           const SizedBox(height: 8),
           Row(children: [const Spacer(), totalAndUndo]),
         ],
-        if (hold)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 1.0, end: 0.0),
-              duration: _holdDuration,
-              builder: (context, value, _) => LinearProgressIndicator(
-                key: const ValueKey('end-hold-countdown'),
-                minHeight: 3,
-                value: value,
-              ),
-              onEnd: () => setState(() => _holding = false),
-            ),
-          ),
+        // The countdown's slot and its spacing are always reserved.
+        // The bar swaps into a fixed 3 px space instead of adding
+        // height, so the panel below it does not jitter when an end
+        // completes.
+        const SizedBox(height: 3),
+        SizedBox(
+          height: 3,
+          child: hold
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 1.0, end: 0.0),
+                  duration: _holdDuration,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    key: const ValueKey('end-hold-countdown'),
+                    minHeight: 3,
+                    value: value,
+                  ),
+                  onEnd: () => setState(() => _holding = false),
+                )
+              : null,
+        ),
       ],
     );
   }
