@@ -201,7 +201,6 @@ class _FlowHarness extends StatefulWidget {
     this.knownHolesForRecognition = const [],
     this.photoBytes,
     this.face,
-    this.developerMode = false,
     this.recordRuns = false,
     this.onRunSnapshot,
     this.onScoreWithoutPhoto,
@@ -225,7 +224,6 @@ class _FlowHarness extends StatefulWidget {
   final TargetFace? face;
 
   /// Whether failures explain themselves (developer mode).
-  final bool developerMode;
 
   /// The M0 recording gate and sink, as the scoring screen wires
   /// them.
@@ -290,7 +288,6 @@ class _FlowHarnessState extends State<_FlowHarness> {
                     knownHolesForRecognition: widget.knownHolesForRecognition,
                     remainingArrows: remaining,
                     engine: engine,
-                    developerMode: widget.developerMode,
                     recordRuns: widget.recordRuns,
                     onRunSnapshot: widget.onRunSnapshot,
                     onScoreWithoutPhoto: () {
@@ -322,7 +319,6 @@ _FlowHarness _harness(
   List<ArrowHole> knownHolesForRecognition = const [],
   Uint8List? photoBytes,
   TargetFace? face,
-  bool developerMode = false,
   bool recordRuns = false,
   void Function(RunSnapshot snapshot)? onRunSnapshot,
   VoidCallback? onScoreWithoutPhoto,
@@ -333,7 +329,6 @@ _FlowHarness _harness(
   knownHolesForRecognition: knownHolesForRecognition,
   photoBytes: photoBytes,
   face: face,
-  developerMode: developerMode,
   recordRuns: recordRuns,
   onRunSnapshot: onRunSnapshot,
   onScoreWithoutPhoto: onScoreWithoutPhoto,
@@ -371,20 +366,6 @@ Rect _viewRect(WidgetTester tester) =>
 /// purpose; capturing it keeps the expected "recognition failed: …"
 /// line (stack trace included) out of the runner output, where it
 /// reads like breakage. The `finally` restore is not optional: the
-/// test binding asserts `debugPrint` is back to its own value after
-/// every test.
-Future<List<String>> _captureConsole(Future<void> Function() body) async {
-  final previous = debugPrint;
-  final lines = <String>[];
-  debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
-  try {
-    await body();
-  } finally {
-    debugPrint = previous;
-  }
-  return lines;
-}
-
 /// Press-and-hold opens the lens (#61); the drag moves the
 /// crosshair from [start] to [end]; the release places at it.
 Future<void> _lensPlace(WidgetTester tester, Offset start, Offset end) async {
@@ -706,24 +687,15 @@ void main() {
     expect(capture.source, ArrowSource.manual);
   });
 
-  testWidgets('developer mode shows the recognition failure reason', (
-    tester,
-  ) async {
+  testWidgets('an engine failure shows the plain fallback', (tester) async {
     final capture = _CapturedArrow();
-    await tester.pumpWidget(
-      _harness(capture, engine: _ThrowingEngine(), developerMode: true),
-    );
-    final console = await _captureConsole(() => _calibrate(tester));
+    await tester.pumpWidget(_harness(capture, engine: _ThrowingEngine()));
+    await _calibrate(tester);
 
-    // The chip carries the engine's reason alongside the fallback
-    // instruction, instead of a bare "it failed" — and the console,
-    // the always-on half of the deal, says it too.
+    // The developer-mode detail is gone with the mode: the chip
+    // carries the plain fallback, the reason rides the run record.
     expect(find.textContaining('Recognition failed'), findsOneWidget);
-    expect(
-      find.textContaining('Bad state: engine unavailable'),
-      findsOneWidget,
-    );
-    expect(console.join('\n'), contains('engine unavailable'));
+    expect(find.textContaining('Bad state'), findsNothing);
   });
 
   testWidgets('a spot calibrated as a single fails the layout check', (
@@ -743,19 +715,18 @@ void main() {
     expect(capture.source, isNull);
   });
 
-  testWidgets('developer mode names the displaced boundary', (tester) async {
+  testWidgets('a displaced boundary stays out of the user panel', (
+    tester,
+  ) async {
     final capture = _CapturedArrow();
-    await tester.pumpWidget(
-      _harness(capture, photoBytes: _paintedSpotPhoto(), developerMode: true),
-    );
-    final console = await _captureConsole(() => _calibrate(tester));
+    await tester.pumpWidget(_harness(capture, photoBytes: _paintedSpotPhoto()));
+    await _calibrate(tester);
 
-    // The panel carries the check's measurement: the gold→red
-    // boundary sits where the 10-zone table cannot have it — on
-    // the console as well.
+    // The developer-mode detail is gone with the mode: the panel
+    // carries the plain one-liner, the measurement rides the run
+    // record.
     expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
-    expect(find.textContaining('gold→red'), findsOneWidget);
-    expect(console.join('\n'), contains('layout mismatch on spot 0'));
+    expect(find.textContaining('gold→red'), findsNothing);
   });
 
   testWidgets('automatic mode calibrates from the rings', (tester) async {
@@ -1364,23 +1335,19 @@ void main() {
     expect(find.byKey(const ValueKey('mismatch-panel')), findsNothing);
   });
 
-  testWidgets('the mismatch block yields to the developer gate', (
-    tester,
-  ) async {
+  testWidgets('the mismatch block keeps taps blocked', (tester) async {
+    // The developer gate is gone: taps never score through
+    // known-wrong geometry — the mismatch panel's actions are this
+    // state's only exits.
     final capture = _CapturedArrow();
-    await tester.pumpWidget(
-      _harness(capture, photoBytes: _paintedSpotPhoto(), developerMode: true),
-    );
+    await tester.pumpWidget(_harness(capture, photoBytes: _paintedSpotPhoto()));
     await _calibrate(tester);
     expect(find.byKey(const ValueKey('mismatch-panel')), findsOneWidget);
 
-    // Developer mode keeps taps live through the rejected
-    // calibration — debugging needs to see what the wrong geometry
-    // would score. Aim clear of the panel (the test font's square
-    // glyphs put it mid-view).
+    // A tap inside the view is refused: no arrow is scored.
     await tester.tapAt(_viewRect(tester).bottomLeft + const Offset(80, -60));
     await tester.pumpAndSettle();
-    expect(capture.source, isNotNull);
+    expect(capture.source, isNull);
   });
 
   testWidgets('sheet calibration shows the arrangement diagram (#107)', (

@@ -37,13 +37,8 @@
   "languageTitle": "Język",
   "languageLabel": "Język",
   "languageSystemDefault": "Domyślny systemu",
-  "developerModeTitle": "Tryb dewelopera",
-  "developerModeDescription": "Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane.",
-  "keepPhotosTitle": "Zachowuj zdjęcia na urządzeniu",
-  "keepPhotosDescription": "Zrobione zdjęcia są zapisywane na dysku, żeby można je było obejrzeć i pobrać do debugowania rozpoznawania. Bez tego przełącznika — i bez zgody na udostępnianie danych — zdjęcia pozostają tylko w pamięci i są usuwane po zamknięciu aplikacji.",
   "recordRecognitionTitle": "Zapisuj dane rozpoznawania",
   "recordRecognitionDescription": "Zapisuje każdy przebieg rozpoznawania — propozycje i Twoje poprawki — jako lokalny JSON obok zdjęcia, aby poprawiać rozpoznawanie. Nigdy nie jest przesyłane; eksport z przeglądarki zdjęć. Domyślnie wyłączone.",
-  "contrastThresholdLabel": "Próg kontrastu dziur: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Próg wyniku kształtu Peak: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -587,7 +581,6 @@
       }
     }
   },
-  "captureFailedDetail": "Nie udało się użyć tego zdjęcia: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -681,7 +674,6 @@
   "tiesEqualByCountback": "Remis z rekordem — równo w dogrywce",
   "autoCalibrationUnavailable": "Kalibracja automatyczna niedostępna",
   "autoCalibrationFailed": "Kalibracja automatyczna nie powiodła się",
-  "autoCalibrationFailedReason": "Kalibracja automatyczna nie powiodła się ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -714,7 +706,6 @@
   },
   "recognizing": "Rozpoznawanie…",
   "recognitionFailed": "Rozpoznanie nie powiodło się — dotknij, aby punktować",
-  "recognitionFailedDetail": "Rozpoznanie nie powiodło się — {error} (dotknij, aby punktować)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -917,6 +908,7 @@
   "calibrationAuto": "Auto",
   "calibrationNeural": "Neuronowy",
   "calibrationNeuralNote": "Eksperymentalne: tylko pojedyncze tarcze; 3-spot używa dopasowania arkusza. Wraca do łańcucha konturów, gdy model jest niedostępny.",
+  "recognitionDataSectionTitle": "Dane rozpoznawania",
   "taskASectionTitle": "Wykrywanie trafień",
   "taskBSectionTitle": "Wyrównanie tarczy",
   "aboutAcknowledgement": "Przy wsparciu Millennium Archers",

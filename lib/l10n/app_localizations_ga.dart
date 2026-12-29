@@ -142,20 +142,6 @@ class AppLocalizationsGa extends AppLocalizations {
   String get languageSystemDefault => 'Réamhshocrú an chórais';
 
   @override
-  String get developerModeTitle => 'Mód forbróra';
-
-  @override
-  String get developerModeDescription =>
-      'Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú.';
-
-  @override
-  String get keepPhotosTitle => 'Coinnigh grianghraif ar an ngléas';
-
-  @override
-  String get keepPhotosDescription =>
-      'Scríobhtar grianghraif a ghabhtar ar dhiosca ionas gur féidir iad a iniúchadh agus a tharraingt chun dífhabhtaithe na haithinte. Gan an lasc seo — agus gan toiliú roinnt sonraí — fanann grianghraif sa chuimhne amháin agus cuirtear deireadh leo nuair a dhúntar an aip.';
-
-  @override
   String get recordRecognitionTitle => 'Taifead sonraí aithinte';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsGa extends AppLocalizations {
       'Sábhálann sé gach rith aithinte — na moltaí agus do cheartúcháin — mar chomhpháirt JSON áitiúil in aice leis an ngrianghraf, chun an aithint a fheabhsú. Ní uaslódáiltear riamh; onnmhairiú ón amharcóir grianghraf. As de réir réamhshocraithe.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Tairseach codarsnachta na dtoll: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Tairseach scóir cruth Peak: $value';
-  }
+  String get recognitionDataSectionTitle => 'Sonraí aitheantais';
 
   @override
   String get settingsTooltip => 'Socruithe';
@@ -1049,11 +1024,6 @@ class AppLocalizationsGa extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Níorbh fhéidir an grianghraf sin a úsáid: $error';
-  }
-
-  @override
   String get viewPhoto => 'Féach ar an ngrianghraf';
 
   @override
@@ -1196,11 +1166,6 @@ class AppLocalizationsGa extends AppLocalizations {
   String get autoCalibrationFailed => 'Theip ar an gcalabrú uathoibríoch';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Theip ar an gcalabrú uathoibríoch ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — tapáil na ceithre fhoirceann fáinne';
   }
@@ -1238,11 +1203,6 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Theip ar an aithint — tapáil chun scóráil';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Theip ar an aithint — $error (tapáil chun scóráil)';
-  }
 
   @override
   String arrowsMissing(int count) {

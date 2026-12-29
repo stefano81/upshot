@@ -142,20 +142,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get languageSystemDefault => 'Rendszer alapértelmezése';
 
   @override
-  String get developerModeTitle => 'Fejlesztői mód';
-
-  @override
-  String get developerModeDescription =>
-      'A hibák technikai okukat mutatják az appban, és stack trace-eket naplóznak a konzolba, és lent a detektor küszöbei állíthatóvá válnak.';
-
-  @override
-  String get keepPhotosTitle => 'Fotók megtartása az eszközön';
-
-  @override
-  String get keepPhotosDescription =>
-      'A készült fotók lemezre íródnak, hogy meg lehessen őket vizsgálni és le lehessen tölteni a felismerés hibakereséséhez. Ezen kapcsoló nélkül — és adatmegosztási hozzájárulás nélkül — a fotók csak memóriában maradnak, és az app bezárásakor megsemmisülnek.';
-
-  @override
   String get recordRecognitionTitle => 'Felismerési adatok rögzítése';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Minden felismerési futást rögzít — a javaslatokat és a javításaidat — helyi JSON-ként a fotó mellett, hogy a felismerés javuljon. Soha nem töltődik fel; export a fotómegtekintőből. Alapból kikapcsolva.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Lyukak kontrasztküszöbe: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Peak alak-pontszám küszöb: $value';
-  }
+  String get recognitionDataSectionTitle => 'Felismerési adatok';
 
   @override
   String get settingsTooltip => 'Beállítások';
@@ -1039,11 +1014,6 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Az a fotó nem használható: $error';
-  }
-
-  @override
   String get viewPhoto => 'Fotó megtekintése';
 
   @override
@@ -1186,11 +1156,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get autoCalibrationFailed => 'Automatikus kalibráció sikertelen';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Automatikus kalibráció sikertelen ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — koppints a gyűrű négy szélső pontjára';
   }
@@ -1229,11 +1194,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get recognitionFailed =>
       'Felismerés sikertelen — koppints a pontozáshoz';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Felismerés sikertelen — $error (koppints a pontozáshoz)';
-  }
 
   @override
   String arrowsMissing(int count) {

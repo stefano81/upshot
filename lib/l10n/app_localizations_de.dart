@@ -142,20 +142,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get languageSystemDefault => 'Systemstandard';
 
   @override
-  String get developerModeTitle => 'Entwicklermodus';
-
-  @override
-  String get developerModeDescription =>
-      'Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar.';
-
-  @override
-  String get keepPhotosTitle => 'Fotos auf dem Gerät behalten';
-
-  @override
-  String get keepPhotosDescription =>
-      'Aufgenommene Fotos werden auf den Speicher geschrieben, damit sie geprüft und für die Erkennungs-Fehlersuche abgezogen werden können. Ohne diesen Schalter — und ohne Einwilligung zur Datenfreigabe — bleiben Fotos nur im Arbeitsspeicher und werden beim Schließen der App verworfen.';
-
-  @override
   String get recordRecognitionTitle => 'Erkennungsdaten aufzeichnen';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Speichert jeden Erkennungsdurchlauf — die Vorschläge und deine Korrekturen — als lokale JSON-Datei neben dem Foto, um die Erkennung zu verbessern. Wird nie hochgeladen; Export über den Fotobetrachter. Standardmäßig aus.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Kontrastschwelle der Löcher: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Formschwelle Peak-Score: $value';
-  }
+  String get recognitionDataSectionTitle => 'Erkennungsdaten';
 
   @override
   String get settingsTooltip => 'Einstellungen';
@@ -1039,11 +1014,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Dieses Foto konnte nicht verwendet werden: $error';
-  }
-
-  @override
   String get viewPhoto => 'Foto ansehen';
 
   @override
@@ -1188,11 +1158,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Automatische Kalibrierung fehlgeschlagen';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Automatische Kalibrierung fehlgeschlagen ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — die vier äußeren Ringpunkte antippen';
   }
@@ -1232,11 +1197,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get recognitionFailed =>
       'Erkennung fehlgeschlagen — zum Werten antippen';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Erkennung fehlgeschlagen — $error (zum Werten antippen)';
-  }
 
   @override
   String arrowsMissing(int count) {

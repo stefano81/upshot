@@ -356,30 +356,6 @@ abstract class AppLocalizations {
   /// **'System default'**
   String get languageSystemDefault;
 
-  /// No description provided for @developerModeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Developer mode'**
-  String get developerModeTitle;
-
-  /// No description provided for @developerModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable.'**
-  String get developerModeDescription;
-
-  /// No description provided for @keepPhotosTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep photos on device'**
-  String get keepPhotosTitle;
-
-  /// No description provided for @keepPhotosDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.'**
-  String get keepPhotosDescription;
-
   /// No description provided for @recordRecognitionTitle.
   ///
   /// In en, this message translates to:
@@ -392,17 +368,11 @@ abstract class AppLocalizations {
   /// **'Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.'**
   String get recordRecognitionDescription;
 
-  /// No description provided for @contrastThresholdLabel.
+  /// No description provided for @recognitionDataSectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Hole contrast threshold: {value}'**
-  String contrastThresholdLabel(int value);
-
-  /// No description provided for @scoreThresholdLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak shape score threshold: {value}'**
-  String scoreThresholdLabel(String value);
+  /// **'Recognition data'**
+  String get recognitionDataSectionTitle;
 
   /// No description provided for @settingsTooltip.
   ///
@@ -1682,12 +1652,6 @@ abstract class AppLocalizations {
   /// **'Could not use that photo: unsupported format — the platform could not convert it to JPEG (a HEIC this device cannot decode?). ({error})'**
   String captureFailedHeic(String error);
 
-  /// No description provided for @captureFailedDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not use that photo: {error}'**
-  String captureFailedDetail(String error);
-
   /// No description provided for @viewPhoto.
   ///
   /// In en, this message translates to:
@@ -1928,12 +1892,6 @@ abstract class AppLocalizations {
   /// **'Automatic calibration failed'**
   String get autoCalibrationFailed;
 
-  /// No description provided for @autoCalibrationFailedReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic calibration failed ({reason})'**
-  String autoCalibrationFailedReason(String reason);
-
   /// No description provided for @calibrationFailedHint.
   ///
   /// In en, this message translates to:
@@ -1993,12 +1951,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recognition failed — tap to score'**
   String get recognitionFailed;
-
-  /// No description provided for @recognitionFailedDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognition failed — {error} (tap to score)'**
-  String recognitionFailedDetail(String error);
 
   /// No description provided for @arrowsMissing.
   ///

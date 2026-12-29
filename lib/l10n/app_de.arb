@@ -37,13 +37,8 @@
   "languageTitle": "Sprache",
   "languageLabel": "Sprache",
   "languageSystemDefault": "Systemstandard",
-  "developerModeTitle": "Entwicklermodus",
-  "developerModeDescription": "Fehler zeigen ihren technischen Grund in der App und protokollieren Stack-Traces in der Konsole, und die Schwellenwerte des Detektors unten werden einstellbar.",
-  "keepPhotosTitle": "Fotos auf dem Gerät behalten",
-  "keepPhotosDescription": "Aufgenommene Fotos werden auf den Speicher geschrieben, damit sie geprüft und für die Erkennungs-Fehlersuche abgezogen werden können. Ohne diesen Schalter — und ohne Einwilligung zur Datenfreigabe — bleiben Fotos nur im Arbeitsspeicher und werden beim Schließen der App verworfen.",
   "recordRecognitionTitle": "Erkennungsdaten aufzeichnen",
   "recordRecognitionDescription": "Speichert jeden Erkennungsdurchlauf — die Vorschläge und deine Korrekturen — als lokale JSON-Datei neben dem Foto, um die Erkennung zu verbessern. Wird nie hochgeladen; Export über den Fotobetrachter. Standardmäßig aus.",
-  "contrastThresholdLabel": "Kontrastschwelle der Löcher: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Formschwelle Peak-Score: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -587,7 +581,6 @@
       }
     }
   },
-  "captureFailedDetail": "Dieses Foto konnte nicht verwendet werden: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -681,7 +674,6 @@
   "tiesEqualByCountback": "Gleicht deine Bestleistung — gleich im Stechen",
   "autoCalibrationUnavailable": "Automatische Kalibrierung nicht verfügbar",
   "autoCalibrationFailed": "Automatische Kalibrierung fehlgeschlagen",
-  "autoCalibrationFailedReason": "Automatische Kalibrierung fehlgeschlagen ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -714,7 +706,6 @@
   },
   "recognizing": "Erkennung läuft…",
   "recognitionFailed": "Erkennung fehlgeschlagen — zum Werten antippen",
-  "recognitionFailedDetail": "Erkennung fehlgeschlagen — {error} (zum Werten antippen)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -941,6 +932,7 @@
   "calibrationAuto": "Auto",
   "calibrationNeural": "Neuronal",
   "calibrationNeuralNote": "Experimentell: nur einzelne Auflagen; 3-Spot verwendet die Blatt-Anpassung. Fällt auf die Konturkette zurück, wenn das Modell nicht verfügbar ist.",
+  "recognitionDataSectionTitle": "Erkennungsdaten",
   "taskASectionTitle": "Treffererkennung",
   "taskBSectionTitle": "Ausrichtung der Auflage",
   "aboutAcknowledgement": "Mit Unterstützung der Millennium Archers",

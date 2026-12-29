@@ -142,20 +142,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get languageSystemDefault => 'Sistem varsayılanı';
 
   @override
-  String get developerModeTitle => 'Geliştirici modu';
-
-  @override
-  String get developerModeDescription =>
-      'Hatalar teknik nedenlerini uygulamada gösterir ve yığın izlerini konsola kaydeder, aşağıdaki algılayıcı eşikleri ayarlanabilir olur.';
-
-  @override
-  String get keepPhotosTitle => 'Fotoğrafları cihazda tut';
-
-  @override
-  String get keepPhotosDescription =>
-      'Çekilen fotoğraflar diske yazılır; böylece incelenebilir ve tanıma hata ayıklaması için çekilebilirler. Bu anahtar kapalıyken — ve veri paylaşımı onayı olmadan — fotoğraflar yalnızca bellekte kalır ve uygulama kapanınca atılır.';
-
-  @override
   String get recordRecognitionTitle => 'Tanıma verilerini kaydet';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Her tanıma çalışmasını — önerileri ve düzeltmelerini — fotoğrafın yanında yerel bir JSON olarak kaydeder, tanımayı iyileştirmek için. Asla yüklenmez; fotoğraf görüntüleyiciden dışa aktarılır. Varsayılan olarak kapalı.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Delik kontrast eşiği: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Peak biçim puan eşiği: $value';
-  }
+  String get recognitionDataSectionTitle => 'Tanıma verileri';
 
   @override
   String get settingsTooltip => 'Ayarlar';
@@ -1040,11 +1015,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'O fotoğraf kullanılamadı: $error';
-  }
-
-  @override
   String get viewPhoto => 'Fotoğrafı görüntüle';
 
   @override
@@ -1184,11 +1154,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get autoCalibrationFailed => 'Otomatik kalibrasyon başarısız';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Otomatik kalibrasyon başarısız ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — halkanın dört ucuna dokunun';
   }
@@ -1226,11 +1191,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Tanıma başarısız — puanlamak için dokunun';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Tanıma başarısız — $error (puanlamak için dokunun)';
-  }
 
   @override
   String arrowsMissing(int count) {

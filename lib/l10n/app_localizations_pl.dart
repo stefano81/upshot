@@ -142,20 +142,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get languageSystemDefault => 'Domyślny systemu';
 
   @override
-  String get developerModeTitle => 'Tryb dewelopera';
-
-  @override
-  String get developerModeDescription =>
-      'Błędy pokazują swoją techniczną przyczynę w aplikacji i zapisują ślady stosu w konsoli, a progi detektora poniżej stają się regulowane.';
-
-  @override
-  String get keepPhotosTitle => 'Zachowuj zdjęcia na urządzeniu';
-
-  @override
-  String get keepPhotosDescription =>
-      'Zrobione zdjęcia są zapisywane na dysku, żeby można je było obejrzeć i pobrać do debugowania rozpoznawania. Bez tego przełącznika — i bez zgody na udostępnianie danych — zdjęcia pozostają tylko w pamięci i są usuwane po zamknięciu aplikacji.';
-
-  @override
   String get recordRecognitionTitle => 'Zapisuj dane rozpoznawania';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zapisuje każdy przebieg rozpoznawania — propozycje i Twoje poprawki — jako lokalny JSON obok zdjęcia, aby poprawiać rozpoznawanie. Nigdy nie jest przesyłane; eksport z przeglądarki zdjęć. Domyślnie wyłączone.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Próg kontrastu dziur: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Próg wyniku kształtu Peak: $value';
-  }
+  String get recognitionDataSectionTitle => 'Dane rozpoznawania';
 
   @override
   String get settingsTooltip => 'Ustawienia';
@@ -1044,11 +1019,6 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Nie udało się użyć tego zdjęcia: $error';
-  }
-
-  @override
   String get viewPhoto => 'Zobacz zdjęcie';
 
   @override
@@ -1190,11 +1160,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Kalibracja automatyczna nie powiodła się';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Kalibracja automatyczna nie powiodła się ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — dotknij czterech skrajnych punktów pierścienia';
   }
@@ -1233,11 +1198,6 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get recognitionFailed =>
       'Rozpoznanie nie powiodło się — dotknij, aby punktować';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Rozpoznanie nie powiodło się — $error (dotknij, aby punktować)';
-  }
 
   @override
   String arrowsMissing(int count) {

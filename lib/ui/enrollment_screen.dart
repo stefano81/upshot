@@ -37,7 +37,7 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,7 +51,6 @@ import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'qr_scan_screen.dart';
 import 'session_controller.dart';
-import 'settings_controller.dart';
 import 'settings_group.dart';
 
 class EnrollmentScreen extends ConsumerStatefulWidget {
@@ -122,15 +121,10 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       // again. The service is the identity's source of truth —
       // ask it, silently, on entry.
       unawaited(_refreshStatus(identity));
-    } catch (error) {
+    } catch (_) {
       // Secure storage does fail (keychain/keystore errors after
       // restores or OS migrations). The doors keep working — they
-      // retry the mint themselves and surface its reason. The
-      // console line rides the developer-mode gate (#72):
-      // debugPrint is not stripped from release builds.
-      if (ref.read(settingsProvider).value?.developerMode ?? false) {
-        debugPrint('enrollment state unavailable: $error');
-      }
+      // retry the mint themselves and surface their own reason.
     }
   }
 

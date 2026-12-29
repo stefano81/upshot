@@ -412,7 +412,6 @@ Widget _targetSection(
                 : null,
             engine: ref.watch(recognitionEngineProvider),
             learnedRim: ref.watch(learnedRimEstimatorProvider),
-            developerMode: settings?.developerMode ?? false,
             lensSize: lensSize,
             markerDiameterMm: markerDiameterMm,
             // Recording follows consent alone (#44): the M0 record
@@ -566,16 +565,10 @@ void _reportCaptureResult(
 ) {
   if (!context.mounted) return;
   if (result is PhotoCaptureFailed) {
-    final developerMode =
-        ref.read(settingsProvider).value?.developerMode ?? false;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _captureFailureMessage(
-            AppLocalizations.of(context)!,
-            result,
-            developerMode,
-          ),
+          _captureFailureMessage(AppLocalizations.of(context)!, result),
         ),
       ),
     );
@@ -589,22 +582,17 @@ void _reportCaptureResult(
   }
 }
 
-/// What a capture failure tells the user: the reason when developer
-/// mode is on, an actionable summary otherwise. The one failure
-/// users can fix themselves is a camera saving HEIC, which the
-/// pure-Dart decoder cannot read.
+/// What a capture failure tells the user: an actionable summary.
+/// The one failure users can fix themselves is a camera saving
+/// HEIC, which the pure-Dart decoder cannot read.
 String _captureFailureMessage(
   AppLocalizations l10n,
   PhotoCaptureFailed failure,
-  bool developerMode,
 ) {
-  if (!developerMode) {
-    return l10n.captureFailedPlain;
-  }
   if (failure.error is ArgumentError) {
     return l10n.captureFailedHeic('${failure.error}');
   }
-  return l10n.captureFailedDetail('${failure.error}');
+  return l10n.captureFailedPlain;
 }
 
 /// Photo sources for the current end; retaking replaces.

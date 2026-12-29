@@ -37,13 +37,8 @@
   "languageTitle": "Idioma",
   "languageLabel": "Idioma",
   "languageSystemDefault": "Predefinição do sistema",
-  "developerModeTitle": "Modo desenvolvedor",
-  "developerModeDescription": "As falhas mostram o motivo técnico na app e registam stack traces na consola, e os limiares do detector abaixo ficam ajustáveis.",
-  "keepPhotosTitle": "Guardar fotos no dispositivo",
-  "keepPhotosDescription": "As fotos capturadas são escritas no disco para poderem ser inspecionadas e extraídas para depurar o reconhecimento. Sem este interruptor — e sem consentimento para a partilha de dados — as fotos ficam apenas em memória e são descartadas ao fechar a aplicação.",
   "recordRecognitionTitle": "Registar dados de reconhecimento",
   "recordRecognitionDescription": "Guarda cada execução de reconhecimento — as propostas e as suas correções — como um JSON local ao lado da foto, para melhorar o reconhecimento. Nunca é enviado; exportação pelo visualizador de fotos. Desligado por predefinição.",
-  "contrastThresholdLabel": "Limite de contraste dos furos: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Limite de pontuação de forma Peak: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -587,7 +581,6 @@
       }
     }
   },
-  "captureFailedDetail": "Não foi possível usar essa foto: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -681,7 +674,6 @@
   "tiesEqualByCountback": "Empata com o seu recorde — igual no desempate",
   "autoCalibrationUnavailable": "Calibração automática indisponível",
   "autoCalibrationFailed": "Calibração automática falhou",
-  "autoCalibrationFailedReason": "Calibração automática falhou ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -714,7 +706,6 @@
   },
   "recognizing": "Reconhecendo…",
   "recognitionFailed": "Reconhecimento falhou — toque para pontuar",
-  "recognitionFailedDetail": "Reconhecimento falhou — {error} (toque para pontuar)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -917,6 +908,7 @@
   "calibrationAuto": "Auto",
   "calibrationNeural": "Neuronal",
   "calibrationNeuralNote": "Experimental: apenas faces individuais; o 3-spot usa o ajuste da folha. Recorre à cadeia de contornos quando o modelo não está disponível.",
+  "recognitionDataSectionTitle": "Dados de reconhecimento",
   "taskASectionTitle": "Deteção de impactos",
   "taskBSectionTitle": "Alinhamento da face",
   "aboutAcknowledgement": "Com o apoio de Millennium Archers",

@@ -37,13 +37,8 @@
   "languageTitle": "Jazyk",
   "languageLabel": "Jazyk",
   "languageSystemDefault": "Podle systému",
-  "developerModeTitle": "Vývojářský režim",
-  "developerModeDescription": "Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit.",
-  "keepPhotosTitle": "Ponechat fotky v zařízení",
-  "keepPhotosDescription": "Pořízené fotky se zapisují na disk, aby je bylo možné prohlédnout a stáhnout pro ladění rozpoznávání. Bez tohoto přepínače — a bez souhlasu se sdílením dat — fotky zůstávají jen v paměti a po zavření aplikace se zahodí.",
   "recordRecognitionTitle": "Zaznamenávat data rozpoznávání",
   "recordRecognitionDescription": "Ukládá každý průběh rozpoznávání — návrhy a vaše opravy — jako místní JSON vedle fotky, aby se rozpoznávání zlepšovalo. Nikdy se nenahrává; export z prohlížeče fotek. Ve výchozím nastavení vypnuto.",
-  "contrastThresholdLabel": "Práh kontrastu děr: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Práh skóre tvaru Peak: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -587,7 +581,6 @@
       }
     }
   },
-  "captureFailedDetail": "Tu fotku nešlo použít: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -681,7 +674,6 @@
   "tiesEqualByCountback": "Shoda s rekordem — rovně v rozhodování",
   "autoCalibrationUnavailable": "Automatická kalibrace není k dispozici",
   "autoCalibrationFailed": "Automatická kalibrace selhala",
-  "autoCalibrationFailedReason": "Automatická kalibrace selhala ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -714,7 +706,6 @@
   },
   "recognizing": "Rozpoznávání…",
   "recognitionFailed": "Rozpoznávání selhalo — klepněte pro bodování",
-  "recognitionFailedDetail": "Rozpoznávání selhalo — {error} (klepněte pro bodování)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -917,6 +908,7 @@
   "calibrationAuto": "Auto",
   "calibrationNeural": "Neuronální",
   "calibrationNeuralNote": "Experimentální: pouze jednotlivé terče; 3-spot používá proložení archem. Pokud model není dostupný, přepne zpět na řetězec obrysů.",
+  "recognitionDataSectionTitle": "Data rozpoznávání",
   "taskASectionTitle": "Detekce zásahů",
   "taskBSectionTitle": "Zarovnání terče",
   "aboutAcknowledgement": "Za podpory Millennium Archers",

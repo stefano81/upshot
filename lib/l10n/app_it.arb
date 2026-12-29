@@ -37,13 +37,8 @@
   "languageTitle": "Lingua",
   "languageLabel": "Lingua",
   "languageSystemDefault": "Predefinita di sistema",
-  "developerModeTitle": "Modalità sviluppatore",
-  "developerModeDescription": "Gli errori mostrano la causa tecnica nell'app e registrano le tracce nello stack nella console, e le soglie del rilevatore qui sotto diventano regolabili.",
-  "keepPhotosTitle": "Mantieni le foto sul dispositivo",
-  "keepPhotosDescription": "Le foto scattate vengono salvate su disco così da poterle esaminare e prelevare per il debug del riconoscimento. Senza questo interruttore — e senza il consenso alla condivisione dei dati — le foto restano solo in memoria e vengono eliminate alla chiusura dell'app.",
   "recordRecognitionTitle": "Registra dati di riconoscimento",
   "recordRecognitionDescription": "Salva ogni sessione di riconoscimento — le proposte e le tue correzioni — in un file JSON locale accanto alla foto, per migliorare il riconoscimento. Mai caricato online; esportazione dal visualizzatore foto. Disattivato di default.",
-  "contrastThresholdLabel": "Soglia di contrasto dei fori: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Soglia punteggio forma Peak: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -603,7 +597,6 @@
       }
     }
   },
-  "captureFailedDetail": "Impossibile usare quella foto: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -697,7 +690,6 @@
   "tiesEqualByCountback": "Pareggia il tuo record — pari allo spareggio",
   "autoCalibrationUnavailable": "Calibrazione automatica non disponibile",
   "autoCalibrationFailed": "Calibrazione automatica non riuscita",
-  "autoCalibrationFailedReason": "Calibrazione automatica non riuscita ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -730,7 +722,6 @@
   },
   "recognizing": "Riconoscimento…",
   "recognitionFailed": "Riconoscimento non riuscito — segna a mano",
-  "recognitionFailedDetail": "Riconoscimento non riuscito — {error} (segna a mano)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -979,6 +970,7 @@
   "calibrationAuto": "Auto",
   "calibrationNeural": "Neurale",
   "calibrationNeuralNote": "Sperimentale: solo facce singole; il 3-spot usa l'adattamento del foglio. Ripiega sulla catena dei contorni quando il modello non è disponibile.",
+  "recognitionDataSectionTitle": "Dati di riconoscimento",
   "taskASectionTitle": "Rilevamento degli impatti",
   "taskBSectionTitle": "Allineamento della faccia",
   "aboutAcknowledgement": "Con il supporto di Millennium Archers",

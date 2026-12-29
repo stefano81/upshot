@@ -142,20 +142,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSystemDefault => 'Predefinição do sistema';
 
   @override
-  String get developerModeTitle => 'Modo desenvolvedor';
-
-  @override
-  String get developerModeDescription =>
-      'As falhas mostram o motivo técnico na app e registam stack traces na consola, e os limiares do detector abaixo ficam ajustáveis.';
-
-  @override
-  String get keepPhotosTitle => 'Guardar fotos no dispositivo';
-
-  @override
-  String get keepPhotosDescription =>
-      'As fotos capturadas são escritas no disco para poderem ser inspecionadas e extraídas para depurar o reconhecimento. Sem este interruptor — e sem consentimento para a partilha de dados — as fotos ficam apenas em memória e são descartadas ao fechar a aplicação.';
-
-  @override
   String get recordRecognitionTitle => 'Registar dados de reconhecimento';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Guarda cada execução de reconhecimento — as propostas e as suas correções — como um JSON local ao lado da foto, para melhorar o reconhecimento. Nunca é enviado; exportação pelo visualizador de fotos. Desligado por predefinição.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Limite de contraste dos furos: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Limite de pontuação de forma Peak: $value';
-  }
+  String get recognitionDataSectionTitle => 'Dados de reconhecimento';
 
   @override
   String get settingsTooltip => 'Configurações';
@@ -1039,11 +1014,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Não foi possível usar essa foto: $error';
-  }
-
-  @override
   String get viewPhoto => 'Ver foto';
 
   @override
@@ -1186,11 +1156,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get autoCalibrationFailed => 'Calibração automática falhou';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Calibração automática falhou ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — toque nos quatro extremos do anel';
   }
@@ -1228,11 +1193,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Reconhecimento falhou — toque para pontuar';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Reconhecimento falhou — $error (toque para pontuar)';
-  }
 
   @override
   String arrowsMissing(int count) {
@@ -1810,39 +1770,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
-  String get developerModeTitle => 'Modo desenvolvedor';
-
-  @override
-  String get developerModeDescription =>
-      'As falhas mostram o motivo técnico no app e registram stack traces no console, e os limiares do detector abaixo ficam ajustáveis.';
-
-  @override
-  String get keepPhotosTitle => 'Manter fotos no dispositivo';
-
-  @override
-  String get keepPhotosDescription =>
-      'As fotos capturadas são gravadas no disco para poderem ser inspecionadas e extraídas para depurar o reconhecimento. Sem esta opção — e sem consentimento para compartilhar dados — as fotos ficam apenas na memória e são descartadas ao fechar o aplicativo.';
-
-  @override
   String get recordRecognitionTitle => 'Registrar dados de reconhecimento';
 
   @override
   String get recordRecognitionDescription =>
       'Salva cada execução de reconhecimento — as propostas e as suas correções — como um JSON local ao lado da foto, para melhorar o reconhecimento. Nunca é enviado; exportação pelo visualizador de fotos. Desligado por padrão.';
-
-  @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Limite de contraste dos furos: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Limite de pontuação de forma Peak: $value';
-  }
 
   @override
   String get settingsTooltip => 'Configurações';
@@ -2707,11 +2639,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Não foi possível usar essa foto: $error';
-  }
-
-  @override
   String get viewPhoto => 'Ver foto';
 
   @override
@@ -2854,11 +2781,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get autoCalibrationFailed => 'Calibração automática falhou';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Calibração automática falhou ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — toque nos quatro extremos do anel';
   }
@@ -2896,11 +2818,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get recognitionFailed => 'Reconhecimento falhou — toque para pontuar';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Reconhecimento falhou — $error (toque para pontuar)';
-  }
 
   @override
   String arrowsMissing(int count) {

@@ -142,20 +142,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get languageSystemDefault => 'Systeemstandaard';
 
   @override
-  String get developerModeTitle => 'Ontwikkelaarsmodus';
-
-  @override
-  String get developerModeDescription =>
-      'Fouten tonen hun technische reden in de app en loggen stacktraces in de console, en de drempels van de detector hieronder worden instelbaar.';
-
-  @override
-  String get keepPhotosTitle => 'Foto\'s op het apparaat houden';
-
-  @override
-  String get keepPhotosDescription =>
-      'Gemaakte foto\'s worden naar schijf geschreven zodat ze geïnspecteerd en opgehaald kunnen worden om de herkenning te debuggen. Zonder deze schakelaar — en zonder toestemming voor gegevensdeling — blijven foto\'s alleen in het geheugen en worden ze weggegooid wanneer de app sluit.';
-
-  @override
   String get recordRecognitionTitle => 'Herkenningsgegevens opnemen';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Slaat elke herkenningssessie — de voorstellen en je correcties — op als lokaal JSON-bestand naast de foto, om herkenning te verbeteren. Wordt nooit geüpload; export via de fotoviewer. Standaard uit.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Contrastdrempel van gaten: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Vormscore-drempel Peak: $value';
-  }
+  String get recognitionDataSectionTitle => 'Herkenningsgegevens';
 
   @override
   String get settingsTooltip => 'Instellingen';
@@ -1040,11 +1015,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Die foto kon niet gebruikt worden: $error';
-  }
-
-  @override
   String get viewPhoto => 'Foto bekijken';
 
   @override
@@ -1188,11 +1158,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get autoCalibrationFailed => 'Automatische kalibratie mislukt';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Automatische kalibratie mislukt ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — tik op de vier uiterste punten van de ring';
   }
@@ -1230,11 +1195,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Herkennen mislukt — tik om te scoren';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Herkennen mislukt — $error (tik om te scoren)';
-  }
 
   @override
   String arrowsMissing(int count) {

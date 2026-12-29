@@ -337,51 +337,26 @@ void main() {
       find.byKey(const ValueKey('theme-choice')),
     );
     expect(themeButton.selected, {ThemeMode.system});
-    // Developer mode defaults off everywhere — diagnostics are
-    // opt-in, including in debug builds (tests run debug). The
-    // language section pushed the toggle below the fold — scroll
-    // to it first.
+    // Developer mode is gone: no toggle, no diagnostics, no
+    // keep-photos switch, no threshold sliders. The
+    // recognition-data section is always visible — the settings'
+    // last item, consent-gated as ever.
+    expect(find.byKey(const ValueKey('developer-mode-toggle')), findsNothing);
+    expect(find.byKey(const ValueKey('keep-photos-toggle')), findsNothing);
+    expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
+    expect(find.byKey(const ValueKey('score-threshold')), findsNothing);
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
+      find.byKey(const ValueKey('recognition-data-toggle')),
       200,
     );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    // ensureVisible can leave the tile just below the fold when the
-    // list is at its extent; nudge it fully into view.
-    await tester.drag(find.byType(ListView), const Offset(0, -200));
-    await tester.pumpAndSettle();
-    expect(find.text('Developer mode'), findsWidgets);
-    expect(find.textContaining('On by default in debug builds'), findsNothing);
     expect(
       tester
           .widget<SwitchListTile>(
-            find.byKey(const ValueKey('developer-mode-toggle')),
+            find.byKey(const ValueKey('recognition-data-toggle')),
           )
           .value,
       isFalse,
     );
-    // The diagnostics stay hidden until the toggle flips on — the
-    // recognition-data rows included, developer-mode territory
-    // again.
-    expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('record-recognition-toggle')),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
-
-    // Switched on, the recognition controls and the sliders appear
-    // — the developer-mode content sits below the fold in the test
-    // viewport. (The M0 record switch retired with #44 — recording
-    // follows consent. The calibration mode picker retired with the
-    // Task B simplification: automatic is the only behavior, taps
-    // the built-in fallback.)
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
-    // The calibration picker is gone entirely — nothing to select.
-    expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('engine-choice')),
       200,
@@ -391,35 +366,6 @@ void main() {
           find.byKey(const ValueKey('engine-choice')),
         );
     expect(engineButton.selected, {RecognitionEngineChoice.hybrid});
-    // The keep-photos switch (photo persistence for debugging) sits
-    // below the recognition-data rows in the developer block — off
-    // by default like every diagnostic.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('keep-photos-toggle')),
-      200,
-    );
-    expect(
-      tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('keep-photos-toggle')),
-          )
-          .value,
-      isFalse,
-    );
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('contrast-threshold')),
-      200,
-    );
-    expect(find.byKey(const ValueKey('contrast-threshold')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('record-recognition-toggle')),
-      findsNothing,
-    );
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-threshold')),
-      200,
-    );
-    expect(find.byKey(const ValueKey('score-threshold')), findsOneWidget);
   });
 
   testWidgets('the stored calibration mode is retired, not read', (
@@ -435,16 +381,6 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
     // The recognition controls live inside developer mode now.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('recognition.calibration'), isFalse);
@@ -461,16 +397,6 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
     // The recognition controls live inside developer mode now.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('calibration-choice')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('recognition.calibration'), isFalse);
@@ -576,27 +502,12 @@ void main() {
   // (#115 folded the card in; before that, behind its toggle): the
   // regular archer's panel never shows them. Placement only — the
   // consent act and its stored receipt are unchanged.
-  testWidgets('the recognition-data section needs developer mode', (
-    tester,
-  ) async {
+  testWidgets('the recognition-data section is always visible', (tester) async {
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    // Developer mode defaults off — the rows are absent.
-    expect(find.byKey(const ValueKey('recognition-data-toggle')), findsNothing);
-
-    // Flipped on, the rows appear inside the developer box, below
-    // its toggle — one box, one gate.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
+    // The developer-mode box is gone; the section stands on its
+    // own — the settings' last item, no gate in front of it.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('recognition-data-toggle')),
       200,
@@ -606,17 +517,10 @@ void main() {
       find.byKey(const ValueKey('recognition-data-toggle')),
       findsOneWidget,
     );
-    // The fold itself: the consent toggle lives in the same
-    // SettingsSection as the developer-mode switch, not a card of
-    // its own.
-    final developerSection = find.ancestor(
-      of: find.byKey(const ValueKey('developer-mode-toggle')),
-      matching: find.byType(SettingsSection),
-    );
     expect(
-      find.descendant(
-        of: developerSection,
-        matching: find.byKey(const ValueKey('recognition-data-toggle')),
+      find.ancestor(
+        of: find.byKey(const ValueKey('recognition-data-toggle')),
+        matching: find.byType(SettingsSection),
       ),
       findsOneWidget,
     );
@@ -825,7 +729,7 @@ void main() {
   testWidgets('the enrollment entry follows consent', (tester) async {
     // The section lives behind the developer-mode gate — seed it
     // on so the consent flow is reachable.
-    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
@@ -870,7 +774,7 @@ void main() {
     (tester) async {
       // The section lives behind the developer-mode gate — seed it
       // on so the consent flow is reachable.
-      SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+      SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(_harness());
       await tester.pumpAndSettle();
 
@@ -950,7 +854,7 @@ void main() {
   testWidgets('non-English consent falls back to the English v3 text', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    SharedPreferences.setMockInitialValues({});
     tester.platformDispatcher.localeTestValue = const Locale('de');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     await tester.pumpWidget(_harness());
@@ -1021,7 +925,6 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
-      'debug.developerMode': true,
       'recognition.dataConsent': true,
       'recognition.consentTextVersion': 1,
       'recognition.consentedAt': 1700000000,
@@ -1083,7 +986,7 @@ void main() {
 
     // The section lives behind the developer-mode gate — seed it
     // on so the consent flow is reachable.
-    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
@@ -1174,7 +1077,7 @@ void main() {
       tester,
     ) async {
       _useLogicalSize(tester, const Size(360, 800));
-      SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+      SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(_harness(textScale: scale));
       await tester.pumpAndSettle();
 
@@ -1201,7 +1104,7 @@ void main() {
   testWidgets('photo-scoring help is reachable from the impact section', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'debug.developerMode': true});
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
@@ -1502,16 +1405,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // The recognition controls live inside developer mode now.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('engine-choice')),
@@ -1533,45 +1426,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Metric'));
     await tester.pumpAndSettle();
-    // Tuning a threshold persists too (while developer mode — and
-    // with it the sliders — is on).
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('contrast-threshold')),
-      200,
-    );
-    // The Data section (two more tiles) shifts where the scroll
-    // lands — make sure the slider is really on screen before the
-    // drag, or the drag hits whatever sits at its center.
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('contrast-threshold')),
-    );
-    await tester.pumpAndSettle();
-    await tester.drag(
-      find.byKey(const ValueKey('contrast-threshold')),
-      const Offset(100, 0),
-    );
-    await tester.pumpAndSettle();
-    // The fling that reveals the slider no longer bottoms out at
-    // the list's end (the About section extends it), so the rows
-    // above it can sit off-screen — bring each into view before
-    // tapping instead of relying on where the scroll happens to
-    // stop.
-    // The dev-mode toggle sits above the fold here, and a lazy
-    // ListView does not build what is above the cache extent —
-    // scroll up to it (which realizes it) before tapping.
-    // The developer-mode section sits below the recognition-data
-    // section — scroll down to it (the earlier negative delta only
-    // worked because the target was already in view).
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
+    // The threshold sliders retired with the developer mode —
+    // nothing to tune, nothing persisted.
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('recognition.engine'), 'holes');
@@ -1579,24 +1435,12 @@ void main() {
     // anymore (the picker is gone).
     expect(prefs.containsKey('recognition.calibration'), isFalse);
     expect(prefs.getString('units.system'), 'metric');
-    expect(prefs.getBool('debug.developerMode'), isFalse);
-    expect(prefs.getDouble('recognition.contrastThreshold'), isNotNull);
 
     // A fresh screen (and settings controller) shows the stored
     // values — the settings screen stores raw strings that survive
     // app restarts. The scroll offset survives pumpWidget, so bring
     // each control back into the lazy list's cache before reading.
     await tester.pumpWidget(_harness());
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('engine-choice')),
@@ -1615,31 +1459,8 @@ void main() {
       find.byKey(const ValueKey('unit-system-choice')),
     );
     expect(unitsButton.selected, {UnitSystem.metric});
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-      200,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('developer-mode-toggle')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('developer-mode-toggle')));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<SwitchListTile>(
-            find.byKey(const ValueKey('developer-mode-toggle')),
-          )
-          .value,
-      isFalse,
-    );
-    // Developer mode off: the tuning sliders and the record toggle
-    // are hidden.
+    // The tuning sliders are gone with the developer mode.
     expect(find.byKey(const ValueKey('contrast-threshold')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('record-recognition-toggle')),
-      findsNothing,
-    );
   });
 
   testWidgets('the Data section offers export and import', (tester) async {
@@ -1848,8 +1669,6 @@ void main() {
       ),
     );
 
-    // The choice is independent of developer mode.
-    await container.read(settingsProvider.notifier).setDeveloperMode(false);
     expect(container.read(recognitionEngineProvider).id.name, 'learned');
     expect(
       container.read(settingsProvider).value?.engine,

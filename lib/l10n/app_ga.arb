@@ -37,13 +37,8 @@
   "languageTitle": "Teanga",
   "languageLabel": "Teanga",
   "languageSystemDefault": "Réamhshocrú an chórais",
-  "developerModeTitle": "Mód forbróra",
-  "developerModeDescription": "Léiríonn na teipínaí a bhfoshúil theicniúil san aip agus logálann siad rianta an chruach sa chonsóil, agus is féidir tairseacha an aimsitheora thíos a choigeartú.",
-  "keepPhotosTitle": "Coinnigh grianghraif ar an ngléas",
-  "keepPhotosDescription": "Scríobhtar grianghraif a ghabhtar ar dhiosca ionas gur féidir iad a iniúchadh agus a tharraingt chun dífhabhtaithe na haithinte. Gan an lasc seo — agus gan toiliú roinnt sonraí — fanann grianghraif sa chuimhne amháin agus cuirtear deireadh leo nuair a dhúntar an aip.",
   "recordRecognitionTitle": "Taifead sonraí aithinte",
   "recordRecognitionDescription": "Sábhálann sé gach rith aithinte — na moltaí agus do cheartúcháin — mar chomhpháirt JSON áitiúil in aice leis an ngrianghraf, chun an aithint a fheabhsú. Ní uaslódáiltear riamh; onnmhairiú ón amharcóir grianghraf. As de réir réamhshocraithe.",
-  "contrastThresholdLabel": "Tairseach codarsnachta na dtoll: {value}",
   "@contrastThresholdLabel": {
     "placeholders": {
       "value": {
@@ -52,7 +47,6 @@
       }
     }
   },
-  "scoreThresholdLabel": "Tairseach scóir cruth Peak: {value}",
   "@scoreThresholdLabel": {
     "placeholders": {
       "value": {
@@ -603,7 +597,6 @@
       }
     }
   },
-  "captureFailedDetail": "Níorbh fhéidir an grianghraf sin a úsáid: {error}",
   "@captureFailedDetail": {
     "placeholders": {
       "error": {
@@ -697,7 +690,6 @@
   "tiesEqualByCountback": "Comhionann le do scór is fearr — cothrom ar an athrí",
   "autoCalibrationUnavailable": "Calabrú uathoibríoch gan fáil",
   "autoCalibrationFailed": "Theip ar an gcalabrú uathoibríoch",
-  "autoCalibrationFailedReason": "Theip ar an gcalabrú uathoibríoch ({reason})",
   "@autoCalibrationFailedReason": {
     "placeholders": {
       "reason": {
@@ -730,7 +722,6 @@
   },
   "recognizing": "Ag aithint…",
   "recognitionFailed": "Theip ar an aithint — tapáil chun scóráil",
-  "recognitionFailedDetail": "Theip ar an aithint — {error} (tapáil chun scóráil)",
   "@recognitionFailedDetail": {
     "placeholders": {
       "error": {
@@ -955,6 +946,7 @@
   "calibrationAuto": "Uath",
   "calibrationNeural": "Néarach",
   "calibrationNeuralNote": "Turgnamhach: aghaidheanna aonair amháin; úsáideann 3-spot feistiú na bileoige. Titeann sé ar ais ar shlabhra na gcomhriantaíní nuair nach bhfuil an tsamhail ar fáil.",
+  "recognitionDataSectionTitle": "Sonraí aitheantais",
   "taskASectionTitle": "Brath tionchair",
   "taskBSectionTitle": "Ailíniú aghaidhe",
   "aboutAcknowledgement": "Le tacaíocht ó Millennium Archers",

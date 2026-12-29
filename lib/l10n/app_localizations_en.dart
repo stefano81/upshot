@@ -142,20 +142,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystemDefault => 'System default';
 
   @override
-  String get developerModeTitle => 'Developer mode';
-
-  @override
-  String get developerModeDescription =>
-      'Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable.';
-
-  @override
-  String get keepPhotosTitle => 'Keep photos on device';
-
-  @override
-  String get keepPhotosDescription =>
-      'Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.';
-
-  @override
   String get recordRecognitionTitle => 'Record recognition data';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Hole contrast threshold: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Peak shape score threshold: $value';
-  }
+  String get recognitionDataSectionTitle => 'Recognition data';
 
   @override
   String get settingsTooltip => 'Settings';
@@ -1037,11 +1012,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Could not use that photo: $error';
-  }
-
-  @override
   String get viewPhoto => 'View photo';
 
   @override
@@ -1180,11 +1150,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoCalibrationFailed => 'Automatic calibration failed';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Automatic calibration failed ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — tap the four ring extremes';
   }
@@ -1222,11 +1187,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Recognition failed — tap to score';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Recognition failed — $error (tap to score)';
-  }
 
   @override
   String arrowsMissing(int count) {

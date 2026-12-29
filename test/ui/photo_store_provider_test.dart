@@ -44,25 +44,14 @@ void main() {
     },
   );
 
-  test('the keep-photos switch alone makes the store durable', () async {
-    SharedPreferences.setMockInitialValues({});
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    await container.read(settingsProvider.notifier).setKeepPhotosOnDevice(true);
-    expect(container.read(photoStoreProvider), isA<LocalPhotoStore>());
-  });
-
   test('one transient instance across swaps — the upgrade drains it, never replaces it', () async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     final transient = container.read(transientPhotoStoreProvider);
-    await container.read(settingsProvider.notifier).setKeepPhotosOnDevice(true);
-    await container
-        .read(settingsProvider.notifier)
-        .setKeepPhotosOnDevice(false);
+    await container.read(settingsProvider.notifier).agreeRecognitionData();
+    await container.read(settingsProvider.notifier).revokeRecognitionData();
     expect(container.read(transientPhotoStoreProvider), same(transient));
   });
 }

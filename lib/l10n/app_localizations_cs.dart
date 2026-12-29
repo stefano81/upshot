@@ -142,20 +142,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get languageSystemDefault => 'Podle systému';
 
   @override
-  String get developerModeTitle => 'Vývojářský režim';
-
-  @override
-  String get developerModeDescription =>
-      'Chyby zobrazují svůj technický důvod v aplikaci a zapisují stack trace do konzole a prahy detektoru níže jdou nastavit.';
-
-  @override
-  String get keepPhotosTitle => 'Ponechat fotky v zařízení';
-
-  @override
-  String get keepPhotosDescription =>
-      'Pořízené fotky se zapisují na disk, aby je bylo možné prohlédnout a stáhnout pro ladění rozpoznávání. Bez tohoto přepínače — a bez souhlasu se sdílením dat — fotky zůstávají jen v paměti a po zavření aplikace se zahodí.';
-
-  @override
   String get recordRecognitionTitle => 'Zaznamenávat data rozpoznávání';
 
   @override
@@ -163,18 +149,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Ukládá každý průběh rozpoznávání — návrhy a vaše opravy — jako místní JSON vedle fotky, aby se rozpoznávání zlepšovalo. Nikdy se nenahrává; export z prohlížeče fotek. Ve výchozím nastavení vypnuto.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Práh kontrastu děr: $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Práh skóre tvaru Peak: $value';
-  }
+  String get recognitionDataSectionTitle => 'Data rozpoznávání';
 
   @override
   String get settingsTooltip => 'Nastavení';
@@ -1044,11 +1019,6 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Tu fotku nešlo použít: $error';
-  }
-
-  @override
   String get viewPhoto => 'Zobrazit fotku';
 
   @override
@@ -1189,11 +1159,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get autoCalibrationFailed => 'Automatická kalibrace selhala';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Automatická kalibrace selhala ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — klepněte na čtyři krajní body kruhu';
   }
@@ -1232,11 +1197,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get recognitionFailed =>
       'Rozpoznávání selhalo — klepněte pro bodování';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Rozpoznávání selhalo — $error (klepněte pro bodování)';
-  }
 
   @override
   String arrowsMissing(int count) {

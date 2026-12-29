@@ -142,20 +142,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get languageSystemDefault => 'Langue du système';
 
   @override
-  String get developerModeTitle => 'Mode développeur';
-
-  @override
-  String get developerModeDescription =>
-      'Les échecs affichent leur raison technique dans l\'app et journalisent les traces dans la console, et les seuils du détecteur ci-dessous deviennent réglables.';
-
-  @override
-  String get keepPhotosTitle => 'Conserver les photos sur l\'appareil';
-
-  @override
-  String get keepPhotosDescription =>
-      'Les photos prises sont écrites sur le disque pour pouvoir être inspectées et récupérées pour le débogage de la reconnaissance. Sans ce réglage — et sans le consentement au partage des données — les photos restent en mémoire uniquement et sont supprimées à la fermeture de l\'application.';
-
-  @override
   String get recordRecognitionTitle =>
       'Enregistrer les données de reconnaissance';
 
@@ -164,18 +150,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistre chaque passe de reconnaissance — les propositions et vos corrections — dans un fichier JSON local à côté de la photo, pour améliorer la reconnaissance. Jamais envoyé en ligne ; export depuis la visionneuse photos. Désactivé par défaut.';
 
   @override
-  String contrastThresholdLabel(int value) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-
-    return 'Seuil de contraste des trous : $valueString';
-  }
-
-  @override
-  String scoreThresholdLabel(String value) {
-    return 'Seuil de score de forme Peak : $value';
-  }
+  String get recognitionDataSectionTitle => 'Données de reconnaissance';
 
   @override
   String get settingsTooltip => 'Réglages';
@@ -1041,11 +1016,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String captureFailedDetail(String error) {
-    return 'Impossible d\'utiliser cette photo : $error';
-  }
-
-  @override
   String get viewPhoto => 'Voir la photo';
 
   @override
@@ -1187,11 +1157,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get autoCalibrationFailed => 'Calibrage automatique échoué';
 
   @override
-  String autoCalibrationFailedReason(String reason) {
-    return 'Calibrage automatique échoué ($reason)';
-  }
-
-  @override
   String calibrationFailedHint(String reason) {
     return '$reason — touchez les quatre extrémités des anneaux';
   }
@@ -1229,11 +1194,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recognitionFailed => 'Reconnaissance échouée — marquez à la main';
-
-  @override
-  String recognitionFailedDetail(String error) {
-    return 'Reconnaissance échouée — $error (marquez à la main)';
-  }
 
   @override
   String arrowsMissing(int count) {

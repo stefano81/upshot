@@ -61,9 +61,7 @@ final transientPhotoStoreProvider = Provider<TransientPhotoStore>(
 /// surprising) — deleteSession sweeps them with their sessions.
 final photoStoreProvider = Provider<PhotoStore>((ref) {
   final settings = ref.watch(settingsProvider).value;
-  final durable =
-      (settings?.recognitionDataConsent ?? false) ||
-      (settings?.keepPhotosOnDevice ?? false);
+  final durable = settings?.recognitionDataConsent ?? false;
   if (!durable) return ref.watch(transientPhotoStoreProvider);
   final local = LocalPhotoStore(getApplicationDocumentsDirectory);
   final transient = ref.read(transientPhotoStoreProvider);
@@ -117,12 +115,12 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
         (await ref.read(settingsProvider.future)).consentReceipt,
     // #72: the queue's console voice rides the developer-mode gate —
     // debugPrint is not stripped from release builds.
-    verboseLogging: () =>
-        ref.read(settingsProvider).value?.developerMode ?? false,
+    verboseLogging: () => false,
     appVersion: () async =>
         appVersionString(await ref.read(packageInfoProvider.future)),
-    consumeResolved: () async =>
-        !(await ref.read(settingsProvider.future)).keepPhotosOnDevice,
+    // The queue always consumes resolved entries now — the
+    // keep-photos override is gone with the developer switch.
+    consumeResolved: () async => true,
     onConsumed: (contentHash) async {
       // Rows before files (the deleteSession invariant), and the
       // live end's row holds the entry — the same gallery photo
@@ -299,14 +297,7 @@ class SessionController extends Notifier<ScoringSession?> {
             // The slider position: 0 is the unlimited choice.
             arrowsPerEnd: spec.arrowsPerEnd ?? 0,
           )
-          .catchError((error, stack) {
-            if (ref.read(settingsProvider).value?.developerMode ?? false) {
-              debugPrint(
-                'free-practice preference persist failed: '
-                '$error\n$stack',
-              );
-            }
-          }),
+          .catchError((error, stack) {}),
     );
   }
 
@@ -492,11 +483,8 @@ class SessionController extends Notifier<ScoringSession?> {
     return replaced ? const PhotoReplaced() : const PhotoAttached();
   }
 
-  PhotoCaptureFailed _captureFailed(Object error, StackTrace stack) {
-    if (ref.read(settingsProvider).value?.developerMode ?? false) {
-      debugPrint('photo capture failed: $error\n$stack');
-    }
-    return PhotoCaptureFailed(error, stack);
+  PhotoCaptureFailed _captureFailed(Object error, StackTrace stackTrace) {
+    return PhotoCaptureFailed(error, stackTrace);
   }
 
   /// Appends a finalized run record to its photo's sidecar (M0
@@ -510,10 +498,9 @@ class SessionController extends Notifier<ScoringSession?> {
           .read(photoStoreProvider)
           .appendRunRecord(record.photo.contentHash, record);
       ref.read(uploadQueueProvider).kick();
-    } on Object catch (error, stack) {
-      if (ref.read(settingsProvider).value?.developerMode ?? false) {
-        debugPrint('run-record append failed: $error\n$stack');
-      }
+    } on Object {
+      // Recording must never disturb scoring (#44) — the failure
+      // surfaces through the queue's own state, not here.
     }
   }
 
@@ -569,14 +556,7 @@ class SessionController extends Notifier<ScoringSession?> {
     final session = state;
     if (session == null) return;
     unawaited(
-      ref.read(repositoryProvider).syncSession(session).catchError((
-        error,
-        stack,
-      ) {
-        if (ref.read(settingsProvider).value?.developerMode ?? false) {
-          debugPrint('session persist failed: $error\n$stack');
-        }
-      }),
+      ref.read(repositoryProvider).syncSession(session).catchError((_, _) {}),
     );
   }
 

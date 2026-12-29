@@ -544,131 +544,57 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              label: l10n.developerModeTitle,
+              label: l10n.recognitionDataSectionTitle,
               children: [
+                // The consent gate (#43): off until agreed through
+                // the consent screen, revocable anytime. Nothing
+                // uploads without it. The section is the settings'
+                // last item — the recognition-data program's whole
+                // user surface (the developer-mode box that used to
+                // gate it is gone; enrollment rides consent alone).
                 SwitchListTile(
-                  key: const ValueKey('developer-mode-toggle'),
-                  title: Text(l10n.developerModeTitle),
-                  subtitle: Text(l10n.developerModeDescription),
-                  value: settings.developerMode,
-                  onChanged: (value) => ref
-                      .read(settingsProvider.notifier)
-                      .setDeveloperMode(value),
+                  key: const ValueKey('recognition-data-toggle'),
+                  title: Text(l10n.recognitionDataToggleTitle),
+                  subtitle: Text(l10n.recognitionDataToggleDescription),
+                  value: settings.recognitionDataConsent,
+                  onChanged: (value) {
+                    if (value) {
+                      unawaited(_showConsentDialog(context, ref));
+                    } else {
+                      unawaited(
+                        ref
+                            .read(settingsProvider.notifier)
+                            .revokeRecognitionData(),
+                      );
+                      // #44: revocation drops not-yet-uploaded queue
+                      // entries — records collected under the revoked
+                      // consent never ride a later consent act.
+                      // Uploaded ones stay the service's until
+                      // delete-my-data.
+                      unawaited(ref.read(uploadQueueProvider).dropPending());
+                    }
+                  },
                 ),
-                if (settings.developerMode) ...[
-                  // The recognition-data rows (#115), formerly a
-                  // card of their own: they live and die with this
-                  // box's toggle, so they are its children. Placement
-                  // only — the re-gate's invariant stays: stored
-                  // consent is untouched by the gate (a consented
-                  // device keeps its receipt, recording and the
-                  // upload queue keep running), and the rows return
-                  // when the toggle comes back on.
-                  // The consent gate (#43): off until agreed through
-                  // the consent screen, revocable anytime. Nothing
-                  // uploads without it.
-                  SwitchListTile(
-                    key: const ValueKey('recognition-data-toggle'),
-                    title: Text(l10n.recognitionDataToggleTitle),
-                    subtitle: Text(l10n.recognitionDataToggleDescription),
-                    value: settings.recognitionDataConsent,
-                    onChanged: (value) {
-                      if (value) {
-                        unawaited(_showConsentDialog(context, ref));
-                      } else {
-                        unawaited(
-                          ref
-                              .read(settingsProvider.notifier)
-                              .revokeRecognitionData(),
-                        );
-                        // #44: revocation drops not-yet-uploaded queue
-                        // entries — records collected under the revoked
-                        // consent never ride a later consent act.
-                        // Uploaded ones stay the service's until
-                        // delete-my-data.
-                        unawaited(ref.read(uploadQueueProvider).dropPending());
-                      }
-                    },
-                  ),
-                  // The archer's half (#42): both enrollment doors,
-                  // reachable only once consent is granted — no
-                  // network call before the opt-in.
-                  if (settings.recognitionDataConsent) ...[
-                    const SettingsDivider(),
-                    ListTile(
-                      key: const ValueKey('enrollment-entry'),
-                      leading: const Icon(Icons.qr_code),
-                      title: Text(l10n.enrollmentTitle),
-                      subtitle: Text(l10n.enrollmentDescription),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const EnrollmentScreen(),
-                          ),
-                        );
-                        // A promotion (or the fresh start) may have
-                        // changed this device's credentials — re-check.
-                        ref.invalidate(adminGateProvider);
-                      },
-                    ),
-                  ],
-                  // The M0 record switch retired with #44: recording
-                  // follows consent alone (the consent screen is the
-                  // opt-in; a separate developer toggle was friction
-                  // that left consented devices producing no sidecars).
-                  // The keep-photos switch below is a different, living
-                  // half: it gates *persistence*, not recording.
+                // The archer's half (#42): both enrollment doors,
+                // reachable only once consent is granted — no
+                // network call before the opt-in.
+                if (settings.recognitionDataConsent) ...[
                   const SettingsDivider(),
-                  SwitchListTile(
-                    key: const ValueKey('keep-photos-toggle'),
-                    title: Text(l10n.keepPhotosTitle),
-                    subtitle: Text(l10n.keepPhotosDescription),
-                    value: settings.keepPhotosOnDevice,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setKeepPhotosOnDevice(value),
-                  ),
-                  Padding(
-                    padding: SettingsSection.blockPadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.contrastThresholdLabel(
-                            settings.contrastThreshold.round(),
-                          ),
-                          style: theme.textTheme.bodyMedium,
+                  ListTile(
+                    key: const ValueKey('enrollment-entry'),
+                    leading: const Icon(Icons.qr_code),
+                    title: Text(l10n.enrollmentTitle),
+                    subtitle: Text(l10n.enrollmentDescription),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EnrollmentScreen(),
                         ),
-                        Slider(
-                          key: const ValueKey('contrast-threshold'),
-                          value: settings.contrastThreshold,
-                          min: 8,
-                          max: 64,
-                          divisions: 56,
-                          label: settings.contrastThreshold.round().toString(),
-                          onChanged: (value) => ref
-                              .read(settingsProvider.notifier)
-                              .setContrastThreshold(value),
-                        ),
-                        Text(
-                          l10n.scoreThresholdLabel(
-                            settings.scoreThreshold.toStringAsFixed(2),
-                          ),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        Slider(
-                          key: const ValueKey('score-threshold'),
-                          value: settings.scoreThreshold,
-                          min: 0.2,
-                          max: 0.9,
-                          divisions: 14,
-                          label: settings.scoreThreshold.toStringAsFixed(2),
-                          onChanged: (value) => ref
-                              .read(settingsProvider.notifier)
-                              .setScoreThreshold(value),
-                        ),
-                      ],
-                    ),
+                      );
+                      // A promotion (or the fresh start) may have
+                      // changed this device's credentials — re-check.
+                      ref.invalidate(adminGateProvider);
+                    },
                   ),
                 ],
               ],
@@ -786,10 +712,8 @@ class SettingsScreen extends ConsumerWidget {
     required ScaffoldMessengerState messenger,
     required File archive,
   }) async {
-    final developerMode =
-        ref.read(settingsProvider).value?.developerMode ?? false;
     String detailFor(BackupException error) =>
-        developerMode && error.detail != null ? ' (${error.detail})' : '';
+        error.detail != null ? ' (${error.detail})' : '';
     try {
       await restoreBackup(
         archiveFile: archive,

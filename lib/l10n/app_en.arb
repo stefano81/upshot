@@ -50,29 +50,9 @@
   "languageTitle": "Language",
   "languageLabel": "Language",
   "languageSystemDefault": "System default",
-  "developerModeTitle": "Developer mode",
-  "developerModeDescription": "Failures show their technical reason in the app and log stack traces to the console, and the detector thresholds below become tunable.",
-  "keepPhotosTitle": "Keep photos on device",
-  "keepPhotosDescription": "Captured photos are written to disk so they can be inspected and pulled for recognition debugging. Without this switch — and without data-sharing consent — photos stay in memory only and are discarded when the app closes.",
   "recordRecognitionTitle": "Record recognition data",
   "recordRecognitionDescription": "Stores each recognition run — the proposals and your corrections — as a local JSON sidecar next to the photo, to improve recognition. Never uploaded; export via the photo viewer. Off by default.",
-  "contrastThresholdLabel": "Hole contrast threshold: {value}",
-  "@contrastThresholdLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "scoreThresholdLabel": "Peak shape score threshold: {value}",
-  "@scoreThresholdLabel": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
+  "recognitionDataSectionTitle": "Recognition data",
   "settingsTooltip": "Settings",
   "newSessionTitle": "New session",
   "newSessionSubtitle": "Rounds and free practice",
@@ -616,7 +596,6 @@
   "switchToTarget": "Switch to target",
   "captureFailedPlain": "Could not use that photo — nothing was saved.",
   "captureFailedHeic": "Could not use that photo: unsupported format — the platform could not convert it to JPEG (a HEIC this device cannot decode?). ({error})",
-  "captureFailedDetail": "Could not use that photo: {error}",
   "viewPhoto": "View photo",
   "scoreOnPhoto": "Score on this photo",
   "retakePhoto": "Retake with camera",
@@ -756,7 +735,6 @@
   },
   "autoCalibrationUnavailable": "Automatic calibration unavailable",
   "autoCalibrationFailed": "Automatic calibration failed",
-  "autoCalibrationFailedReason": "Automatic calibration failed ({reason})",
   "calibrationFailedHint": "{reason} — tap the four ring extremes",
   "calibrationInvalidPoints": "Those points do not define a face — tap the four ring extremes again",
   "recalibrate": "recalibrate",
@@ -775,7 +753,6 @@
   },
   "recognizing": "Recognizing…",
   "recognitionFailed": "Recognition failed — tap to score",
-  "recognitionFailedDetail": "Recognition failed — {error} (tap to score)",
   "arrowsMissing": "{count, plural, one{{count} arrow missing — tap where they went} other{{count} arrows missing — tap where they went}}",
   "calibrating": "Calibrating…",
   "calibrationPrompt": "Tap the {edge} edge of the outer ring ({index} of {total})",

@@ -98,7 +98,6 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     this.learnedRim,
-    this.developerMode = false,
     this.recordRuns = false,
     this.runWork = _runInIsolate,
     this.lensSize = LensSize.large,
@@ -159,11 +158,6 @@ class PhotoScoringView extends StatefulWidget {
   /// Equivalent arrow-shaft diameter of the impact marker, in
   /// millimetres.
   final double markerDiameterMm;
-
-  /// Whether failures explain themselves: the technical reason joins
-  /// the status text, and stack traces reach the console. Wired from
-  /// the persisted developer mode; tests pin it explicitly.
-  final bool developerMode;
 
   /// Executes the recognition pipeline. Injectable so tests can run
   /// it inline; the closure it receives (and what it captures) must
@@ -358,12 +352,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         });
         if (_pendingQuestion != null) return;
         if (sheet == null || !sheet.accepted) {
-          final reason = sheet?.rejection;
-          _noteAutoFailure(
-            widget.developerMode && reason != null
-                ? l10n.autoCalibrationFailedReason(reason)
-                : l10n.autoCalibrationFailed,
-          );
+          _noteAutoFailure(l10n.autoCalibrationFailed);
           return;
         }
         setState(() {
@@ -387,25 +376,6 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final selection = dual?.selection;
       final homography = dual?.homography;
       final stage = dual?.stage;
-      final failureReason = dual?.failureReason;
-      if (dual != null && widget.developerMode) {
-        for (final candidate in dual.candidates) {
-          debugPrint(
-            'calibration candidate ${candidate.stage.name}: '
-            '${candidate.verdict?.name ?? candidate.failureReason ?? 'no calibration'}'
-            '${candidate.accepted ? ' (accepted)' : ''}',
-          );
-        }
-        // #186's both-pass-but-disagree policy: a contested winner
-        // is logged, never silently selected.
-        final disagreement = dual.winner?.geometricDisagreement;
-        if (disagreement != null) {
-          debugPrint(
-            'calibration winner CONTESTED: geometric disagreement '
-            '$disagreement face radii',
-          );
-        }
-      }
       // The selection ran regardless of the chain's outcome — a
       // failed attempt's selection is exactly the interesting
       // telemetry (#63), so it is captured before the branch.
@@ -422,11 +392,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       });
       if (_pendingQuestion != null) return;
       if (homography == null) {
-        _noteAutoFailure(
-          widget.developerMode && failureReason != null
-              ? l10n.autoCalibrationFailedReason(failureReason)
-              : l10n.autoCalibrationFailed,
-        );
+        _noteAutoFailure(l10n.autoCalibrationFailed);
         return;
       }
       // #186's escalation: a contested winner whose verdict is not
@@ -441,15 +407,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       if (winner != null &&
           winner.geometricDisagreement != null &&
           winner.verdict != SpotLayoutVerdict.pass) {
-        _noteAutoFailure(
-          widget.developerMode
-              ? l10n.autoCalibrationFailedReason(
-                  'estimates disagreed by '
-                  '${winner.geometricDisagreement!.toStringAsFixed(3)} '
-                  'face radii',
-                )
-              : l10n.autoCalibrationFailed,
-        );
+        _noteAutoFailure(l10n.autoCalibrationFailed);
         return;
       }
       setState(() {
@@ -460,17 +418,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _autoFailureReason = null;
       });
       unawaited(_startRecognition());
-    } on Object catch (error, stack) {
-      if (widget.developerMode) {
-        debugPrint('automatic calibration failed: $error\n$stack');
-      }
+    } on Object {
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
-      _noteAutoFailure(
-        widget.developerMode
-            ? l10n.autoCalibrationFailedReason(error.toString())
-            : l10n.autoCalibrationFailed,
-      );
+      _noteAutoFailure(l10n.autoCalibrationFailed);
     }
   }
 
@@ -553,10 +504,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _runSelection = _recordSelection(question, userPick: index);
       });
       unawaited(_startRecognition());
-    } on Object catch (error, stack) {
-      if (widget.developerMode) {
-        debugPrint('automatic calibration failed: $error\n$stack');
-      }
+    } on Object {
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
       _noteAutoFailure(l10n.autoCalibrationFailed);
@@ -757,13 +705,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _recognizing = false;
         _recognitionSucceeded = true;
       });
-    } on Object catch (error, stack) {
+    } on Object catch (error) {
       // The photo flow must survive engine failures: fall back to
-      // plain tap-to-score — but say why it did, at least to the
-      // console (always) and the status chip (verbose).
-      if (widget.developerMode) {
-        debugPrint('recognition failed: $error\n$stack');
-      }
+      // plain tap-to-score. The reason rides the run record.
       if (!mounted) return;
       setState(() {
         _recognizing = false;
@@ -1443,13 +1387,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
   /// #103's block: a measured contradiction between the
   /// calibration and the face type hard-blocks photo tap-scoring —
   /// taps would score through known-wrong geometry (a ~20%
-  /// compressed calibration reads a 10 as a 9). The developer gate
-  /// keeps taps live for debugging; the mismatch panel's actions
-  /// are this state's exits.
+  /// compressed calibration reads a 10 as a 9). The mismatch
+  /// panel's actions are this state's exits.
   bool get _mismatchBlocked =>
-      _recognitionFailed &&
-      _recognitionError is LayoutMismatchException &&
-      !widget.developerMode;
+      _recognitionFailed && _recognitionError is LayoutMismatchException;
 
   /// Recalibrate always means the manual flow: pressing it after an
   /// automatic calibration means the user disagrees with that
@@ -1481,7 +1422,6 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     }
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final reason = error.reason ?? error.result.reason;
     final suggestion = _spotSheetSignature(error.checks)
         ? l10n.looksLikeSpotFace
         : null;
@@ -1502,20 +1442,6 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
               color: theme.colorScheme.onErrorContainer,
             ),
           ),
-          // The measured reason is developer-mode detail — its
-          // palette codes ("center reads B, not gold") are
-          // recognizer vocabulary, not user language. Production
-          // keeps the one-liner; the measurement itself rides the
-          // run record either way.
-          if (widget.developerMode) ...[
-            const SizedBox(height: 2),
-            Text(
-              reason,
-              style: theme.textTheme.bodySmall?.apply(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-          ],
           if (suggestion != null) ...[
             const SizedBox(height: 2),
             Text(
@@ -1580,10 +1506,6 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     final l10n = AppLocalizations.of(context)!;
     if (_recognizing) return l10n.recognizing;
     if (_recognitionFailed) {
-      final error = _recognitionError;
-      if (widget.developerMode && error != null) {
-        return l10n.recognitionFailedDetail(error.toString());
-      }
       return l10n.recognitionFailed;
     }
     final remaining = widget.remainingArrows;

@@ -80,13 +80,9 @@ class AppSettings {
     this.languageCode,
     this.lensSize = LensSize.large,
     this.impactMarkerDiameterMm = defaultImpactMarkerDiameterMm,
-    this.developerMode = defaultDeveloperMode,
-    this.keepPhotosOnDevice = false,
     this.recognitionDataConsent = false,
     this.agreedConsentTextVersion = 0,
     this.consentedAt,
-    this.contrastThreshold = 24,
-    this.scoreThreshold = 0.45,
     this.lastFreeFaceId,
     this.lastFreeDistanceM,
     this.lastFreeArrowsPerEnd,
@@ -124,23 +120,6 @@ class AppSettings {
   /// millimetres. Used when the session's equipment profile has no
   /// measured arrow diameter; an explicit equipment value wins.
   final double impactMarkerDiameterMm;
-
-  /// Whether the app shows its work: failures report their
-  /// technical reason in the UI (status chips, snackbars) and their
-  /// stack traces in the console, and the detector's thresholds are
-  /// tunable in the settings panel.
-  ///
-  /// Off by default everywhere, debug builds included; diagnostics
-  /// are opt-in.
-  final bool developerMode;
-
-  /// Keep captured photos on device (the developer switch, 2026-12-19
-  /// privacy decision): recognition debugging wants the raw material
-  /// on disk. Off by default — photos then persist only as the
-  /// consented upload backlog, and never touch disk at all without
-  /// consent. Overrides the queue's post-upload cleanup: keeping the
-  /// debug raw material is this switch's whole point.
-  final bool keepPhotosOnDevice;
 
   /// Whether the user consented to the recognition-data program
   /// (#43): the opt-in behind the upload path. Off by default,
@@ -184,14 +163,6 @@ class AppSettings {
     );
   }
 
-  /// Minimum inner-vs-outer luminance difference (0–255) for a hole
-  /// candidate — every engine's contrast floor.
-  final double contrastThreshold;
-
-  /// Minimum disk-template correlation (0–1) for a hole candidate —
-  /// the peak engine's shape floor.
-  final double scoreThreshold;
-
   /// The last free-practice setup actually shot, so the setup sheet
   /// pre-fills with it: the face's id, the distance, and the end
   /// discipline's slider position. Nulls = nothing shot yet — the
@@ -210,25 +181,15 @@ class AppSettings {
   /// hint's only other trigger.
   final bool firstRunHintDismissed;
 
-  /// The developer-mode default: off — diagnostics are opt-in,
-  /// including in debug builds (flipped 2026-12-18 from "every
-  /// non-release build": the debug surfaces are for working on the
-  /// app, not for whoever happens to hold a debug build).
-  static const bool defaultDeveloperMode = false;
-
   AppSettings copyWith({
     RecognitionEngineChoice? engine,
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
     double? impactMarkerDiameterMm,
-    bool? developerMode,
-    bool? keepPhotosOnDevice,
     bool? recognitionDataConsent,
     int? agreedConsentTextVersion,
     int? consentedAt,
-    double? contrastThreshold,
-    double? scoreThreshold,
     String? lastFreeFaceId,
     double? lastFreeDistanceM,
     int? lastFreeArrowsPerEnd,
@@ -240,15 +201,11 @@ class AppSettings {
     lensSize: lensSize ?? this.lensSize,
     impactMarkerDiameterMm:
         impactMarkerDiameterMm ?? this.impactMarkerDiameterMm,
-    developerMode: developerMode ?? this.developerMode,
-    keepPhotosOnDevice: keepPhotosOnDevice ?? this.keepPhotosOnDevice,
     recognitionDataConsent:
         recognitionDataConsent ?? this.recognitionDataConsent,
     agreedConsentTextVersion:
         agreedConsentTextVersion ?? this.agreedConsentTextVersion,
     consentedAt: consentedAt ?? this.consentedAt,
-    contrastThreshold: contrastThreshold ?? this.contrastThreshold,
-    scoreThreshold: scoreThreshold ?? this.scoreThreshold,
     lastFreeFaceId: lastFreeFaceId ?? this.lastFreeFaceId,
     lastFreeDistanceM: lastFreeDistanceM ?? this.lastFreeDistanceM,
     lastFreeArrowsPerEnd: lastFreeArrowsPerEnd ?? this.lastFreeArrowsPerEnd,
@@ -265,13 +222,9 @@ class AppSettings {
     languageCode: code,
     lensSize: lensSize,
     impactMarkerDiameterMm: impactMarkerDiameterMm,
-    developerMode: developerMode,
-    keepPhotosOnDevice: keepPhotosOnDevice,
     recognitionDataConsent: recognitionDataConsent,
     agreedConsentTextVersion: agreedConsentTextVersion,
     consentedAt: consentedAt,
-    contrastThreshold: contrastThreshold,
-    scoreThreshold: scoreThreshold,
     lastFreeFaceId: lastFreeFaceId,
     lastFreeDistanceM: lastFreeDistanceM,
     lastFreeArrowsPerEnd: lastFreeArrowsPerEnd,
@@ -331,13 +284,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _languageKey = 'app.language';
   static const _lensSizeKey = 'scoring.lensSize';
   static const _impactMarkerDiameterKey = 'scoring.impactMarkerDiameterMm';
-  static const _developerKey = 'debug.developerMode';
-  static const _keepPhotosKey = 'debug.keepPhotos';
   static const _consentKey = 'recognition.dataConsent';
   static const _consentVersionKey = 'recognition.consentTextVersion';
   static const _consentedAtKey = 'recognition.consentedAt';
-  static const _contrastKey = 'recognition.contrastThreshold';
-  static const _scoreKey = 'recognition.scoreThreshold';
   static const _freeFaceKey = 'free.face';
   static const _freeDistanceKey = 'free.distanceM';
   static const _freeArrowsKey = 'free.arrowsPerEnd';
@@ -387,17 +336,9 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       impactMarkerDiameterMm:
           prefs.getDouble(_impactMarkerDiameterKey) ??
           defaultImpactMarkerDiameterMm,
-      developerMode:
-          prefs.getBool(_developerKey) ?? AppSettings.defaultDeveloperMode,
-      keepPhotosOnDevice: prefs.getBool(_keepPhotosKey) ?? false,
       recognitionDataConsent: prefs.getBool(_consentKey) ?? false,
       agreedConsentTextVersion: prefs.getInt(_consentVersionKey) ?? 0,
       consentedAt: prefs.getInt(_consentedAtKey),
-      contrastThreshold:
-          prefs.getDouble(_contrastKey) ??
-          const AppSettings().contrastThreshold,
-      scoreThreshold:
-          prefs.getDouble(_scoreKey) ?? const AppSettings().scoreThreshold,
       lastFreeFaceId: prefs.getString(_freeFaceKey),
       lastFreeDistanceM: prefs.getDouble(_freeDistanceKey),
       lastFreeArrowsPerEnd: prefs.getInt(_freeArrowsKey),
@@ -444,20 +385,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setImpactMarkerDiameterMm(double value) => _mutate(
     (settings) => settings.copyWith(impactMarkerDiameterMm: value),
     (prefs) => prefs.setDouble(_impactMarkerDiameterKey, value),
-  );
-
-  Future<void> setDeveloperMode(bool value) => _mutate(
-    (settings) => settings.copyWith(developerMode: value),
-    (prefs) => prefs.setBool(_developerKey, value),
-  );
-
-  /// The keep-photos switch (developer): flips photo persistence
-  /// for the device. The photo store swaps implementation when this
-  /// changes — a transient→durable flip drains what memory holds
-  /// onto disk (session_controller's photoStoreProvider).
-  Future<void> setKeepPhotosOnDevice(bool value) => _mutate(
-    (settings) => settings.copyWith(keepPhotosOnDevice: value),
-    (prefs) => prefs.setBool(_keepPhotosKey, value),
   );
 
   /// Dismisses the first-run history hint for good (#109): the
@@ -510,16 +437,6 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> revokeRecognitionData() => _mutate(
     (settings) => settings.copyWith(recognitionDataConsent: false),
     (prefs) => prefs.setBool(_consentKey, false),
-  );
-
-  Future<void> setContrastThreshold(double value) => _mutate(
-    (settings) => settings.copyWith(contrastThreshold: value),
-    (prefs) => prefs.setDouble(_contrastKey, value),
-  );
-
-  Future<void> setScoreThreshold(double value) => _mutate(
-    (settings) => settings.copyWith(scoreThreshold: value),
-    (prefs) => prefs.setDouble(_scoreKey, value),
   );
 
   /// Records the free-practice setup the shooter just started, so
@@ -591,7 +508,6 @@ final learnedModelBytesProvider = FutureProvider<Uint8List>(
 /// them.
 final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
   final settings = ref.watch(settingsProvider).value;
-  final contrast = settings?.contrastThreshold ?? 24;
   final choice = settings?.engine;
 
   LearnedArrowEngine learnedEngine() {
@@ -607,10 +523,7 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
     );
   }
 
-  PeakEngine peakEngine() => PeakEngine(
-    contrastThreshold: contrast,
-    scoreThreshold: settings?.scoreThreshold ?? 0.45,
-  );
+  PeakEngine peakEngine() => PeakEngine();
 
   if (choice == RecognitionEngineChoice.hybrid) {
     return HybridArrowEngine(primary: peakEngine(), secondary: learnedEngine());
@@ -618,9 +531,7 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
   if (choice == RecognitionEngineChoice.ai) return learnedEngine();
   return switch (choice) {
     RecognitionEngineChoice.holes =>
-      OpenCvEngine.isAvailable
-          ? OpenCvEngine(contrastThreshold: contrast)
-          : DartCvEngine(contrastThreshold: contrast),
+      OpenCvEngine.isAvailable ? OpenCvEngine() : DartCvEngine(),
     _ => peakEngine(),
   };
 });
