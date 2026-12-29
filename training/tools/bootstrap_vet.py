@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, ".")
 from common.calibration_geometry import (
+    cardinal_from_points,
     conic_distance,
     conic_pair_rectify,
     fit_conic_robust,
@@ -147,6 +148,60 @@ def layout_displacements(rect):
     return out
 
 
+def joint_fit(rings):
+    """The sparse fallback (#183's route): when fewer than two
+    rings support independent conic fits, pool every detected
+    point — ring identity attached — into the incidence solver
+    directly. Initialized from a Kasa circle fit on the most
+    numerous ring (the affine approximation the production
+    chain's own first stages make), then robustly trimmed: one
+    joint fit, drop the worst-residual fifth, refit. Partial arcs
+    are fine here — the constraint is per-point incidence, not
+    per-ring completeness."""
+    pts, radii = [], []
+    for pair, lst in rings.items():
+        if len(lst) >= 6:
+            pts.extend(lst)
+            radii.extend([BOUNDARY[pair]] * len(lst))
+    distinct = sorted(set(radii))
+    if len(distinct) < 2 or len(pts) < 16:
+        return None, "insufficient joint evidence"
+    photo = torch.tensor(pts, dtype=torch.float64)
+    rr = torch.tensor(radii, dtype=torch.float64)
+    best = max(rings.items(), key=lambda kv: len(kv[1]))[1]
+    bp = torch.tensor(best, dtype=torch.float64)
+    design = torch.stack(
+        [2 * bp[:, 0], 2 * bp[:, 1], torch.ones(len(bp))], dim=1
+    )
+    rhs = (bp * bp).sum(dim=1)
+    try:
+        sol = torch.linalg.lstsq(design, rhs).solution
+    except torch.linalg.LinAlgError:
+        return None, "circle fit failed"
+    cx, cy, c = (float(v) for v in sol)
+    radius = math.sqrt(max(c + cx * cx + cy * cy, 1e-9))
+    card = torch.tensor(
+        [
+            [cx, cy - radius],
+            [cx + radius, cy],
+            [cx, cy + radius],
+            [cx - radius, cy],
+        ],
+        dtype=torch.float64,
+    )
+    init = cardinal_from_points(card)
+    estimate, _ = fit_incidence(photo, rr, init, restarts=2, iterations=120, geometric=True)
+    params = (estimate / estimate[2, 2]).flatten()[:8]
+    residuals = geometric_incidence_residuals(params, photo, rr).abs()
+    keep = residuals <= torch.quantile(residuals, 0.8)
+    if int(keep.sum()) >= 16:
+        estimate, _ = fit_incidence(
+            photo[keep], rr[keep], estimate, restarts=1, iterations=80, geometric=True
+        )
+        photo, rr = photo[keep], rr[keep]
+    return (estimate, photo, rr, len(distinct)), None
+
+
 def bootstrap(arr):
     center = ink_center(arr)
     if center is None:
@@ -162,7 +217,68 @@ def bootstrap(arr):
             continue
         fitted[BOUNDARY[pair]] = (pair, t, res)
     if len(fitted) < 2:
-        return None, f"rings with coverage: {len(fitted)}"
+        # The sparse fallback: partial evidence, pooled.
+        joint, jerr = joint_fit(rings)
+        if joint is None:
+            return None, f"rings with coverage: {len(fitted)} ({jerr})"
+        estimate, photo, rr, n_rings = joint
+        centroid = photo.mean(dim=0)
+        pixel_radius = (photo - centroid).norm(dim=1).mean()
+        params = (estimate / estimate[2, 2]).flatten()[:8]
+        inc = geometric_incidence_residuals(params, photo, rr).abs() / pixel_radius
+        angs = torch.atan2(
+            photo[:, 1] - photo[:, 1].mean(), photo[:, 0] - photo[:, 0].mean()
+        )
+        order = torch.argsort(angs)
+        sel = order[torch.arange(len(order)) % 2 == 0]
+        refit, _ = fit_incidence(
+            photo[sel], rr[sel], estimate, restarts=1, iterations=60, geometric=True
+        )
+        p2v = (refit / refit[2, 2]).flatten()[:8]
+        stability = float(
+            geometric_incidence_residuals(p2v, photo, rr).abs().max() / pixel_radius
+        )
+        rect = rectify(arr, estimate)
+        disp = layout_displacements(rect)
+        per_boundary = {}
+        for d, pair in disp:
+            per_boundary.setdefault(pair, []).append(abs(d))
+        worst_median = max(
+            (sorted(v)[len(v) // 2] for v in per_boundary.values()), default=math.inf
+        )
+        inner_p95 = max(
+            (
+                sorted(v)[int(0.95 * (len(v) - 1))]
+                for pair, v in per_boundary.items()
+                if BOUNDARY[pair] <= 0.4
+            ),
+            default=math.inf,
+        )
+        gates = {
+            "inc_p95": float(torch.quantile(inc, 0.95)),
+            "stability": stability,
+            "layout_median": worst_median,
+            "inner_p95": inner_p95,
+            "n_rings": n_rings,
+            "n_points": len(photo),
+        }
+        accepted = (
+            gates["inc_p95"] <= 0.015
+            and gates["stability"] <= 0.02
+            and worst_median <= 0.015
+            and inner_p95 <= 0.03
+        )
+        # The overlay machinery expects the fitted-ring dict; the
+        # joint route has none — pass the pooled points as one
+        # pseudo-ring for drawing.
+        pseudo = {
+            min(BOUNDARY.values()): (
+                None,
+                photo,
+                type("R", (), {"conic": None, "residual_scale": 1.0})(),
+            )
+        }
+        return (estimate, pseudo, gates, accepted, rect, disp), None
     radii = sorted(fitted, reverse=True)[:2]
     (p1, t1, r1), (p2, t2, r2) = fitted[radii[0]], fitted[radii[1]]
     result = conic_pair_rectify(r1.conic, r2.conic, radii[0], radii[1])
@@ -246,6 +362,10 @@ def overlay(arr, outcome, dest):
     d = ImageDraw.Draw(image)
     colors = {0.2: (255, 200, 0), 0.4: (255, 60, 60), 0.6: (60, 160, 255), 0.8: (200, 200, 200)}
     for radius, (pair, t, res) in fitted.items():
+        if res.conic is None:
+            for (x, y) in t.tolist():
+                d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=colors.get(radius, (255, 255, 255)))
+            continue
         keep = conic_distance(res.conic, t) < 3 * res.residual_scale
         for (x, y) in t[keep].tolist():
             d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=colors[radius])
