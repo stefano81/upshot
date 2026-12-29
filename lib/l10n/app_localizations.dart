@@ -2792,6 +2792,12 @@ abstract class AppLocalizations {
   /// **'No'**
   String get reflectionProgressNo;
 
+  /// No description provided for @reflectionProgressSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress: {progress}'**
+  String reflectionProgressSummary(String progress);
+
   /// No description provided for @reflectionWentWellTitle.
   ///
   /// In en, this message translates to:

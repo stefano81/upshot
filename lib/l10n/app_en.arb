@@ -1046,6 +1046,14 @@
   "reflectionProgressYes": "Yes",
   "reflectionProgressSome": "Some",
   "reflectionProgressNo": "No",
+  "reflectionProgressSummary": "Progress: {progress}",
+  "@reflectionProgressSummary": {
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
   "reflectionWentWellTitle": "What went well?",
   "reflectionImprovedTitle": "What could be improved?",
   "reflectionNotesTitle": "Notes",

@@ -612,8 +612,7 @@ class SessionReflectionCard extends ConsumerWidget {
       ?feeling,
       ?fitness,
       ?focus,
-      if (progress != null)
-        '${l10n.reflectionProgressTitle.replaceAll('?', '')}: $progress',
+      if (progress != null) l10n.reflectionProgressSummary(progress),
     ];
 
     showModalBottomSheet<void>(

@@ -78,6 +78,7 @@ void main() {
           fitness: ReflectionFitness.high,
           mainFocus: ReflectionFocus.technique,
           focusDetails: 'Release practice',
+          progress: ReflectionProgress.yes,
           whatWentWell: 'Smooth expansion',
           notes: 'Good session overall',
           createdAt: DateTime.now(),
@@ -100,6 +101,7 @@ void main() {
 
       // Summary sheet content & Edit reflection button visible
       expect(find.text('Edit reflection'), findsOneWidget);
+      expect(find.text('Progress: Yes'), findsOneWidget);
       expect(find.text('Smooth expansion'), findsOneWidget);
       expect(find.text('Good session overall'), findsOneWidget);
 
