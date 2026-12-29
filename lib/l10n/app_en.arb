@@ -1049,5 +1049,8 @@
   "reflectionWentWellTitle": "What went well?",
   "reflectionImprovedTitle": "What could be improved?",
   "reflectionNotesTitle": "Notes",
-  "saveReflection": "Save reflection"
+  "saveReflection": "Save reflection",
+  "sessionReflectionLoadFailed": "Could not load the reflection.",
+  "sessionReflectionSaveFailed": "Could not save the reflection.",
+  "retry": "Retry"
 }

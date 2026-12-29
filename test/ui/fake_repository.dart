@@ -214,13 +214,21 @@ class FakeSessionRepository implements SessionRepository {
 
   final reflections = <String, SessionReflection>{};
   final _reflectionController = StreamController<String>.broadcast();
+  bool failLoadReflection = false;
+  bool failSaveReflection = false;
 
   @override
-  Future<SessionReflection?> loadSessionReflection(String sessionId) async =>
-      reflections[sessionId];
+  Future<SessionReflection?> loadSessionReflection(String sessionId) async {
+    if (failLoadReflection) throw StateError('load failed');
+    return reflections[sessionId];
+  }
 
   @override
   Stream<SessionReflection?> watchSessionReflection(String sessionId) async* {
+    if (failLoadReflection) {
+      yield* Stream.error(StateError('load failed'));
+      return;
+    }
     yield reflections[sessionId];
     yield* _reflectionController.stream
         .where((id) => id == sessionId)
@@ -229,6 +237,7 @@ class FakeSessionRepository implements SessionRepository {
 
   @override
   Future<void> saveSessionReflection(SessionReflection reflection) async {
+    if (failSaveReflection) throw StateError('save failed');
     reflections[reflection.sessionId] = reflection;
     _reflectionController.add(reflection.sessionId);
   }

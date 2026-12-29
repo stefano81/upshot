@@ -1724,4 +1724,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saveReflection => 'Save reflection';
+
+  @override
+  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+
+  @override
+  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+
+  @override
+  String get retry => 'Retry';
 }
