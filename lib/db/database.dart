@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,8 +77,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(sessions, sessions.autoBeginScoring);
       }
       if (from < 9) {
-        // v9: the explicit ended state (#164) and session reflections (#spec).
+        // v9: the explicit ended state (#164). Defaults false, so
+        // every pre-#164 session keeps its current park/resume
+        // behavior; only sessions ended from here on are final.
         await m.addColumn(sessions, sessions.ended);
+      }
+      if (from < 10) {
+        // v10: subjective session reflections. Kept separate from
+        // v9 because v9 already shipped with the ended state.
         await m.createTable(sessionReflections);
       }
     },
