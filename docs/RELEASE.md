@@ -307,7 +307,10 @@ deploy" sequence is the manual equivalent of what CI now runs.
   `APP_TOKEN` from the environment or the gitignored `.env`, and
   sets the four `UPSHOT_*` variables Gradle expects.
   `UPSHOT_KEYSTORE_FILE` defaults to `upshot-upload.jks` at the
-  repository root; set it to use a keystore elsewhere. For direct
+  repository root; set it to use a keystore elsewhere. With no
+  argument it builds the current source with HEAD's development
+  identity (`0.0.2+27 (521)` in the example above); pass a tag to
+  build with that release's identity instead. For direct
   `flutter build apk --release` or `flutter build appbundle
   --release` invocations, export those four variables yourself;
   without them Gradle falls back to debug signing so
