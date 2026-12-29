@@ -2815,6 +2815,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save reflection'**
   String get saveReflection;
+
+  /// No description provided for @sessionReflectionLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the reflection.'**
+  String get sessionReflectionLoadFailed;
+
+  /// No description provided for @sessionReflectionSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the reflection.'**
+  String get sessionReflectionSaveFailed;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
 }
 
 class _AppLocalizationsDelegate

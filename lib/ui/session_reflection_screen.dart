@@ -28,6 +28,8 @@ class SessionReflectionScreen extends StatefulWidget {
 
 class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
   bool _loading = true;
+  bool _loadFailed = false;
+  bool _saving = false;
   ReflectionFeeling? _feeling;
   ReflectionFitness? _fitness;
   ReflectionFocus? _mainFocus;
@@ -45,27 +47,41 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
   }
 
   Future<void> _loadReflection() async {
-    final existing = await widget.repository.loadSessionReflection(
-      widget.sessionId,
-    );
-    if (existing != null && mounted) {
+    try {
+      final existing = await widget.repository.loadSessionReflection(
+        widget.sessionId,
+      );
+      if (!mounted) return;
       setState(() {
-        _feeling = existing.feeling;
-        _fitness = existing.fitness;
-        _mainFocus = existing.mainFocus;
-        _focusDetailsController.text = existing.focusDetails ?? '';
-        _progress = existing.progress;
-        _wentWellController.text = existing.whatWentWell ?? '';
-        _improvedController.text = existing.whatCouldBeImproved ?? '';
-        _notesController.text = existing.notes ?? '';
-        _createdAt = existing.createdAt;
+        if (existing != null) {
+          _feeling = existing.feeling;
+          _fitness = existing.fitness;
+          _mainFocus = existing.mainFocus;
+          _focusDetailsController.text = existing.focusDetails ?? '';
+          _progress = existing.progress;
+          _wentWellController.text = existing.whatWentWell ?? '';
+          _improvedController.text = existing.whatCouldBeImproved ?? '';
+          _notesController.text = existing.notes ?? '';
+          _createdAt = existing.createdAt;
+        }
         _loading = false;
+        _loadFailed = false;
       });
-    } else if (mounted) {
+    } on Object {
+      if (!mounted) return;
       setState(() {
         _loading = false;
+        _loadFailed = true;
       });
     }
+  }
+
+  Future<void> _retryLoad() {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+    return _loadReflection();
   }
 
   @override
@@ -78,6 +94,8 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final now = DateTime.now();
     final reflection = SessionReflection(
       sessionId: widget.sessionId,
@@ -101,9 +119,19 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
       modifiedAt: now,
     );
 
-    await widget.repository.saveSessionReflection(reflection);
-    if (mounted) {
-      Navigator.of(context).pop(true);
+    try {
+      await widget.repository.saveSessionReflection(reflection);
+      if (mounted) Navigator.of(context).pop(true);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.sessionReflectionSaveFailed,
+          ),
+        ),
+      );
     }
   }
 
@@ -118,12 +146,38 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
       );
     }
 
+    if (_loadFailed) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.sessionReflectionTitle)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.sessionReflectionLoadFailed,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _retryLoad,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.retry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.sessionReflectionTitle),
         actions: [
           TextButton.icon(
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
             icon: const Icon(Icons.check),
             label: Text(l10n.saveReflection),
           ),
@@ -301,7 +355,7 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
           const SizedBox(height: 32),
 
           ElevatedButton.icon(
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
             icon: const Icon(Icons.check),
             label: Text(l10n.saveReflection),
           ),
@@ -516,13 +570,15 @@ class SessionReflectionCard extends ConsumerWidget {
         );
       },
       loading: () => const SizedBox.shrink(),
-      error: (_, _) => SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: () => _openEditScreen(context, ref),
-          icon: const Icon(Icons.rate_review_outlined),
-          label: Text(l10n.sessionReflectionAddButton),
-        ),
+      error: (_, _) => Row(
+        children: [
+          Expanded(child: Text(l10n.sessionReflectionLoadFailed)),
+          TextButton(
+            onPressed: () =>
+                ref.invalidate(sessionReflectionProvider(sessionId)),
+            child: Text(l10n.retry),
+          ),
+        ],
       ),
     );
   }

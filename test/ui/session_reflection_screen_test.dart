@@ -109,4 +109,76 @@ void main() {
       expect(find.text('All text fields are optional.'), findsOneWidget);
     },
   );
+
+  testWidgets('a failed reflection load offers retry instead of a spinner', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository()..failLoadReflection = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionReflectionScreen(sessionId: 's1', repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load the reflection.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    repo.failLoadReflection = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('All text fields are optional.'), findsOneWidget);
+  });
+
+  testWidgets('the card surfaces a load failure instead of Add reflection', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository()..failLoadReflection = true;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: SessionReflectionCard(sessionId: 's1')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load the reflection.'), findsOneWidget);
+    expect(find.text('Add reflection'), findsNothing);
+
+    repo.failLoadReflection = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add reflection'), findsOneWidget);
+  });
+
+  testWidgets('a failed save keeps the form open with an error', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository()..failSaveReflection = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionReflectionScreen(sessionId: 's1', repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.check).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the reflection.'), findsOneWidget);
+    expect(find.text('All text fields are optional.'), findsOneWidget);
+  });
 }
