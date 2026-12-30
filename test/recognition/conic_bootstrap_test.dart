@@ -92,10 +92,11 @@ void main() {
         expect(result.gates['inner_p95'], closeTo(gates['inner_p95']!, 1e-4));
         expect(result.gates['n_rings'], gates['n_rings']);
         // Python recorded its own (tighter) limits; apply Dart's to its gates.
+        final limits = conicGateLimits(gates['n_rings']!);
         expect(
           result.accepted,
-          gates['inc_p95']! <= maxIncidenceP95 &&
-              gates['stability']! <= maxStability &&
+          gates['inc_p95']! <= limits.incidenceP95 &&
+              gates['stability']! <= limits.stability &&
               gates['layout_median']! <= maxLayoutMedian &&
               gates['inner_p95']! <= maxInnerLayoutP95,
         );
@@ -107,5 +108,15 @@ void main() {
     final rings = _rings(rows.first);
     final only = {'K-W': rings['K-W']!, 'G-R': <Point2>[], 'R-B': <Point2>[]};
     expect(conicBootstrap(only, (_) => const []), isNull);
+  });
+
+  test('thin evidence keeps the vetted limits', () {
+    final strong = conicGateLimits(4);
+    final thin = conicGateLimits(2);
+    expect(strong.incidenceP95, maxIncidenceP95);
+    expect(strong.stability, maxStability);
+    expect(thin.incidenceP95, 0.015);
+    expect(thin.stability, 0.02);
+    expect(conicGateLimits(3).stability, maxStability);
   });
 }

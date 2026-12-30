@@ -23,14 +23,30 @@ const Map<String, double> conicRingRadii = {
   'K-W': 0.8,
 };
 
-/// Gate limits (face radii). The incidence and stability limits are twice
-/// the Python bootstrap's vetted 0.015 and 0.02: hand taps on 40 FITA
-/// photos (25 accepted, 15 rejected by the vetted limits, up to twice
-/// them) put every tap within 0.29 ring of the rim and red ring.
+/// Gate limits (face radii). With at least [wellSupportedRings] rings the
+/// incidence and stability limits are twice the Python bootstrap's vetted
+/// 0.015 and 0.02: hand taps on 40 FITA photos (25 accepted, 15 rejected
+/// by the vetted limits, up to twice them) put every tap within 0.29 ring
+/// of the rim and red ring. With fewer rings the vetted limits stay: on
+/// 3-spot papers the two-ring fit lands between the faces with
+/// `inc_p95` up to 0.029 and `stability` up to 0.035, inside the doubled
+/// limits and outside the vetted ones.
+const int wellSupportedRings = 3;
 const double maxIncidenceP95 = 0.03;
 const double maxStability = 0.04;
+const double maxIncidenceP95ThinEvidence = 0.015;
+const double maxStabilityThinEvidence = 0.02;
 const double maxLayoutMedian = 0.015;
 const double maxInnerLayoutP95 = 0.03;
+
+/// The incidence and stability limits for a fit supported by [rings] rings.
+({double incidenceP95, double stability}) conicGateLimits(num rings) =>
+    rings >= wellSupportedRings
+    ? (incidenceP95: maxIncidenceP95, stability: maxStability)
+    : (
+        incidenceP95: maxIncidenceP95ThinEvidence,
+        stability: maxStabilityThinEvidence,
+      );
 
 /// How the transform was obtained.
 enum ConicRoute {
@@ -180,9 +196,10 @@ ConicBootstrapResult? conicBootstrap(
     'n_rings': ringCount.toDouble(),
     'n_points': photo.length.toDouble(),
   };
+  final limits = conicGateLimits(ringCount);
   final accepted =
-      gates['inc_p95']! <= maxIncidenceP95 &&
-      gates['stability']! <= maxStability &&
+      gates['inc_p95']! <= limits.incidenceP95 &&
+      gates['stability']! <= limits.stability &&
       layoutMedian <= maxLayoutMedian &&
       innerP95 <= maxInnerLayoutP95;
   return ConicBootstrapResult(
