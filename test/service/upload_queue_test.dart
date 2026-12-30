@@ -398,6 +398,23 @@ void main() {
     },
   );
 
+  test('a record appended mid-pass survives the pass checkpoint', () async {
+    sidecarRecord();
+    final late = atPhoto(_record('00000000-0000-4000-8000-0000000000b2'));
+    var appended = false;
+    client.beforeUploadRun = () async {
+      if (appended) return;
+      appended = true;
+      await photos.appendRunRecord(photoHash, late);
+    };
+
+    await queue.process();
+
+    final stored = await photos.runRecords(photoHash);
+    expect(stored.map((record) => record.runId), contains(late.runId));
+    expect(stored.where((record) => record.uploadedAt != null), hasLength(1));
+  });
+
   test('the exact artifact is screened before either upload call', () async {
     final order = <String>[];
     final calls = <UploadScreenRequest>[];
