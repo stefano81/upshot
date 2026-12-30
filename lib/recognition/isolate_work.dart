@@ -495,57 +495,63 @@ FutureOr<RecognitionWorkResult> Function() recognitionWork({
   final resolution = recognitionResolution(face);
   final found = <ArrowCandidate>[];
   final checks = <SpotLayoutCheck>[];
-  for (var spot = 0; spot < spotHomographies.length; spot++) {
-    // #62/#66: the rectified face must agree with the selected type
-    // before the engine scores it — the verify/refine loop, shared
-    // with the arbitrated calibration.
-    final verification = verifySpotCalibration(
-      photo,
-      face,
-      spotHomographies[spot],
-      resolution: resolution,
-      spot: spot,
-    );
-    // #63's telemetry: the check's per-spot summary rides the work
-    // result — and the mismatch exception, below — into the run
-    // record, the failing spot's entry included.
-    checks.add(verification.check);
-    if (!verification.accepted) {
-      throw LayoutMismatchException(
+  try {
+    for (var spot = 0; spot < spotHomographies.length; spot++) {
+      // #62/#66: the rectified face must agree with the selected type
+      // before the engine scores it — the verify/refine loop, shared
+      // with the arbitrated calibration.
+      final verification = verifySpotCalibration(
+        photo,
+        face,
+        spotHomographies[spot],
+        resolution: resolution,
         spot: spot,
-        result: verification.layout,
-        checks: checks,
       );
-    }
-    // The derived-spot gate: a spot placed by geometry alone must
-    // earn a pass — can't-verify is enough for a rim-confirmed or
-    // hand-tapped spot, never for an unconfirmed derivation.
-    final requiresPass =
-        spot < requireLayoutPass.length && requireLayoutPass[spot];
-    if (requiresPass && verification.layout.verdict != LayoutVerdict.pass) {
-      throw LayoutMismatchException(
-        spot: spot,
-        result: verification.layout,
-        reason:
-            'derived calibration unverifiable — '
-            '${verification.layout.reason}',
-        checks: checks,
-      );
-    }
-    final spotCandidates = await engine.detectArrows(
-      RecognitionImage(image: verification.rectified, face: face),
-    );
-    found.addAll([
-      for (final candidate in spotCandidates)
-        ArrowCandidate(
+      // #63's telemetry: the check's per-spot summary rides the work
+      // result — and the mismatch exception, below — into the run
+      // record, the failing spot's entry included.
+      checks.add(verification.check);
+      if (!verification.accepted) {
+        throw LayoutMismatchException(
           spot: spot,
-          x: candidate.x,
-          y: candidate.y,
-          confidence: candidate.confidence,
-        ),
-    ]);
+          result: verification.layout,
+          checks: checks,
+        );
+      }
+      // The derived-spot gate: a spot placed by geometry alone must
+      // earn a pass — can't-verify is enough for a rim-confirmed or
+      // hand-tapped spot, never for an unconfirmed derivation.
+      final requiresPass =
+          spot < requireLayoutPass.length && requireLayoutPass[spot];
+      if (requiresPass && verification.layout.verdict != LayoutVerdict.pass) {
+        throw LayoutMismatchException(
+          spot: spot,
+          result: verification.layout,
+          reason:
+              'derived calibration unverifiable — '
+              '${verification.layout.reason}',
+          checks: checks,
+        );
+      }
+      final spotCandidates = await engine.detectArrows(
+        RecognitionImage(image: verification.rectified, face: face),
+      );
+      found.addAll([
+        for (final candidate in spotCandidates)
+          ArrowCandidate(
+            spot: spot,
+            x: candidate.x,
+            y: candidate.y,
+            confidence: candidate.confidence,
+          ),
+      ]);
+    }
+    return RecognitionWorkResult(candidates: found, checks: checks);
+  } finally {
+    // The learned engine keeps its compiled model across spots; the
+    // isolate's end would otherwise leak it.
+    releaseEngine(engine);
   }
-  return RecognitionWorkResult(candidates: found, checks: checks);
 };
 
 /// The largest radial-scale correction the loop attempts, relative

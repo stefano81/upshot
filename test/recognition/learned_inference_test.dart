@@ -228,11 +228,10 @@ void main() {
       );
     });
 
-    test('compiles and releases per call — stateless across calls', () async {
-      // Two calls, two fresh sessions, both closed: no session is
-      // cached on the adapter (a cached one could not cross the
-      // recognition isolate's port, and would leak native memory
-      // at the isolate's death — flutter_litert has no finalizer).
+    test('compiles once and keeps the model until closed', () async {
+      // The four passes of a rotated engine, and every spot of a
+      // photo, share one compile; close() releases it, and a later
+      // call starts clean.
       final created = <_FakeSession>[];
       final inference = learnedInference(
         Uint8List(16),
@@ -246,8 +245,57 @@ void main() {
       await inference(pattern, size);
       await inference(pattern, size);
 
+      expect(created, hasLength(1));
+      expect(created.single.runs, hasLength(2));
+      expect(created.single.closed, isFalse);
+
+      inference.close();
+      inference.close(); // safe twice
+      expect(created.single.closed, isTrue);
+
+      await inference(pattern, size);
       expect(created, hasLength(2));
-      expect(created.every((s) => s.closed), isTrue);
+      expect(created.last.closed, isFalse);
+    });
+
+    test(
+      'a failed call releases the model so the next call recompiles',
+      () async {
+        final created = <_FakeSession>[];
+        final inference = learnedInference(
+          Uint8List(16),
+          compile: (_) {
+            final session = created.isEmpty
+                ? _FakeSession(inputByteSizes: const [12345])
+                : _FakeSession();
+            created.add(session);
+            return session;
+          },
+        );
+
+        await expectLater(inference(pattern, size), throwsA(isA<StateError>()));
+        expect(created.single.closed, isTrue);
+
+        await inference(pattern, size);
+        expect(created, hasLength(2));
+      },
+    );
+
+    test('the engine releases its inference', () async {
+      final sessions = [_FakeSession()];
+      final inference = learnedInference(
+        Uint8List(16),
+        compile: _compileOf(sessions),
+      );
+      final engine = LearnedArrowEngine(
+        inference: inference.call,
+        releaseInference: inference.close,
+      );
+      await inference(pattern, size);
+
+      releaseEngine(engine);
+
+      expect(sessions.single.closed, isTrue);
     });
 
     test('decliningInference throws the reason', () async {
@@ -283,7 +331,7 @@ void main() {
         inference: learnedInference(
           Uint8List(16),
           compile: _compileOf(sessions),
-        ),
+        ).call,
       );
 
       const face = TargetFace(
@@ -360,7 +408,7 @@ void main() {
           holes: [for (final hole in holes) PunchedHole(hole.x, hole.y)],
         );
 
-        final candidates = await LearnedArrowEngine(inference: inference)
+        final candidates = await LearnedArrowEngine(inference: inference.call)
             .detectArrows(RecognitionImage(image: image, face: face));
 
         // Every punched hole is recovered nearby: the training
@@ -418,7 +466,7 @@ void main() {
         // All-black pixels: no hole anywhere. The flat-frame guard
         // returns before inference, so silence stays silent.
         final image = img.Image(width: size, height: size, numChannels: 3);
-        final candidates = await LearnedArrowEngine(inference: inference)
+        final candidates = await LearnedArrowEngine(inference: inference.call)
             .detectArrows(
               RecognitionImage(
                 image: image,
@@ -492,11 +540,15 @@ void main() {
           HomographyPointPair(photoX: 0, photoY: center, faceX: -1, faceY: 0),
         ]);
 
+        final net = learnedInference(modelBytes);
         final candidates = (await Isolate.run(
           recognitionWork(
             bytes: photoBytes,
             face: face,
-            engine: LearnedArrowEngine(inference: learnedInference(modelBytes)),
+            engine: LearnedArrowEngine(
+              inference: net.call,
+              releaseInference: net.close,
+            ),
             spotHomographies: [rim],
           ),
         )).candidates;

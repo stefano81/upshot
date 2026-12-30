@@ -34,6 +34,24 @@ class _NoopEngine implements ArrowRecognitionEngine {
       const [];
 }
 
+/// An engine that counts its releases and optionally throws.
+class _ReleasableEngine implements ArrowRecognitionEngine, ReleasableEngine {
+  _ReleasableEngine({this.fails = false});
+
+  final bool fails;
+  int releases = 0;
+
+  @override
+  RecognitionEngineId get id => RecognitionEngineId.dartCv;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(RecognitionImage image) async =>
+      fails ? throw StateError('boom') : const [];
+
+  @override
+  void release() => releases++;
+}
+
 /// A calibration mapping the photo square onto itself.
 Homography _identityHomography() => Homography.fromPointPairs([
   for (final (x, y) in [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0)])
@@ -393,6 +411,32 @@ void main() {
         containsAll(['R', 'B', 'K', 'W']),
       );
     });
+
+    test(
+      'the engine is released when the run ends, and when it fails',
+      () async {
+        final ok = _ReleasableEngine();
+        await recognitionWork(
+          bytes: faceBytes,
+          face: face40Single,
+          engine: ok,
+          spotHomographies: [rimCircle(115)],
+        )();
+        expect(ok.releases, 1);
+
+        final failing = _ReleasableEngine(fails: true);
+        await expectLater(
+          recognitionWork(
+            bytes: faceBytes,
+            face: face40Single,
+            engine: failing,
+            spotHomographies: [rimCircle(115)],
+          )(),
+          throwsA(isA<StateError>()),
+        );
+        expect(failing.releases, 1);
+      },
+    );
 
     test('a corrected pass satisfies the derived-spot gate', () async {
       // The gate demands a pass nothing has measured; a correction

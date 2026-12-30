@@ -15,15 +15,16 @@
 ///
 /// Where the pieces run (the recognition pipeline's isolate
 /// topology, `photo_scoring_view.dart`): every photo's detection
-/// runs in a fresh background isolate, so the adapter is stateless
-/// — it holds only bytes and a compiler, both sendable — and
-/// compiles the model per inference call, releasing it in a
-/// `finally`. flutter_litert's `CompiledModel` carries no
-/// finalizer: a session cached past its isolate's death would leak
-/// native memory, and one cached on the engine could not cross
-/// the isolate port at all (FFI pointers are unsendable). The
-/// per-spot compile cost is the honest price of that, measured
-/// small against the inference itself.
+/// runs in a fresh background isolate. The adapter is sent to it
+/// before any call — holding only bytes and a compiler, both
+/// sendable — and compiles the model on the first inference, then
+/// reuses it for the rest of the run (every rotation of a rotated
+/// engine, every spot of a photo). The run releases it through
+/// [LearnedInference.close] when it ends, on every path:
+/// flutter_litert's `CompiledModel` carries no finalizer, so a
+/// session left to the isolate's death would leak native memory, and
+/// a compiled one could not cross the isolate port at all (FFI
+/// pointers are unsendable).
 ///
 /// The asset cannot be read from the recognition isolate
 /// (`rootBundle` is a platform channel; background isolates have
@@ -119,20 +120,42 @@ final class _CompiledModelSession implements LiteRtSession {
 }
 
 /// The [ArrowNetInference] over [modelBytes]: normalizes the RGB
-/// bytes into the /255 float domain, compiles the artifact,
-/// validates it against the export contract, runs it, and hands
+/// bytes into the /255 float domain, compiles the artifact on first
+/// use, validates it against the export contract, runs it, and hands
 /// the decode the two flattened output planes (heatmap first,
 /// offset second — the artifact's output order).
+///
+/// The compiled model is kept for later calls until [close] — which
+/// the recognition work calls at the end of its isolate run, so the
+/// four passes of a rotated engine and every spot of a photo share
+/// one compile. A call that fails closes it, so the next call starts
+/// clean.
 ///
 /// Declines (throws [StateError]) with a user-readable reason when
 /// the model cannot compile or does not match the contract — the
 /// failure then surfaces per recognition run in the developer-mode
 /// status chip, where every engine's failures report.
-ArrowNetInference learnedInference(
+LearnedInference learnedInference(
   Uint8List modelBytes, {
   LiteRtCompiler compile = compileLiteRt,
-}) {
-  return (rgb, size) async {
+}) => LearnedInference._(modelBytes, compile);
+
+/// The adapter behind [learnedInference]. Hand `call` to the engine
+/// as its inference and `close` as its `releaseInference` — passing
+/// the object itself would turn it into a plain closure and lose
+/// `close`.
+///
+/// Stateful only while a recognition run is in flight: it is sent to
+/// the recognition isolate before any call (nothing compiled yet — an
+/// FFI session cannot cross the port) and released there by [close].
+final class LearnedInference {
+  LearnedInference._(this._modelBytes, this._compile);
+
+  final Uint8List _modelBytes;
+  final LiteRtCompiler _compile;
+  LiteRtSession? _session;
+
+  Future<(Float32List, Float32List)> call(Uint8List rgb, int size) async {
     if (rgb.length != size * size * 3) {
       throw StateError(
         'the learned engine fed $size×$size pixels but '
@@ -148,7 +171,7 @@ ArrowNetInference learnedInference(
 
     final LiteRtSession session;
     try {
-      session = compile(modelBytes);
+      session = _session ??= _compile(_modelBytes);
     } on Object catch (error) {
       throw StateError(
         'the learned engine\'s LiteRT model could not start: $error',
@@ -158,10 +181,17 @@ ArrowNetInference learnedInference(
       _validateContract(session, size: size);
       final outputs = session.run([input]);
       return (outputs[0], outputs[1]);
-    } finally {
-      session.close();
+    } on Object {
+      close();
+      rethrow;
     }
-  };
+  }
+
+  /// Releases the compiled model, if any. Safe to call twice.
+  void close() {
+    _session?.close();
+    _session = null;
+  }
 }
 
 /// An [ArrowNetInference] that declines every call with [reason] —
