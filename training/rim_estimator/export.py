@@ -71,7 +71,8 @@ def export_checkpoint(
             pixels = torch.rand(1, size, size, 3, generator=generator)
             expected = model(pixels.permute(0, 3, 1, 2)).numpy()
             actual = np.asarray(reloaded(pixels))
-            assert actual.shape == (1, 4, 2), actual.shape
+            if actual.shape != (1, 4, 2):
+                raise RuntimeError(f"keypoint shape {actual.shape}")
             max_dev = max(max_dev, float(np.abs(actual - expected).max()))
     validation = {
         "inputs": num_inputs,

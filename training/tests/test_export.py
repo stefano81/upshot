@@ -5,6 +5,7 @@ describes the app-facing contract the Dart seam consumes."""
 
 import json
 
+import pytest
 import torch
 
 from arrow_engine.export import PEAK_THRESHOLD, STRIDE, export_checkpoint
@@ -83,3 +84,12 @@ def test_export_round_trip(tmp_path) -> None:
 
     # The sidecar on disk is the returned dict.
     assert json.loads((tmp_path / "tiny.json").read_text()) == sidecar
+
+
+def test_export_refuses_too_few_validation_inputs(tmp_path) -> None:
+    checkpoint = tmp_path / "unused.pt"
+
+    with pytest.raises(ValueError, match="at least 8"):
+        export_checkpoint(checkpoint, tmp_path / "out.litert", num_inputs=3)
+
+    assert not (tmp_path / "out.litert").exists()
