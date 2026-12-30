@@ -268,6 +268,17 @@ void main() {
       expect(scoreArrow(fieldFace20, 0.25, 0).value, 4);
       expect(scoreArrow(fieldFace20, 0.95, 0).value, 1);
     });
+
+    test('a blank bale scores every arrow 0 (#193)', () {
+      // Wherever the arrow lands — center, edge, or off the bale —
+      // the position is the record; there is no score to derive.
+      for (final face in blankBaleFaces) {
+        expect(scoreArrow(face, 0, 0).value, 0, reason: face.id);
+        expect(scoreArrow(face, 0.5, -0.5).value, 0, reason: face.id);
+        expect(scoreArrow(face, 1.2, 0).value, 0, reason: face.id);
+        expect(scoreArrow(face, 0, 0).isX, isFalse, reason: face.id);
+      }
+    });
   });
 
   group('notation', () {

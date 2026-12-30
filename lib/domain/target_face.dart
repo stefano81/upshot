@@ -57,6 +57,7 @@ class TargetFace {
     this.zoneOuterRadiiCm,
     this.sameFaceLowestOnly = false,
     this.inkRunEndRadiusOverride,
+    this.blankBale = false,
   }) : assert(zoneCount >= 1, 'a face needs at least one scoring zone'),
        assert(maxValue >= 1, 'maxValue must be positive'),
        assert(
@@ -149,6 +150,17 @@ class TargetFace {
   /// does not follow the metric family (field faces pin 0.2 — the
   /// yellow centre spot).
   final double? inkRunEndRadiusOverride;
+
+  /// A blank bale: no scoring rings, one aiming point at the
+  /// center. Blank-bale sessions (#193) are free practice on such
+  /// a face — the geometry ([diameterCm], single spot, normalized
+  /// coordinates) is a face like any other, so grouping
+  /// statistics, history and persistence all work unchanged, but
+  /// [scoreArrow] scores every arrow 0 and the UI drops the
+  /// scoring surfaces (value pad, totals, distribution). The zone
+  /// fields are inert geometry placeholders — a blank face never
+  /// renders rings.
+  final bool blankBale;
 
   /// Radial width of one scoring zone, in centimeters — only the
   /// equal-width family's real width. Faces with explicit
@@ -326,6 +338,7 @@ class TargetFace {
     List<double>? zoneOuterRadiiCm,
     bool? sameFaceLowestOnly,
     double? inkRunEndRadiusOverride,
+    bool? blankBale,
   }) => TargetFace(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -344,5 +357,6 @@ class TargetFace {
     sameFaceLowestOnly: sameFaceLowestOnly ?? this.sameFaceLowestOnly,
     inkRunEndRadiusOverride:
         inkRunEndRadiusOverride ?? this.inkRunEndRadiusOverride,
+    blankBale: blankBale ?? this.blankBale,
   );
 }

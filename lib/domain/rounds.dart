@@ -292,6 +292,72 @@ const TargetFace fieldFace20 = TargetFace(
 // 3D faces are out of scope for now.
 
 // ---------------------------------------------------------------------------
+// Blank bale faces
+//
+// Tuning and form work (#193): a bale with no rings, one aiming
+// point at the center. Arrows record position only — scoreArrow
+// scores them 0 — and the grouping statistics become the readout
+// (bare-shaft tuning, plunger/rest adjustment, form drills). The
+// diameters mirror the metric face family so the same distances
+// have comparable reference circles.
+// ---------------------------------------------------------------------------
+
+/// Blank bale, 122 cm reference circle.
+const TargetFace blankBale122 = TargetFace(
+  id: 'blank-bale-122',
+  name: 'Blank bale 122 cm',
+  diameterCm: 122,
+  zoneCount: 1,
+  maxValue: 1,
+  hasXRing: false,
+  blankBale: true,
+);
+
+/// Blank bale, 80 cm reference circle.
+const TargetFace blankBale80 = TargetFace(
+  id: 'blank-bale-80',
+  name: 'Blank bale 80 cm',
+  diameterCm: 80,
+  zoneCount: 1,
+  maxValue: 1,
+  hasXRing: false,
+  blankBale: true,
+);
+
+/// Blank bale, 60 cm reference circle.
+const TargetFace blankBale60 = TargetFace(
+  id: 'blank-bale-60',
+  name: 'Blank bale 60 cm',
+  diameterCm: 60,
+  zoneCount: 1,
+  maxValue: 1,
+  hasXRing: false,
+  blankBale: true,
+);
+
+/// Blank bale, 40 cm reference circle.
+const TargetFace blankBale40 = TargetFace(
+  id: 'blank-bale-40',
+  name: 'Blank bale 40 cm',
+  diameterCm: 40,
+  zoneCount: 1,
+  maxValue: 1,
+  hasXRing: false,
+  blankBale: true,
+);
+
+/// The blank bale faces, for the tuning-session picker. They also
+/// ride [standardFaces] so persisted sessions restore by id, but
+/// the scoring-face pickers list ringed faces explicitly and never
+/// offer them.
+const List<TargetFace> blankBaleFaces = [
+  blankBale122,
+  blankBale80,
+  blankBale60,
+  blankBale40,
+];
+
+// ---------------------------------------------------------------------------
 // Standard rounds
 // ---------------------------------------------------------------------------
 
@@ -415,7 +481,9 @@ const List<RoundDefinition> standardRounds = [
   koa30Compound,
 ];
 
-/// All standard faces, for pickers and id lookups.
+/// All standard faces, for id lookups (the scoring-face pickers
+/// list their own subsets). Includes the blank bale faces — a
+/// persisted tuning session restores by face id like any other.
 const List<TargetFace> standardFaces = [
   metricFace122,
   metricFace80,
@@ -432,6 +500,10 @@ const List<TargetFace> standardFaces = [
   fieldFace60,
   fieldFace40,
   fieldFace20,
+  blankBale122,
+  blankBale80,
+  blankBale60,
+  blankBale40,
 ];
 
 /// Round lookup by stable id (persistence restore path).
