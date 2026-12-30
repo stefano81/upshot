@@ -794,3 +794,16 @@ def test_fit_with_verification_separates_branches() -> None:
     _, sparse_held = fit_with_verification(sparse, sparse_radii, legacy)
     assert sparse_held > 1e-7
     assert sparse_held > 1e3 * dense_held
+
+
+def test_conic_pair_degenerate_inner_block_refuses() -> None:
+    outer = torch.diag(torch.tensor([1.0, 1.0, -1.0], dtype=torch.float64))
+    inner = torch.tensor(
+        [[0.0, 0.9, 0.0], [0.9, 1.0, 0.0], [0.0, 0.0, -0.25]],
+        dtype=torch.float64,
+    )
+
+    result = conic_pair_rectify(outer, inner, 1.0, 0.5)
+
+    assert result.homography is None
+    assert result.coaxiality_error == math.inf
