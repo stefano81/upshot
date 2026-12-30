@@ -299,9 +299,10 @@ CalibrationCandidate _conicCandidate(
     );
   }
   if (!result.accepted) {
+    final rings = conicGateLimits(result.gates['n_rings']!);
     final limits = {
-      'inc_p95': maxIncidenceP95,
-      'stability': maxStability,
+      'inc_p95': rings.incidenceP95,
+      'stability': rings.stability,
       'layout_median': maxLayoutMedian,
       'inner_p95': maxInnerLayoutP95,
     };
