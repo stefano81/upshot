@@ -35,7 +35,6 @@ from common.trainer import Trainer
 from data.external import collate_arrow
 from data.synthetic import ArrowScaleSynthetic
 from experiments.task_a_comparison import (
-    DEFAULT_OUT,
     FeatureDataset,
     FoundationHeatmapNet,
     MaterializedDataset,
