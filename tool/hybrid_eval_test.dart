@@ -138,6 +138,28 @@ _Counts _match(
   return counts;
 }
 
+/// The AI engine behind only the hybrid's duplicate suppression: the
+/// hybrid merge with an empty Peak list. The AI decode emits one
+/// detection per plateau cell, so this isolates how much of the
+/// hybrid's precision comes from deduplication rather than from Peak.
+class _NmsEngine implements ArrowRecognitionEngine {
+  const _NmsEngine(this.inner);
+
+  final ArrowRecognitionEngine inner;
+
+  @override
+  RecognitionEngineId get id => inner.id;
+
+  @override
+  Future<List<ArrowCandidate>> detectArrows(
+    RecognitionImage recognition,
+  ) async => mergeHybridCandidates(
+    primary: await inner.detectArrows(recognition),
+    secondary: const [],
+    face: recognition.face,
+  );
+}
+
 /// The candidate's face-dependent operating point: full-size faces
 /// use one threshold, 20 cm five-ring spots another.
 class _PolicyEngine implements ArrowRecognitionEngine {
@@ -220,6 +242,7 @@ Future<void> main() async {
     final engines = <String, ArrowRecognitionEngine>{
       'peak': const PeakEngine(),
       'ai-current': currentAi,
+      'ai-nms-current': _NmsEngine(currentAi),
       'hybrid-current': hybrid(const PeakEngine(), currentAi),
       for (final threshold in candidateThresholds) ...{
         'ai-candidate-$threshold': ai(candidateBytes, threshold),
@@ -232,6 +255,13 @@ Future<void> main() async {
         bytes: candidateBytes,
         fullThreshold: policyFull,
         spotThreshold: policySpot,
+      ),
+      'ai-nms-candidate-policy': _NmsEngine(
+        _PolicyEngine(
+          bytes: candidateBytes,
+          fullThreshold: policyFull,
+          spotThreshold: policySpot,
+        ),
       ),
       'hybrid-candidate-policy': _PolicyEngine(
         bytes: candidateBytes,
