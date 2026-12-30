@@ -991,3 +991,16 @@ measured against the same scenario.
   (`new_face` markers within a session). Free practice across days on the
   same paper would need physical-face identity spanning sessions; decide
   when that use case matters. Tracked in #28.
+- Task A: does `PeakEngine` still earn its place in the hybrid?
+  Held-out Dart-harness runs (2026-12-30) show the hybrid's gain over
+  the AI alone comes from the 5 mm duplicate suppression: the AI plus
+  that NMS ties the hybrid on two packs and beats it on the third
+  (`base30`: F1 0.510 against 0.435, where Peak adds about 75 false
+  positives). Peak adds only +1 to +3 true positives per pack, and
+  F1 is flat or lower. Peak stays for now, because the packs are small
+  and their labels incomplete (recall 0.3–0.5), so some of Peak's
+  "false positives" may be real unmarked holes. Monitor it: once the
+  source-disjoint eval pack is reviewed, rerun the hybrid against AI +
+  NMS, inspect Peak's extra detections, and check how often users
+  accept or dismiss Peak-only candidates in run records. Drop it if it
+  still adds no accepted holes.
