@@ -13,7 +13,9 @@
 ///   --dart-define=CANDIDATE=debug_out/<run>/student.litert
 /// ```
 ///
-/// Optional defines: CANDIDATE_THRESHOLDS (default 0.25,0.30,0.35),
+/// Optional defines: TTA_THRESHOLDS (adds single-pass and 4-rotation
+/// arms of the bundled model, e.g. 0.15,0.20,0.25),
+/// CANDIDATE_THRESHOLDS (default 0.25,0.30,0.35),
 /// CURRENT_THRESHOLD (0.20), MATCH_PX (12), OUT (debug_out/hybrid-eval).
 library;
 
@@ -50,6 +52,7 @@ const _policyFullArg = String.fromEnvironment(
   'POLICY_FULL',
   defaultValue: '0.25',
 );
+const _ttaThresholdsArg = String.fromEnvironment('TTA_THRESHOLDS');
 const _policySpotArg = String.fromEnvironment(
   'POLICY_SPOT',
   defaultValue: '0.35',
@@ -270,6 +273,22 @@ Future<void> main() async {
         hybrid: true,
       ),
     };
+
+    // Optional: the bundled model with and without 4-rotation TTA, both
+    // behind the hybrid's 5 mm duplicate suppression, at each threshold.
+    if (_ttaThresholdsArg.isNotEmpty) {
+      for (final threshold in _ttaThresholdsArg.split(',').map(double.parse)) {
+        for (final rotations in [1, 4]) {
+          engines['ai-nms-rot$rotations-$threshold'] = _NmsEngine(
+            LearnedArrowEngine(
+              inference: learnedInference(currentBytes),
+              peakThreshold: threshold,
+              rotations: rotations,
+            ),
+          );
+        }
+      }
+    }
 
     final overall = {for (final name in engines.keys) name: _Counts()};
     final byFaceType = <String, Map<String, _Counts>>{};
