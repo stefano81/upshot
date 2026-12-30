@@ -13,8 +13,10 @@ accepted and 5 where it is rejected but production still proceeds. A
 fourth set (``strat``, cardinal taps only) covers 10 photos where the conic
 is rejected by its gates but still produced a matrix, taken at the decile
 midpoints of the worst gate's excess over its limit, to test whether the
-gates are too tight. A homography is scored by how far the mapped taps land from their radius,
-in rings (1 ring = 0.1 face radius).
+gates are too tight. A fifth set (``left``, cardinal taps only) covers the
+7 photos still rejected once the limits are doubled. A homography is
+scored by how far the mapped taps land from their radius, in rings
+(1 ring = 0.1 face radius).
 
 Usage (from training/):
   uv run python -m experiments.task_b_adjudicate pack
@@ -26,6 +28,8 @@ Usage (from training/):
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate-ext-r04/manifest.json
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate-strat-rim/manifest.json
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate-strat-r04/manifest.json
+  uv run python -m tools.annotate ../debug_out/annotation/adjudicate-left-rim/manifest.json
+  uv run python -m tools.annotate ../debug_out/annotation/adjudicate-left-r04/manifest.json
   uv run python -m experiments.task_b_adjudicate score
   uv run python -m experiments.task_b_adjudicate scale
 """
@@ -54,6 +58,8 @@ EXT_PACK = DEBUG / "annotation" / "adjudicate-ext-rim"
 EXT_INNER_PACK = DEBUG / "annotation" / "adjudicate-ext-r04"
 STRAT_PACK = DEBUG / "annotation" / "adjudicate-strat-rim"
 STRAT_INNER_PACK = DEBUG / "annotation" / "adjudicate-strat-r04"
+LEFT_PACK = DEBUG / "annotation" / "adjudicate-left-rim"
+LEFT_INNER_PACK = DEBUG / "annotation" / "adjudicate-left-r04"
 COMPARE = DEBUG / "taskb-compare"
 LEARNED = DEBUG / "task-b-ring-edge-head" / "gates_learned_thr0.5.json"
 PHOTOS = REPO / "debug_photos" / "archery-target-fita-60cm"
@@ -70,7 +76,10 @@ EXT_IDS = EXT_ACCEPTED + EXT_REJECTED
 # midpoint (5%, 15%, ... 95%) of max(inc_p95 / 0.015, stability / 0.02),
 # which runs from 1.02 to 2.01 over these ten.
 STRAT_IDS = (218, 449, 177, 147, 119, 400, 448, 93, 178, 53)
-ALL_IDS = PHOTO_IDS + EXT_IDS + STRAT_IDS
+# Still rejected once the incidence and stability limits are doubled
+# (0.03, 0.04): every FITA photo the conic cannot pass, none tapped before.
+LEFT_IDS = (47, 52, 59, 107, 151, 186, 392)
+ALL_IDS = PHOTO_IDS + EXT_IDS + STRAT_IDS + LEFT_IDS
 RINGS = {
     "rim": 1.0,
     "r04": 0.4,
@@ -80,6 +89,8 @@ RINGS = {
     "r04X": 0.4,
     "rimY": 1.0,
     "r04Y": 0.4,
+    "rimZ": 1.0,
+    "r04Z": 0.4,
 }
 PACKS = {
     "rim": PACK,
@@ -90,6 +101,8 @@ PACKS = {
     "r04X": EXT_INNER_PACK,
     "rimY": STRAT_PACK,
     "r04Y": STRAT_INNER_PACK,
+    "rimZ": LEFT_PACK,
+    "r04Z": LEFT_INNER_PACK,
 }
 KEY_IDS = {
     "rim": PHOTO_IDS,
@@ -100,6 +113,8 @@ KEY_IDS = {
     "r04X": EXT_IDS,
     "rimY": STRAT_IDS,
     "r04Y": STRAT_IDS,
+    "rimZ": LEFT_IDS,
+    "r04Z": LEFT_IDS,
 }
 NOTES = {
     "rim": "STEP 1, RIM: four points on the outermost PRINTED circle, the outer "
@@ -125,6 +140,13 @@ NOTES = {
     "top, right, bottom, left. If the rim is cut off or cannot be told "
     "apart, set the status to skip.",
     "r04Y": "ROUND 6 PHOTOS, STEP 2, RED RING: four points where the RED band "
+    "meets the BLUE band, well inside the face (NOT the rim), top, right, "
+    "bottom, left. If it cannot be told apart, set the status to skip.",
+    "rimZ": "ROUND 7 PHOTOS, STEP 1, RIM: four points on the outermost PRINTED "
+    "circle, the outer edge of the white scoring ring (NOT the paper edge), "
+    "top, right, bottom, left. If the rim is cut off or cannot be told "
+    "apart, set the status to skip.",
+    "r04Z": "ROUND 7 PHOTOS, STEP 2, RED RING: four points where the RED band "
     "meets the BLUE band, well inside the face (NOT the rim), top, right, "
     "bottom, left. If it cannot be told apart, set the status to skip.",
 }
@@ -191,6 +213,8 @@ def score() -> None:
             if number in EXT_ACCEPTED
             else "conic-rejected-strat"
             if number in STRAT_IDS
+            else "conic-rejected-left"
+            if number in LEFT_IDS
             else "conic-rejected"
         )
         flag = "" if learned[name]["accepted"] else "*"
