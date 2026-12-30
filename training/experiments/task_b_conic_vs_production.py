@@ -52,18 +52,27 @@ WORK = REPO / "debug_out" / "taskb-compare"
 GT_RADII = (0.4, 0.6, 0.8)
 TOLERANCE = 0.075
 PACK_BASE = Path("data/generated/experiment-real-512")
+TILTED_DEG = 50.0
 
 
-def build_jobs(fita_stride: int) -> list[dict]:
+def build_jobs(fita_stride: int, taps: bool) -> list[dict]:
     jobs: list[dict] = []
     src, clean = clean_fita_files()
+    inventory = {
+        row["file"]: row
+        for row in json.loads(
+            (REPO / "debug_out/fita-60cm-check/inventory.json").read_text()
+        )
+    }
     for name in clean[::fita_stride]:
+        tilt = float(inventory[name]["tilt_proxy_deg"])
         jobs.append(
             {
                 "id": f"fita/{name}",
                 "path": str(src / name),
                 "face": "metricFace60",
-                "set": "fita",
+                "set": "fita-tilted" if tilt >= TILTED_DEG else "fita",
+                "tilt_deg": tilt,
             }
         )
     samples = [
@@ -101,6 +110,21 @@ def build_jobs(fita_stride: int) -> list[dict]:
                 job["photo_to_spot"] = s["photo_to_spot"]
             jobs.append(job)
         break
+    if taps:
+        pack = REPO / "debug_out/annotation/taskb"
+        items = json.loads((pack / "manifest.json").read_text())["items"]
+        state = json.loads((pack / "annotations.json").read_text())["items"]
+        for item in items:
+            job = {
+                "id": f"taps/{item['id']}",
+                "path": item["path"],
+                "face": "face40Single",
+                "set": "taps",
+            }
+            entry = state.get(item["id"], {})
+            if entry.get("status") == "ok" and len(entry.get("rim", [])) == 4:
+                job["rim_taps"] = entry["rim"]
+            jobs.append(job)
     return jobs
 
 
@@ -111,6 +135,15 @@ def gt_error(photo_to_spot, estimate: torch.Tensor) -> float:
         float(ring_radial_error(face_to_photo, estimate, r).abs().max())
         for r in GT_RADII
     )
+
+
+def rim_tap_error(taps, estimate: torch.Tensor) -> float:
+    """Worst |norm - 1| of the user's rim taps mapped through the estimate."""
+    pts = torch.tensor(taps, dtype=torch.float64)
+    homogeneous = torch.cat([pts, torch.ones(len(pts), 1, dtype=torch.float64)], 1)
+    mapped = (estimate @ homogeneous.T).T
+    xy = mapped[:, :2] / mapped[:, 2:3]
+    return float((xy.norm(dim=1) - 1.0).abs().max())
 
 
 def disagreement(a: torch.Tensor, b: torch.Tensor, per_ring: int = 24) -> float:
@@ -193,6 +226,11 @@ def compare(jobs: list[dict], production: list[dict], conic: dict) -> dict:
                 for c in prod["candidates"]
                 if _matrix(c) is not None
             }
+        if "rim_taps" in job:
+            if winner_h is not None:
+                row["prod_rim_tap_error"] = rim_tap_error(job["rim_taps"], winner_h)
+            if conic_h is not None:
+                row["conic_rim_tap_error"] = rim_tap_error(job["rim_taps"], conic_h)
         rows.append(row)
     return {"rows": rows, "summary": summarize(rows)}
 
@@ -226,6 +264,37 @@ def summarize(rows: list[dict]) -> dict:
             "conic_only": sum(1 for r in conic_ok if not r["prod_accepted"]),
             "production_only": sum(1 for r in prod_ok if r["conic_status"] != "accept"),
         }
+        stages: dict[str, int] = {}
+        verdicts: dict[str, int] = {}
+        for r in group:
+            stages[str(r["prod_stage"])] = stages.get(str(r["prod_stage"]), 0) + 1
+            verdicts[str(r["prod_verdict"])] = (
+                verdicts.get(str(r["prod_verdict"]), 0) + 1
+            )
+        entry["winner_stage"] = stages
+        entry["winner_verdict"] = verdicts
+        both_accepted = [
+            r
+            for r in group
+            if r["prod_accepted"]
+            and r["conic_status"] == "accept"
+            and "disagreement" in r
+        ]
+        if both_accepted:
+            values = sorted(r["disagreement"] for r in both_accepted)
+            entry["disagreement_both_accepted"] = {
+                "n": len(values),
+                "median": values[len(values) // 2],
+                "max": values[-1],
+            }
+        taps = [r for r in group if "prod_rim_tap_error" in r]
+        if taps:
+            values = sorted(r["prod_rim_tap_error"] for r in taps)
+            entry["prod_rim_tap_error"] = {
+                "n": len(values),
+                "median": values[len(values) // 2],
+                "max": values[-1],
+            }
         if both:
             values = sorted(r["disagreement"] for r in both)
             entry["disagreement_median"] = values[len(values) // 2]
@@ -246,10 +315,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["jobs", "conic", "compare"])
     parser.add_argument("--fita-stride", type=int, default=5)
+    parser.add_argument("--taps", action="store_true")
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     if args.stage == "jobs":
-        jobs = build_jobs(args.fita_stride)
+        jobs = build_jobs(args.fita_stride, args.taps)
         (WORK / "jobs.json").write_text(json.dumps(jobs, indent=1))
         counts = {
             s: sum(1 for j in jobs if j["set"] == s) for s in {j["set"] for j in jobs}
