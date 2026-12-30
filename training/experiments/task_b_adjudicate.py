@@ -14,7 +14,7 @@ fourth set (``strat``, cardinal taps only) covers 10 photos where the conic
 is rejected by its gates but still produced a matrix, taken at the decile
 midpoints of the worst gate's excess over its limit, to test whether the
 gates are too tight. A fifth set (``left``, cardinal taps only) covers the
-7 photos still rejected once the limits are doubled. A homography is
+photos still rejected once the limits are doubled (plus one that now passes). A homography is
 scored by how far the mapped taps land from their radius, in rings
 (1 ring = 0.1 face radius).
 
@@ -76,9 +76,15 @@ EXT_IDS = EXT_ACCEPTED + EXT_REJECTED
 # midpoint (5%, 15%, ... 95%) of max(inc_p95 / 0.015, stability / 0.02),
 # which runs from 1.02 to 2.01 over these ten.
 STRAT_IDS = (218, 449, 177, 147, 119, 400, 448, 93, 178, 53)
-# Still rejected once the incidence and stability limits are doubled
-# (0.03, 0.04): every FITA photo the conic cannot pass, none tapped before.
+# The FITA photos still rejected once the incidence and stability limits are
+# doubled (0.03, 0.04), none tapped before: 47, 52, 59, 107, 151, 186. 392
+# is rejected at 0.025 but passes at 0.03, kept as an extra check.
 LEFT_IDS = (47, 52, 59, 107, 151, 186, 392)
+# Photos showing more than one face: the conic follows the upper, whole one.
+FACE_NOTES = {
+    186: " TWO FACES IN FRAME: tap only the upper, fully visible one (the "
+    "lower is cut off by the bottom edge).",
+}
 ALL_IDS = PHOTO_IDS + EXT_IDS + STRAT_IDS + LEFT_IDS
 RINGS = {
     "rim": 1.0,
@@ -166,7 +172,7 @@ def build_pack() -> None:
                 source_id=f"fita-{number}",
                 spot=0,
             )
-            item["initial"]["note"] = NOTES[key]
+            item["initial"]["note"] = NOTES[key] + FACE_NOTES.get(number, "")
             items.append(item)
         manifest = {"version": 1, "kind": "rim-eval", "items": items}
         print("wrote", write_pack(manifest, folder))
