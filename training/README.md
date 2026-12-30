@@ -33,6 +33,7 @@ provenance).
 ```
 uv sync                                # creates .venv, pins uv.lock
 uv run python -m pytest tests/ -q      # the unit tests
+uv run ruff check .                     # correctness lint (CI runs it too)
 uv run python -m arrow_engine.model    # the model smokes
 uv run python -m rim_estimator.model
 ```
