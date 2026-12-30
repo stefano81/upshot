@@ -38,6 +38,11 @@ enum AutoCalibrationStage {
   /// The learned single-face coordinate head — the alternative
   /// pipeline's proposal, before classical refinement.
   learnedRim,
+
+  /// The learned ring-edge net feeding the two-conic bootstrap
+  /// (`RingEdgeEvidence.calibrate`) — the experimental proposer behind
+  /// the `LEARNED_CONIC` flag.
+  learnedConic,
 }
 
 /// The chain's outcome.

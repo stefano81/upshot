@@ -76,3 +76,31 @@ cross-validation of the same recipe on the reviewed bases
 against 0.28 for the starting checkpoint (difference 0.18, 95% interval
 0.12 to 0.22, 27 images from 20 source groups); fresh source-disjoint
 photos remain the acceptance gate.
+
+`ring_edge_640.litert` and `ring_edge_384.litert` — task B's learned
+ring-edge net (596,000-parameter `RingEdgeNet`, five soft edge maps for
+the printed rings at 0.2, 0.4, 0.6, 0.8 and 1.0 of the face radius),
+exported twice at fixed input sizes by
+`training/experiments/task_b_ring_edge_export.py` (the same weights;
+LiteRT shapes are static). They feed the two-conic bootstrap behind the
+experimental `LEARNED_CONIC` build flag
+(`lib/recognition/ring_edge_evidence.dart`,
+`lib/recognition/conic_bootstrap.dart`); with the flag off the app does
+not load them.
+
+- Input: NHWC float32 `[1, S, S, 3]`, RGB / 255, the photo letterboxed
+  to the top-left of an S×S canvas with the last column and row
+  replicated into the padding; S = 640 for photos, 384 for rectified
+  faces.
+- Output: NHWC float32 `[1, S/2, S/2, 5]`, sigmoid applied.
+- Parity against the PyTorch module on real photos: max abs deviation
+  4.6e-6 (640) and 3.5e-6 (384).
+- sha256: `674a976bf27165750645126d90bc08ee0c689c51af0a2b068c0fe0a3c7646da5`
+  (640), `d8fa56e99fbda51a75a9b7cdae0f27ddeb449084e2a86cd68328b5afad93db28`
+  (384).
+- Trained on the generated `experiment-real-512` rectified faces,
+  re-rendered into photos through known homographies over procedural
+  backgrounds (`training/experiments/task_b_ring_edge_head.py`), so the
+  edge targets are exact; no manual or pseudo labels, and none of the
+  FITA collection. The bootstrap's gates, not the net, decide
+  acceptance.

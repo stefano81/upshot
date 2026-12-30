@@ -15,6 +15,7 @@ import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/layout_check.dart';
 import 'package:upshot/recognition/learned_inference.dart';
 import 'package:upshot/recognition/learned_rim.dart';
+import 'package:upshot/recognition/ring_edge_evidence.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
 
 import 'synthetic_face.dart';
@@ -109,6 +110,24 @@ void main() {
       );
     },
   );
+
+  test('the learned conic proposer survives the isolate send', () async {
+    // A net that sees no rings: the candidate declines with its
+    // reason and the classical chain stands.
+    final evidence = RingEdgeEvidence(
+      photoInference: (_, size) => Float32List(size * size ~/ 4 * 5),
+      faceInference: (_, size) => Float32List(size * size ~/ 4 * 5),
+    );
+    final result = await Isolate.run(
+      arbitratedCalibrationWork(bytes, metricFace122, learnedConic: evidence),
+    );
+    expect(result!.candidates, hasLength(2));
+    final conic = result.candidates.last;
+    expect(conic.stage, AutoCalibrationStage.learnedConic);
+    expect(conic.homography, isNull);
+    expect(conic.failureReason, contains('no transform'));
+    expect(result.winner?.stage, isNot(AutoCalibrationStage.learnedConic));
+  });
 
   group('pickCalibrationWinner', () {
     Homography circleHomography(double cx, double cy, double r) =>
@@ -237,6 +256,54 @@ void main() {
         classical(),
       ]);
       expect(winner?.geometricDisagreement, isNull);
+    });
+
+    CalibrationCandidate conic({
+      bool accepted = true,
+      double scale = 0,
+      SpotLayoutVerdict? verdict,
+      Homography? homography,
+    }) => CalibrationCandidate(
+      stage: AutoCalibrationStage.learnedConic,
+      homography: homography ?? circleHomography(200, 200, 100),
+      accepted: accepted,
+      refinementScaleError: scale,
+      verdict: verdict,
+    );
+
+    test('an accepted conic outranks classical candidates', () {
+      // The classical winner here has the stronger verdict and no
+      // refinement, which would beat a learnedRim challenger.
+      expect(
+        pickCalibrationWinner([
+          classical(verdict: SpotLayoutVerdict.pass),
+          conic(scale: 0.1, verdict: SpotLayoutVerdict.cantVerify),
+        ])?.stage,
+        AutoCalibrationStage.learnedConic,
+      );
+    });
+
+    test('a conic winner is not contested by classical disagreement', () {
+      final winner = pickCalibrationWinner([
+        classical(homography: circleHomography(200, 200, 100)),
+        conic(homography: circleHomography(200, 200, 107)),
+      ]);
+      expect(winner?.stage, AutoCalibrationStage.learnedConic);
+      expect(winner?.geometricDisagreement, isNull);
+    });
+
+    test('a conic that was not accepted never wins', () {
+      expect(
+        pickCalibrationWinner([
+          classical(accepted: false),
+          conic(accepted: false),
+        ])?.stage,
+        AutoCalibrationStage.rimContour,
+      );
+      expect(
+        pickCalibrationWinner([classical(), conic(accepted: false)])?.stage,
+        AutoCalibrationStage.rimContour,
+      );
     });
 
     test('only the learned proposer produced → it', () {

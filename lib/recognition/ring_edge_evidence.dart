@@ -21,6 +21,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 
 import '../photos/homography.dart';
@@ -33,6 +34,21 @@ const int ringEdgePhotoSize = 640;
 
 /// The input side of the rectified-face export.
 const int ringEdgeFaceSize = 384;
+
+/// The bundled artifacts (provenance in assets/models/README.md).
+const String ringEdgePhotoAsset = 'assets/models/ring_edge_640.litert';
+const String ringEdgeFaceAsset = 'assets/models/ring_edge_384.litert';
+
+/// Loads both ring-edge artifacts, photo-size first — main isolate
+/// only (background isolates cannot read assets).
+Future<(Uint8List, Uint8List)> loadRingEdgeModelAssets() async {
+  Uint8List bytes(ByteData data) =>
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  return (
+    bytes(await rootBundle.load(ringEdgePhotoAsset)),
+    bytes(await rootBundle.load(ringEdgeFaceAsset)),
+  );
+}
 
 /// Synchronous inference: `size`²·3 RGB floats in [0, 1] (row-major
 /// HWC) → `(size/2)²·5` edge probabilities (row-major HWC).
