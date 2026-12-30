@@ -87,7 +87,7 @@ class CachedTensorDataset(Dataset):
     """
 
     def __init__(self, path: Path, split: str, provenance: str = "proxy"):
-        payload = torch.load(path, map_location="cpu", weights_only=False)
+        payload = torch.load(path, map_location="cpu", weights_only=True)
         part = payload[split]
         self.images = part["images"]
         self.centers = part["centers"]

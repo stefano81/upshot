@@ -4,11 +4,15 @@ The heavy DINO/AnyUp downloads are intentionally not exercised here;
 these tests pin the contracts that must hold before a long run starts.
 """
 
+import pickle
+
+import pytest
 import torch
 
 from arrow_engine.loss import ArrowLoss
 from data.synthetic import ArrowScaleSynthetic, recognition_resolution_px
 from experiments.task_a_comparison import (
+    CachedTensorDataset,
     FoundationHeatmapNet,
     PCAProjector,
     decode_peaks,
@@ -185,3 +189,34 @@ def test_matcher_ignores_collate_padding():
     tp, fp, fn, distances = match_counts(predictions, truth, tolerance_px=1.0)
     assert (tp, fp, fn) == (1, 0, 0)
     assert distances == [0.0]
+
+def test_cached_tensor_dataset_loads_a_plain_tensor_cache(tmp_path):
+    path = tmp_path / "cache.pt"
+    torch.save(
+        {
+            "train": {
+                "images": torch.zeros(2, 3, 8, 8, dtype=torch.uint8),
+                "centers": [torch.tensor([[1.0, 2.0]]), torch.zeros(0, 2)],
+            }
+        },
+        path,
+    )
+
+    dataset = CachedTensorDataset(path, "train")
+
+    image, centers, provenance = dataset[0]
+    assert image.shape == (3, 8, 8) and image.dtype == torch.float32
+    assert centers.tolist() == [[1.0, 2.0]]
+    assert provenance == "proxy"
+
+
+class _Payload:
+    pass
+
+
+def test_cached_tensor_dataset_refuses_arbitrary_pickled_objects(tmp_path):
+    path = tmp_path / "cache.pt"
+    torch.save({"train": {"images": _Payload(), "centers": []}}, path)
+
+    with pytest.raises(pickle.UnpicklingError):
+        CachedTensorDataset(path, "train")
