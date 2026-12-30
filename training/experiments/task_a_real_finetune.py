@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import warnings
 from argparse import Namespace
 from pathlib import Path
 
@@ -133,7 +134,35 @@ def split_sources(dataset: AnnotatedRectifiedDataset, seed: int):
             f"{kind}: {len(train)} train / {len(val)} val / "
             f"{len(test)} test groups"
         )
+    _warn_straddling_variants(grouped, splits)
     return splits
+
+
+def _warn_straddling_variants(grouped, splits) -> None:
+    """``source_group`` only knows its suffix list. A group named like
+    another plus a separator (``p3`` / ``p3-sideview``) is probably one
+    physical photo under an unlisted suffix; if the two land in
+    different partitions the split leaks, so say so."""
+    partition = {
+        source: name for name, sources in splits.items() for source in sources
+    }
+    where = {
+        group: partition[next(iter(entry["sources"]))]
+        for group, entry in grouped.items()
+    }
+    for short in sorted(where):
+        for other in sorted(where):
+            if (
+                other.startswith((short + "-", short + "_"))
+                and where[other] != where[short]
+            ):
+                warnings.warn(
+                    f"source groups {short!r} ({where[short]}) and "
+                    f"{other!r} ({where[other]}) may be one physical photo "
+                    "split across partitions; add the suffix to "
+                    "source_group",
+                    stacklevel=2,
+                )
 
 
 def load_model(checkpoint: Path, device: torch.device) -> ArrowHeatmapNet:
