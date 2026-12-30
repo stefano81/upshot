@@ -177,6 +177,20 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
               builder: (context) => _FreePracticeSheet(equipment: _equipment),
             ),
           ),
+          // Blank bale (#193): tuning and form work — the same
+          // free-practice engine under a face with no rings.
+          ListTile(
+            key: const ValueKey('blank-bale-tile'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.blankBale),
+            subtitle: Text(l10n.blankBaleHint),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (context) => _BlankBaleSheet(equipment: _equipment),
+            ),
+          ),
           const SizedBox(height: 24),
           Semantics(
             header: true,
@@ -544,6 +558,161 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
                       equipment: widget.equipment,
                       lineBreaker: _lineBreaker,
                       xRing: _xRing,
+                    );
+                // Pop the sheet *and* this setup screen: the home
+                // route underneath now shows the scoring screen.
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
+              child: Text(l10n.start),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Blank-bale setup (#193): distance, the bale's reference circle,
+/// and the end discipline. Everything scoring-related is absent on
+/// purpose — no face picker, no line-breaker, no X: the arrows
+/// record where they land and the grouping statistics are the
+/// readout. The session itself is free practice on a blank face,
+/// so ends, undo, unlimited ends and history all behave exactly
+/// like free practice.
+class _BlankBaleSheet extends ConsumerStatefulWidget {
+  const _BlankBaleSheet({required this.equipment});
+
+  final EquipmentProfile? equipment;
+
+  @override
+  ConsumerState<_BlankBaleSheet> createState() => _BlankBaleSheetState();
+}
+
+class _BlankBaleSheetState extends ConsumerState<_BlankBaleSheet> {
+  double _distanceM = 18;
+  TargetFace _bale = blankBale122;
+  int _arrowsPerEnd = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    // Remembered setup rides the same preference slot as free
+    // practice; each sheet resolves the face id against its own
+    // list, so a remembered ringed face never leaks in here and a
+    // remembered blank bale never leaks into free practice.
+    final settings = ref.read(settingsProvider).value;
+    final rememberedBale = blankBaleFaces
+        .where((face) => face.id == settings?.lastFreeFaceId)
+        .firstOrNull;
+    if (rememberedBale != null) _bale = rememberedBale;
+    final rememberedDistance = settings?.lastFreeDistanceM;
+    if (rememberedDistance != null && _distances.contains(rememberedDistance)) {
+      _distanceM = rememberedDistance;
+    }
+    // 0 is the unlimited position (#106).
+    final rememberedArrows = settings?.lastFreeArrowsPerEnd;
+    if (rememberedArrows != null &&
+        rememberedArrows >= 0 &&
+        rememberedArrows <= 12) {
+      _arrowsPerEnd = rememberedArrows;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.blankBale, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Text(l10n.distanceLabel),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButton<double>(
+                    value: _distanceM,
+                    isExpanded: true,
+                    items: [
+                      for (final distance in _distances)
+                        DropdownMenuItem(
+                          value: distance,
+                          child: Text('${distance.toInt()} m'),
+                        ),
+                    ],
+                    onChanged: (distance) =>
+                        setState(() => _distanceM = distance!),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Text(l10n.baleDiameterLabel),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButton<TargetFace>(
+                    value: _bale,
+                    isExpanded: true,
+                    items: [
+                      for (final bale in blankBaleFaces)
+                        DropdownMenuItem(value: bale, child: Text(bale.name)),
+                    ],
+                    onChanged: (bale) => setState(() => _bale = bale!),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // The same end discipline as free practice (#106): a
+            // count or unlimited — tuning ends close when the
+            // archer says so as often as they fill.
+            Row(
+              children: [
+                Text(l10n.arrowsPerEndLabel),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Slider(
+                    key: const ValueKey('blank-arrows-per-end-slider'),
+                    min: 0,
+                    max: 12,
+                    divisions: 12,
+                    label: _arrowsPerEnd == 0 ? '∞' : '$_arrowsPerEnd',
+                    value: _arrowsPerEnd.toDouble(),
+                    onChanged: (value) =>
+                        setState(() => _arrowsPerEnd = value.round()),
+                  ),
+                ),
+                SizedBox(
+                  width: 32,
+                  child: Text(
+                    _arrowsPerEnd == 0 ? '∞' : '$_arrowsPerEnd',
+                    key: const ValueKey('blank-arrows-per-end-value'),
+                    style: theme.textTheme.titleMedium,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () {
+                ref
+                    .read(sessionProvider.notifier)
+                    .startFreePractice(
+                      FreePracticeSpec(
+                        distanceM: _distanceM,
+                        face: _bale,
+                        // The 0 position is the unlimited choice.
+                        arrowsPerEnd: _arrowsPerEnd == 0 ? null : _arrowsPerEnd,
+                      ),
+                      equipment: widget.equipment,
                     );
                 // Pop the sheet *and* this setup screen: the home
                 // route underneath now shows the scoring screen.

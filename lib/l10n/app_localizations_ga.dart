@@ -872,6 +872,16 @@ class AppLocalizationsGa extends AppLocalizations {
   String get freePracticeHint => 'Aon aghaidh, aon fad — deireadh ar bheothaí';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'An chéad deireadh eile';
 
   @override
@@ -1112,6 +1122,14 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get statAvg => 'Meán';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Níl aon deireadh fós';

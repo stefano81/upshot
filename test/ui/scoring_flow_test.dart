@@ -114,6 +114,19 @@ Future<void> endSessionFinal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Starts a blank-bale session (#193) from the New Session screen:
+/// the seeded defaults — 18 m, the 122 cm bale, ends of 3.
+Future<void> startBlankBale(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('home-new-session')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('blank-bale-tile')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Start'));
+  await tester.pump();
+  await tester.tap(find.text('Start'));
+  await tester.pumpAndSettle();
+}
+
 /// The #132 matrix buckets. Kept here so coordinate-mapping tests can
 /// run at the same logical sizes as the emulator probe.
 const _matrixBuckets = <String, Size>{
@@ -190,11 +203,22 @@ void main() {
     // equipment picker.
     await tester.tap(find.byKey(const ValueKey('home-new-session')));
     await tester.pumpAndSettle();
-    expect(find.text('WA Indoor 18 m — Recurve'), findsOneWidget);
-    expect(find.text('WA 720 — Recurve 70 m'), findsOneWidget);
     expect(find.text('None'), findsOneWidget);
-    // Rounds grouped by venue, not interleaved.
+    // Free practice and blank bale (#193) sit above the catalogue.
+    expect(find.text('Free practice'), findsOneWidget);
+    expect(find.text('Blank bale'), findsOneWidget);
+    // Rounds grouped by venue, not interleaved. The blank-bale tile
+    // pushed the indoor group below the fold on the test surface —
+    // scroll to it like a user would.
     expect(find.text('Outdoor'), findsOneWidget);
+    expect(find.text('WA 720 — Recurve 70 m'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('WA Indoor 18 m — Recurve'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('WA Indoor 18 m — Recurve'), findsOneWidget);
     expect(find.text('Indoor'), findsOneWidget);
   });
 
@@ -691,6 +715,51 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('End 1'), findsOneWidget);
+  });
+
+  // #193: blank bale — position-only arrows against a bale with an
+  // aiming point, no scoring surfaces anywhere.
+  testWidgets('a blank bale session records positions without scores', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+    await startBlankBale(tester);
+
+    // The target is the only input: no pad to switch to, no photo
+    // capture (ring recognition has nothing to recognize).
+    expect(find.byKey(const ValueKey('target-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('input-mode-toggle')), findsNothing);
+    expect(find.byKey(const ValueKey('capture-photo')), findsNothing);
+    expect(find.byKey(const ValueKey('pad-10')), findsNothing);
+
+    // Three taps around the aiming point fill the seeded end of 3.
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    await tester.tapAt(rect.center + const Offset(20, 10));
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(-30, 5));
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(5, -25));
+    await tester.pumpAndSettle();
+
+    // Every arrow keeps its position and carries no score.
+    final persisted = repo.sessions.values.single;
+    expect(persisted.arrows, hasLength(3));
+    expect(persisted.arrows.map((arrow) => arrow.value), everyElement(0));
+    expect(persisted.arrows.every((arrow) => arrow.hasPosition), isTrue);
+    expect(
+      persisted.arrows.map((arrow) => arrow.source),
+      everyElement(ArrowSource.manual),
+    );
+
+    // The readout is arrows and group spread, never totals or
+    // averages; the slots carry position dots, not notation.
+    expect(find.text('Arrows'), findsOneWidget);
+    expect(find.text('Spread'), findsOneWidget);
+    expect(find.text('Total'), findsNothing);
+    expect(find.text('M'), findsNothing);
+
+    // The end filled and advanced behind its countdown hold.
+    expect(find.text('End 2'), findsOneWidget);
   });
 
   // #61: the magnifier lens. The contract is equivalence — a lens

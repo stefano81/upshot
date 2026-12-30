@@ -863,6 +863,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freePracticeHint => 'Any face, any distance — ends of any size';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Next end';
 
   @override
@@ -1099,6 +1109,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statAvg => 'Avg';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'No ends yet';

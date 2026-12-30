@@ -145,6 +145,35 @@ void main() {
     expect(find.text('avg 9.0 per arrow'), findsOneWidget);
   });
 
+  // #193: blank-bale sessions carry positions, not scores — they
+  // never enter the scoring aggregates.
+  testWidgets('blank bale sessions stay out of the scoring trends', (
+    tester,
+  ) async {
+    final repository = FakeSessionRepository();
+    repository.sessions['done'] = _completeRound();
+    var blank = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 30, face: blankBale122),
+      id: 'blank',
+      startedAt: DateTime(2026, 1, 4),
+    );
+    for (var i = 0; i < 6; i++) {
+      blank = blank.addArrow(ScoredArrow(value: 0, x: 0.12 * i - 0.3, y: 0.05));
+    }
+    repository.sessions['blank'] = blank;
+
+    await pumpApp(tester, repository: repository);
+
+    await tester.tap(find.byKey(const ValueKey('home-stats')));
+    await tester.pumpAndSettle();
+
+    // The blank session's distance never becomes a trend row, and
+    // its zero-valued arrows never drag an average down.
+    expect(find.text('30 m'), findsNothing);
+    expect(find.text('avg 0.0'), findsNothing);
+    expect(find.text('66'), findsNothing);
+  });
+
   // #78 phase 2: the impact-pattern cards group by face and
   // distance — the same-sight-mark reading — and re-group by face.
   testWidgets('impact patterns group by face & distance, regroup by face', (

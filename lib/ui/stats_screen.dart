@@ -56,8 +56,13 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     final sessions = widget.sessions;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    // Blank-bale sessions (#193) carry positions, not scores — they
+    // never enter the scoring aggregates (averages, trends,
+    // equipment comparison); their arrows are tuning data.
     final scored = sessions
-        .where((session) => session.stats.arrowCount > 0)
+        .where(
+          (session) => !session.face.blankBale && session.stats.arrowCount > 0,
+        )
         .toList();
     // Over every session, not just scored ones: practice photos
     // are recognition runs too (#20 — the rate measures the

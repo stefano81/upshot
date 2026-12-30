@@ -282,8 +282,10 @@ class HomeScreen extends ConsumerWidget {
             ),
             subtitle: Text(
               '${_formatDate(context, summary.date)} · '
-              '${l10n.pointsShort(summary.total)}'
-              '${summary.hasXRing ? ' · X ${summary.xCount}' : ''}',
+              // A blank bale's history row counts arrows, not
+              // points (#193).
+              '${summary.blankBale ? l10n.arrowsShort(summary.arrowCount) : l10n.pointsShort(summary.total)}'
+              '${summary.hasXRing && !summary.blankBale ? ' · X ${summary.xCount}' : ''}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,

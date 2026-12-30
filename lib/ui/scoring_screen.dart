@@ -83,7 +83,7 @@ class _PracticeView extends ConsumerWidget {
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
         title: Text(l10n.practiceTitle(session.roundName!)),
-        actions: _inputActions(context, ref),
+        actions: _inputActions(context, ref, face: session.face),
       ),
       body: SafeArea(
         child: Column(
@@ -242,9 +242,12 @@ class _ScoringView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stats = session.stats;
     final l10n = AppLocalizations.of(context)!;
-    final targetMode = ref.watch(inputModeProvider) == InputMode.target;
+    // A blank bale has no pad to switch to (#193): the face is the
+    // only input, whatever the saved preference.
+    final blank = session.face.blankBale;
+    final targetMode =
+        blank || ref.watch(inputModeProvider) == InputMode.target;
     String endLabel(int endIndex) => session.totalEnds == null
         ? l10n.endLabel(endIndex + 1)
         : l10n.endLabelTotal(endIndex + 1, session.totalEnds!);
@@ -261,7 +264,7 @@ class _ScoringView extends ConsumerWidget {
             softWrap: false,
           ),
         ),
-        actions: _inputActions(context, ref),
+        actions: _inputActions(context, ref, face: session.face),
       ),
       body: SafeArea(
         child: Column(
@@ -280,6 +283,7 @@ class _ScoringView extends ConsumerWidget {
                     : const <ScoredArrow>[],
                 slots: session.arrowsPerEnd,
                 spotCount: session.face.spotCount,
+                isBlankBale: blank,
                 onUndo: () => ref.read(sessionProvider.notifier).undo(),
                 canUndo: session.arrows.isNotEmpty,
               ),
@@ -303,7 +307,7 @@ class _ScoringView extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            _StatsRow(stats: stats, face: _effectiveFace(session)),
+            _StatsRow(session: session),
             const Divider(height: 1),
             if (targetMode)
               Expanded(
@@ -385,7 +389,12 @@ Widget _targetSection(
   );
 
   final photo = ref.watch(currentEndPhotoProvider).value;
-  if (photo == null || !ref.watch(photoScoringProvider)) {
+  // A blank bale stays on the painted face (#193): the photo path
+  // is the ring-recognition pipeline, and there are no rings to
+  // recognize.
+  if (session.face.blankBale ||
+      photo == null ||
+      !ref.watch(photoScoringProvider)) {
     return faceView();
   }
   // Captured at build time, not read at fire time: finalization can
@@ -482,8 +491,18 @@ void _completeRunRecord(
 }
 
 /// App bar actions for both shooting views: photo capture, the
-/// input-mode toggle and the session menu.
-List<Widget> _inputActions(BuildContext context, WidgetRef ref) {
+/// input-mode toggle and the session menu. A blank bale (#193)
+/// keeps only the session menu — the photo pipeline feeds ring
+/// recognition, which has nothing to say about a bale with no
+/// rings, and the pad/target toggle has no pad to switch to.
+List<Widget> _inputActions(
+  BuildContext context,
+  WidgetRef ref, {
+  required TargetFace face,
+}) {
+  if (face.blankBale) {
+    return [_endSessionMenu(context, ref)];
+  }
   final targetMode = ref.watch(inputModeProvider) == InputMode.target;
   final hasPhoto = ref.watch(currentEndPhotoProvider).value != null;
   return [
@@ -945,6 +964,7 @@ class _EndPanel extends StatefulWidget {
     this.spotCount = 1,
     this.onUndo,
     this.canUndo = false,
+    this.isBlankBale = false,
   });
 
   /// Label of the end in progress.
@@ -975,6 +995,11 @@ class _EndPanel extends StatefulWidget {
   /// scores, this is presentation. Practice ends keep the default:
   /// nothing is scored there, so no arrow is ever penalized.
   final int spotCount;
+
+  /// A blank-bale session (#193): the slots show position dots
+  /// instead of score notation, and the running total (always 0)
+  /// stays out of the way.
+  final bool isBlankBale;
 
   @override
   State<_EndPanel> createState() => _EndPanelState();
@@ -1025,18 +1050,23 @@ class _EndPanelState extends State<_EndPanel> {
       arrow: i < effective.length ? effective[i] : null,
       penalized: i < arrows.length && effective[i].value != arrows[i].value,
       wasNotation: i < arrows.length ? arrows[i].notation : null,
+      blankBale: widget.isBlankBale,
     );
     final totalAndUndo = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 56,
-          child: Text(
-            '$endTotal',
-            style: theme.textTheme.headlineSmall,
-            textAlign: TextAlign.center,
+        // The end total is scoring vocabulary; a blank bale has
+        // none (#193) — undo keeps its place, the group spread
+        // reads out in the stats row instead.
+        if (!widget.isBlankBale)
+          SizedBox(
+            width: 56,
+            child: Text(
+              '$endTotal',
+              style: theme.textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
         IconButton(
           key: const ValueKey('undo-last'),
           tooltip: AppLocalizations.of(context)!.undoLastArrow,
@@ -1119,9 +1149,14 @@ class _ArrowSlot extends StatelessWidget {
     required this.arrow,
     this.penalized = false,
     this.wasNotation,
+    this.blankBale = false,
   });
 
   final ScoredArrow? arrow;
+
+  /// A blank-bale session (#193): the slot shows a position dot —
+  /// there is no notation to show.
+  final bool blankBale;
 
   /// The duplicate-spot rule dropped this arrow's score — a rule
   /// miss, not a shot miss. The slot shows M with the original
@@ -1162,7 +1197,10 @@ class _ArrowSlot extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(arrow!.notation, style: theme.textTheme.titleLarge),
+                    Text(
+                      blankBale ? '•' : arrow!.notation,
+                      style: theme.textTheme.titleLarge,
+                    ),
                     if (penalized)
                       Text(
                         AppLocalizations.of(context)!.wasLabel(wasNotation!),
@@ -1181,18 +1219,24 @@ class _ArrowSlot extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.stats, required this.face});
+  const _StatsRow({required this.session});
 
-  final SessionStats stats;
-
-  /// The face being shot: the X count shows only where an X ring
-  /// exists (122/80 cm — #17).
-  final TargetFace face;
+  final ScoringSession session;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final stats = session.stats;
+    // A blank bale has no scores to total (#193): the tuning
+    // readout is arrows down and the group's extreme spread in
+    // on-face centimeters — the number a ruler on the bale would
+    // give.
+    final blank = session.face.blankBale;
+    final group = blank ? groupStats(session.arrows) : null;
+    final spreadCm = group == null
+        ? null
+        : group.extremeSpread * session.face.radiusCm;
     Widget stat(String label, String value) => Expanded(
       child: Column(
         children: [
@@ -1205,9 +1249,19 @@ class _StatsRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
-          stat(l10n.statTotal, '${stats.total}'),
-          if (face.hasXRing) stat('X', '${stats.xCount}'),
-          stat(l10n.statAvg, stats.average.toStringAsFixed(1)),
+          if (blank) ...[
+            stat(l10n.statArrows, '${stats.arrowCount}'),
+            stat(
+              l10n.statSpread,
+              spreadCm == null ? '—' : '${spreadCm.toStringAsFixed(1)} cm',
+            ),
+          ] else ...[
+            stat(l10n.statTotal, '${stats.total}'),
+            // X only where the session's ruleset has the ring
+            // (the face's own, or the shooter's override).
+            if (session.hasXRing) stat('X', '${stats.xCount}'),
+            stat(l10n.statAvg, stats.average.toStringAsFixed(1)),
+          ],
         ],
       ),
     );
@@ -1290,6 +1344,7 @@ class _EndsStrip extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final face = this.face;
+    final blank = face?.blankBale ?? false;
     final miss = effective.value == 0;
     final penalized = effective.value != arrow.value;
     final Border? border;
@@ -1339,7 +1394,9 @@ class _EndsStrip extends StatelessWidget {
               ),
             )
           : Text(
-              effective.notation,
+              // A blank bale's arrows carry position, not notation
+              // (#193).
+              blank ? '•' : effective.notation,
               style: miss
                   ? null
                   : theme.textTheme.bodySmall?.apply(color: onChipColor),
@@ -1449,10 +1506,13 @@ class _EndTotal extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final stats = face == null ? null : groupStats(end.arrows);
+    final blank = face?.blankBale ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text('${end.total}', style: theme.textTheme.titleMedium),
+        // A blank bale has no end total (#193) — the spread is the
+        // readout.
+        if (!blank) Text('${end.total}', style: theme.textTheme.titleMedium),
         if (stats != null && face != null)
           Text(
             '${(stats.extremeSpread * face!.radiusCm).toStringAsFixed(1)} cm',
@@ -1587,18 +1647,38 @@ class _SummaryView extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  Text('${stats.total}', style: theme.textTheme.displayMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    [
-                      // X only where the session's ruleset has the
-                      // ring (the face's own, or the shooter's
-                      // override).
-                      if (session.hasXRing) l10n.xCountShort(stats.xCount),
-                      l10n.avgShort(stats.average.toStringAsFixed(1)),
-                      l10n.arrowsShort(stats.arrowCount),
-                    ].join(' · '),
-                  ),
+                  // A blank bale's summary counts arrows, not
+                  // points (#193): the big number is the session's
+                  // arrow count and the line below carries the
+                  // average group spread.
+                  if (session.face.blankBale) ...[
+                    Text(
+                      '${stats.arrowCount}',
+                      style: theme.textTheme.displayMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    if (avgSpreadCm != null)
+                      Text(
+                        l10n.avgGroupSpread(avgSpreadCm.toStringAsFixed(1)),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                  ] else ...[
+                    Text(
+                      '${stats.total}',
+                      style: theme.textTheme.displayMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        // X only where the session's ruleset has the
+                        // ring (the face's own, or the shooter's
+                        // override).
+                        if (session.hasXRing) l10n.xCountShort(stats.xCount),
+                        l10n.avgShort(stats.average.toStringAsFixed(1)),
+                        l10n.arrowsShort(stats.arrowCount),
+                      ].join(' · '),
+                    ),
+                  ],
                   if (avgSpreadCm != null) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -1632,14 +1712,21 @@ class _SummaryView extends ConsumerWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Text(l10n.arrowValues, style: theme.textTheme.titleSmall),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _Distribution(distribution: stats.distribution),
-            ),
+            // The value distribution is scoring vocabulary — a blank
+            // bale has none to show (#193).
+            if (!session.face.blankBale) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(
+                  l10n.arrowValues,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _Distribution(distribution: stats.distribution),
+              ),
+            ],
             const Divider(height: 16),
             Expanded(
               // Chronological, like a paper scorecard — the live

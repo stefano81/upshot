@@ -864,6 +864,16 @@ class AppLocalizationsTr extends AppLocalizations {
       'İstediğin turna ve mesafe — istediğin uzunlukta seriler';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Sonraki seri';
 
   @override
@@ -1102,6 +1112,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get statAvg => 'Ort.';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Henüz seri yok';

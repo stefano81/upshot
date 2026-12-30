@@ -531,6 +531,9 @@
   "roundFormatKoa30Compound": "Kings of Archery qualification for compound: X and the 10-ring score 10, the outer gold 9.",
   "freePractice": "Free practice",
   "freePracticeHint": "Any face, any distance — ends of any size",
+  "blankBale": "Blank bale",
+  "blankBaleHint": "Tuning without rings — tap impacts, read the group",
+  "baleDiameterLabel": "Bale",
   "nextEnd": "Next end",
   "freePracticeTitle": "Free practice · {distance} m · {face}",
   "@freePracticeTitle": {
@@ -633,6 +636,15 @@
   "wasLabel": "was {notation}",
   "statTotal": "Total",
   "statAvg": "Avg",
+  "statSpread": "Spread",
+  "statSpreadCm": "spread {value} cm",
+  "@statSpreadCm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "noEndsYet": "No ends yet",
   "roundComplete": "Round complete",
   "avgGroupSpread": "avg group spread {value} cm",
