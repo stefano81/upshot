@@ -14,10 +14,11 @@
 ///
 /// The decode is the port of the validated Python reference
 /// (3×3 local maxima above the model's validation-selected
-/// threshold, offset-refined, ×2 for the stride): no NMS at hole
-/// diameter — the heatmap's σ ≈ hole-radius training is the
-/// separation mechanism, and plateaus deliberately decode to one
-/// detection per plateau cell, matching the reference exactly.
+/// threshold, offset-refined, ×2 for the stride). It deliberately
+/// decodes a plateau to one detection per plateau cell, matching the
+/// reference exactly; [LearnedArrowEngine.detectArrows] then applies
+/// the hybrid's 5 mm duplicate suppression, which on held-out packs
+/// recovers the whole gain the Peak engine was credited with.
 library;
 
 import 'dart:typed_data';
@@ -26,6 +27,7 @@ import 'package:image/image.dart' as img;
 
 import '../domain/target_face.dart';
 import 'engine.dart';
+import 'hybrid_engine.dart';
 
 /// The inference seam: preprocessed pixels in, head tensors out.
 ///
@@ -109,7 +111,7 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
     // Input-pixel → face space, the shared corner-to-corner mapping
     // (a resize maps the recognition image onto `inputSize` exactly,
     // so the (size − 1) denominator is the resized frame's).
-    return [
+    final candidates = [
       for (final d in detections)
         ArrowCandidate(
           spot: 0,
@@ -117,7 +119,12 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
           y: 2 * d.y / (inputSize - 1) - 1,
           confidence: d.confidence,
         ),
-    ]..sort((a, b) => b.confidence.compareTo(a.confidence));
+    ];
+    return mergeHybridCandidates(
+      primary: candidates,
+      secondary: const [],
+      face: recognition.face,
+    );
   }
 }
 
