@@ -864,6 +864,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Qualquer alvo e distância — séries de qualquer tamanho';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Próxima série';
 
   @override
@@ -1102,6 +1112,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get statAvg => 'Média';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Ainda sem séries';

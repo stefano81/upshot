@@ -25,6 +25,9 @@ archer, with photo-based arrow recognition as the long-term input method.
     are out of scope for now)
   - Free practice — ends of a chosen count or unlimited (a Next press closes
     the unlimited end), any distance, no round structure (#106)
+  - Blank bale — tuning and form work on a ringless target: impacts are
+    recorded as positions against a center aiming point, and the grouping
+    statistics are the readout (#193)
 - **Competition support**: official rounds (e.g. WA 720, WA indoor), ends of
   3 or 6 arrows, running totals, X count, countback rules.
 - **Practice ends**: competitions commonly shoot a few practice ends
@@ -557,6 +560,23 @@ measured against the same scenario.
   itself the boundary is derived at read time: an end that grows
   past the spot count un-penalizes retroactively, and undo re-arms
   it with no restore logic.
+- **Blank bale is a face, not a session type** (2026-12-30, #193).
+  Tuning sessions are free practice on a `blankBale` face: a straw
+  circle with a center crosshair, no rings. Blankness lives on the
+  `TargetFace` — not a third `BlankBaleSpec` beside round/free —
+  because everything a tuning session needs (end discipline,
+  unlimited ends, undo, resume, history, reflections, grouping
+  statistics) is already the free-practice engine; a parallel spec
+  would fork every session-shape switch for a cosmetic label.
+  `scoreArrow` returns 0 on a blank face, so arrows record position
+  only; the scoring surfaces (value pad, totals, averages,
+  distribution, distance trends, photo recognition) are gated on
+  the face flag, and the readout is group statistics — centroid,
+  spread, per-end and whole-session — against the aiming point.
+  No schema change: the face id (`blank-bale-122` …) persists in
+  the existing free-practice columns. Deferred: aiming-point
+  marker styles (v1 draws the one crosshair-with-dot); photo
+  scoring on a bale.
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
   interface; the original sketch used presigned URLs minted by a

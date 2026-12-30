@@ -864,6 +864,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cualquier cara y distancia — tandas de cualquier tamaño';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Siguiente tanda';
 
   @override
@@ -1103,6 +1113,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statAvg => 'Media';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Aún sin tandas';

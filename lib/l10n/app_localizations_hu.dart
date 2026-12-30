@@ -863,6 +863,16 @@ class AppLocalizationsHu extends AppLocalizations {
       'Bármilyen lap és távolság — tetszőleges hosszú menetek';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Következő menet';
 
   @override
@@ -1101,6 +1111,14 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get statAvg => 'Átl.';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Még nincs menet';

@@ -1442,6 +1442,24 @@ abstract class AppLocalizations {
   /// **'Any face, any distance — ends of any size'**
   String get freePracticeHint;
 
+  /// No description provided for @blankBale.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank bale'**
+  String get blankBale;
+
+  /// No description provided for @blankBaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuning without rings — tap impacts, read the group'**
+  String get blankBaleHint;
+
+  /// No description provided for @baleDiameterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bale'**
+  String get baleDiameterLabel;
+
   /// No description provided for @nextEnd.
   ///
   /// In en, this message translates to:
@@ -1813,6 +1831,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Avg'**
   String get statAvg;
+
+  /// No description provided for @statSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread'**
+  String get statSpread;
+
+  /// No description provided for @statSpreadCm.
+  ///
+  /// In en, this message translates to:
+  /// **'spread {value} cm'**
+  String statSpreadCm(String value);
 
   /// No description provided for @noEndsYet.
   ///

@@ -91,14 +91,26 @@ class _SessionStatsScreenState extends ConsumerState<SessionStatsScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              [
-                l10n.pointsShort(stats.total),
-                // X only where the session's ruleset has the ring —
-                // the face's own, or the shooter's override.
-                if (session.hasXRing) l10n.xCountShort(stats.xCount),
-                l10n.avgShort(stats.average.toStringAsFixed(1)),
-                l10n.arrowsShort(stats.arrowCount),
-              ].join(' · '),
+              // A blank bale has no points line (#193): arrows and
+              // the whole-session extreme spread are the readout.
+              session.face.blankBale
+                  ? [
+                      l10n.arrowsShort(stats.arrowCount),
+                      if (group.overall != null)
+                        l10n.statSpreadCm(
+                          (group.overall!.extremeSpread * face.radiusCm)
+                              .toStringAsFixed(1),
+                        ),
+                    ].join(' · ')
+                  : [
+                      l10n.pointsShort(stats.total),
+                      // X only where the session's ruleset has the
+                      // ring — the face's own, or the shooter's
+                      // override.
+                      if (session.hasXRing) l10n.xCountShort(stats.xCount),
+                      l10n.avgShort(stats.average.toStringAsFixed(1)),
+                      l10n.arrowsShort(stats.arrowCount),
+                    ].join(' · '),
               style: theme.textTheme.titleMedium,
             ),
             if (multiSegment) ...[

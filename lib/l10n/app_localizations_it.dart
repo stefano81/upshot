@@ -864,6 +864,16 @@ class AppLocalizationsIt extends AppLocalizations {
       'Qualsiasi faccia e distanza — volée di qualsiasi lunghezza';
 
   @override
+  String get blankBale => 'Blank bale';
+
+  @override
+  String get blankBaleHint =>
+      'Tuning without rings — tap impacts, read the group';
+
+  @override
+  String get baleDiameterLabel => 'Bale';
+
+  @override
   String get nextEnd => 'Volée successiva';
 
   @override
@@ -1103,6 +1113,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get statAvg => 'Media';
+
+  @override
+  String get statSpread => 'Spread';
+
+  @override
+  String statSpreadCm(String value) {
+    return 'spread $value cm';
+  }
 
   @override
   String get noEndsYet => 'Ancora nessuna volée';
