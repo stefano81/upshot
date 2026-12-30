@@ -44,8 +44,9 @@ for provenance. It is no longer loaded by the app.
 `taskb-regression.litert` — task B's single-face alignment model
 (`RimRegressionNet`, 421,968 parameters), the LiteRT export of the
 regression head from the #127 readout experiment. It is served
-through `lib/recognition/learned_rim.dart` behind the developer-mode
-Task-B pipeline selector; multi-spot faces stay on the sheet fit.
+through `lib/recognition/learned_rim.dart` as the learned proposer of
+automatic calibration (the developer-mode pipeline selector retired
+2026-12-29); multi-spot faces stay on the sheet fit.
 
 - Input: NHWC float32 `[1, 512, 512, 3]`, RGB bytes / 255,
   letterboxed with mid-gray padding.

@@ -480,8 +480,9 @@ measured against the same scenario.
   parallelism was rejected for now — a second isolate would
   duplicate the photo decode or copy a full-resolution image for a
   once-per-photo stage. No latency numbers are measured yet. The
-  forced Contour/Neural modes remain as the A/B seam; both
-  candidates' verdicts log in developer mode. Run-record A/B
+  forced Contour/Neural modes were retired with the mode picker
+  (2026-12-29): automatic is the only behavior, and both candidates'
+  outcomes are carried per run for A/B telemetry. Run-record A/B
   telemetry waits on a schema v2 (v1 is strict and the Worker pins
   `schemaVersion: 1`).
 
@@ -519,9 +520,7 @@ measured against the same scenario.
         └────────────────────────────────────────────────────────┘
 
         Multi-spot faces skip the proposers: the sheet fit's
-        homography joins at recognition. Forced Contour / Neural
-        modes skip arbitration and feed one proposer into the same
-        verify/refine gate.
+        homography joins at recognition.
   ```
 
 - **Free-practice ends → a choice: count or unlimited**

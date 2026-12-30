@@ -53,9 +53,10 @@ gate, never a corpus size.
 **Task B alternative pipeline (2026-12-24, #127/#128).** The
 readout experiment replaced the hard-window 2-D heatmap with
 coordinate heads: direct regression and SimCC both beat the
-windowed head on the real pools, and the regression head is now the
-Neural mode of Settings → Developer mode → Face alignment, beside the classical
-Contour mode. The default Auto mode runs both proposers and
+windowed head on the real pools, and the regression head is the
+learned proposer of automatic calibration, beside the classical
+contour chain. Automatic calibration (the only behavior since the
+mode picker retired, 2026-12-29) runs both proposers and
 arbitrates them through the same verify/refine gate: both accepted →
 the stronger verdict (pass > can't-verify), then the one needing
 less refinement (ties to the classical incumbent); one accepted →
@@ -64,8 +65,9 @@ path. The learned head proposes the four rim
 points; the classical refinement and layout verification remain the
 accept gate, and a decline falls through to the classical chain.
 Multi-spot faces stay on the sheet fit. The learned pipeline is
-experimental; the forced Contour/Neural modes are the A/B seam for
-the field measurement.
+experimental. Both proposers' outcomes are carried per run for A/B
+telemetry (`isolate_work.dart`); uploading them in the run record
+waits on schema v2 (see DESIGN.md).
 
 ## The pipeline the tasks live in (2026-12-20; stages 3 and 5 landed 2026-12-21/22)
 
@@ -392,8 +394,15 @@ exporter (`task_a_anyup_export.py`) and original student trainer
 ships. Decode thresholds are face-dependent: 0.25 for full-size
 faces and 0.35 for 20 cm five-ring spots. Peak, Holes and AI remain
 selectable in the impact-detection settings, and every proposal
-still goes through the confirmation UI. Fresh source-disjoint
-photos remain the release gate.
+still goes through the confirmation UI. The hybrid's real-photo
+gate is not passed: it is a coverage-oriented default, not a claim
+of state of the art. On 33 reviewed, source-disjoint full-size faces
+(2026-12-30, 1,287 holes) the bundled student alone reaches F1 0.379
+(precision 0.49, recall 0.31) and the hybrid 0.369 (0.37, 0.37), up
+from 0.171 and 0.291 for the pre-fine-tune checkpoint. Peak adds a few
+true holes for many false candidates and is kept on monitoring (see
+DESIGN.md, open decisions). Fresh source-disjoint photos remain the
+release gate.
 
 ## Parked — task C: face-type detection
 
