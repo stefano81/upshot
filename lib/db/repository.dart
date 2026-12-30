@@ -53,6 +53,7 @@ class SessionSummary {
     this.ended = false,
     this.completedEndCount = 0,
     this.totalEnds,
+    this.blankBale = false,
   });
 
   final String id;
@@ -96,6 +97,10 @@ class SessionSummary {
 
   /// Total scoring ends of the round; null for free practice.
   final int? totalEnds;
+
+  /// A blank-bale tuning session (#193): position-only arrows, no
+  /// scoring surfaces. History labels swap points for arrow count.
+  final bool blankBale;
 
   /// A session that can still be shot: not ended, and either free
   /// practice, a round with arrows left, or one still in practice.
@@ -701,6 +706,7 @@ class DriftSessionRepository implements SessionRepository {
             // The session's X rule: the override when the shooter
             // chose one, otherwise the face's own ring.
             hasXRing: row.read(sessions.xRing) ?? face?.hasXRing ?? false,
+            blankBale: face?.blankBale ?? false,
           );
         });
         final value = row.read(arrows.value);
@@ -763,6 +769,7 @@ class DriftSessionRepository implements SessionRepository {
               roundArrowCount: entry.value.roundArrowCount,
               scoringStarted: entry.value.scoringStarted,
               ended: entry.value.ended,
+              blankBale: entry.value.blankBale,
               completedEndCount: round != null
                   ? round.completedEndsForArrowCount(arrowCount)
                   : freeArrowsPerEnd != null
@@ -870,6 +877,7 @@ class _SessionHeader {
     required this.freeArrowsPerEnd,
     required this.spotCount,
     required this.hasXRing,
+    required this.blankBale,
   });
 
   final DateTime date;
@@ -881,6 +889,9 @@ class _SessionHeader {
   final bool scoringStarted;
   final bool ended;
   final int? freeArrowsPerEnd;
+
+  /// The session's face is a blank bale (#193).
+  final bool blankBale;
 
   /// Spot count of the session's face; drives the duplicate-spot
   /// rule when folding the summary totals (1 = never penalized).

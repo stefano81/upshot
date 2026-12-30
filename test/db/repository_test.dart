@@ -342,6 +342,32 @@ void main() {
     expect(await repo.loadSession('nope'), isNull);
   });
 
+  test('a blank bale session round-trips with positions (#193)', () async {
+    var session = ScoringSession.forFreePractice(
+      FreePracticeSpec(distanceM: 18, face: blankBale122, arrowsPerEnd: 3),
+      id: 'blank-1',
+    );
+    session = session.addArrow(const ScoredArrow(value: 0, x: 0.1, y: -0.2));
+    session = session.addArrow(const ScoredArrow(value: 0, x: -0.3, y: 0.05));
+    await repo.syncSession(session);
+
+    final restored = await repo.loadSession('blank-1');
+    expect(restored!.round, isNull);
+    expect(restored.freeSpec!.face.blankBale, isTrue);
+    expect(restored.freeSpec!.face.id, 'blank-bale-122');
+    expect(restored.arrows, hasLength(2));
+    expect(restored.arrows.every((arrow) => arrow.hasPosition), isTrue);
+    expect(restored.arrows.first.x, closeTo(0.1, 1e-9));
+    expect(restored.arrows.first.y, closeTo(-0.2, 1e-9));
+    expect(restored.arrows.map((arrow) => arrow.value), everyElement(0));
+
+    final summary = (await repo.watchSessionSummaries().first).single;
+    expect(summary.blankBale, isTrue);
+    expect(summary.freeFaceName, 'Blank bale 122 cm');
+    expect(summary.total, 0);
+    expect(summary.arrowCount, 2);
+  });
+
   test('session summaries apply the duplicate-spot rule per end', () async {
     var session = ScoringSession.forRound(wa18mRecurve, id: 'sum-2');
     // End 1 on the triple face: an X and a 9 share spot 0 — only

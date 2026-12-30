@@ -259,6 +259,7 @@ class FakeSessionRepository implements SessionRepository {
         ended: session.ended,
         completedEndCount: session.completedEndCount,
         totalEnds: session.totalEnds,
+        blankBale: session.freeSpec?.face.blankBale ?? false,
       ),
   ];
 }
