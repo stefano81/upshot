@@ -97,6 +97,7 @@ class Sessions extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@TableIndex(name: 'ends_session_id', columns: {#sessionId})
 class Ends extends Table {
   /// Composite id: `<sessionId>:p<index>` (practice) or
   /// `<sessionId>:s<index>` (scoring).
@@ -111,6 +112,7 @@ class Ends extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@TableIndex(name: 'arrows_end_id', columns: {#endId})
 class Arrows extends Table {
   /// Composite id: `<endId>:a<position>`.
   TextColumn get id => text()();
@@ -135,6 +137,7 @@ class Arrows extends Table {
 /// One photo per end (retaking replaces). The image bytes live in the
 /// PhotoStore, content-addressed by [contentHash]; the row is the
 /// reference.
+@TableIndex(name: 'photos_end_id', columns: {#endId})
 class Photos extends Table {
   /// Composite id: `<endId>:<contentHash>`.
   TextColumn get id => text()();

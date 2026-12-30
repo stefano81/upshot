@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(super.connection);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +86,15 @@ class AppDatabase extends _$AppDatabase {
         // v10: subjective session reflections. Kept separate from
         // v9 because v9 already shipped with the ended state.
         await m.createTable(sessionReflections);
+      }
+      if (from < 11) {
+        // v11: lookup indexes on the child tables' parent ids. Every
+        // session load filters ends by session and arrows by end;
+        // without them each lookup scanned the whole table and
+        // loading the history grew quadratically.
+        await m.createIndex(endsSessionId);
+        await m.createIndex(arrowsEndId);
+        await m.createIndex(photosEndId);
       }
     },
   );
