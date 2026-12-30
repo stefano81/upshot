@@ -280,7 +280,7 @@ def bootstrap(arr):
         }
         return (estimate, pseudo, gates, accepted, rect, disp), None
     radii = sorted(fitted, reverse=True)[:2]
-    (p1, t1, r1), (p2, t2, r2) = fitted[radii[0]], fitted[radii[1]]
+    (_, _, r1), (_, _, r2) = fitted[radii[0]], fitted[radii[1]]
     result = conic_pair_rectify(r1.conic, r2.conic, radii[0], radii[1])
     if result.homography is None:
         return None, (
@@ -396,7 +396,8 @@ def load(path):
 
 
 def clean_fita_files():
-    inv = json.load(open(REPO / "debug_out/fita-60cm-check/inventory.json"))
+    with open(REPO / "debug_out/fita-60cm-check/inventory.json") as handle:
+        inv = json.load(handle)
     src = REPO / "debug_photos/archery-target-fita-60cm"
     clean = []
     for r in inv:
@@ -425,7 +426,8 @@ def main():
         jobs.append(("fita", src / name, None))
 
     base = Path("data/generated/experiment-real-512")
-    samples = [json.loads(line) for line in open(base / "samples.jsonl")]
+    with open(base / "samples.jsonl") as handle:
+        samples = [json.loads(line) for line in handle]
     singles = [s for s in samples if s["face_type"] == "single"]
     for s in singles[::20][:12]:
         jobs.append(
@@ -437,7 +439,8 @@ def main():
         sj = pdir / "samples.jsonl"
         if not sj.exists():
             continue
-        ps = [json.loads(line) for line in open(sj)]
+        with open(sj) as handle:
+            ps = [json.loads(line) for line in handle]
         ps = [s for s in ps if s.get("face_type") == "single"][:6]
         for s in ps:
             gt = (

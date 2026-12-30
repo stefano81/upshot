@@ -49,7 +49,6 @@ from PIL import Image, ImageDraw
 from torch.utils.data import DataLoader
 
 from common.calibration_geometry import (
-    CARDINAL,
     cardinal_from_points,
     fit_incidence,
     ring_radial_error,
@@ -306,9 +305,8 @@ def main() -> None:
             # recorded rim, for the human eyeball.
             image = Image.open(args.pack / sample["photo"]).convert("RGB")
             draw = ImageDraw.Draw(image)
-            face_to_photo = torch.linalg.inv(photo_to_spot)
 
-            def draw_ring(homography, color, width):
+            def draw_ring(draw, homography, color, width):
                 angles = torch.linspace(
                     0, 2 * math.pi, 97, dtype=torch.float64
                 )
@@ -322,8 +320,8 @@ def main() -> None:
                 mapped = (mapped[:, :2] / mapped[:, 2:3]).tolist()
                 draw.line(mapped, fill=color, width=width)
 
-            draw_ring(photo_to_spot, (0, 200, 0), 3)
-            draw_ring(fitted, (255, 0, 0), 3)
+            draw_ring(draw, photo_to_spot, (0, 200, 0), 3)
+            draw_ring(draw, fitted, (255, 0, 0), 3)
             for point in pred_px.tolist():
                 draw.ellipse(
                     [point[0] - 4, point[1] - 4, point[0] + 4, point[1] + 4],

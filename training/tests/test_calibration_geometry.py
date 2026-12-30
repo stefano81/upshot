@@ -32,7 +32,6 @@ import pytest
 import torch
 
 from common.calibration_geometry import (
-    CARDINAL,
     cardinal_dlt,
     cardinal_from_points,
     conic_distance,
@@ -46,7 +45,6 @@ from common.calibration_geometry import (
     incidence_residuals,
     photo_frame_extremes,
     photo_ring_points,
-    ring_points,
     ring_radial_error,
     scene_warp,
     zone_area_change,
