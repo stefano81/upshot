@@ -34,6 +34,12 @@ class ArrowScore {
 /// recurve qualification scores the whole gold as 10), otherwise the
 /// linear `maxValue − zoneIndex`.
 ArrowScore scoreArrow(TargetFace face, double x, double y) {
+  // A blank bale has no rings to score against (#193): every
+  // arrow records its position and nothing else. The 0 keeps
+  // totals and averages honestly empty rather than inventing a
+  // one-zone score.
+  if (face.blankBale) return const ArrowScore(value: 0, isX: false);
+
   final radiusMm = _effectiveRadiusMm(face, x, y);
   final zoneIndex = face.zoneIndexForRadiusMm(radiusMm);
 

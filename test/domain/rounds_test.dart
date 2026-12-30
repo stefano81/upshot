@@ -119,6 +119,20 @@ void main() {
         expect(face.hasXRing, isFalse, reason: face.id);
       }
     });
+
+    test('blank bale faces are position-only and restore by id (#193)', () {
+      for (final face in blankBaleFaces) {
+        expect(face.blankBale, isTrue, reason: face.id);
+        expect(face.spotCount, 1, reason: face.id);
+        expect(face.hasXRing, isFalse, reason: face.id);
+        expect(faceById(face.id), same(face), reason: face.id);
+      }
+      // The catalog carries them for the restore path; ringed
+      // faces never carry the flag.
+      expect(standardFaces, containsAll(blankBaleFaces));
+      expect(metricFace122.blankBale, isFalse);
+      expect(face40Single.blankBale, isFalse);
+    });
   });
 
   group('round definitions', () {
