@@ -4,7 +4,7 @@ On real FITA photos there is no ground truth for the face homography,
 and rim taps alone mostly test the rim fit, which the cardinal-point
 estimators satisfy by construction. So each photo is
 tapped twice: four points on the outer rim (face radius 1.0) and four
-points on the blue/black boundary (radius 0.6, the outer edge of ring 5).
+points on the outer edge of the red ring (radius 0.4, where red meets blue).
 A homography is then scored by how far the mapped taps land from their
 radius, in rings (1 ring = 0.1 face radius).
 
@@ -28,26 +28,29 @@ from tools.annotation_pack import _item, write_pack
 REPO = Path(__file__).resolve().parents[2]
 DEBUG = REPO / "debug_out"
 PACK = DEBUG / "annotation" / "adjudicate"
+INNER_PACK = DEBUG / "annotation" / "adjudicate-r04"
 COMPARE = DEBUG / "taskb-compare"
 LEARNED = DEBUG / "task-b-ring-edge-head" / "gates_learned_thr0.5.json"
 PHOTOS = REPO / "debug_photos" / "archery-target-fita-60cm"
 # Learned-edge conic accepted on all of these. 441 and 476 are controls
 # where production already agrees with it; the rest disagree by 0.1 to 0.36.
 PHOTO_IDS = (116, 441, 475, 477, 478, 12, 123, 194, 165, 476)
-RINGS = {"rim": 1.0, "r06": 0.6}
+RINGS = {"rim": 1.0, "r04": 0.4}
+PACKS = {"rim": PACK, "r04": INNER_PACK}
 NOTES = {
     "rim": "RIM: four points on the OUTER edge of the white ring (top, "
     "right, bottom, left).",
-    "r06": "RING 0.6: four points on the blue/black boundary (outer edge of "
-    "the blue ring), top, right, bottom, left.",
+    "r04": "RED RING: four points where the RED ring meets the BLUE ring "
+    "(NOT the outer rim), top, right, bottom, left.",
 }
 
 
 def build_pack() -> None:
+    """Writes the inner-ring pack; the rim pack was annotated already."""
     items = []
     for number in PHOTO_IDS:
         path = PHOTOS / f"{number}.jpeg"
-        for key in RINGS:
+        for key in ("r04",):
             item = _item(
                 f"fita-{number}-{key}",
                 path,
@@ -58,7 +61,7 @@ def build_pack() -> None:
             item["initial"]["note"] = NOTES[key]
             items.append(item)
     manifest = {"version": 1, "kind": "rim-eval", "items": items}
-    print("wrote", write_pack(manifest, PACK))
+    print("wrote", write_pack(manifest, INNER_PACK))
 
 
 def tap_error(taps, matrix: torch.Tensor, radius: float) -> list[float]:
@@ -70,7 +73,11 @@ def tap_error(taps, matrix: torch.Tensor, radius: float) -> list[float]:
 
 
 def score() -> None:
-    state = json.loads((PACK / "annotations.json").read_text())["items"]
+    states = {
+        key: json.loads((folder / "annotations.json").read_text())["items"]
+        for key, folder in PACKS.items()
+        if (folder / "annotations.json").exists()
+    }
     production = {
         r["id"]: r
         for r in json.loads((COMPARE / "production.json").read_text())["rows"]
@@ -89,7 +96,7 @@ def score() -> None:
             ).reshape(3, 3),
         }
         for key, radius in RINGS.items():
-            entry = state.get(f"fita-{number}-{key}", {})
+            entry = states.get(key, {}).get(f"fita-{number}-{key}", {})
             taps = entry.get("rim", [])
             if entry.get("status") != "ok" or len(taps) != 4:
                 print(f"{number:<8} {key:5} not annotated")
@@ -98,7 +105,7 @@ def score() -> None:
             for label, matrix in estimators.items():
                 errors = tap_error(taps, matrix, radius)
                 cells[label] = f"{sum(errors) / 4:5.2f} / {max(errors):5.2f}"
-                if key == "r06":
+                if key == "r04":
                     totals[label].extend(errors)
             print(
                 f"{number:<8} {key:5} {cells['production']:>16} "
@@ -108,7 +115,7 @@ def score() -> None:
         if errors:
             mean = sum(errors) / len(errors)
             print(
-                f"ring 0.6 mean error, {label}: {mean:.2f} rings ({len(errors)} taps)"
+                f"ring 0.4 mean error, {label}: {mean:.2f} rings ({len(errors)} taps)"
             )
 
 
