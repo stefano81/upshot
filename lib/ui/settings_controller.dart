@@ -10,11 +10,6 @@
 /// AI, fused at candidate level); calibration defaults to
 /// automatic — the chain falls back to the manual taps when every
 /// stage refuses, so the worst case is the old best case.
-///
-/// [AppSettings.developerMode] is the diagnostics toggle: failures
-/// report their technical reason in the UI and their stack traces in
-/// the console while it is on, and the detector's thresholds become
-/// tunable in the settings panel.
 library;
 
 import 'dart:typed_data';

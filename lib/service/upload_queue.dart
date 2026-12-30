@@ -24,9 +24,7 @@
 /// device only to share or to debug): a fully-resolved entry (its
 /// sidecar's every record uploaded, or policy-excluded — the ~90%
 /// of clean runs the subsample never shares) is deleted, rows
-/// before files. The queue's store is the durable backlog; the
-/// developer keep-photos switch holds every entry (keeping debug
-/// raw material is that switch's whole point).
+/// before files. The queue's store is the durable backlog.
 library;
 
 import 'dart:async';
@@ -91,10 +89,9 @@ class UploadQueue {
   final Future<String?> Function() appVersion;
 
   /// Whether fully-resolved entries are deleted once their last
-  /// record settles — the share-backlog retention. False while the
-  /// developer keep-photos switch holds the raw material. Read
-  /// fresh per pass and per cleanup, like [consent]. Defaults off:
-  /// consumption is opt-in wiring.
+  /// record settles — the share-backlog retention. Read fresh per
+  /// pass and per cleanup, like [consent]. Defaults off: consumption
+  /// is opt-in wiring.
   final Future<bool> Function() consumeResolved;
 
   /// The consumption hook: removes the entry's non-store
@@ -106,11 +103,10 @@ class UploadQueue {
   /// one content-addressed entry).
   final Future<bool> Function(String contentHash) onConsumed;
 
-  /// Whether the queue's console diagnostics are on — the app
-  /// wiring passes the developer-mode toggle. The queue is silent
-  /// by design, and `debugPrint` is not stripped from release
-  /// builds (#72), so its plumbing logs ride the same opt-in gate
-  /// as every other technical diagnostic — default off.
+  /// Whether the queue's console diagnostics are on. The queue is
+  /// silent by design, and `debugPrint` is not stripped from release
+  /// builds (#72), so its plumbing logs stay behind this gate — the
+  /// app wiring keeps it off.
   final bool Function() verboseLogging;
 
   static bool _silentLogging() => false;
@@ -178,7 +174,7 @@ class UploadQueue {
   }
 
   /// The pass. Silent by design — it is background plumbing; the
-  /// gated developer-mode console ([_log]) is its only voice.
+  /// gated console ([_log]) is its only voice.
   Future<void> _process() async {
     // Consent off: nothing uploads — and no enrollment poll either.
     if (await consent() == null) return;
@@ -648,9 +644,7 @@ class UploadQueue {
   /// strips every not-yet-uploaded record immediately. Photos whose
   /// rows are gone are deleted; a photo still referenced by the live
   /// end keeps its bytes until the end changes, then
-  /// [retryDeferredConsumption] consumes it. The keep-photos switch
-  /// holds the raw material here as everywhere else, falling back to
-  /// the marker filter above it.
+  /// [retryDeferredConsumption] consumes it.
   ///
   /// Serialized with passes (#68): called while a pass is
   /// mid-flight — the settings screen's revoke-then-drop sequence —
