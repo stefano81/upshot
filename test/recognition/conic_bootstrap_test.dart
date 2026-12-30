@@ -91,7 +91,14 @@ void main() {
         );
         expect(result.gates['inner_p95'], closeTo(gates['inner_p95']!, 1e-4));
         expect(result.gates['n_rings'], gates['n_rings']);
-        expect(result.accepted, row['accepted']);
+        // Python recorded its own (tighter) limits; apply Dart's to its gates.
+        expect(
+          result.accepted,
+          gates['inc_p95']! <= maxIncidenceP95 &&
+              gates['stability']! <= maxStability &&
+              gates['layout_median']! <= maxLayoutMedian &&
+              gates['inner_p95']! <= maxInnerLayoutP95,
+        );
       });
     }
   });
