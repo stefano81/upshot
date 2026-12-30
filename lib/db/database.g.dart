@@ -3728,6 +3728,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PhotosTable photos = $PhotosTable(this);
   late final $SessionReflectionsTable sessionReflections =
       $SessionReflectionsTable(this);
+  late final Index endsSessionId = Index(
+    'ends_session_id',
+    'CREATE INDEX ends_session_id ON ends (session_id)',
+  );
+  late final Index arrowsEndId = Index(
+    'arrows_end_id',
+    'CREATE INDEX arrows_end_id ON arrows (end_id)',
+  );
+  late final Index photosEndId = Index(
+    'photos_end_id',
+    'CREATE INDEX photos_end_id ON photos (end_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3739,6 +3751,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     arrows,
     photos,
     sessionReflections,
+    endsSessionId,
+    arrowsEndId,
+    photosEndId,
   ];
 }
 
