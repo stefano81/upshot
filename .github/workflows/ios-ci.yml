@@ -53,6 +53,22 @@ jobs:
         with:
           native-cache-tag: ios-simulator
 
+      # The simulator runtime, Flutter SDK, pub cache and OpenCV
+      # native tree are already cached. The remaining long pole is
+      # Xcode: Flutter points BUILD_DIR at build/ios, so that tree
+      # holds the app plus Xcode's intermediates. Restore the latest
+      # native build and let Xcode rebuild only what changed. Keys
+      # track native inputs; Dart/asset-only changes reuse the same
+      # cache. Keep the Flutter version in the key in sync with
+      # setup-flutter's default.
+      - name: Cache the iOS simulator build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ios
+          key: ios-simulator-build-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.1-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}-${{ hashFiles('ios/Runner.xcodeproj/**', 'ios/Runner/**', 'ios/RunnerTests/**', 'ios/Flutter/Debug.xcconfig', 'ios/Flutter/Release.xcconfig', 'ios/Flutter/AppFrameworkInfo.plist') }}
+          restore-keys: |
+            ios-simulator-build-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.1-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}-
+
       - name: Select and start an iPhone simulator
         id: simulator
         run: |
