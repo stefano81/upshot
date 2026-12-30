@@ -23,9 +23,12 @@ const Map<String, double> conicRingRadii = {
   'K-W': 0.8,
 };
 
-/// Gate limits (face radii), the vetted values of the Python bootstrap.
-const double maxIncidenceP95 = 0.015;
-const double maxStability = 0.02;
+/// Gate limits (face radii). The incidence and stability limits are twice
+/// the Python bootstrap's vetted 0.015 and 0.02: hand taps on 40 FITA
+/// photos (25 accepted, 15 rejected by the vetted limits, up to twice
+/// them) put every tap within 0.29 ring of the rim and red ring.
+const double maxIncidenceP95 = 0.03;
+const double maxStability = 0.04;
 const double maxLayoutMedian = 0.015;
 const double maxInnerLayoutP95 = 0.03;
 
