@@ -83,10 +83,10 @@ the printed rings at 0.2, 0.4, 0.6, 0.8 and 1.0 of the face radius),
 exported twice at fixed input sizes by
 `training/experiments/task_b_ring_edge_export.py` (the same weights;
 LiteRT shapes are static). They feed the two-conic bootstrap behind the
-experimental `LEARNED_CONIC` build flag
+`LEARNED_CONIC` build flag, on by default
 (`lib/recognition/ring_edge_evidence.dart`,
-`lib/recognition/conic_bootstrap.dart`); with the flag off the app does
-not load them.
+`lib/recognition/conic_bootstrap.dart`); built with
+`--dart-define=LEARNED_CONIC=false` the app does not load them.
 
 - Input: NHWC float32 `[1, S, S, 3]`, RGB / 255, the photo letterboxed
   to the top-left of an S×S canvas with the last column and row

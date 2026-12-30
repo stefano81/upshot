@@ -551,9 +551,12 @@ final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
 
 /// Whether the learned conic calibration (ring-edge net → two-conic
 /// bootstrap) joins automatic calibration as a third proposer.
-/// Experimental and off by default: build with
-/// `--dart-define=LEARNED_CONIC=true` to try it.
-const bool learnedConicEnabled = bool.fromEnvironment('LEARNED_CONIC');
+/// On by default; build with `--dart-define=LEARNED_CONIC=false` to
+/// leave it out.
+const bool learnedConicEnabled = bool.fromEnvironment(
+  'LEARNED_CONIC',
+  defaultValue: true,
+);
 
 /// Both ring-edge artifacts, loaded on the main isolate; only read
 /// when [learnedConicEnabled].

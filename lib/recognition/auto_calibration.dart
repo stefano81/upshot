@@ -40,8 +40,8 @@ enum AutoCalibrationStage {
   learnedRim,
 
   /// The learned ring-edge net feeding the two-conic bootstrap
-  /// (`RingEdgeEvidence.calibrate`) — the experimental proposer behind
-  /// the `LEARNED_CONIC` flag.
+  /// (`RingEdgeEvidence.calibrate`) — the proposer behind the
+  /// `LEARNED_CONIC` flag (on by default).
   learnedConic,
 }
 
