@@ -684,7 +684,7 @@ def conic_pair_rectify(
     block_inner = inner_centered[:2, :2]
     if float(block_inner[0, 0]) == 0.0:
         return ConicPairResult(
-            homography,
+            None,
             math.inf,
             center_gap,
             math.inf,
