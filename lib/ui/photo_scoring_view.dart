@@ -20,6 +20,7 @@ import '../recognition/isolate_work.dart';
 import '../recognition/layout_check.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/rim_estimator.dart';
+import '../recognition/ring_edge_evidence.dart';
 import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
 import 'impact_marker.dart';
@@ -98,6 +99,7 @@ class PhotoScoringView extends StatefulWidget {
     required this.remainingArrows,
     required this.engine,
     this.learnedRim,
+    this.learnedConic,
     this.recordRuns = false,
     this.runWork = _runInIsolate,
     this.lensSize = LensSize.large,
@@ -150,6 +152,10 @@ class PhotoScoringView extends StatefulWidget {
   /// Null keeps the classical chain alone; multi-spot faces ignore
   /// it (the sheet fit owns their geometry).
   final RimEstimator? learnedRim;
+
+  /// The learned conic proposer (experimental, behind the
+  /// `LEARNED_CONIC` flag), when enabled and its assets are ready.
+  final RingEdgeEvidence? learnedConic;
 
   /// The long-press lens's size — the user's setting, defaulting
   /// to large.
@@ -370,7 +376,12 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // Both proposers run and arbitrate through the verify/refine
       // gate — the single automatic path.
       final dual = await widget.runWork(
-        arbitratedCalibrationWork(bytes, face, learned: widget.learnedRim),
+        arbitratedCalibrationWork(
+          bytes,
+          face,
+          learned: widget.learnedRim,
+          learnedConic: widget.learnedConic,
+        ),
       );
       if (!mounted) return;
       final selection = dual?.selection;

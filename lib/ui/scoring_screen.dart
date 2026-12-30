@@ -422,6 +422,7 @@ Widget _targetSection(
                 : null,
             engine: ref.watch(recognitionEngineProvider),
             learnedRim: ref.watch(learnedRimEstimatorProvider),
+            learnedConic: ref.watch(learnedConicEvidenceProvider),
             lensSize: lensSize,
             markerDiameterMm: markerDiameterMm,
             // Recording follows consent alone (#44): the M0 record

@@ -29,9 +29,12 @@ import '../photos/rectify.dart';
 import 'auto_calibration.dart';
 import 'boundary_refine.dart';
 import 'calibration_agreement.dart';
+import 'conic_bootstrap.dart';
+import 'conic_geometry.dart';
 import 'engine.dart';
 import 'layout_check.dart';
 import 'rim_estimator.dart';
+import 'ring_edge_evidence.dart';
 import 'sheet_calibration.dart';
 import 'target_selection.dart';
 
@@ -187,6 +190,14 @@ CalibrationCandidate? pickCalibrationWinner(
   ];
   if (accepted.isNotEmpty) {
     accepted.sort((a, b) {
+      // The learned conic, when its own gates and the verify gate both
+      // accepted it, outranks the classical proposers: the tap
+      // adjudication measured the classical winners' scale error at
+      // ~7% for gradientVote while the conic is within tapping noise,
+      // and their verdicts do not separate the two.
+      final aConic = a.stage == AutoCalibrationStage.learnedConic;
+      final bConic = b.stage == AutoCalibrationStage.learnedConic;
+      if (aConic != bConic) return aConic ? -1 : 1;
       final byVerdict = _verdictRank(a.verdict)
           .compareTo(_verdictRank(b.verdict));
       if (byVerdict != 0) return byVerdict;
@@ -204,7 +215,12 @@ CalibrationCandidate? pickCalibrationWinner(
     // The realistic case is the dim photo where both read
     // can't-verify (both accepted) and the tie-break alone would
     // decide between incompatible transforms.
-    if (winner.homography != null && accepted.length > 1) {
+    // A conic winner is never contested by the classical candidates
+    // it was chosen over: they disagree with it by a median 0.14
+    // face radii, which is their error, not the conic's.
+    if (winner.stage != AutoCalibrationStage.learnedConic &&
+        winner.homography != null &&
+        accepted.length > 1) {
       var worstConflict = 0.0;
       for (final other in accepted.skip(1)) {
         if (other.homography == null) continue;
@@ -224,7 +240,9 @@ CalibrationCandidate? pickCalibrationWinner(
   // existing mismatch path (its telemetry is the richer one).
   if (usable.isEmpty) return null;
   return usable.firstWhere(
-    (candidate) => candidate.stage != AutoCalibrationStage.learnedRim,
+    (candidate) =>
+        candidate.stage != AutoCalibrationStage.learnedRim &&
+        candidate.stage != AutoCalibrationStage.learnedConic,
     orElse: () => usable.first,
   );
 }
@@ -257,14 +275,68 @@ CalibrationCandidate _verifyCandidate(
   );
 }
 
-/// Both single-face proposers, arbitrated through the same
+/// The learned conic proposer: the ring-edge evidence through the
+/// two-conic bootstrap, then the same verify/refine gate as the
+/// others. A bootstrap whose own gates reject the evidence declines
+/// without a homography — the classical candidates stand.
+CalibrationCandidate _conicCandidate(
+  RingEdgeEvidence evidence,
+  img.Image photo,
+  TargetFace face,
+  int resolution,
+) {
+  const stage = AutoCalibrationStage.learnedConic;
+  final ConicBootstrapResult? result;
+  try {
+    result = evidence.calibrate(photo);
+  } on Object catch (error) {
+    return CalibrationCandidate(stage: stage, failureReason: '$error');
+  }
+  if (result == null) {
+    return const CalibrationCandidate(
+      stage: stage,
+      failureReason: 'the ring-edge evidence supports no transform',
+    );
+  }
+  if (!result.accepted) {
+    final limits = {
+      'inc_p95': maxIncidenceP95,
+      'stability': maxStability,
+      'layout_median': maxLayoutMedian,
+      'inner_p95': maxInnerLayoutP95,
+    };
+    final failed = [
+      for (final entry in limits.entries)
+        if (result.gates[entry.key]! > entry.value)
+          '${entry.key} ${result.gates[entry.key]!.toStringAsFixed(4)}'
+              ' > ${entry.value}',
+    ];
+    return CalibrationCandidate(
+      stage: stage,
+      failureReason: 'conic gates failed: ${failed.join(', ')}',
+    );
+  }
+  return _verifyCandidate(
+    stage,
+    Homography.fromMatrix(alignToCardinalGauge(result.estimate)),
+    null,
+    photo,
+    face,
+    resolution,
+  );
+}
+
+/// The single-face proposers, arbitrated through the same
 /// verify/refine gate. Multi-spot faces never come here (the sheet
-/// fit owns their geometry). A null [learned] — the model asset
-/// unavailable — degenerates to the classical chain alone.
+/// fit owns their geometry). A null [learned] or [learnedConic] — the
+/// model asset unavailable, or the conic's feature flag off —
+/// leaves that proposer out; with both null this is the classical
+/// chain alone.
 FutureOr<ArbitratedCalibrationResult?> Function() arbitratedCalibrationWork(
   Uint8List bytes,
   TargetFace face, {
   RimEstimator? learned,
+  RingEdgeEvidence? learnedConic,
 }) => () {
   final photo = decodePhotoBytes(bytes);
   if (photo == null) return null;
@@ -290,6 +362,8 @@ FutureOr<ArbitratedCalibrationResult?> Function() arbitratedCalibrationWork(
         face,
         resolution,
       ),
+    if (learnedConic != null)
+      _conicCandidate(learnedConic, photo, face, resolution),
   ];
 
   return ArbitratedCalibrationResult(

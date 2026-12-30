@@ -29,6 +29,7 @@ import '../recognition/learned_rim.dart';
 import '../recognition/open_cv_engine.dart';
 import '../recognition/peak_engine.dart';
 import '../recognition/rim_estimator.dart';
+import '../recognition/ring_edge_evidence.dart';
 
 import 'impact_marker.dart';
 import 'magnifier_lens.dart';
@@ -544,6 +545,32 @@ final learnedRimEstimatorProvider = Provider<RimEstimator?>((ref) {
   final model = ref.watch(rimModelBytesProvider);
   return model.maybeWhen(
     data: (bytes) => LearnedRimEstimator(inference: learnedRimInference(bytes)),
+    orElse: () => null,
+  );
+});
+
+/// Whether the learned conic calibration (ring-edge net → two-conic
+/// bootstrap) joins automatic calibration as a third proposer.
+/// Experimental and off by default: build with
+/// `--dart-define=LEARNED_CONIC=true` to try it.
+const bool learnedConicEnabled = bool.fromEnvironment('LEARNED_CONIC');
+
+/// Both ring-edge artifacts, loaded on the main isolate; only read
+/// when [learnedConicEnabled].
+final ringEdgeModelBytesProvider = FutureProvider<(Uint8List, Uint8List)>(
+  (ref) => loadRingEdgeModelAssets(),
+);
+
+/// The learned conic evidence when the flag is on and both assets are
+/// ready; null otherwise, which leaves the proposer out.
+final learnedConicEvidenceProvider = Provider<RingEdgeEvidence?>((ref) {
+  if (!learnedConicEnabled) return null;
+  final models = ref.watch(ringEdgeModelBytesProvider);
+  return models.maybeWhen(
+    data: (bytes) => RingEdgeEvidence(
+      photoInference: ringEdgeInference(bytes.$1),
+      faceInference: ringEdgeInference(bytes.$2),
+    ),
     orElse: () => null,
   );
 });
