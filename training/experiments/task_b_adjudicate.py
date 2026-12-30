@@ -1,0 +1,123 @@
+"""Adjudicate production vs learned-edge calibration with hand-placed taps.
+
+On real FITA photos there is no ground truth for the face homography,
+and rim taps alone mostly test the rim fit, which the cardinal-point
+estimators satisfy by construction. So each photo is
+tapped twice: four points on the outer rim (face radius 1.0) and four
+points on the blue/black boundary (radius 0.6, the outer edge of ring 5).
+A homography is then scored by how far the mapped taps land from their
+radius, in rings (1 ring = 0.1 face radius).
+
+Usage (from training/):
+  uv run python -m experiments.task_b_adjudicate pack
+  uv run python -m tools.annotate ../debug_out/annotation/adjudicate/manifest.json
+  uv run python -m experiments.task_b_adjudicate score
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import torch
+
+from experiments.task_b_conic_vs_production import _matrix
+from tools.annotation_pack import _item, write_pack
+
+REPO = Path(__file__).resolve().parents[2]
+DEBUG = REPO / "debug_out"
+PACK = DEBUG / "annotation" / "adjudicate"
+COMPARE = DEBUG / "taskb-compare"
+LEARNED = DEBUG / "task-b-ring-edge-head" / "gates_learned_thr0.5.json"
+PHOTOS = REPO / "debug_photos" / "archery-target-fita-60cm"
+# Learned-edge conic accepted on all of these. 441 and 476 are controls
+# where production already agrees with it; the rest disagree by 0.1 to 0.36.
+PHOTO_IDS = (116, 441, 475, 477, 478, 12, 123, 194, 165, 476)
+RINGS = {"rim": 1.0, "r06": 0.6}
+NOTES = {
+    "rim": "RIM: four points on the OUTER edge of the white ring (top, "
+    "right, bottom, left).",
+    "r06": "RING 0.6: four points on the blue/black boundary (outer edge of "
+    "the blue ring), top, right, bottom, left.",
+}
+
+
+def build_pack() -> None:
+    items = []
+    for number in PHOTO_IDS:
+        path = PHOTOS / f"{number}.jpeg"
+        for key in RINGS:
+            item = _item(
+                f"fita-{number}-{key}",
+                path,
+                face_type="single",
+                source_id=f"fita-{number}",
+                spot=0,
+            )
+            item["initial"]["note"] = NOTES[key]
+            items.append(item)
+    manifest = {"version": 1, "kind": "rim-eval", "items": items}
+    print("wrote", write_pack(manifest, PACK))
+
+
+def tap_error(taps, matrix: torch.Tensor, radius: float) -> list[float]:
+    pts = torch.tensor(taps, dtype=torch.float64)
+    homogeneous = torch.cat([pts, torch.ones(len(pts), 1, dtype=torch.float64)], 1)
+    mapped = (matrix @ homogeneous.T).T
+    xy = mapped[:, :2] / mapped[:, 2:3]
+    return [abs(float(v) - radius) / 0.1 for v in xy.norm(dim=1)]
+
+
+def score() -> None:
+    state = json.loads((PACK / "annotations.json").read_text())["items"]
+    production = {
+        r["id"]: r
+        for r in json.loads((COMPARE / "production.json").read_text())["rows"]
+    }
+    learned = json.loads(LEARNED.read_text())
+    print("error in rings (mean / max over 4 taps); 1 ring = 0.1 face radius")
+    print(f"{'photo':8} {'ring':5} {'production':>16} {'learned conic':>16}  winner")
+    totals: dict[str, list[float]] = {"production": [], "learned": []}
+    for number in PHOTO_IDS:
+        name = f"fita/{number}.jpeg"
+        winner = production[name]["winner"]
+        estimators = {
+            "production": _matrix(winner),
+            "learned": torch.tensor(
+                learned[name]["matrix"], dtype=torch.float64
+            ).reshape(3, 3),
+        }
+        for key, radius in RINGS.items():
+            entry = state.get(f"fita-{number}-{key}", {})
+            taps = entry.get("rim", [])
+            if entry.get("status") != "ok" or len(taps) != 4:
+                print(f"{number:<8} {key:5} not annotated")
+                continue
+            cells = {}
+            for label, matrix in estimators.items():
+                errors = tap_error(taps, matrix, radius)
+                cells[label] = f"{sum(errors) / 4:5.2f} / {max(errors):5.2f}"
+                if key == "r06":
+                    totals[label].extend(errors)
+            print(
+                f"{number:<8} {key:5} {cells['production']:>16} "
+                f"{cells['learned']:>16}  {winner['stage']}/{winner['verdict']}"
+            )
+    for label, errors in totals.items():
+        if errors:
+            mean = sum(errors) / len(errors)
+            print(
+                f"ring 0.6 mean error, {label}: {mean:.2f} rings ({len(errors)} taps)"
+            )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("pack", "score"))
+    args = parser.parse_args()
+    build_pack() if args.command == "pack" else score()
+
+
+if __name__ == "__main__":
+    main()
