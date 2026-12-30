@@ -186,8 +186,10 @@ class AnnotationStore:
         }
 
     def save_item(self, payload: dict[str, object]) -> dict[str, object]:
+        if not isinstance(payload, dict):
+            raise ValueError("payload must be an object")
         item_id = payload.get("id")
-        if item_id not in self.by_id:
+        if not isinstance(item_id, str) or item_id not in self.by_id:
             raise ValueError(f"unknown item: {item_id!r}")
         annotation = self._validate(self.by_id[item_id], payload)
         self.state["items"][item_id] = annotation
@@ -199,7 +201,8 @@ class AnnotationStore:
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(self.state, indent=2) + "\n")
         temporary.replace(self.path)
-        with self.export_path.open("w") as handle:
+        export_temporary = self.export_path.with_suffix(".jsonl.tmp")
+        with export_temporary.open("w") as handle:
             for item in self.items:
                 annotation = self.state["items"].get(
                     item["id"], self._default(item)
@@ -215,6 +218,7 @@ class AnnotationStore:
                     **annotation,
                 }
                 handle.write(json.dumps(record) + "\n")
+        export_temporary.replace(self.export_path)
 
 
 class AnnotatorServer(ThreadingHTTPServer):
@@ -231,6 +235,21 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:
         return
 
+    def _local_origin_only(self) -> bool:
+        """Refuses requests a hostile web page could send to this
+        loopback port: a rebound DNS name in ``Host``, or a foreign
+        ``Origin`` on a cross-site form or fetch."""
+        port = self.server.server_port
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in hosts or (
+            origin is not None
+            and origin not in {f"http://{host}" for host in hosts}
+        ):
+            self._json(403, {"error": "forbidden"})
+            return False
+        return True
+
     def _send(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -243,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(payload).encode(), "application/json")
 
     def do_GET(self) -> None:
+        if not self._local_origin_only():
+            return
         if self.path in ("/", "/index.html"):
             html = Path(__file__).with_name("annotator.html").read_bytes()
             self._send(200, html, "text/html; charset=utf-8")
@@ -272,10 +293,15 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
+        if not self._local_origin_only():
+            return
         if self.path != "/api/save":
             self._json(404, {"error": "not found"})
             return
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
         if length <= 0 or length > MAX_POST_BYTES:
             self._json(400, {"error": "invalid body size"})
             return
@@ -284,6 +310,9 @@ class Handler(BaseHTTPRequestHandler):
             annotation = self.server.store.save_item(payload)
         except (ValueError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
+            return
+        except TypeError:
+            self._json(400, {"error": "malformed annotation"})
             return
         self._json(200, {"ok": True, "annotation": annotation})
 
