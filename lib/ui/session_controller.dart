@@ -45,10 +45,9 @@ final transientPhotoStoreProvider = Provider<TransientPhotoStore>(
 /// Where photos live (2026-12-19 privacy decision: photos exist on
 /// device only to share or to debug): on disk when the user
 /// consented to the recognition-data program (the photos are the
-/// upload backlog) or flipped the developer keep-photos switch
-/// (recognition debugging wants the raw material); otherwise in
-/// memory for the session, dying with the process — nothing ever
-/// touches disk without one of the two. The capture and scoring
+/// upload backlog); otherwise in memory for the session, dying with
+/// the process — nothing ever touches disk without consent. The
+/// capture and scoring
 /// flows are unchanged: the photo-scoring UI already falls back to
 /// the face view when bytes are missing, so the one loss is
 /// resuming an interrupted end's photo scoring after a process kill
@@ -100,7 +99,7 @@ final uploadScreenerProvider = Provider<UploadScreener>((ref) {
 /// credential store's endpoint/token resolution (stored override →
 /// baked token → official default). Consumption (2026-12-19): the
 /// share-backlog retention deletes fully-resolved entries, rows
-/// before files, held by the developer keep-photos switch.
+/// before files.
 final uploadQueueProvider = Provider<UploadQueue>((ref) {
   final queue = UploadQueue(
     photos: ref.watch(durablePhotoStoreProvider),
@@ -114,8 +113,8 @@ final uploadQueueProvider = Provider<UploadQueue>((ref) {
     // re-agrees to the current terms.
     consent: () async =>
         (await ref.read(settingsProvider.future)).consentReceipt,
-    // #72: the queue's console voice rides the developer-mode gate —
-    // debugPrint is not stripped from release builds.
+    // #72: the queue's console voice stays off — debugPrint is not
+    // stripped from release builds.
     verboseLogging: () => false,
     appVersion: () async =>
         appVersionString(await ref.read(packageInfoProvider.future)),
@@ -499,7 +498,7 @@ class SessionController extends Notifier<ScoringSession?> {
   /// corpus capture) and kicks the upload queue (#44): recording
   /// follows consent, and a consented device's fresh sidecar is the
   /// queue's next work. Recording must never disturb scoring:
-  /// failures are logged in developer mode and swallowed.
+  /// failures are swallowed.
   Future<void> appendRunRecord(RunRecord record) async {
     try {
       await ref
