@@ -122,6 +122,18 @@ class RingEdgeEvidence {
   /// The edge probability a ray peak needs to count.
   final double threshold;
 
+  /// The learned conic calibration of [photo]: the photo-pass points
+  /// through the two-conic bootstrap, with the layout pass as its
+  /// final gate. Null when the evidence supports no transform.
+  ConicBootstrapResult? calibrate(img.Image photo) {
+    final points = photoPoints(photo);
+    if (points == null) return null;
+    return conicBootstrap(
+      points.rings,
+      (estimate) => layoutDisplacements(photo, estimate),
+    );
+  }
+
   /// The photo pass: the ring centre and the points per ring, in photo
   /// pixels, or null when the maps carry no ring structure.
   RingEdgePoints? photoPoints(img.Image photo) {
