@@ -262,6 +262,28 @@ class _HexDensityPainter extends CustomPainter {
         ..strokeWidth = 1.2
         ..color = outline,
     );
+    // A blank bale has no rings to neutralize — the outline above
+    // is the bale, and the aiming point carries over as lines so
+    // the density field stays readable against the same reference
+    // the archer aimed at (#193).
+    if (face.blankBale) {
+      final aim = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = outline.withValues(alpha: 0.7);
+      const arm = 6.0;
+      canvas.drawLine(
+        center - const Offset(arm, 0),
+        center + const Offset(arm, 0),
+        aim,
+      );
+      canvas.drawLine(
+        center - const Offset(0, arm),
+        center + const Offset(0, arm),
+        aim,
+      );
+      return;
+    }
     for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
       final outer = radius * face.zoneOuterRadiusFraction(zone);
       canvas.drawCircle(
