@@ -192,6 +192,17 @@ void main() {
       expect(LearnedArrowEngine.peakThresholdFor(spot), 0.35);
     });
 
+    test('four rotations use the lower face-dependent threshold', () {
+      const spot = TargetFace(
+        id: 'spot',
+        name: 'Spot',
+        diameterCm: 20,
+        zoneCount: 5,
+      );
+      expect(LearnedArrowEngine.peakThresholdFor(face, rotations: 4), 0.20);
+      expect(LearnedArrowEngine.peakThresholdFor(spot, rotations: 4), 0.25);
+    });
+
     test('face policy applies unless explicitly overridden', () async {
       const size = 512;
       const grid = 256;
@@ -460,6 +471,36 @@ void main() {
         await engine.detectArrows(RecognitionImage(image: image, face: face));
 
         expect(calls, 1);
+      });
+
+      test('the default threshold follows the rotation count', () async {
+        final image = img.Image(width: 512, height: 512, numChannels: 3);
+        image.setPixelRgb(300, 100, 255, 255, 255);
+        // A peak of 0.22 clears the rotated 0.20 but not the single 0.25.
+        Future<(Float32List, Float32List)> weakNet(
+          Uint8List rgb,
+          int size,
+        ) async {
+          final (heat, offset) = await perfectNet(rgb, size);
+          for (var i = 0; i < heat.length; i++) {
+            heat[i] *= 0.22;
+          }
+          return (heat, offset);
+        }
+
+        Future<int> found(int rotations) async {
+          final engine = LearnedArrowEngine(
+            inference: weakNet,
+            rotations: rotations,
+          );
+          final candidates = await engine.detectArrows(
+            RecognitionImage(image: image, face: face),
+          );
+          return candidates.length;
+        }
+
+        expect(await found(1), 0);
+        expect(await found(4), 1);
       });
     });
   });

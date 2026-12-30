@@ -77,11 +77,24 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   /// The 20 cm five-ring spot operating point.
   static const double spotPeakThreshold = 0.35;
 
-  /// The validated operating point for [face].
-  static double peakThresholdFor(TargetFace face) =>
-      face.diameterCm == 20 && face.zoneCount == 5
-      ? spotPeakThreshold
-      : defaultPeakThreshold;
+  /// The full-size-face operating point with [rotations] = 4. Fusing
+  /// four maps suppresses spurious peaks, so recall can be recovered
+  /// at a lower threshold. Picked on the 33-face pack, so optimistic.
+  static const double rotatedPeakThreshold = 0.20;
+
+  /// The 20 cm five-ring spot operating point with [rotations] = 4.
+  static const double rotatedSpotPeakThreshold = 0.25;
+
+  static bool _isFiveRingSpot(TargetFace face) =>
+      face.diameterCm == 20 && face.zoneCount == 5;
+
+  /// The validated operating point for [face]. With [rotations] = 4
+  /// it is the lower, rotated one.
+  static double peakThresholdFor(TargetFace face, {int rotations = 1}) {
+    final spot = _isFiveRingSpot(face);
+    if (rotations == 1) return spot ? spotPeakThreshold : defaultPeakThreshold;
+    return spot ? rotatedSpotPeakThreshold : rotatedPeakThreshold;
+  }
 
   @override
   RecognitionEngineId get id => RecognitionEngineId.learned;
@@ -122,7 +135,9 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
       heatmap: heatmap,
       offset: offset,
       inputSize: inputSize,
-      peakThreshold: peakThreshold ?? peakThresholdFor(recognition.face),
+      peakThreshold:
+          peakThreshold ??
+          peakThresholdFor(recognition.face, rotations: rotations),
     );
     // Input-pixel → face space, the shared corner-to-corner mapping
     // (a resize maps the recognition image onto `inputSize` exactly,
