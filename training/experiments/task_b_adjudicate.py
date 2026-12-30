@@ -17,12 +17,16 @@ Usage (from training/):
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate-diag-rim/manifest.json
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate-diag-r04/manifest.json
   uv run python -m experiments.task_b_adjudicate score
+  uv run python -m experiments.task_b_adjudicate scale
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import statistics
+from collections import defaultdict
 from pathlib import Path
 
 import torch
@@ -142,11 +146,63 @@ def score() -> None:
                 )
 
 
+def _circle(radius: float, count: int = 48) -> torch.Tensor:
+    angle = torch.arange(count, dtype=torch.float64) * (2 * math.pi / count)
+    return torch.stack(
+        [radius * torch.cos(angle), radius * torch.sin(angle), torch.ones_like(angle)]
+    )
+
+
+def _mapped_norm(candidate: torch.Tensor, learned: torch.Tensor, radius: float):
+    """Mean and spread of ``|candidate(photo point)|`` over the learned
+    conic's circle of ``radius``: 1.0 means the same scale, the spread is
+    the angular distortion."""
+    photo = torch.linalg.inv(learned) @ _circle(radius)
+    mapped = candidate @ photo
+    norms = (mapped[:2] / mapped[2:3]).norm(dim=0)
+    return float(norms.mean()) / radius, float(norms.std())
+
+
+def scale() -> None:
+    """Scale of every production candidate relative to the learned conic,
+    over all FITA photos where the conic is accepted, grouped by stage."""
+    production = {
+        r["id"]: r
+        for r in json.loads((COMPARE / "production.json").read_text())["rows"]
+    }
+    rows: dict[tuple[str, bool], list[tuple[float, float, float]]] = defaultdict(list)
+    for name, record in json.loads(LEARNED.read_text()).items():
+        if not record["accepted"] or not name.startswith("fita"):
+            continue
+        reference = torch.tensor(record["matrix"], dtype=torch.float64).reshape(3, 3)
+        winner = production[name]["winner"]
+        winner_h = _matrix(winner) if winner else None
+        for candidate in production[name]["candidates"]:
+            matrix = _matrix(candidate)
+            if matrix is None:
+                continue
+            rim, spread = _mapped_norm(matrix, reference, 1.0)
+            inner, _ = _mapped_norm(matrix, reference, 0.4)
+            is_winner = winner_h is not None and torch.equal(matrix, winner_h)
+            rows[(candidate["stage"], is_winner)].append((rim, inner, spread))
+    print("production scale relative to the learned conic (1.0 = same)")
+    for (stage, is_winner), values in sorted(rows.items()):
+        rim = sorted(v[0] for v in values)
+        print(
+            f"  {stage:13} {'winner ' if is_winner else 'any    '}n={len(values):3d} "
+            f"rim median {statistics.median(rim):.3f} "
+            f"(IQR {rim[len(rim) // 4]:.3f}-{rim[3 * len(rim) // 4]:.3f}) "
+            f"r0.4 median {statistics.median(v[1] for v in values):.3f} "
+            f"angular std {statistics.median(v[2] for v in values):.3f} "
+            f"within 3%: {sum(abs(x - 1) < 0.03 for x in rim)}"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("pack", "score"))
+    parser.add_argument("command", choices=("pack", "score", "scale"))
     args = parser.parse_args()
-    build_pack() if args.command == "pack" else score()
+    {"pack": build_pack, "score": score, "scale": scale}[args.command]()
 
 
 if __name__ == "__main__":
