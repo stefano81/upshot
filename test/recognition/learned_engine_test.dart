@@ -273,6 +273,30 @@ void main() {
       expect(candidates[2].x, closeTo(2 * 301 / (size - 1) - 1, 1e-9));
       expect(candidates[2].y, closeTo(2 * 401 / (size - 1) - 1, 1e-9));
     });
+    test('collapses a plateau and near-duplicates within 5 mm', () async {
+      const size = 512;
+      const grid = 256;
+      const cells = grid * grid;
+      const plateau = 100 * grid + 40; // two equal adjacent cells, 2 px apart
+      const far = 200 * grid + 150;
+      final heat = Float32List(cells);
+      heat[plateau] = 0.90;
+      heat[plateau + 1] = 0.90;
+      heat[far] = 0.60;
+      final image = img.Image(width: size, height: size, numChannels: 3);
+      image.setPixelRgb(0, 0, 255, 255, 255);
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (heat, Float32List(2 * cells)),
+      );
+
+      final candidates = await engine.detectArrows(
+        RecognitionImage(image: image, face: face),
+      );
+
+      expect(candidates, hasLength(2));
+      expect(candidates[0].confidence, closeTo(0.90, 1e-6));
+      expect(candidates[1].confidence, closeTo(0.60, 1e-6));
+    });
 
     test(
       'feeds the seam resized row-major RGB and decodes nothing on silence',
