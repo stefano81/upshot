@@ -81,6 +81,7 @@ Future<void> main() async {
           inferenceUs += watch.elapsedMicroseconds;
           return out;
         },
+        releaseInference: net.close,
         rotations: rotations,
       );
       // Warm-up: model load and first-run allocation stay out of the timing.
@@ -93,6 +94,8 @@ Future<void> main() async {
           inferenceUs = 0;
           final watch = Stopwatch()..start();
           await engine.detectArrows(RecognitionImage(image: image, face: face));
+          // One run per photo, as in production: the model is recompiled.
+          engine.release();
           totalMs.add(watch.elapsedMicroseconds / 1000);
           inferenceMs.add(inferenceUs / 1000);
         }

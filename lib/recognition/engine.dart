@@ -92,6 +92,18 @@ abstract interface class ArrowRecognitionEngine {
   Future<List<ArrowCandidate>> detectArrows(RecognitionImage image);
 }
 
+/// An engine that holds native resources while a recognition run is
+/// in flight. The run calls [release] when it ends, on every path.
+abstract interface class ReleasableEngine implements ArrowRecognitionEngine {
+  /// Releases what the engine kept between calls. Safe to call twice.
+  void release();
+}
+
+/// Releases [engine] if it holds native resources.
+void releaseEngine(ArrowRecognitionEngine engine) {
+  if (engine is ReleasableEngine) engine.release();
+}
+
 /// Rectification resolution for [face]: sized so an arrow hole spans
 /// at least [minHoleDiameterPx] pixels — both detectors need roughly
 /// that much to separate a hole from noise — clamped to a sane band

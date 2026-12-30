@@ -99,7 +99,7 @@ List<ArrowCandidate> mergeHybridCandidates({
 /// Runs two engines concurrently and fuses their candidates. The
 /// primary is the classical incumbent; the secondary is the learned
 /// AI engine. Both remain selectable on their own in settings.
-class HybridArrowEngine implements ArrowRecognitionEngine {
+class HybridArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   const HybridArrowEngine({
     required this.primary,
     required this.secondary,
@@ -115,6 +115,12 @@ class HybridArrowEngine implements ArrowRecognitionEngine {
 
   @override
   RecognitionEngineId get id => RecognitionEngineId.hybrid;
+
+  @override
+  void release() {
+    releaseEngine(primary);
+    releaseEngine(secondary);
+  }
 
   @override
   Future<List<ArrowCandidate>> detectArrows(

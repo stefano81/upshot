@@ -508,13 +508,25 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
 
   LearnedArrowEngine learnedEngine() {
     final model = ref.watch(learnedModelBytesProvider);
-    return LearnedArrowEngine(
-      inference: model.maybeWhen(
-        data: learnedInference,
-        error: (error, _) =>
-            decliningInference('the model asset could not be loaded ($error)'),
-        orElse: () =>
-            decliningInference('the model is still loading — recognize again'),
+    return model.maybeWhen(
+      data: (bytes) {
+        // `close` rides along: the recognition run releases the compiled
+        // model through it when the isolate's work ends.
+        final net = learnedInference(bytes);
+        return LearnedArrowEngine(
+          inference: net.call,
+          releaseInference: net.close,
+        );
+      },
+      error: (error, _) => LearnedArrowEngine(
+        inference: decliningInference(
+          'the model asset could not be loaded ($error)',
+        ),
+      ),
+      orElse: () => LearnedArrowEngine(
+        inference: decliningInference(
+          'the model is still loading — recognize again',
+        ),
       ),
     );
   }

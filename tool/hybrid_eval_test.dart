@@ -187,7 +187,7 @@ class _PolicyEngine implements ArrowRecognitionEngine {
     final face = recognition.face;
     final isSpot = face.diameterCm == 20 && face.zoneCount == 5;
     final ai = LearnedArrowEngine(
-      inference: learnedInference(bytes),
+      inference: learnedInference(bytes).call,
       peakThreshold: isSpot ? spotThreshold : fullThreshold,
     );
     if (!hybrid) return ai.detectArrows(recognition);
@@ -233,7 +233,7 @@ Future<void> main() async {
 
     ArrowRecognitionEngine ai(Uint8List bytes, double threshold) =>
         LearnedArrowEngine(
-          inference: learnedInference(bytes),
+          inference: learnedInference(bytes).call,
           peakThreshold: threshold,
         );
     ArrowRecognitionEngine hybrid(
@@ -281,7 +281,7 @@ Future<void> main() async {
         for (final rotations in [1, 4]) {
           engines['ai-nms-rot$rotations-$threshold'] = _NmsEngine(
             LearnedArrowEngine(
-              inference: learnedInference(currentBytes),
+              inference: learnedInference(currentBytes).call,
               peakThreshold: threshold,
               rotations: rotations,
             ),

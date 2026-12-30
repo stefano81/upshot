@@ -58,9 +58,10 @@ typedef ArrowNetInference =
 typedef HeatmapDetection = ({double x, double y, double confidence});
 
 /// The learned engine: `ArrowHeatmapNet` behind [ArrowNetInference].
-class LearnedArrowEngine implements ArrowRecognitionEngine {
+class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   LearnedArrowEngine({
     required this.inference,
+    this.releaseInference,
     this.inputSize = 512,
     this.peakThreshold,
     this.rotations = 1,
@@ -115,6 +116,13 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   /// in the original frame (see [fuseRotatedMaps]). Costs that many
   /// inference passes.
   final int rotations;
+
+  /// Called when a recognition run ends: releases what [inference]
+  /// kept between calls. Null for inferences that keep nothing.
+  final void Function()? releaseInference;
+
+  @override
+  void release() => releaseInference?.call();
 
   @override
   Future<List<ArrowCandidate>> detectArrows(
