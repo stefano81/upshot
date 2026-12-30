@@ -77,3 +77,34 @@ def test_summarize_counts():
     assert metrics["precision"] == pytest.approx(0.8)
     assert metrics["recall"] == pytest.approx(0.8)
     assert metrics["f1"] == pytest.approx(0.8)
+
+def test_source_split_warns_when_unlisted_variants_straddle_partitions():
+    # "-sideview" is not in the suffix list, so "p3-sideview" is its
+    # own group; if it lands apart from "p3" the same physical photo
+    # sits in two partitions and the split must say so.
+    samples = [
+        (
+            {"source_id": f"p{index}{suffix}", "face_type": "single"},
+            [],
+        )
+        for index in range(6)
+        for suffix in ("", "-sideview")
+    ]
+
+    with pytest.warns(UserWarning, match="may be one physical photo"):
+        split_sources(SimpleNamespace(samples=samples), seed=7)
+
+
+def test_source_split_is_quiet_when_variants_share_a_group(recwarn):
+    samples = [
+        (
+            {"source_id": f"p{index}{suffix}", "face_type": "single"},
+            [],
+        )
+        for index in range(6)
+        for suffix in ("-auto", "-rim")
+    ]
+
+    split_sources(SimpleNamespace(samples=samples), seed=7)
+
+    assert not [w for w in recwarn if issubclass(w.category, UserWarning)]
