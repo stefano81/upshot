@@ -111,6 +111,7 @@ const _databaseEntry = 'archery_scorer.sqlite';
 const _photosPrefix = 'photos/';
 const _sidecarSuffix = '.runs.json';
 const _photoSuffix = '.jpg';
+final _sha256Hex = RegExp(r'^[0-9a-f]{64}$');
 
 /// Writes the full backup archive and returns it. The caller owns
 /// the file (typically the share sheet next); [tempDirectory] must
@@ -267,6 +268,11 @@ Future<BackupManifest> restoreBackup({
           0,
           basename.length - _sidecarSuffix.length,
         );
+        // Sidecars are named by the photo's sha-256; anything else
+        // would become an arbitrary file name in the photo store.
+        if (!_sha256Hex.hasMatch(hash)) {
+          throw const BackupException(BackupFailureReason.corrupt);
+        }
         final decoded = jsonDecode(utf8.decode(_bytesOf(entry)));
         if (decoded is! List) {
           throw const BackupException(BackupFailureReason.corrupt);
