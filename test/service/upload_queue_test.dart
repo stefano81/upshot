@@ -821,6 +821,83 @@ void main() {
     },
   );
 
+  group('layout-check and selection telemetry', () {
+    // A run outside the ~10% clean subsample: only its layout
+    // mismatch makes it upload-worthy.
+    String runIdOutsideSubsample() {
+      for (var i = 0; ; i++) {
+        final id = 'cccccccc-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+        if (sha256.convert(utf8.encode(id)).bytes[0] >= 26) return id;
+      }
+    }
+
+    RunRecord mismatchRecord() {
+      final record = _record(
+        runIdOutsideSubsample(),
+        interesting: false,
+        layoutChecks: const [
+          RunLayoutCheck(
+            spot: 0,
+            verdict: RunLayoutCheckVerdict.mismatch,
+            reason: 'gold→red at 0.40, want 0.20',
+            unclassifiableShare: 0.16,
+            measured: {'R': 0.4},
+          ),
+        ],
+        selection: const RunSelection(
+          candidates: [],
+          winner: -1,
+          margin: 0,
+          ambiguous: false,
+          relaxed: true,
+        ),
+      );
+      return RunRecord(
+        runId: record.runId,
+        recordedAt: record.recordedAt,
+        engine: record.engine,
+        photo: RunPhoto(
+          contentHash: photoHash,
+          width: record.photo.width,
+          height: record.photo.height,
+        ),
+        calibration: record.calibration,
+        candidates: record.candidates,
+        arrows: record.arrows,
+        layoutChecks: record.layoutChecks,
+        selection: record.selection,
+        context: record.context,
+      );
+    }
+
+    test('the uploaded record carries them', () async {
+      photos.runRecordsByHash[photoHash] = [mismatchRecord()];
+      await queue.process();
+
+      final body = jsonDecode(client.uploadRunBodies.single) as Map;
+      expect(body['layoutChecks'], isNotNull);
+      expect(body['selection'], isNotNull);
+    });
+
+    test(
+      'a transient failure keeps them, so the retry still uploads',
+      () async {
+        photos.runRecordsByHash[photoHash] = [mismatchRecord()];
+        client.runFailure = ApiException(0, null, 'offline');
+        await queue.process();
+
+        final kept = photos.runRecordsByHash[photoHash]!.single;
+        expect(kept.layoutChecks, isNotNull);
+        expect(kept.selection, isNotNull);
+
+        client.runFailure = null;
+        queueClock = () => DateTime.now().add(const Duration(days: 2));
+        await queue.process();
+        expect(client.uploadRunBodies, hasLength(2));
+      },
+    );
+  });
+
   test('revocation drops pending entries, keeps uploaded markers', () async {
     final uploaded = sidecarRecord();
     final pending = _record('00000000-0000-4000-8000-000000000009');

@@ -785,6 +785,8 @@ extension _RunRecordUploadOps on RunRecord {
     calibration: calibration,
     candidates: candidates,
     arrows: arrows,
+    layoutChecks: layoutChecks,
+    selection: selection,
     context: context,
   );
 
@@ -803,6 +805,8 @@ extension _RunRecordUploadOps on RunRecord {
     calibration: calibration,
     candidates: candidates,
     arrows: arrows,
+    layoutChecks: layoutChecks,
+    selection: selection,
     context: context,
   );
 
@@ -821,6 +825,8 @@ extension _RunRecordUploadOps on RunRecord {
     calibration: calibration,
     candidates: candidates,
     arrows: arrows,
+    layoutChecks: layoutChecks,
+    selection: selection,
     context: context,
   );
 
@@ -839,6 +845,8 @@ extension _RunRecordUploadOps on RunRecord {
     calibration: calibration,
     candidates: candidates,
     arrows: arrows,
+    layoutChecks: layoutChecks,
+    selection: selection,
     context: context,
   );
 }
