@@ -425,6 +425,74 @@ Matrix3 cardinalFromPoints(List<Point2> points, {double radius = 1.0}) {
   ]).matrix;
 }
 
+/// [estimate] (photo → face) with its face frame rotated, and
+/// mirrored when needed, to the cardinal gauge the other proposers
+/// use: the photo-frame extremes of the ring at [radius] (top, right,
+/// bottom, left) land on the face's cardinal points.
+///
+/// Two concentric rings fix the face only up to a rotation and a
+/// reflection about its centre. Radial scoring is blind to that gauge,
+/// but the rectified face fed to the hole detector and the overlays
+/// drawn on the photo are not.
+Matrix3 alignToCardinalGauge(Matrix3 estimate, {double radius = 1.0}) {
+  final inverse = Homography.fromMatrix(estimate).inverse;
+  const samples = 720;
+  final faceRing = [
+    for (var i = 0; i < samples; i++)
+      (
+        radius * math.cos(2 * math.pi * i / samples),
+        radius * math.sin(2 * math.pi * i / samples),
+      ),
+  ];
+  final photoRing = [for (final (x, y) in faceRing) inverse.apply(x, y)];
+  var top = photoRing.first;
+  var right = photoRing.first;
+  var bottom = photoRing.first;
+  var left = photoRing.first;
+  for (final p in photoRing) {
+    if (p.$2 < top.$2) top = p;
+    if (p.$1 > right.$1) right = p;
+    if (p.$2 > bottom.$2) bottom = p;
+    if (p.$1 < left.$1) left = p;
+  }
+  final cardinal = Homography.fromMatrix(
+    cardinalFromPoints([top, right, bottom, left], radius: radius),
+  );
+  final target = [for (final (x, y) in photoRing) cardinal.apply(x, y)];
+
+  // The rotation (after an optional mirror) taking the estimate's
+  // face points to where the cardinal convention puts them.
+  var bestCost = double.infinity;
+  var best = const <double>[1, 0, 0, 0, 1, 0, 0, 0, 1];
+  for (final mirror in const [1.0, -1.0]) {
+    var cross = 0.0;
+    var dot = 0.0;
+    for (var i = 0; i < samples; i++) {
+      final ax = faceRing[i].$1;
+      final ay = mirror * faceRing[i].$2;
+      cross += ax * target[i].$2 - ay * target[i].$1;
+      dot += ax * target[i].$1 + ay * target[i].$2;
+    }
+    final angle = math.atan2(cross, dot);
+    final c = math.cos(angle);
+    final s = math.sin(angle);
+    var cost = 0.0;
+    for (var i = 0; i < samples; i++) {
+      final ax = faceRing[i].$1;
+      final ay = mirror * faceRing[i].$2;
+      final dx = c * ax - s * ay - target[i].$1;
+      final dy = s * ax + c * ay - target[i].$2;
+      cost += dx * dx + dy * dy;
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = [c, -s * mirror, 0, s, c * mirror, 0, 0, 0, 1];
+    }
+  }
+  final aligned = _multiply(best, estimate);
+  return [for (final value in aligned) value / aligned[8]];
+}
+
 /// Levenberg–Marquardt on the geometric incidence residuals,
 /// multi-start around [init] (restart 0 is [init] itself, the others
 /// jitter it), returning the best-cost transform with h33 = 1 and its
