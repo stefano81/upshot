@@ -27,4 +27,13 @@ research = [
 package = false
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff.lint]
+# A correctness gate, not a style sweep: syntax errors, pyflakes
+# (undefined names, unused imports/variables) and closures that bind a
+# loop variable late. Formatting is deliberately not enforced here.
+select = ["E9", "F", "B023"]
