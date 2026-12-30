@@ -294,6 +294,29 @@ void main() {
     expect(hash, isNotEmpty);
   });
 
+  test('a sidecar not named by a photo hash is refused', () async {
+    final (sourceDb, _, sourceStore, _) = await seedWorld(sourceDir);
+    final archive = await exportBackup(
+      db: sourceDb,
+      photoStore: sourceStore,
+      tempDirectory: () async => tempDir,
+    );
+    await sourceDb.close();
+
+    final decoded = ZipDecoder().decodeBytes(await archive.readAsBytes());
+    final renamed = Archive();
+    for (final file in decoded.files) {
+      final name = file.name.endsWith('.runs.json')
+          ? 'photos/not-a-hash.runs.json'
+          : file.name;
+      renamed.add(ArchiveFile(name, file.content.length, file.content));
+    }
+    final renamedArchive = File('${tempDir.path}/renamed.zip')
+      ..writeAsBytesSync(ZipEncoder().encodeBytes(renamed));
+
+    await expectRefused(renamedArchive, BackupFailureReason.corrupt);
+  });
+
   test('a photo entry with unsupported compression is refused', () async {
     final (sourceDb, _, sourceStore, hash) = await seedWorld(sourceDir);
     final archive = await exportBackup(
