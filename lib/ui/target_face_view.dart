@@ -350,6 +350,42 @@ class _FacePainter extends CustomPainter {
 
   void _paintFace(Canvas canvas, Offset center) {
     final r = layout.radius;
+    // A blank bale (#193): the straw circle and its aiming point,
+    // nothing else — no rings, no X. The fixed colors follow the
+    // painted WA faces' lead (a bale is straw-colored on any
+    // theme); markers stay visible on the light fill.
+    if (face.blankBale) {
+      canvas.drawCircle(center, r, Paint()..color = const Color(0xFFD8C9AC));
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.black38,
+      );
+      // The aiming point: a center dot with crosshair arms — the
+      // tuning reference every impact is read against. Small on
+      // purpose: it must not be mistaken for a ring.
+      final aim = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.black87;
+      const arm = 10.0;
+      canvas.drawLine(
+        center - const Offset(arm, 0),
+        center + const Offset(arm, 0),
+        aim,
+      );
+      canvas.drawLine(
+        center - const Offset(0, arm),
+        center + const Offset(0, arm),
+        aim,
+      );
+      canvas.drawCircle(center, 3, aim..style = PaintingStyle.fill);
+      return;
+    }
     // Zones outside-in: filled circles, largest first.
     for (var zone = face.zoneCount - 1; zone >= 0; zone--) {
       final value = face.zoneValue(zone);
