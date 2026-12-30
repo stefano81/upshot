@@ -63,7 +63,9 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
     required this.inference,
     this.inputSize = 512,
     this.peakThreshold,
-  }) : assert(inputSize > 0 && inputSize % 2 == 0);
+    this.rotations = 1,
+  }) : assert(inputSize > 0 && inputSize % 2 == 0),
+       assert(rotations == 1 || rotations == 4);
 
   /// The full-size-face default. Must match `decode.peak_threshold`
   /// in `assets/models/taska-distilled.json`; 20 cm five-ring spots
@@ -95,13 +97,27 @@ class LearnedArrowEngine implements ArrowRecognitionEngine {
   /// face-dependent policy in [peakThresholdFor] applies.
   final double? peakThreshold;
 
+  /// Test-time augmentation: 1 runs the net once; 4 also runs it on
+  /// the 90°, 180° and 270° turns of the photo and averages the maps
+  /// in the original frame (see [fuseRotatedMaps]). Costs that many
+  /// inference passes.
+  final int rotations;
+
   @override
   Future<List<ArrowCandidate>> detectArrows(
     RecognitionImage recognition,
   ) async {
     final rgb = rgbBytesForInference(recognition.image, size: inputSize);
     if (isFlatImage(rgb)) return const [];
-    final (heatmap, offset) = await inference(rgb, inputSize);
+    final (heatmap, offset) = rotations == 1
+        ? await inference(rgb, inputSize)
+        : fuseRotatedMaps([
+            for (var turns = 0; turns < rotations; turns++)
+              await inference(
+                rotateRgbQuarterTurns(rgb, inputSize, turns),
+                inputSize,
+              ),
+          ], inputSize);
     final detections = decodeHeatmapPeaks(
       heatmap: heatmap,
       offset: offset,
@@ -166,6 +182,74 @@ Uint8List rgbBytesForInference(img.Image image, {required int size}) {
     rgb[i++] = p.b.toInt();
   }
   return rgb;
+}
+
+/// Turns row-major RGB [rgb] (side [size]) by [turns] quarter turns.
+/// One turn moves pixel (x, y) to (y, size − 1 − x), the convention
+/// of the training augmentation (`dihedral_arrow`).
+Uint8List rotateRgbQuarterTurns(Uint8List rgb, int size, int turns) {
+  var current = rgb;
+  for (var t = 0; t < turns % 4; t++) {
+    final next = Uint8List(rgb.length);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        final from = (y * size + x) * 3;
+        final to = ((size - 1 - x) * size + y) * 3;
+        next[to] = current[from];
+        next[to + 1] = current[from + 1];
+        next[to + 2] = current[from + 2];
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+/// Averages head outputs of the net run on [rotateRgbQuarterTurns]
+/// turns 0, 1, … of one photo, in the original frame. Pass `k` is the
+/// photo turned `k` times. Offsets are vectors in the pass frame, so
+/// each is converted to an absolute point, turned back with the exact
+/// point map and re-expressed against the original cell centre.
+(Float32List heatmap, Float32List offset) fuseRotatedMaps(
+  List<(Float32List heatmap, Float32List offset)> passes,
+  int size,
+) {
+  const stride = 2;
+  final grid = size ~/ stride;
+  final cells = grid * grid;
+  final heat = Float32List(cells);
+  final offset = Float32List(2 * cells);
+  for (var turns = 0; turns < passes.length; turns++) {
+    final (passHeat, passOffset) = passes[turns];
+    for (var cy = 0; cy < grid; cy++) {
+      for (var cx = 0; cx < grid; cx++) {
+        // The original cell as seen in the turned frame.
+        var px = cx;
+        var py = cy;
+        for (var t = 0; t < turns; t++) {
+          (px, py) = (py, grid - 1 - px);
+        }
+        final from = py * grid + px;
+        var x = (px + 0.5 + passOffset[from]) * stride;
+        var y = (py + 0.5 + passOffset[cells + from]) * stride;
+        for (var t = 0; t < turns; t++) {
+          (x, y) = (size - 1 - y, x);
+        }
+        final to = cy * grid + cx;
+        heat[to] += passHeat[from];
+        offset[to] += x / stride - (cx + 0.5);
+        offset[cells + to] += y / stride - (cy + 0.5);
+      }
+    }
+  }
+  final n = passes.length;
+  for (var i = 0; i < heat.length; i++) {
+    heat[i] /= n;
+  }
+  for (var i = 0; i < offset.length; i++) {
+    offset[i] /= n;
+  }
+  return (heat, offset);
 }
 
 /// Decodes heatmap and offset tensors into impact centers, the port

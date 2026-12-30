@@ -392,5 +392,75 @@ void main() {
         isFalse,
       );
     });
+
+    group('rotation test-time augmentation', () {
+      // A "perfect net": it finds the one white pixel in whatever frame it
+      // is given and puts a confidence-1 peak with an exact offset on it.
+      // If a pass were turned back wrongly, the four passes would disagree
+      // and the averaged peak would fall to 0.25.
+      Future<(Float32List, Float32List)> perfectNet(
+        Uint8List rgb,
+        int size,
+      ) async {
+        const grid = 256;
+        const cells = grid * grid;
+        var at = 0;
+        while (rgb[at * 3] != 255) {
+          at++;
+        }
+        final x = at % size;
+        final y = at ~/ size;
+        final heat = Float32List(cells);
+        final offset = Float32List(2 * cells);
+        final cell = (y ~/ 2) * grid + x ~/ 2;
+        heat[cell] = 1;
+        offset[cell] = x / 2 - (x ~/ 2 + 0.5);
+        offset[cells + cell] = y / 2 - (y ~/ 2 + 0.5);
+        return (heat, offset);
+      }
+
+      for (final (x, y) in [(300, 100), (5, 400), (511, 0), (256, 257)]) {
+        test('the four turned passes agree on a hole at ($x, $y)', () async {
+          final image = img.Image(width: 512, height: 512, numChannels: 3);
+          image.setPixelRgb(x, y, 255, 255, 255);
+          var calls = 0;
+          final engine = LearnedArrowEngine(
+            inference: (rgb, size) {
+              calls++;
+              return perfectNet(rgb, size);
+            },
+            peakThreshold: 0.5,
+            rotations: 4,
+          );
+
+          final candidates = await engine.detectArrows(
+            RecognitionImage(image: image, face: face),
+          );
+
+          expect(calls, 4);
+          expect(candidates, hasLength(1));
+          expect(candidates.single.confidence, closeTo(1, 1e-6));
+          expect(candidates.single.x, closeTo(2 * x / 511 - 1, 1e-4));
+          expect(candidates.single.y, closeTo(2 * y / 511 - 1, 1e-4));
+        });
+      }
+
+      test('one rotation runs the net once', () async {
+        final image = img.Image(width: 512, height: 512, numChannels: 3);
+        image.setPixelRgb(300, 100, 255, 255, 255);
+        var calls = 0;
+        final engine = LearnedArrowEngine(
+          inference: (rgb, size) {
+            calls++;
+            return perfectNet(rgb, size);
+          },
+          peakThreshold: 0.5,
+        );
+
+        await engine.detectArrows(RecognitionImage(image: image, face: face));
+
+        expect(calls, 1);
+      });
+    });
   });
 }
