@@ -183,6 +183,23 @@ best epoch and exports one candidate plus its face-dependent policy
 (`policy.json`). That artifact has no held-out real split; fresh
 source-disjoint photos are still the acceptance gate.
 
+Because the final fit leaves nothing held out, `experiments/task_a_cv.py`
+repeats that exact recipe once per fold with whole physical sources held
+out, so every reviewed base is scored by a model that never saw it. The
+starting checkpoint is scored on the same photos, which makes the
+real-photo gain a paired difference. It reports micro and macro metrics
+for all / sparse (≤12 holes) / dense / single / spot strata with 95%
+bootstrap intervals over source groups, plus a global threshold sweep:
+
+```bash
+uv run python -m experiments.task_a_cv                 # 5 folds, ~12 min on MPS
+uv run python -m experiments.task_a_cv --reuse         # reuse fold-N/last.pt
+# -> debug_out/task-a-cv/results.json
+```
+
+This estimates the recipe, not the shipped file; fresh source-disjoint
+photos remain the acceptance gate.
+
 ## The readout experiment (#127)
 
 `experiments/readout_comparison.py` compares the production windowed

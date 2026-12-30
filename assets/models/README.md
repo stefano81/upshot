@@ -69,6 +69,9 @@ reviewed photographs from the maintainer's local calibration runs
 (kept out of the repository). It comes from
 `training/experiments/task_a_final_fit.py`, which fits every reviewed
 photo and has no held-out real split, so its sidecar carries no
-validation loss. Treat it as a release candidate: its real-photo gain
-over the synthetic-only model is not yet confirmed on fresh
-source-disjoint photos.
+validation loss. Treat it as a release candidate. Source-grouped 5-fold
+cross-validation of the same recipe on the reviewed bases
+(`training/experiments/task_a_cv.py`, 2026-12-30) measured micro F1 0.46
+against 0.28 for the starting checkpoint (difference 0.18, 95% interval
+0.12 to 0.22, 27 images from 20 source groups); fresh source-disjoint
+photos remain the acceptance gate.
