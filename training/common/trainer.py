@@ -19,6 +19,7 @@ should mean.
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
@@ -64,8 +65,9 @@ class Trainer:
 
     def fit(self, train_loader, val_loader=None) -> list[dict[str, float]]:
         history: list[dict[str, float]] = []
+        scored = False
         for epoch in range(1, self.epochs + 1):
-            train_loss = self._run_epoch(train_loader, train=True)
+            train_loss = self._run_epoch(train_loader, train=True, epoch=epoch)
             row: dict[str, float] = {"epoch": epoch, "train_loss": train_loss}
             if val_loader is not None:
                 val_loss = self._run_epoch(val_loader, train=False)
@@ -76,6 +78,8 @@ class Trainer:
             # best.pt criterion: the caller's metric when given, else
             # the val loss (the pre-metric behavior, unchanged).
             score = metric if metric is not None else row.get("val_loss")
+            if score is not None:
+                scored = True
             if score is not None and score < self.best_val:
                 self.best_val = score
                 self._save("best.pt", epoch, row.get("val_loss"), metric)
@@ -89,6 +93,12 @@ class Trainer:
             suffix = ("  " + "  ".join(parts)) if parts else ""
             print(f"epoch {epoch:3d}  train {train_loss:.4f}{suffix}")
             history.append(row)
+        if scored and self.checkpoint_dir and math.isinf(self.best_val):
+            warnings.warn(
+                "no finite validation score was seen, so best.pt was not "
+                "written; only last.pt holds weights",
+                stacklevel=2,
+            )
         return history
 
     def _eval_metric(self) -> float:
@@ -102,7 +112,7 @@ class Trainer:
         finally:
             self.model.train(was_training)
 
-    def _run_epoch(self, loader, *, train: bool) -> float:
+    def _run_epoch(self, loader, *, train: bool, epoch: int = 0) -> float:
         self.model.train(train)
         if train and self.freeze_bn:
             # Small real-photo fine-tunes can destabilize batch statistics;
@@ -115,11 +125,18 @@ class Trainer:
         with context:
             for batch in loader:
                 loss, _ = self.loss_fn(self.model, batch)
+                value = loss.item()
                 if train:
+                    if not math.isfinite(value):
+                        raise FloatingPointError(
+                            f"non-finite training loss ({value}) in epoch "
+                            f"{epoch}; stopping before the weights are "
+                            "corrupted"
+                        )
                     self.optimizer.zero_grad()
                     loss.backward()
                     self.optimizer.step()
-                total += loss.item()
+                total += value
                 count += 1
         return total / max(count, 1)
 
@@ -133,6 +150,8 @@ class Trainer:
         if self.checkpoint_dir is None:
             return
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        target = self.checkpoint_dir / name
+        temporary = target.with_name(name + ".tmp")
         torch.save(
             {
                 "model": self.model.state_dict(),
@@ -140,5 +159,6 @@ class Trainer:
                 "val_loss": val_loss,
                 "val_metric": val_metric,
             },
-            self.checkpoint_dir / name,
+            temporary,
         )
+        temporary.replace(target)

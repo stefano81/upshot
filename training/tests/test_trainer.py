@@ -111,3 +111,56 @@ def test_trainer_can_freeze_batch_norm_statistics() -> None:
     assert int(bn.num_batches_tracked) == 0
     assert torch.all(bn.running_mean == 0)
     assert torch.all(bn.running_var == 1)
+
+
+def test_trainer_non_finite_training_loss_raises(tmp_path) -> None:
+    batch = [(torch.ones(2, 1), torch.zeros(2, 1))]
+
+    def loss_fn(model: nn.Module, batch_):
+        return model(batch_[0]).mean() * float("nan"), {}
+
+    trainer = Trainer(
+        nn.Linear(1, 1), loss_fn, epochs=2, checkpoint_dir=tmp_path
+    )
+
+    with pytest.raises(FloatingPointError, match="epoch 1"):
+        trainer.fit(batch)
+
+    assert not (tmp_path / "last.pt").exists()
+
+
+def test_trainer_warns_when_no_finite_score_means_no_best(tmp_path) -> None:
+    batch = [(torch.ones(2, 1), torch.zeros(2, 1))]
+
+    def loss_fn(model: nn.Module, batch_):
+        return (model(batch_[0]) ** 2).mean(), {}
+
+    trainer = Trainer(
+        nn.Linear(1, 1),
+        loss_fn,
+        epochs=2,
+        checkpoint_dir=tmp_path,
+        val_metric=lambda _model: float("nan"),
+    )
+
+    with pytest.warns(UserWarning, match="best.pt was not written"):
+        trainer.fit(batch, val_loader=batch)
+
+    assert (tmp_path / "last.pt").exists()
+    assert not (tmp_path / "best.pt").exists()
+
+
+def test_trainer_checkpoints_leave_no_temporary_files(tmp_path) -> None:
+    batch = [(torch.ones(2, 1), torch.zeros(2, 1))]
+
+    def loss_fn(model: nn.Module, batch_):
+        return (model(batch_[0]) ** 2).mean(), {}
+
+    Trainer(
+        nn.Linear(1, 1), loss_fn, epochs=2, checkpoint_dir=tmp_path
+    ).fit(batch, val_loader=batch)
+
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "best.pt",
+        "last.pt",
+    ]
