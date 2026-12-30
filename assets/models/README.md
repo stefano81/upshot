@@ -52,13 +52,23 @@ Task-B pipeline selector; multi-spot faces stay on the sheet fit.
 - Output: one float32 `[1, 4, 2]` tensor — normalized (x, y)
   letterbox coordinates for the photo-frame rim extremes in
   top/right/bottom/left order.
-- The authoritative contract (shapes, decode parameters, provenance,
-  torch-vs-artifact deviation) is the export sidecar produced by
-  `training/rim_estimator/export.py`.
+- The contract (shapes, decode parameters, provenance,
+  torch-vs-artifact deviation) is the sidecar that
+  `training/rim_estimator/export.py` writes next to the artifact; it is
+  not committed for this model, so re-export to regenerate it.
 - sha256:
   `80de656e2349cbdfdf1bff0b909f236480425cfcd23afa901aa830d2a8b45ed1`
 
-Training data is public CC BY / MIT target-face pools; no private
-photos are baked into these weights. The model is experimental: it
-proposes a calibration, and the classical refinement and layout
-verification remain the accept gate.
+`taskb-regression.litert` trains on public CC BY / MIT target-face
+pools; no private photos are baked into its weights. The model is
+experimental: it proposes a calibration, and the classical refinement
+and layout verification remain the accept gate.
+
+`taska-distilled.litert` is different: its real-photo fine-tune uses
+reviewed photographs from the maintainer's local calibration runs
+(kept out of the repository). It comes from
+`training/experiments/task_a_final_fit.py`, which fits every reviewed
+photo and has no held-out real split, so its sidecar carries no
+validation loss. Treat it as a release candidate: its real-photo gain
+over the synthetic-only model is not yet confirmed on fresh
+source-disjoint photos.

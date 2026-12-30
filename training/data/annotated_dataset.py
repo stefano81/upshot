@@ -173,7 +173,12 @@ def dihedral_arrow(image, centers, turns: int, flip: bool):
 
 
 class DihedralArrowDataset(Dataset):
-    """Call-order-seeded dihedral augmentation for Task A."""
+    """Call-order-seeded dihedral augmentation for Task A.
+
+    The seed advances with a per-instance call counter, so use it with
+    ``num_workers=0``: each DataLoader worker holds its own copy of the
+    counter and would repeat the same augmentation sequence.
+    """
 
     def __init__(self, base: Dataset, seed: int = 0):
         self.base = base
