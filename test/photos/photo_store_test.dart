@@ -94,6 +94,19 @@ void main() {
     expect(records.first.calibration.homography, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
   });
 
+  test('concurrent appends to one sidecar are all kept', () async {
+    final hash = await store.put(bytesOf('racing appends'));
+    await Future.wait([
+      for (var i = 0; i < 10; i++)
+        store.appendRunRecord(hash, record('run-$i')),
+    ]);
+
+    final records = await store.runRecords(hash);
+    expect(records.map((r) => r.runId).toSet(), {
+      for (var i = 0; i < 10; i++) 'run-$i',
+    });
+  });
+
   test('unknown hashes have no run records', () async {
     expect(await store.runRecords('0' * 64), isEmpty);
   });
