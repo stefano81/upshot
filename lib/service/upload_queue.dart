@@ -519,8 +519,27 @@ class UploadQueue {
     }
   }
 
+  /// Persists the pass's in-memory [records]. A pass holds its list
+  /// across network calls, so a record appended to the sidecar in the
+  /// meantime (another recognition run on the same photo) is merged
+  /// back in instead of being overwritten; the lock keeps that
+  /// read-merge-write from racing the append itself.
   Future<void> _checkpoint(String contentHash, List<RunRecord> records) =>
-      photos.replaceRunRecords(contentHash, records);
+      withRunRecordLock(contentHash, () async {
+        List<RunRecord> current;
+        try {
+          current = await photos.runRecords(contentHash);
+        } on FormatException {
+          // Corrupt since the pass loaded it: nothing readable to keep.
+          current = const [];
+        }
+        final known = {for (final record in records) record.runId};
+        await photos.replaceRunRecords(contentHash, [
+          ...records,
+          for (final record in current)
+            if (!known.contains(record.runId)) record,
+        ]);
+      });
 
   /// Consumes [hash]'s entry when nothing on its sidecar still
   /// needs the photo: every record uploaded or policy-excluded.
