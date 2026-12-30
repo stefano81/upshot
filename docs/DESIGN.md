@@ -545,6 +545,18 @@ measured against the same scenario.
   and expose no resume path. The migration defaults `ended` to
   false, so pre-#164 sessions keep their existing park/resume
   behavior. Free practice uses the same final-end action.
+- **Training ends skip the duplicate-spot rule** (2026-12-30). The
+  WA rule presumes the competition discipline of one arrow per
+  spot; a free-practice end carrying *more* arrows than the face
+  has spots (a chosen count above the spot count, or unlimited
+  stacking) is deliberate training — tuning, drills, stamina ends —
+  and every arrow keeps its score, however they share spots.
+  Rounds never produce such an end (multi-spot segments cap at the
+  spot count), so competition scoring is untouched, and the 20 cm
+  same-face rule is exempt from the exemption. Like the rule
+  itself the boundary is derived at read time: an end that grows
+  past the spot count un-penalizes retroactively, and undo re-arms
+  it with no restore logic.
 - **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
   interface; the original sketch used presigned URLs minted by a

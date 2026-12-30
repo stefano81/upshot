@@ -797,6 +797,66 @@ void main() {
     );
   });
 
+  // The training-end exemption: free practice stacking arrows on
+  // one spot of a triple face is a drill, not a rule violation —
+  // once the end carries more arrows than the face has spots,
+  // every arrow keeps its score.
+  testWidgets('free practice past the spot count keeps every score', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = await pumpApp(tester);
+
+    // Free practice on the seeded triple face, ends of six.
+    await tester.tap(find.byKey(const ValueKey('home-new-session')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('free-practice-tile')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('free-practice-tile')));
+    await tester.pumpAndSettle();
+    final slider = find.byKey(const ValueKey('arrows-per-end-slider'));
+    await tester.drag(slider, const Offset(400, 0));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('input-mode-toggle')));
+    await tester.pumpAndSettle();
+
+    // Two pairs of taps onto shared spots — four arrows on a
+    // three-spot face. Exact ring values are layout-dependent; the
+    // absence of penalties is not.
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    await tester.tapAt(rect.center);
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(6, 0));
+    await tester.pump();
+    await tester.tapAt(rect.center + const Offset(6, 0));
+    await tester.pump();
+    await tester.tapAt(rect.center);
+    await tester.pump();
+
+    expect(find.text('M'), findsNothing);
+    expect(find.textContaining('was '), findsNothing);
+    expect(repo.sessions.values.single.currentEndArrows, hasLength(4));
+
+    // The fourth arrow was the boundary: behind it, three arrows
+    // on one spot of a three-spot face is a competition-shaped end
+    // again, and the rule re-arms — derived at read time, like the
+    // rule itself, so undo needs no restore. All three taps share
+    // one spot, so two of the three score M.
+    await tester.tap(find.byKey(const ValueKey('undo-last')));
+    await tester.pump();
+    expect(find.text('M'), findsNWidgets(2));
+    expect(find.textContaining('was '), findsNWidgets(2));
+  });
+
   testWidgets('ended sessions are final and read-only in history', (
     tester,
   ) async {

@@ -63,9 +63,14 @@ class ScoredArrow {
 /// never trigger the rule and pass through unchanged, as does
 /// every arrow on a spot no other positioned arrow shares; a
 /// single-spot face (`spotCount` <= 1) returns [arrows] as is.
-/// [sameFace] switches to the Book 4 20 cm rule: all scoring arrows
-/// share one face, so only the lowest scores. Misses are not in
-/// the face and pass through untouched.
+/// So does a **training end** — one carrying more arrows than the
+/// face has spots: the rule presumes the competition discipline
+/// of one arrow per spot, and only free practice can produce such
+/// an end (a chosen count above the spot count, or unlimited
+/// stacking), so there every arrow keeps its score, however the
+/// arrows share spots. [sameFace] switches to the Book 4 20 cm
+/// rule: all scoring arrows share one face, so only the lowest
+/// scores. Misses are not in the face and pass through untouched.
 ///
 /// The input is never mutated and penalized copies keep position,
 /// spot and provenance — hole tracking and the recognition
@@ -77,7 +82,15 @@ List<ScoredArrow> applyDuplicateSpotRule(
   required int spotCount,
   bool sameFace = false,
 }) {
-  if (spotCount <= 1 && !sameFace) return arrows;
+  // The spot-based rule needs a multi-spot face *and* an end that
+  // could still be one arrow per spot: an end past the spot count
+  // is a training end (rounds cap multi-spot segments at the spot
+  // count, so only free practice produces one) and passes through
+  // whole. The 20 cm same-face lane is a ruleset of its own and
+  // always applies.
+  if (!sameFace && (spotCount <= 1 || arrows.length > spotCount)) {
+    return arrows;
+  }
   // Index of the arrow that keeps its score, per spot (or for the
   // whole face when [sameFace] is set): the lowest rank wins, ties
   // keep the earliest arrow.
