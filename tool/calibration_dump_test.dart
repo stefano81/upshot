@@ -16,6 +16,9 @@
 ///
 /// JOBS is a JSON list of `{id, path, face}` with face one of
 /// `face40Single`, `metricFace60`, `metricFace80`, `metricFace122`.
+///
+/// `--dart-define=CONIC=true` adds the learned-conic proposer (the app's
+/// `LEARNED_CONIC` arm) from the ring-edge models in `assets/models`.
 library;
 
 // ignore_for_file: avoid_print
@@ -31,12 +34,15 @@ import 'package:upshot/photos/photo_processing.dart';
 import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/learned_inference.dart';
 import 'package:upshot/recognition/learned_rim.dart';
+import 'package:upshot/recognition/ring_edge_evidence.dart';
 
 const _jobsArg = String.fromEnvironment('JOBS');
 const _outArg = String.fromEnvironment(
   'OUT',
   defaultValue: 'debug_out/taskb-compare/production.json',
 );
+
+const _conicArg = bool.fromEnvironment('CONIC');
 
 const _faces = <String, TargetFace>{
   'face40Single': face40Single,
@@ -67,6 +73,17 @@ Future<void> main() async {
     final model = File(learnedRimModelAsset).readAsBytesSync();
     final learned = LearnedRimEstimator(inference: learnedRimInference(model));
 
+    final conic = _conicArg
+        ? RingEdgeEvidence(
+            photoInference: ringEdgeInference(
+              File('assets/models/ring_edge_640.litert').readAsBytesSync(),
+            ),
+            faceInference: ringEdgeInference(
+              File('assets/models/ring_edge_384.litert').readAsBytesSync(),
+            ),
+          )
+        : null;
+
     final rows = <Map<String, Object?>>[];
     for (final job in jobs) {
       final row = <String, Object?>{'id': job['id'], 'path': job['path']};
@@ -81,6 +98,7 @@ Future<void> main() async {
           bytes,
           _faces[job['face']]!,
           learned: learned,
+          learnedConic: conic,
         )();
         row['ms'] = watch.elapsedMilliseconds;
         row['candidates'] = [
