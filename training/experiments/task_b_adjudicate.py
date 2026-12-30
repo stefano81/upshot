@@ -11,6 +11,7 @@ radius, in rings (1 ring = 0.1 face radius).
 Usage (from training/):
   uv run python -m experiments.task_b_adjudicate pack
   uv run python -m tools.annotate ../debug_out/annotation/adjudicate/manifest.json
+  uv run python -m tools.annotate ../debug_out/annotation/adjudicate-r04/manifest.json
   uv run python -m experiments.task_b_adjudicate score
 """
 
@@ -38,30 +39,30 @@ PHOTO_IDS = (116, 441, 475, 477, 478, 12, 123, 194, 165, 476)
 RINGS = {"rim": 1.0, "r04": 0.4}
 PACKS = {"rim": PACK, "r04": INNER_PACK}
 NOTES = {
-    "rim": "RIM: four points on the OUTER edge of the white ring (top, "
-    "right, bottom, left).",
-    "r04": "RED RING: four points where the RED ring meets the BLUE ring "
-    "(NOT the outer rim), top, right, bottom, left.",
+    "rim": "STEP 1, RIM: four points on the outermost PRINTED circle, the outer "
+    "edge of the white scoring ring (NOT the paper edge), top, right, "
+    "bottom, left.",
+    "r04": "STEP 2, RED RING: four points where the RED band meets the BLUE "
+    "band, well inside the face (NOT the rim), top, right, bottom, left.",
 }
 
 
 def build_pack() -> None:
-    """Writes the inner-ring pack; the rim pack was annotated already."""
-    items = []
-    for number in PHOTO_IDS:
-        path = PHOTOS / f"{number}.jpeg"
-        for key in ("r04",):
+    """Writes one pack per ring: all rims first, then all red-ring edges."""
+    for key, folder in PACKS.items():
+        items = []
+        for number in PHOTO_IDS:
             item = _item(
                 f"fita-{number}-{key}",
-                path,
+                PHOTOS / f"{number}.jpeg",
                 face_type="single",
                 source_id=f"fita-{number}",
                 spot=0,
             )
             item["initial"]["note"] = NOTES[key]
             items.append(item)
-    manifest = {"version": 1, "kind": "rim-eval", "items": items}
-    print("wrote", write_pack(manifest, INNER_PACK))
+        manifest = {"version": 1, "kind": "rim-eval", "items": items}
+        print("wrote", write_pack(manifest, folder))
 
 
 def tap_error(taps, matrix: torch.Tensor, radius: float) -> list[float]:
