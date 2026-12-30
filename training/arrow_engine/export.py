@@ -110,8 +110,10 @@ def validate_export(
             lite_heat, lite_offset = reloaded(pixels)
             lite_heat = np.asarray(lite_heat)
             lite_offset = np.asarray(lite_offset)
-            assert lite_heat.shape == (1, 1, grid, grid), lite_heat.shape
-            assert lite_offset.shape == (1, 2, grid, grid), lite_offset.shape
+            if lite_heat.shape != (1, 1, grid, grid):
+                raise RuntimeError(f"heatmap shape {lite_heat.shape}")
+            if lite_offset.shape != (1, 2, grid, grid):
+                raise RuntimeError(f"offset shape {lite_offset.shape}")
             max_heat = max(
                 max_heat, float(np.abs(lite_heat - heat.numpy()).max())
             )
@@ -144,6 +146,10 @@ def export_checkpoint(
     after the sidecar is written with ``passed: false``, so the
     failure is inspectable.
     """
+    if num_inputs < 8:
+        raise ValueError(
+            f"validate against at least 8 inputs, got {num_inputs}"
+        )
     model, provenance = load_checkpoint(checkpoint, width)
     edge = export_model(model, size)
 
