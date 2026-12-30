@@ -12,6 +12,7 @@
 /// orphan-cleanup path needs no change.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -20,6 +21,32 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import 'run_record.dart';
+
+final _runRecordLocks = <String, Future<void>>{};
+
+/// Runs [action] once every earlier action for [contentHash] has
+/// settled — the one-at-a-time gate for sidecar read-modify-write
+/// sequences. A sidecar is rewritten whole, so two overlapping
+/// sequences on the same photo (an append racing the upload queue's
+/// checkpoint) would silently drop the loser's records. The lock is
+/// in-process, which is the only writer population there is.
+Future<T> withRunRecordLock<T>(
+  String contentHash,
+  Future<T> Function() action,
+) {
+  final previous = _runRecordLocks[contentHash] ?? Future<void>.value();
+  final run = previous.then((_) => action());
+  final settled = run.then<void>((_) {}, onError: (_) {});
+  _runRecordLocks[contentHash] = settled;
+  unawaited(
+    settled.whenComplete(
+      () => _runRecordLocks.removeWhere(
+        (hash, tail) => hash == contentHash && identical(tail, settled),
+      ),
+    ),
+  );
+  return run;
+}
 
 abstract class PhotoStore {
   /// Stores processed image bytes; returns the content hash (the
@@ -119,12 +146,13 @@ class LocalPhotoStore implements PhotoStore {
   }
 
   @override
-  Future<void> appendRunRecord(String contentHash, RunRecord record) async {
-    final sidecar = await _sidecarFor(contentHash);
-    final records = await _readSidecar(sidecar);
-    records.add(record);
-    await _writeSidecar(sidecar, records);
-  }
+  Future<void> appendRunRecord(String contentHash, RunRecord record) =>
+      withRunRecordLock(contentHash, () async {
+        final sidecar = await _sidecarFor(contentHash);
+        final records = await _readSidecar(sidecar);
+        records.add(record);
+        await _writeSidecar(sidecar, records);
+      });
 
   @override
   Future<void> replaceRunRecords(
