@@ -43,6 +43,7 @@ def main() -> None:
     parser.add_argument("--pack", type=Path, default=DEFAULT_PACK)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--scales", type=float, nargs="+", default=[1.0, 1.5, 2.0])
+    parser.add_argument("--mode", choices=("bicubic", "bilinear"), default="bicubic")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -61,7 +62,7 @@ def main() -> None:
             x = image.unsqueeze(0)
             if scale != 1.0:
                 x = F.interpolate(
-                    x, scale_factor=scale, mode="bicubic", align_corners=False
+                    x, scale_factor=scale, mode=args.mode, align_corners=False
                 )
             with torch.no_grad():
                 heat, offset = model(x)
