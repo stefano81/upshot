@@ -23,7 +23,7 @@ decision waits on data.
 B-before-A did not survive contact with the data: task A's default
 is **the hybrid** since 2026-12-24 — the classical `PeakEngine` and
 the real-photo fine-tuned student
-(`assets/models/taska-distilled.litert`, short-named **AI**) run
+(`assets/models/taska-zoom-*.litert`, short-named **AI**) run
 concurrently and merge candidates, with Peak, Holes and AI still
 selectable for comparison. The full
 DINOv2-S + AnyUp teacher is reproducible in `training/` but is not
@@ -387,8 +387,10 @@ Deployment is ROADMAP Phase 3(d): the default is `HybridArrowEngine`
 candidates are merged with a consensus boost, and single-engine
 candidates are kept for confirmation. The bundled artifact is the
 real-photo fine-tuned student
-(`assets/models/taska-distilled.litert`), produced by
-`training/experiments/task_a_final_fit.py`; the full teacher
+(`assets/models/taska-zoom-1024.litert` for full-size faces,
+`taska-zoom-512.litert` for 20 cm spots: the same weights exported
+twice), produced by
+`training/experiments/task_a_real_paste_finetune.py --arm zoom`; the full teacher
 exporter (`task_a_anyup_export.py`) and original student trainer
 (`task_a_distillation.py`) remain reproducible, but only the student
 ships. Decode thresholds are face-dependent: 0.25 for full-size
@@ -397,9 +399,15 @@ selectable in the impact-detection settings, and every proposal
 still goes through the confirmation UI. The hybrid's real-photo
 gate is not passed: it is a coverage-oriented default, not a claim
 of state of the art. On 33 reviewed, source-disjoint full-size faces
-(2026-12-30, 1,287 holes) the bundled student alone reaches F1 0.379
+(2026-12-30, 1,287 holes) the earlier 512-input student reached F1 0.379
 (precision 0.49, recall 0.31) and the hybrid 0.369 (0.37, 0.37), up
-from 0.171 and 0.291 for the pre-fine-tune checkpoint. Peak adds a few
+from 0.171 and 0.291 for the pre-fine-tune checkpoint. The false-positive
+audit found most misses are real but tiny holes (4-6 px at 512) on a few
+heavily used faces, so the bundled student is now trained with random
+zoom augmentation and run on a cubic-upscaled 1024 input for full-size
+faces: F1 0.50 over four seeds (0.492 to 0.509) at the same 0.25
+threshold, normal faces about unchanged, at roughly eight times the host
+latency (12 ms to 100 ms, 60 ms of it the Dart-side resize). Peak adds a few
 true holes for many false candidates and is kept on monitoring (see
 DESIGN.md, open decisions). Fresh source-disjoint photos remain the
 release gate.

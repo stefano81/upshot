@@ -61,7 +61,7 @@ from experiments.task_a_real_finetune import (
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "debug_out" / "task-a-cv"
 
-# The shipped operating policy (taska-distilled.json) and the original
+# The shipped operating policy (taska-zoom-1024.json) and the original
 # operating point the baseline checkpoint was selected at.
 POLICY = {"real-single": 0.25, "real-spot": 0.35}
 BASELINE_THRESHOLD = 0.20

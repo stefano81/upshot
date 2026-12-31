@@ -1,11 +1,12 @@
 /// The flutter_litert adapter behind [ArrowNetInference] — task A
-/// (docs/TRAINING.md, "Architecture decision"): the distilled
-/// `taska-distilled.litert` artifact run on-device through LiteRT.
+/// (docs/TRAINING.md, "Architecture decision"): the `taska-zoom-*`
+/// artifacts run on-device through LiteRT.
 ///
-/// The artifact contract (assets/models/taska-distilled.json — the
-/// sidecar is authoritative): NHWC float32 `[1, 512, 512, 3]` in,
+/// The artifact contract (assets/models/taska-zoom-*.json — the
+/// sidecar is authoritative): NHWC float32 `[1, S, S, 3]` in
+/// (S = 1024 for full-size faces, 512 for 20 cm spots),
 /// RGB bytes / 255 from row-major HWC bytes; heatmap
-/// `[1, 1, 256, 256]` (sigmoid) and offset `[1, 2, 256, 256]` out,
+/// `[1, 1, S/2, S/2]` (sigmoid) and offset `[1, 2, S/2, S/2]` out,
 /// both NCHW-flattened — the offset plane-major, the x plane
 /// first. The adapter validates the compiled model's I/O byte
 /// sizes against exactly that contract before every run: a layout
@@ -40,18 +41,35 @@ import 'package:flutter_litert/flutter_litert.dart' as litert;
 
 import 'learned_engine.dart';
 
-/// The bundled artifact: the real-photo fine-tuned student exported by
-/// `training/experiments/task_a_final_fit.py` (provenance and sha256
-/// in assets/models/README.md). The 353 MB AnyUp teacher is
+/// The bundled full-size-face artifact: the real-photo, zoom-augmented
+/// student (provenance and sha256 in assets/models/README.md), exported
+/// for a [learnedModelInputSize]-px input. The 353 MB AnyUp teacher is
 /// deliberately not bundled — only this 1.6 MB student runs on-device.
-const String learnedModelAsset = 'assets/models/taska-distilled.litert';
+const String learnedModelAsset = 'assets/models/taska-zoom-1024.litert';
+
+/// The input side of [learnedModelAsset].
+const int learnedModelInputSize = 1024;
+
+/// The same weights exported for 20 cm five-ring spots, whose holes are
+/// already large at 512 px and lose accuracy when upscaled.
+const String learnedSpotModelAsset = 'assets/models/taska-zoom-512.litert';
+
+/// The input side of [learnedSpotModelAsset].
+const int learnedSpotModelInputSize = 512;
 
 /// Loads [learnedModelAsset] from the asset bundle — main isolate
 /// only: recognition's background isolates cannot read assets, so
 /// the bytes are loaded here and handed to [learnedInference]
 /// before any recognition run crosses the isolate boundary.
-Future<Uint8List> loadLearnedModelAsset() async {
-  final data = await rootBundle.load(learnedModelAsset);
+Future<Uint8List> loadLearnedModelAsset() => _loadAsset(learnedModelAsset);
+
+/// Loads [learnedSpotModelAsset]; main isolate only, like
+/// [loadLearnedModelAsset].
+Future<Uint8List> loadLearnedSpotModelAsset() =>
+    _loadAsset(learnedSpotModelAsset);
+
+Future<Uint8List> _loadAsset(String asset) async {
+  final data = await rootBundle.load(asset);
   return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
@@ -203,7 +221,7 @@ ArrowNetInference decliningInference(String reason) =>
     (_, _) async => throw StateError('the learned engine declined: $reason');
 
 /// Checks the compiled [session] against the export contract
-/// (assets/models/taska-distilled.json): one float32 NHWC input of
+/// (assets/models/taska-zoom-*.json): one float32 NHWC input of
 /// `size`²·3, then two float32 outputs — the heatmap
 /// (`(size / 2)²` floats, output 0) and the offset
 /// (`2 · (size / 2)²` floats, output 1).

@@ -144,6 +144,27 @@ void main() {
       expect(rgb.sublist(3, 6), [0, 0, 0]);
     });
 
+    test('upscaling preserves solid colors', () {
+      final image = img.Image(width: 512, height: 512, numChannels: 3);
+      img.fillRect(
+        image,
+        x1: 0,
+        y1: 0,
+        x2: 511,
+        y2: 511,
+        color: img.ColorRgb8(120, 60, 200),
+      );
+
+      final rgb = rgbBytesForInference(image, size: 1024);
+
+      expect(rgb, hasLength(1024 * 1024 * 3));
+      for (var i = 0; i < rgb.length; i += 3) {
+        expect(rgb[i], 120);
+        expect(rgb[i + 1], 60);
+        expect(rgb[i + 2], 200);
+      }
+    });
+
     test('downscaling preserves solid colors', () {
       final image = img.Image(width: 1024, height: 1024, numChannels: 3);
       img.fillRect(
@@ -238,6 +259,83 @@ void main() {
         await override.detectArrows(RecognitionImage(image: image, face: spot)),
         isNotEmpty,
       );
+    });
+
+    test(
+      'spots run their own artifact; other faces the full-size one',
+      () async {
+        const spot = TargetFace(
+          id: 'spot',
+          name: 'Spot',
+          diameterCm: 20,
+          zoneCount: 5,
+        );
+        final calls = <String>[];
+        ArrowNetInference net(String name) => (rgb, size) async {
+          calls.add('$name@$size');
+          final grid = size ~/ 2;
+          return (Float32List(grid * grid), Float32List(2 * grid * grid));
+        };
+        final image = img.Image(width: 512, height: 512, numChannels: 3);
+        image.setPixelRgb(0, 0, 255, 255, 255);
+        final engine = LearnedArrowEngine(
+          inference: net('full'),
+          inputSize: 1024,
+          spotInference: net('spot'),
+          spotInputSize: 512,
+        );
+
+        await engine.detectArrows(RecognitionImage(image: image, face: face));
+        await engine.detectArrows(RecognitionImage(image: image, face: spot));
+
+        expect(calls, ['full@1024', 'spot@512']);
+      },
+    );
+
+    test('without a spot artifact, spots use the full-size one', () async {
+      const spot = TargetFace(
+        id: 'spot',
+        name: 'Spot',
+        diameterCm: 20,
+        zoneCount: 5,
+      );
+      final sizes = <int>[];
+      final image = img.Image(width: 512, height: 512, numChannels: 3);
+      image.setPixelRgb(0, 0, 255, 255, 255);
+      final engine = LearnedArrowEngine(
+        inference: (rgb, size) async {
+          sizes.add(size);
+          final grid = size ~/ 2;
+          return (Float32List(grid * grid), Float32List(2 * grid * grid));
+        },
+        inputSize: 1024,
+      );
+
+      await engine.detectArrows(RecognitionImage(image: image, face: spot));
+
+      expect(sizes, [1024]);
+    });
+
+    test('a 1024 artifact maps its centers back to face space', () async {
+      const size = 1024;
+      const grid = 512;
+      const cell = 300 * grid + 100;
+      final heat = Float32List(grid * grid)..[cell] = 0.9;
+      final image = img.Image(width: 512, height: 512, numChannels: 3);
+      image.setPixelRgb(0, 0, 255, 255, 255);
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (heat, Float32List(2 * grid * grid)),
+        inputSize: size,
+      );
+
+      final candidates = await engine.detectArrows(
+        RecognitionImage(image: image, face: face),
+      );
+
+      expect(candidates, hasLength(1));
+      // (100 + 0.5) * 2 = 201 px and (300 + 0.5) * 2 = 601 px of 1024.
+      expect(candidates.single.x, closeTo(2 * 201 / (size - 1) - 1, 1e-9));
+      expect(candidates.single.y, closeTo(2 * 601 / (size - 1) - 1, 1e-9));
     });
 
     test('maps decoded centers to face space, sorted by confidence', () async {

@@ -489,6 +489,12 @@ final learnedModelBytesProvider = FutureProvider<Uint8List>(
   (ref) => loadLearnedModelAsset(),
 );
 
+/// The 20 cm spot artifact (same weights, 512-px input), loaded the
+/// same way as [learnedModelBytesProvider].
+final learnedSpotModelBytesProvider = FutureProvider<Uint8List>(
+  (ref) => loadLearnedSpotModelAsset(),
+);
+
 /// The active recognition engine, derived from the persisted choice
 /// and thresholds. Falls back to the peak engine while settings
 /// load. The holes choice runs OpenCV where the native library loads
@@ -508,25 +514,31 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
 
   LearnedArrowEngine learnedEngine() {
     final model = ref.watch(learnedModelBytesProvider);
-    return model.maybeWhen(
-      data: (bytes) {
-        // `close` rides along: the recognition run releases the compiled
-        // model through it when the isolate's work ends.
-        final net = learnedInference(bytes);
-        return LearnedArrowEngine(
-          inference: net.call,
-          releaseInference: net.close,
-        );
-      },
-      error: (error, _) => LearnedArrowEngine(
-        inference: decliningInference(
-          'the model asset could not be loaded ($error)',
-        ),
-      ),
-      orElse: () => LearnedArrowEngine(
-        inference: decliningInference(
-          'the model is still loading — recognize again',
-        ),
+    final spotModel = ref.watch(learnedSpotModelBytesProvider);
+    final bytes = model.value;
+    final spotBytes = spotModel.value;
+    if (bytes != null && spotBytes != null) {
+      // `close` rides along: the recognition run releases the compiled
+      // models through it when the isolate's work ends.
+      final net = learnedInference(bytes);
+      final spotNet = learnedInference(spotBytes);
+      return LearnedArrowEngine(
+        inference: net.call,
+        inputSize: learnedModelInputSize,
+        spotInference: spotNet.call,
+        spotInputSize: learnedSpotModelInputSize,
+        releaseInference: () {
+          net.close();
+          spotNet.close();
+        },
+      );
+    }
+    final error = model.error ?? spotModel.error;
+    return LearnedArrowEngine(
+      inference: decliningInference(
+        error != null
+            ? 'the model asset could not be loaded ($error)'
+            : 'the model is still loading — recognize again',
       ),
     );
   }

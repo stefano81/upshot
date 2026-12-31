@@ -1,25 +1,33 @@
 # Learned-engine artifacts
 
-`taska-distilled.litert` — task A's real-photo fine-tuned
-impact-detection model (the short-named **AI** choice)
-(`ArrowHeatmapNet`, width 1.0, 398,707 parameters), produced by
-`training/experiments/task_a_final_fit.py` from synthetic-pretrained
-weights with reviewed real-photo fine-tuning and synthetic replay.
-The app serves it through the flutter_litert adapter
-(`lib/recognition/learned_inference.dart`). The default engine is the
-**hybrid**: `PeakEngine` and this AI run concurrently, their
-candidate lists are merged with a consensus boost, and single-engine
-candidates are kept for confirmation. AI remains selectable on its
-own for comparison.
+`taska-zoom-1024.litert` and `taska-zoom-512.litert` — task A's
+real-photo fine-tuned impact-detection model (the short-named **AI**
+choice), one set of weights exported twice at fixed input sizes
+(`ArrowHeatmapNet`, width 1.0, 398,707 parameters). They come from
+`training/experiments/task_a_real_paste_finetune.py --arm zoom --seed 1`:
+synthetic-pretrained weights, reviewed real-photo fine-tuning with
+synthetic replay, and random zoom augmentation (70% of real samples
+zoomed 1-2.5x around a label), exported with
+`training/arrow_engine/export.py --size 1024` and `--size 512`.
+The app serves them through the flutter_litert adapter
+(`lib/recognition/learned_inference.dart`). Full-size faces run the
+1024 artifact on the rectified face upscaled (cubic); 20 cm five-ring
+spots run the 512 artifact. The default engine is the **hybrid**:
+`PeakEngine` and this AI run concurrently, their candidate lists are
+merged with a consensus boost, and single-engine candidates are kept
+for confirmation. AI remains selectable on its own for comparison.
 
-- Input: NHWC float32 `[1, 512, 512, 3]`, RGB bytes / 255.
-- Outputs: heatmap `[1, 1, 256, 256]` (sigmoid) and offset
-  `[1, 2, 256, 256]` (channel 0 = x, 1 = y), both NCHW-flattened.
+- Input: NHWC float32 `[1, S, S, 3]`, RGB bytes / 255, S = 1024
+  (`taska-zoom-1024`) or 512 (`taska-zoom-512`).
+- Outputs: heatmap `[1, 1, S/2, S/2]` (sigmoid) and offset
+  `[1, 2, S/2, S/2]` (channel 0 = x, 1 = y), both NCHW-flattened.
 - The authoritative contract (shapes, decode parameters,
-  provenance, torch-vs-artifact deviations) is the sidecar
-  `taska-distilled.json`.
-- sha256:
-  `76397a66462aa7f765fa513ac8fb6e436dd0242777c768a97a6b5e5066110ca7`
+  provenance, torch-vs-artifact deviations) is the sidecars
+  `taska-zoom-1024.json` and `taska-zoom-512.json`.
+- sha256 (1024):
+  `e44bc79b5b06da703f307a368033bbfb27b0bae44f88b03616a9612512b66a91`
+- sha256 (512):
+  `73a5acb4b0cc34cb437fc6867110601d00e9e9e6abd4164ada2599cdbf516293`
 
 Training combines the synthetic scale-aware generator in
 `training/data/synthetic.py` with reviewed real-photo fine-tuning;
@@ -29,7 +37,8 @@ full-size faces and 0.35 for 20 cm five-ring spots, with a flat-frame
 short-circuit before inference. The full DINOv2-S + AnyUp teacher is
 reproducible through `training/experiments/task_a_anyup_export.py`,
 but deliberately not bundled: that graph exports to 353 MB /
-~305 GFLOPs, while this student is 1.6 MB / ~2.4 GFLOPs.
+~305 GFLOPs, while this student is 1.6 MB / ~2.4 GFLOPs at 512 (about
+four times that at 1024).
 
 The hybrid remains coverage-oriented — union keeps single-engine
 candidates, consensus raises confidence — and every proposal remains
@@ -65,17 +74,17 @@ pools; no private photos are baked into its weights. The model is
 experimental: it proposes a calibration, and the classical refinement
 and layout verification remain the accept gate.
 
-`taska-distilled.litert` is different: its real-photo fine-tune uses
+`taska-zoom-*.litert` is different: its real-photo fine-tune uses
 reviewed photographs from the maintainer's local calibration runs
-(kept out of the repository). It comes from
-`training/experiments/task_a_final_fit.py`, which fits every reviewed
-photo and has no held-out real split, so its sidecar carries no
-validation loss. Treat it as a release candidate. Source-grouped 5-fold
-cross-validation of the same recipe on the reviewed bases
-(`training/experiments/task_a_cv.py`, 2026-12-30) measured micro F1 0.46
-against 0.28 for the starting checkpoint (difference 0.18, 95% interval
-0.12 to 0.22, 27 images from 20 source groups); fresh source-disjoint
-photos remain the acceptance gate.
+(kept out of the repository). Seed 1 of the recipe is bundled; it was
+trained on the reviewed bases only, so the 33 reviewed eval faces
+stayed held out. On those faces (1,287 holes, 2026-12-31, source-disjoint)
+it reaches F1 0.50 at 0.25 with the 1024 input, against 0.38 for the
+previous 512-input model; four training seeds give 0.492 to 0.509.
+Normal single-end faces score about as before (0.47 against 0.49);
+most of the gain comes from two heavily used faces with 4-6 px holes.
+The 15-spot external pack scores 0.82 at 0.35, as before. Fresh
+source-disjoint photos remain the acceptance gate.
 
 `ring_edge_640.litert` and `ring_edge_384.litert` — task B's learned
 ring-edge net (596,000-parameter `RingEdgeNet`, five soft edge maps for
