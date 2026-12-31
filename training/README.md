@@ -130,9 +130,13 @@ uv run python -m data.longitudinal --base real --no-damage \
 `tools/annotation_pack.py` builds two local packs, and
 `tools/annotate.py` serves a browser annotator on 127.0.0.1. The
 base-audit pack reviews every real base (clean/reject plus ghost
-holes). The eval pack is source-disjoint from those bases, pre-loads
-the high-precision proxy centers, and shows the denser proxy as
-click-to-accept suggestions.
+holes). The eval pack pre-loads the high-precision proxy centers and
+shows the denser proxy as click-to-accept suggestions. It differs from
+the bases by source id, but not by photograph: 15 of its 34 items were
+rectified from a photo that also appears in the bases pack.
+`tools/photo_disjoint.py` lists them by content hash, and
+`experiments/task_a_real_paste_finetune.py` refuses to train while any
+remain unless given `--allow-shared-photos`.
 
 ```
 uv run python -m tools.annotation_pack bases \

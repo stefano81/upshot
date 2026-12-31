@@ -399,8 +399,9 @@ photos and the external pack both scored higher at 0.25). Peak, Holes and AI rem
 selectable in the impact-detection settings, and every proposal
 still goes through the confirmation UI. The hybrid's real-photo
 gate is not passed: it is a coverage-oriented default, not a claim
-of state of the art. On 33 reviewed, source-disjoint full-size faces
-(2026-12-30, 1,287 holes) the earlier 512-input student reached F1 0.379
+of state of the art. On 33 reviewed full-size faces not trained on
+(2026-12-30, 1,287 holes; 15 share a photograph with the bases pack,
+4 with a trained base, and the figures below hold without them) the earlier 512-input student reached F1 0.379
 (precision 0.49, recall 0.31) and the hybrid 0.369 (0.37, 0.37), up
 from 0.171 and 0.291 for the pre-fine-tune checkpoint. The false-positive
 audit found most misses are real but tiny holes (4-6 px at 512) on a few
@@ -410,8 +411,8 @@ faces: F1 0.50 over four seeds (0.492 to 0.509) at the same 0.25
 threshold, normal faces about unchanged, at roughly eight times the host
 latency (12 ms to 100 ms, 60 ms of it the Dart-side resize). Peak adds a few
 true holes for many false candidates and is kept on monitoring (see
-DESIGN.md, open decisions). Fresh source-disjoint photos remain the
-release gate.
+DESIGN.md, open decisions). Fresh photos that share nothing with the
+training photographs remain the release gate.
 
 ## Parked — task C: face-type detection
 
