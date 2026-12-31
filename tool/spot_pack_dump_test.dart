@@ -7,6 +7,16 @@
 /// plus an annotator manifest (`kind: hole-eval`) with the bundled
 /// engine's detections as gray suggestions to accept or ignore.
 ///
+/// The engine's frame puts the rim on the image border, so a few
+/// percent of calibration error clips the outer zone and the misses
+/// beside it. Labelling therefore happens on a padded view
+/// (`<id>-spotN.png`, [_padScale]× the face radius through the same
+/// homography); the engine-frame image (`<id>-spotN.engine.png`) is
+/// what gets evaluated. Each item records `pad_scale` and the
+/// engine-frame path; labels map back with
+/// `engine = (pad_norm * pad_scale + 1) / 2 * (engine_size - 1)`,
+/// where `pad_norm = 2 * pad_px / (pad_size - 1) - 1`.
+///
 /// Usage:
 /// ```
 /// flutter test tool/spot_pack_dump_test.dart \
@@ -30,7 +40,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import 'package:upshot/domain/rounds.dart';
+import 'package:upshot/photos/homography.dart';
 import 'package:upshot/photos/photo_processing.dart';
+import 'package:upshot/photos/rectify.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/learned_engine.dart';
@@ -39,6 +51,21 @@ import 'package:upshot/recognition/sheet_calibration.dart';
 
 const _jobsArg = String.fromEnvironment('JOBS');
 const _outArg = String.fromEnvironment('OUT');
+
+/// How much more of the face radius the labelling view shows.
+const _padScale = 1.25;
+
+/// [homography] seeing [_padScale]× the face radius: face coordinates
+/// shrink before the rectifier's unit-radius frame is applied.
+Homography _padded(Homography homography) {
+  final m = homography.matrix;
+  return Homography.fromMatrix([
+    for (var i = 0; i < 6; i++) m[i] / _padScale,
+    m[6],
+    m[7],
+    m[8],
+  ]);
+}
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -96,12 +123,27 @@ Future<void> main() async {
         );
         if (!verification.accepted) continue;
         final rectified = verification.rectified;
-        final file = File('${out.path}/$id-spot$spot.png')
+        final engineFile = File('${out.path}/$id-spot$spot.engine.png')
           ..writeAsBytesSync(img.encodePng(rectified));
+        final padSize = (resolution * _padScale).round();
+        final file = File('${out.path}/$id-spot$spot.png')
+          ..writeAsBytesSync(
+            img.encodePng(
+              rectifyToFace(
+                photo,
+                _padded(verification.rectifiedHomography),
+                resolution: padSize,
+              ),
+            ),
+          );
         final detections = await engine.detectArrows(
           RecognitionImage(image: rectified, face: face),
         );
-        final span = (rectified.width - 1) / 2;
+        // Engine frame -> padded frame, per axis.
+        double toPad(double engine) =>
+            ((2 * engine / (rectified.width - 1) - 1) / _padScale + 1) /
+            2 *
+            (padSize - 1);
         items.add({
           'id': '$id-spot$spot',
           'path': file.absolute.path,
@@ -111,8 +153,11 @@ Future<void> main() async {
               : '3spot-vertical',
           'source_id': id,
           'spot': 0,
-          'width': rectified.width,
-          'height': rectified.height,
+          'width': padSize,
+          'height': padSize,
+          'pad_scale': _padScale,
+          'engine_path': engineFile.absolute.path,
+          'engine_size': rectified.width,
           'verdict': verification.layout.verdict.name,
           'initial': {
             'status': 'unreviewed',
@@ -121,7 +166,12 @@ Future<void> main() async {
             'note': '',
           },
           'suggestions': [
-            for (final d in detections) [0, (d.x + 1) * span, (d.y + 1) * span],
+            for (final d in detections)
+              [
+                0,
+                toPad((d.x + 1) * (rectified.width - 1) / 2),
+                toPad((d.y + 1) * (rectified.width - 1) / 2),
+              ],
           ],
         });
       }
