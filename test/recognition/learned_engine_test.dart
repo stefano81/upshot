@@ -68,6 +68,23 @@ void main() {
       expect(above, hasLength(1));
     });
 
+    test('a non-finite heatmap cell is not a detection', () {
+      final detections = decodeHeatmapPeaks(
+        heatmap: _heat(grid, {
+          1 * grid + 1: double.nan,
+          2 * grid + 5: double.infinity,
+          5 * grid + 3: 0.9,
+        }),
+        offset: _offset(grid),
+        inputSize: decodeSize,
+      );
+
+      // Only the finite peak survives; NaN would otherwise clamp to
+      // confidence 1.0.
+      expect(detections, hasLength(1));
+      expect(detections[0].confidence, closeTo(0.9, 1e-6));
+    });
+
     test('a cell under a stronger neighbor does not fire', () {
       final detections = decodeHeatmapPeaks(
         heatmap: _heat(grid, {2 * grid + 2: 0.8, 2 * grid + 3: 0.9}),

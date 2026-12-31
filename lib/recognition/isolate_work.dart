@@ -498,12 +498,12 @@ FutureOr<RecognitionWorkResult> Function() recognitionWork({
   required List<Homography> spotHomographies,
   List<bool> requireLayoutPass = const [],
 }) => () async {
-  final photo = decodePhotoBytes(bytes);
-  if (photo == null) throw ArgumentError('undecodable photo');
-  final resolution = recognitionResolution(face);
   final found = <ArrowCandidate>[];
   final checks = <SpotLayoutCheck>[];
   try {
+    final photo = decodePhotoBytes(bytes);
+    if (photo == null) throw ArgumentError('undecodable photo');
+    final resolution = recognitionResolution(face);
     for (var spot = 0; spot < spotHomographies.length; spot++) {
       // #62/#66: the rectified face must agree with the selected type
       // before the engine scores it — the verify/refine loop, shared
