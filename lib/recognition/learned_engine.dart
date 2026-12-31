@@ -68,6 +68,7 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
     this.releaseInference,
     this.inputSize = 512,
     this.spotInference,
+    this.releaseSpotInference,
     this.spotInputSize = 512,
     this.peakThreshold,
     this.rotations = 1,
@@ -134,10 +135,20 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
 
   /// Called when a recognition run ends: releases what [inference]
   /// kept between calls. Null for inferences that keep nothing.
+  ///
+  /// Pass a method tear-off (`net.close`), never an inline closure: the
+  /// engine crosses an isolate port, and a closure drags its whole
+  /// enclosing scope (Riverpod's `ref`) into the message.
   final void Function()? releaseInference;
 
+  /// [releaseInference] for [spotInference].
+  final void Function()? releaseSpotInference;
+
   @override
-  void release() => releaseInference?.call();
+  void release() {
+    releaseInference?.call();
+    releaseSpotInference?.call();
+  }
 
   @override
   Future<List<ArrowCandidate>> detectArrows(

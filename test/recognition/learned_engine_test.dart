@@ -292,6 +292,20 @@ void main() {
       },
     );
 
+    test('release frees both the full-size and the spot artifact', () {
+      final released = <String>[];
+      final engine = LearnedArrowEngine(
+        inference: (_, _) async => (Float32List(0), Float32List(0)),
+        releaseInference: () => released.add('full'),
+        spotInference: (_, _) async => (Float32List(0), Float32List(0)),
+        releaseSpotInference: () => released.add('spot'),
+      );
+
+      engine.release();
+
+      expect(released, ['full', 'spot']);
+    });
+
     test('without a spot artifact, spots use the full-size one', () async {
       const spot = TargetFace(
         id: 'spot',
