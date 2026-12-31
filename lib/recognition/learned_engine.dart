@@ -234,6 +234,15 @@ bool isFlatImage(Uint8List rgb, {int tolerance = 2}) {
 /// bilinear; upscaling (a 1024 artifact fed a 512 face) is cubic, the
 /// interpolation the upscaled-input training was evaluated with.
 Uint8List rgbBytesForInference(img.Image image, {required int size}) {
+  if (size == 2 * image.width &&
+      size == 2 * image.height &&
+      image.format == img.Format.uint8) {
+    return upscaleRgbTwice(
+      image.getBytes(order: img.ChannelOrder.rgb),
+      image.width,
+      image.height,
+    );
+  }
   img.Image source = image;
   if (image.width != size || image.height != size) {
     source = img.copyResize(
@@ -254,6 +263,62 @@ Uint8List rgbBytesForInference(img.Image image, {required int size}) {
   }
   return rgb;
 }
+
+/// Doubles row-major RGB [rgb] ([width] × [height], 8 bits per channel)
+/// with the cubic that `img.copyResize(..., Interpolation.cubic)` applies
+/// at exactly 2×: even output samples copy the source, odd ones weigh
+/// four neighbours by −1, 9, 9, −1 over 16, horizontally then
+/// vertically, truncating the result. The generic resize builds a pixel
+/// object per tap and takes about 150 ms for 512 → 1024; this takes
+/// about 4 ms. Away from the border (the last 4 output samples) the
+/// bytes are identical to the package's. At the border the package
+/// substitutes the centre pixel for a tap outside the image, where this
+/// repeats the edge pixel — the rectified face's margin, not a hole.
+Uint8List upscaleRgbTwice(Uint8List rgb, int width, int height) {
+  final wide = 2 * width;
+  final stride = wide * 3;
+  // Horizontal pass at 16× scale: the odd-column sum reaches 18 · 255
+  // and dips to −2 · 255, inside Int16.
+  final rows = Int16List(height * stride);
+  for (var y = 0; y < height; y++) {
+    final src = y * width * 3;
+    final dst = y * stride;
+    for (var x = 0; x < width; x++) {
+      final previous = (x == 0 ? 0 : x - 1) * 3;
+      final next = (x + 1 < width ? x + 1 : width - 1) * 3;
+      final after = (x + 2 < width ? x + 2 : width - 1) * 3;
+      for (var c = 0; c < 3; c++) {
+        final current = rgb[src + x * 3 + c];
+        rows[dst + 2 * x * 3 + c] = 16 * current;
+        rows[dst + (2 * x + 1) * 3 + c] =
+            9 * (current + rgb[src + next + c]) -
+            rgb[src + previous + c] -
+            rgb[src + after + c];
+      }
+    }
+  }
+  final out = Uint8List(2 * height * stride);
+  for (var y = 0; y < height; y++) {
+    final previous = (y == 0 ? 0 : y - 1) * stride;
+    final current = y * stride;
+    final next = (y + 1 < height ? y + 1 : height - 1) * stride;
+    final after = (y + 2 < height ? y + 2 : height - 1) * stride;
+    final even = 2 * y * stride;
+    final odd = even + stride;
+    for (var i = 0; i < stride; i++) {
+      out[even + i] = _clampByte((16 * rows[current + i]) >> 8);
+      out[odd + i] = _clampByte(
+        (9 * (rows[current + i] + rows[next + i]) -
+                rows[previous + i] -
+                rows[after + i]) >>
+            8,
+      );
+    }
+  }
+  return out;
+}
+
+int _clampByte(int value) => value < 0 ? 0 : (value > 255 ? 255 : value);
 
 /// Turns row-major RGB [rgb] (side [size]) by [turns] quarter turns.
 /// One turn moves pixel (x, y) to (y, size − 1 − x), the convention

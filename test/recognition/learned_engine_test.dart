@@ -165,6 +165,50 @@ void main() {
       }
     });
 
+    for (final channels in [3, 4]) {
+      test('the 2× fast path equals the package cubic away from the border '
+          '($channels channels)', () {
+        // Textured, so every tap weight matters: a deterministic
+        // pseudo-random field of full-range values.
+        const side = 32;
+        final image = img.Image(
+          width: side,
+          height: side,
+          numChannels: channels,
+        );
+        var state = 12345;
+        for (final pixel in image) {
+          state = (state * 1103515245 + 12345) & 0x7fffffff;
+          pixel
+            ..r = (state >> 3) & 255
+            ..g = (state >> 11) & 255
+            ..b = (state >> 19) & 255;
+        }
+
+        final fast = rgbBytesForInference(image, size: 2 * side);
+        final expected = img
+            .copyResize(
+              image,
+              width: 2 * side,
+              height: 2 * side,
+              interpolation: img.Interpolation.cubic,
+            )
+            .getBytes(order: img.ChannelOrder.rgb);
+
+        expect(fast, hasLength(expected.length));
+        // The package substitutes the centre pixel for a tap outside
+        // the image; the fast path repeats the edge. Only the last
+        // few output samples differ.
+        const border = 4;
+        for (var y = border; y < 2 * side - border; y++) {
+          for (var x = border; x < 2 * side - border; x++) {
+            final i = (y * 2 * side + x) * 3;
+            expect(fast.sublist(i, i + 3), expected.sublist(i, i + 3));
+          }
+        }
+      });
+    }
+
     test('downscaling preserves solid colors', () {
       final image = img.Image(width: 1024, height: 1024, numChannels: 3);
       img.fillRect(
