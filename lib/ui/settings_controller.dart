@@ -518,8 +518,9 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
     final bytes = model.value;
     final spotBytes = spotModel.value;
     if (bytes != null && spotBytes != null) {
-      // `close` rides along: the recognition run releases the compiled
-      // models through it when the isolate's work ends.
+      // The `close` tear-offs ride along: the recognition run releases the
+      // compiled models through them when the isolate's work ends. Tear-offs,
+      // not a closure, so the engine stays sendable to that isolate.
       final net = learnedInference(bytes);
       final spotNet = learnedInference(spotBytes);
       return LearnedArrowEngine(
@@ -527,10 +528,8 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
         inputSize: learnedModelInputSize,
         spotInference: spotNet.call,
         spotInputSize: learnedSpotModelInputSize,
-        releaseInference: () {
-          net.close();
-          spotNet.close();
-        },
+        releaseInference: net.close,
+        releaseSpotInference: spotNet.close,
       );
     }
     final error = model.error ?? spotModel.error;
