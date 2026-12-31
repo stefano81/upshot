@@ -15,6 +15,7 @@ import '../domain/target_face.dart';
 import '../l10n/app_localizations.dart';
 import '../photos/homography.dart';
 import '../photos/run_record.dart';
+import '../recognition/debug_event.dart';
 import '../recognition/engine.dart';
 import '../recognition/isolate_work.dart';
 import '../recognition/layout_check.dart';
@@ -387,6 +388,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       final selection = dual?.selection;
       final homography = dual?.homography;
       final stage = dual?.stage;
+      debugEvent('auto_calibration', {
+        'ok': homography != null,
+        'stage': stage?.name,
+        'verdict': dual?.winner?.verdict?.name,
+        'disagreement': dual?.winner?.geometricDisagreement != null,
+        'ambiguous': selection?.ambiguous,
+      });
       // The selection ran regardless of the chain's outcome — a
       // failed attempt's selection is exactly the interesting
       // telemetry (#63), so it is captured before the branch.
@@ -429,7 +437,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _autoFailureReason = null;
       });
       unawaited(_startRecognition());
-    } on Object {
+    } on Object catch (error) {
+      debugEvent('auto_calibration', {
+        'ok': false,
+        'error_type': error.runtimeType.toString(),
+      });
       if (!mounted) return;
       setState(() => _autoCalibrating = false);
       _noteAutoFailure(l10n.autoCalibrationFailed);
@@ -696,6 +708,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         for (final provenance in _spotProvenance ?? const <SpotProvenance>[])
           provenance == SpotProvenance.derived,
       ];
+      final watch = Stopwatch()..start();
       final result = await widget.runWork(
         recognitionWork(
           bytes: bytes,
@@ -705,6 +718,13 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
           requireLayoutPass: requireLayoutPass,
         ),
       );
+      debugEvent('recognition_run', {
+        'engine': engine.id.name,
+        'photo_bytes': bytes.length,
+        'run_ms': watch.elapsedMilliseconds,
+        'candidates': result.candidates.length,
+        'ok': true,
+      });
       if (!mounted) return;
       setState(() {
         _matches = matchAgainstKnownHoles(
@@ -717,6 +737,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         _recognitionSucceeded = true;
       });
     } on Object catch (error) {
+      debugEvent('recognition_run', {
+        'engine': widget.engine.id.name,
+        'ok': false,
+        'error_type': error.runtimeType.toString(),
+      });
       // The photo flow must survive engine failures: fall back to
       // plain tap-to-score. The reason rides the run record.
       if (!mounted) return;

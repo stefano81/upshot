@@ -30,6 +30,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import '../domain/target_face.dart';
+import 'debug_event.dart';
 import 'engine.dart';
 import 'hybrid_engine.dart';
 
@@ -154,25 +155,30 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   Future<List<ArrowCandidate>> detectArrows(
     RecognitionImage recognition,
   ) async {
+    final watch = Stopwatch()..start();
     final spotNet = _isFiveRingSpot(recognition.face) ? spotInference : null;
     final run = spotNet ?? inference;
     final size = spotNet == null ? inputSize : spotInputSize;
     final rgb = rgbBytesForInference(recognition.image, size: size);
     if (isFlatImage(rgb)) return const [];
+    final prepMs = watch.elapsedMilliseconds;
     final (heatmap, offset) = rotations == 1
         ? await run(rgb, size)
         : fuseRotatedMaps([
             for (var turns = 0; turns < rotations; turns++)
               await run(rotateRgbQuarterTurns(rgb, size, turns), size),
           ], size);
+    final inferMs = watch.elapsedMilliseconds - prepMs;
+    final threshold =
+        peakThreshold ??
+        peakThresholdFor(recognition.face, rotations: rotations);
     final detections = decodeHeatmapPeaks(
       heatmap: heatmap,
       offset: offset,
       inputSize: size,
-      peakThreshold:
-          peakThreshold ??
-          peakThresholdFor(recognition.face, rotations: rotations),
+      peakThreshold: threshold,
     );
+    final decodeMs = watch.elapsedMilliseconds - prepMs - inferMs;
     // Input-pixel → face space, the shared corner-to-corner mapping
     // (a resize maps the recognition image onto the net's input side
     // exactly, so the (size − 1) denominator is the resized frame's).
@@ -185,11 +191,25 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
           confidence: d.confidence,
         ),
     ];
-    return mergeHybridCandidates(
+    final merged = mergeHybridCandidates(
       primary: candidates,
       secondary: const [],
       face: recognition.face,
     );
+    debugEvent('learned_engine', {
+      'face': recognition.face.id,
+      'source_px': recognition.image.width,
+      'input': size,
+      'rotations': rotations,
+      'threshold': threshold,
+      'prep_ms': prepMs,
+      'infer_ms': inferMs,
+      'decode_ms': decodeMs,
+      'total_ms': watch.elapsedMilliseconds,
+      'peaks': detections.length,
+      'candidates': merged.length,
+    });
+    return merged;
   }
 }
 
