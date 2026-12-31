@@ -110,6 +110,30 @@ void main() {
     expect(conicBootstrap(only, (_) => const []), isNull);
   });
 
+  test('exact rings keep their points and count every ring', () {
+    // Noise-free concentric circles: the residual scale is at rounding
+    // level, so the 3·scale band must be floored or it drops every
+    // point and the ring count over-reports what the fit used.
+    Map<String, List<Point2>> circles() => {
+      for (final entry in const {
+        'K-W': 800.0,
+        'R-B': 400.0,
+        'G-R': 200.0,
+      }.entries)
+        entry.key: [
+          for (var i = 0; i < 120; i++)
+            (
+              1000 + entry.value * math.cos(2 * math.pi * i / 120),
+              1000 + entry.value * math.sin(2 * math.pi * i / 120),
+            ),
+        ],
+    };
+    final result = conicBootstrap(circles(), (_) => const []);
+    expect(result, isNotNull);
+    expect(result!.gates['n_rings'], 3);
+    expect(result.gates['n_points'], 360);
+  });
+
   test('thin evidence keeps the vetted limits', () {
     final strong = conicGateLimits(4);
     final thin = conicGateLimits(2);

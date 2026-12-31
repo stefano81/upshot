@@ -124,7 +124,8 @@ ConicBootstrapResult? conicBootstrap(
     for (final entry in fitted.entries) {
       final ring = entry.value;
       final distances = conicDistance(ring.fit.conic!, ring.points);
-      final limit = 3 * ring.fit.residualScale;
+      // Floored: an exact ring (zero residual scale) must keep its points.
+      final limit = math.max(3 * ring.fit.residualScale, 1e-9);
       for (var i = 0; i < distances.length; i++) {
         if (distances[i] < limit) {
           photo.add(ring.points[i]);
@@ -133,8 +134,12 @@ ConicBootstrapResult? conicBootstrap(
       }
     }
     route = ConicRoute.pair;
-    ringCount = fitted.length;
+    // The rings that contribute points, not the rings fitted: a ring
+    // the band filter emptied supports nothing, and the loosened gates
+    // are for fits that several rings actually support.
+    ringCount = radii.toSet().length;
   }
+  if (photo.isEmpty) return null;
 
   // The incidence residuals are photo pixels; the gates are face
   // radii. Convert by the points' mean distance from their centroid.
@@ -292,7 +297,7 @@ ConicBootstrapResult? conicBootstrap(
     photo = [for (final i in keep) photo[i]];
     radii = [for (final i in keep) radii[i]];
   }
-  return (estimate, photo, radii, distinct);
+  return (estimate, photo, radii, radii.toSet().length);
 }
 
 /// Cramer's rule for a 3×3 system; throws [ArgumentError] when singular.
