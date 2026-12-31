@@ -108,6 +108,29 @@ def paper_color(
     return None if ring is None else ring.median(dim=1).values
 
 
+def is_plain_paper(
+    image: torch.Tensor,
+    x: float,
+    y: float,
+    hole_diameter_px: float,
+    max_clutter: float = 0.1,
+) -> bool:
+    """Whether the ring around ``(x, y)`` is plain paper: nothing there
+    departs from its median colour (no ring line, shaft, hole or fold)."""
+    ring = _annulus_pixels(
+        image,
+        x,
+        y,
+        _ANNULUS[0] * hole_diameter_px,
+        _ANNULUS[1] * hole_diameter_px,
+    )
+    if ring is None:
+        return False
+    paper = ring.median(dim=1).values
+    deviating = (ring - paper.unsqueeze(1)).abs().amax(dim=0) > _DIFF_HIGH
+    return float(deviating.float().mean()) <= max_clutter
+
+
 def _smoothstep(edge0: float, edge1: float, x: torch.Tensor) -> torch.Tensor:
     t = ((x - edge0) / (edge1 - edge0)).clamp(0, 1)
     return t * t * (3 - 2 * t)
