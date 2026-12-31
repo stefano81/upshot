@@ -49,6 +49,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from torch.utils.data import Dataset
 
 from common.augment import salt_and_pepper
+from data.arrow_overlay import paint_arrows
+from data.hole_paste import HoleCrop, paste_holes
 
 # WA 10-zone colors, value 10 (gold, innermost) → 1 (white, rim).
 _ZONE_COLORS = [
@@ -528,9 +530,15 @@ class ArrowScaleSynthetic(Dataset):
         linebreaker_share: float = 0.25,
         impulse_share_range: tuple[float, float] | None = (0.0, 0.1),
         seed: int = 0,
+        hole_crops: list[HoleCrop] | None = None,
+        hole_crop_tolerance: float = 0.25,
+        hole_crop_min_strength: float = 0.0,
+        arrows_share: float = 0.0,
     ):
         if not faces:
             raise ValueError("at least one face is required")
+        if not 0.0 <= arrows_share <= 1.0:
+            raise ValueError(f"arrows_share must be within [0, 1], got {arrows_share!r}")
         unknown = set(faces) - {"40", "60", "80", "122", "spot20"}
         if unknown:
             raise ValueError(f"unknown face labels: {sorted(unknown)}")
@@ -557,9 +565,41 @@ class ArrowScaleSynthetic(Dataset):
         self.linebreaker_share = linebreaker_share
         self.impulse_share_range = impulse_share_range
         self.seed = seed
+        self.hole_crops = hole_crops
+        self.hole_crop_tolerance = hole_crop_tolerance
+        self.hole_crop_min_strength = hole_crop_min_strength
+        self.arrows_share = arrows_share
 
     def __len__(self) -> int:
         return self.length
+
+    def _real_holes(
+        self,
+        image: torch.Tensor,
+        centers_px: torch.Tensor,
+        hole_diameter: float,
+        generator: torch.Generator,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Real hole crops instead of discs, optionally with arrows
+        standing in the face (the label is then the entry point, and
+        holes an arrow covers lose theirs)."""
+        image, kept = paste_holes(
+            image,
+            centers_px,
+            self.hole_crops,
+            hole_diameter,
+            generator,
+            tolerance=self.hole_crop_tolerance,
+            min_strength=self.hole_crop_min_strength,
+        )
+        if len(kept) and float(torch.rand(1, generator=generator)) < self.arrows_share:
+            count = int(torch.randint(1, min(6, len(kept)) + 1, (1,), generator=generator))
+            order = torch.randperm(len(kept), generator=generator)
+            image, rest = paint_arrows(
+                image, kept[order[:count]], kept[order[count:]], hole_diameter, generator
+            )
+            kept = torch.cat([kept[order[:count]], rest])
+        return image, kept
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, str]:
         generator = torch.Generator().manual_seed(self.seed * 100003 + index)
@@ -618,7 +658,12 @@ class ArrowScaleSynthetic(Dataset):
                     continue
             centers.append([x, y])
         centers_px = torch.tensor(centers)
-        image = punch_holes(image, centers_px, hole_radius, zones=zones)
+        if self.hole_crops:
+            image, centers_px = self._real_holes(
+                image, centers_px, hole_diameter, generator
+            )
+        else:
+            image = punch_holes(image, centers_px, hole_radius, zones=zones)
         if float(torch.rand(1, generator=generator)) < self.crease_share:
             image = paint_crease(image, generator)
         image = camera_round_trip(image)
