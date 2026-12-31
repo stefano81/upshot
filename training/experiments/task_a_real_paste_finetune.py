@@ -5,8 +5,9 @@ hole crops on flat painted faces do not transfer. This keeps the real
 backgrounds: the final-fit recipe (every reviewed base, balanced
 synthetic replay, dihedral augmentation) is run twice, once as is and
 once with extra holes pasted onto clean paper of each real face on
-every pass. Both are scored on the eval pack (source-disjoint from
-every training face and crop) with the same decode and thresholds.
+every pass. Both are scored on the eval pack with the same decode and
+thresholds; the run refuses to start while the pack shares a photograph
+with the bases (``tools.photo_disjoint``).
 
 Arms (``--arm``): ``base`` (the recipe, no paste), ``paste``, and
 ``zoom`` (random zoom of the real faces, so small and large holes both
@@ -54,6 +55,7 @@ from experiments.task_a_paste_finetune import (
     summarize,
 )
 from experiments.task_a_real_finetune import DEFAULT_CHECKPOINT, load_model
+from tools.photo_disjoint import assert_disjoint
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "debug_out" / "task-a-real-paste"
@@ -191,10 +193,18 @@ def main() -> None:
     parser.add_argument("--extra-high", type=int, default=8)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument(
+        "--allow-shared-photos",
+        action="store_true",
+        help="train although the eval pack shares a photograph with the "
+        "bases; the eval score is then not a held-out score",
+    )
+    parser.add_argument(
         "--device",
         default="mps" if torch.backends.mps.is_available() else "cpu",
     )
     args = parser.parse_args()
+    if not args.allow_shared_photos:
+        assert_disjoint(args.bases / "manifest.json", args.pack)
 
     out = args.out / f"{args.arm}-seed{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
