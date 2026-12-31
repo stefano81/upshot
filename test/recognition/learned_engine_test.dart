@@ -254,7 +254,7 @@ void main() {
         zoneCount: 5,
       );
       expect(LearnedArrowEngine.peakThresholdFor(face), 0.25);
-      expect(LearnedArrowEngine.peakThresholdFor(spot), 0.35);
+      expect(LearnedArrowEngine.peakThresholdFor(spot), 0.25);
     });
 
     test('four rotations use the lower face-dependent threshold', () {
@@ -272,7 +272,7 @@ void main() {
       const size = 512;
       const grid = 256;
       const cell = 100 * grid + 40;
-      final heat = Float32List(grid * grid)..[cell] = 0.30;
+      final heat = Float32List(grid * grid)..[cell] = 0.22;
       final offset = Float32List(2 * grid * grid);
       final image = img.Image(width: size, height: size, numChannels: 3);
       image.setPixelRgb(0, 0, 255, 255, 255);
@@ -286,9 +286,10 @@ void main() {
         inference: (_, _) async => (heat, offset),
       );
 
+      // 0.22 is under both faces' 0.25 policy.
       expect(
         await engine.detectArrows(RecognitionImage(image: image, face: face)),
-        isNotEmpty,
+        isEmpty,
       );
       expect(
         await engine.detectArrows(RecognitionImage(image: image, face: spot)),
