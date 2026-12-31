@@ -396,6 +396,7 @@ class RecognitionWorkResult {
 class SpotVerification {
   const SpotVerification({
     required this.homography,
+    required this.rectifiedHomography,
     required this.rectified,
     required this.layout,
     required this.check,
@@ -405,6 +406,10 @@ class SpotVerification {
   /// The candidate as the proposer produced it — what the run record
   /// keeps (refinement stays a detection-time correction).
   final Homography homography;
+
+  /// The homography [rectified] was produced through: [homography], or
+  /// the refined one when the loop's correction was kept.
+  final Homography rectifiedHomography;
 
   /// The rectified face the engine sees: through the refined
   /// homography when the loop's correction improved the verdict.
@@ -435,6 +440,7 @@ SpotVerification verifySpotCalibration(
   required int spot,
 }) {
   var rectified = rectifyToFace(photo, homography, resolution: resolution);
+  var rectifiedHomography = homography;
   var layout = checkLayout(rectified, face);
   var scaleError = 0.0;
   if (layout.verdict != LayoutVerdict.pass) {
@@ -450,6 +456,7 @@ SpotVerification verifySpotCalibration(
         final rechecked = checkLayout(reRectified, face);
         if (_refinementImproves(rechecked, layout)) {
           rectified = reRectified;
+          rectifiedHomography = refined;
           layout = rechecked;
           scaleError = s;
         }
@@ -458,6 +465,7 @@ SpotVerification verifySpotCalibration(
   }
   return SpotVerification(
     homography: homography,
+    rectifiedHomography: rectifiedHomography,
     rectified: rectified,
     layout: layout,
     check: SpotLayoutCheck.fromResult(spot: spot, face: face, result: layout),
