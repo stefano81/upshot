@@ -8,7 +8,9 @@ once with extra holes pasted onto clean paper of each real face on
 every pass. Both are scored on the eval pack (source-disjoint from
 every training face and crop) with the same decode and thresholds.
 
-Arms (``--arm``): ``base`` (the recipe, no paste) and ``paste``.
+Arms (``--arm``): ``base`` (the recipe, no paste), ``paste``, and
+``zoom`` (random zoom of the real faces, so small and large holes both
+appear at the trained size).
 
 Usage (from training/):
   uv run python -m experiments.task_a_real_paste_finetune --arm base --seed 1
@@ -38,6 +40,7 @@ from data.hole_paste import (
     paste_holes,
 )
 from data.synthetic import _SHAFT_MM, ArrowScaleSynthetic
+from data.zoom_augment import ZoomedArrowDataset
 from experiments.task_a_comparison import (
     MaterializedDataset,
     loader_for,
@@ -130,6 +133,10 @@ def train(args: argparse.Namespace, out: Path) -> Path:
         source = PastedRealDataset(
             real, crops, extra=(args.extra_low, args.extra_high), seed=args.seed
         )
+    if args.arm == "zoom":
+        source = ZoomedArrowDataset(
+            real, max_zoom=args.max_zoom, share=args.zoom_share, seed=args.seed
+        )
     train_set = DihedralArrowDataset(source, seed=args.seed)
     repeats = max(1, round(len(replay) / len(train_set)))
     loader = loader_for(
@@ -168,7 +175,7 @@ def train(args: argparse.Namespace, out: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--arm", choices=("base", "paste"), required=True)
+    parser.add_argument("--arm", choices=("base", "paste", "zoom"), required=True)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--bases", type=Path, default=DEFAULT_BASES)
     parser.add_argument("--pack", type=Path, default=DEFAULT_PACK)
@@ -178,6 +185,8 @@ def main() -> None:
     parser.add_argument("--replay-length", type=int, default=64)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--lr", type=float, default=3e-5)
+    parser.add_argument("--max-zoom", type=float, default=2.5)
+    parser.add_argument("--zoom-share", type=float, default=0.7)
     parser.add_argument("--extra-low", type=int, default=2)
     parser.add_argument("--extra-high", type=int, default=8)
     parser.add_argument("--workers", type=int, default=0)
