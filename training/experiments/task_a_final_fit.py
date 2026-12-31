@@ -114,7 +114,7 @@ def main() -> None:
     )
     policy = {
         "full_size": 0.25,
-        "spot_20cm": 0.35,
+        "spot_20cm": 0.25,
         "rule": "diameterCm == 20 && zoneCount == 5",
     }
     (args.out / "policy.json").write_text(

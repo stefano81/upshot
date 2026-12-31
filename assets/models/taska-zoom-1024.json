@@ -49,7 +49,7 @@
       "rules": [
         {
           "when": "diameterCm == 20 && zoneCount == 5",
-          "threshold": 0.35
+          "threshold": 0.25
         }
       ]
     }
