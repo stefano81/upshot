@@ -1131,6 +1131,9 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                     pending: _pending,
                     promotable: _promotable,
                     proposalColor: theme.colorScheme.primary,
+                    chipClear: _spotHomographies == null
+                        ? 0
+                        : _snapRadiusView + _dismissChipGap,
                     markerDiameterMm: widget.markerDiameterMm,
                   ),
                 ),
@@ -1252,7 +1255,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
               for (final (index, candidate) in _pending.indexed)
                 () {
                   final view = _candidateView(candidate);
-                  final clear = _snapRadiusView + 14;
+                  final clear = _snapRadiusView + _dismissChipGap;
                   return Positioned(
                     key: ValueKey('dismiss-proposal-$index'),
                     left: (view.dx + clear - 12).clamp(
@@ -1784,6 +1787,10 @@ class _SelectionPickChip extends StatelessWidget {
   }
 }
 
+/// How far, beyond the snap radius, a dismiss chip's centre sits from
+/// its proposal on each axis. The painter draws the leader line to it.
+const double _dismissChipGap = 14;
+
 /// The ✕ chip on a pending proposal (#61): dismissal's new home —
 /// the lens took the long-press. A small circle at the proposal's
 /// top-right, outside the snap radius so confirming taps and chip
@@ -1844,6 +1851,7 @@ class _PhotoOverlayPainter extends CustomPainter {
     required this.pending,
     required this.promotable,
     required this.proposalColor,
+    required this.chipClear,
     this.markerDiameterMm = defaultImpactMarkerDiameterMm,
   });
 
@@ -1862,6 +1870,10 @@ class _PhotoOverlayPainter extends CustomPainter {
   final List<ArrowCandidate> pending;
   final List<ArrowCandidate> promotable;
   final Color proposalColor;
+
+  /// Offset of a proposal's dismiss chip centre from the proposal, on
+  /// each axis (right and up) — the leader line runs to it.
+  final double chipClear;
 
   /// Equivalent arrow-shaft diameter. The painter measures the
   /// local photo-to-widget scale at each marker, so the same
@@ -1914,6 +1926,7 @@ class _PhotoOverlayPainter extends CustomPainter {
   }
 
   Paint? _proposalPaint;
+  Paint? _proposalHaloPaint;
   Paint? _crossPaint;
 
   @override
@@ -2076,20 +2089,40 @@ class _PhotoOverlayPainter extends CustomPainter {
   }
 
   /// A pending proposal: an outlined circle the size of a hole, in
-  /// the theme's highlight color.
+  /// the theme's highlight color over a dark halo so it reads on any
+  /// zone color, joined by a leader line to its dismiss chip so the
+  /// chip is attributable to its proposal when many sit close together.
   void _paintProposal(
     Canvas canvas,
     Homography toPhoto,
     _PhotoDisplayTransform display,
     ArrowCandidate candidate,
   ) {
+    const radius = 9.0;
+    const chipRadius = 12.0;
     final (px, py) = toPhoto.apply(candidate.x, candidate.y);
     final center = display.toWidget(Offset(px, py));
-    final paint = _proposalPaint ??= Paint()
+    final halo = _proposalHaloPaint ??= Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = const Color(0x99000000);
+    final core = _proposalPaint ??= Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = proposalColor;
-    canvas.drawCircle(center, 9, paint);
+    // The chip sits on the up-right diagonal; the line spans the gap
+    // between the ring and the chip's edge.
+    const direction = Offset(math.sqrt1_2, -math.sqrt1_2);
+    final chipDistance = chipClear * math.sqrt2;
+    if (chipDistance > radius + chipRadius) {
+      canvas.drawLine(
+        center + direction * radius,
+        center + direction * (chipDistance - chipRadius),
+        core,
+      );
+    }
+    canvas.drawCircle(center, radius, halo);
+    canvas.drawCircle(center, radius, core);
   }
 
   @override
@@ -2101,5 +2134,6 @@ class _PhotoOverlayPainter extends CustomPainter {
       oldDelegate.knownHoles != knownHoles ||
       oldDelegate.pending != pending ||
       oldDelegate.promotable != promotable ||
+      oldDelegate.chipClear != chipClear ||
       oldDelegate.markerDiameterMm != markerDiameterMm;
 }
