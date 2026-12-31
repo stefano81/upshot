@@ -37,6 +37,15 @@ const double maxStability = 0.04;
 const double maxIncidenceP95ThinEvidence = 0.015;
 const double maxStabilityThinEvidence = 0.02;
 const double maxLayoutMedian = 0.015;
+
+/// Pair-consistency limits, about three times the worst of 194 real
+/// fitted pairs (coaxiality 0.040, radius 0.025, eigenvalue ratio
+/// 0.083, centre gap 0); a wrong-ring pair misses them by an order of
+/// magnitude (`training/tests/test_calibration_geometry.py`).
+const double maxPairCoaxiality = 0.12;
+const double maxPairCenterGap = 0.05;
+const double maxPairRadiusError = 0.08;
+const double maxPairEigenvalueError = 0.25;
 const double maxInnerLayoutP95 = 0.03;
 
 /// The incidence and stability limits for a fit supported by [rings] rings.
@@ -116,9 +125,18 @@ ConicBootstrapResult? conicBootstrap(
       fitted[order[0]]!.fit.conic!,
       fitted[order[1]]!.fit.conic!,
       order[0],
+      order[1],
     );
     if (rectified == null) return null;
-    estimate = rectified;
+    // A pair that is not two concentric rings of the claimed radii is
+    // refused here rather than left to the downstream gates.
+    if (rectified.coaxialityError > maxPairCoaxiality ||
+        rectified.centerGap > maxPairCenterGap ||
+        rectified.radiusRatioError.abs() > maxPairRadiusError ||
+        rectified.eigenvalueRatioError > maxPairEigenvalueError) {
+      return null;
+    }
+    estimate = rectified.homography;
     photo = [];
     radii = [];
     for (final entry in fitted.entries) {

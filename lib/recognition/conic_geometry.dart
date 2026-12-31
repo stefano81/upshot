@@ -233,10 +233,34 @@ Point2 _ellipseCentre(Matrix3 conic) {
   );
 }
 
+/// A pair rectification and the consistency residuals the Python
+/// reference reports with it. All are zero for two exact concentric
+/// rings of the claimed radii; a wrong-ring pair, or conics that are
+/// not concentric rings at all, leaves at least one large.
+typedef ConicPairResult = ({
+  Matrix3 homography,
+
+  /// Relative mismatch of the two rings' ellipse shapes once the
+  /// vanishing line is at infinity.
+  double coaxialityError,
+
+  /// Distance between the two ring centres, in outer-ring radii.
+  double centerGap,
+
+  /// The inner radius the pair implies minus the claimed one (face
+  /// radii); infinite when the inner conic is not a real ellipse.
+  double radiusRatioError,
+
+  /// Relative mismatch of the pencil's simple/double eigenvalue ratio
+  /// against `(radiusOuter / radiusInner)²`.
+  double eigenvalueRatioError,
+});
+
 /// The photo→face homography from the fitted conics of two
-/// concentric rings of known face radii, or null when the pair is not
-/// a recoverable concentric-ring image (singular pencil, hyperbolic
-/// conic after projective removal).
+/// concentric rings of known face radii, with its consistency
+/// residuals, or null when the pair is not a recoverable
+/// concentric-ring image (singular pencil, complex spectrum,
+/// hyperbolic conic after projective removal).
 ///
 /// Stratified, as the Python reference: the pencil `Q_outer·Q_inner⁻¹`
 /// has one simple eigenvalue whose eigenvector is the vanishing line;
@@ -244,10 +268,11 @@ Point2 _ellipseCentre(Matrix3 conic) {
 /// whitening the outer one fixes the similarity. The rotation (and
 /// reflection) about the face centre is a gauge the rings cannot
 /// determine.
-Matrix3? conicPairRectify(
+ConicPairResult? conicPairRectify(
   Matrix3 conicOuter,
   Matrix3 conicInner,
   double radiusOuter,
+  double radiusInner,
 ) {
   final Matrix3 pencil;
   try {
@@ -274,6 +299,9 @@ Matrix3? conicPairRectify(
   final double0 = values[(simple + 1) % 3];
   final double1 = values[(simple + 2) % 3];
   if (double0 * double1 == 0) return null;
+  final claimedRatio = math.pow(radiusOuter / radiusInner, 2).toDouble();
+  final eigenvalueRatioError =
+      ((values[simple] / double0) - claimedRatio).abs() / claimedRatio;
 
   final line = _nullVector(pencil, values[simple]);
   if (line[2].abs() < 1e-12) return null;
@@ -290,11 +318,19 @@ Matrix3? conicPairRectify(
   final outerAffine = _multiply(inverseT, _multiply(conicOuter, inverse));
   final innerAffine = _multiply(inverseT, _multiply(conicInner, inverse));
   final Point2 centre;
+  final Point2 innerCentre;
   try {
     centre = _ellipseCentre(outerAffine);
+    innerCentre = _ellipseCentre(innerAffine);
   } on ArgumentError {
     return null;
   }
+  final centerGap =
+      math.sqrt(
+        (centre.$1 - innerCentre.$1) * (centre.$1 - innerCentre.$1) +
+            (centre.$2 - innerCentre.$2) * (centre.$2 - innerCentre.$2),
+      ) /
+      radiusOuter;
   final translate = <double>[1, 0, -centre.$1, 0, 1, -centre.$2, 0, 0, 1];
   final back = <double>[1, 0, centre.$1, 0, 1, centre.$2, 0, 0, 1];
   final backT = _transpose(back);
@@ -323,12 +359,42 @@ Matrix3? conicPairRectify(
   ];
   final homography = _multiply(metric, _multiply(translate, projective));
   if (homography[8].abs() < 1e-12) return null;
-  return [for (final value in homography) value / homography[8]];
+
+  // Ring-2 co-axiality on the common orientation, and the radius the
+  // pair implies for it.
+  final scaleInner = outerCentred[0] / innerCentred[0];
+  double frobenius(List<double> block) =>
+      math.sqrt(block.fold<double>(0, (sum, v) => sum + v * v));
+  final blockOuter = [
+    outerCentred[0],
+    outerCentred[1],
+    outerCentred[3],
+    outerCentred[4],
+  ];
+  final coaxialityError =
+      frobenius([
+        scaleInner * innerCentred[0] - blockOuter[0],
+        scaleInner * innerCentred[1] - blockOuter[1],
+        scaleInner * innerCentred[3] - blockOuter[2],
+        scaleInner * innerCentred[4] - blockOuter[3],
+      ]) /
+      frobenius(blockOuter);
+  final innerConstant = scaleInner * innerCentred[8];
+  final radiusRatioError = innerConstant >= 0
+      ? double.infinity
+      : math.sqrt(innerConstant / constant) * radiusOuter - radiusInner;
+  return (
+    homography: [for (final value in homography) value / homography[8]],
+    coaxialityError: coaxialityError,
+    centerGap: centerGap,
+    radiusRatioError: radiusRatioError,
+    eigenvalueRatioError: eigenvalueRatioError,
+  );
 }
 
 /// The three real eigenvalues of a 3×3 matrix with one simple and one
 /// double eigenvalue (the pencil of two concentric ring conics), or
-/// null for a degenerate matrix. Trigonometric cubic solution; the
+/// null for a degenerate matrix or a complex spectrum. Trigonometric cubic solution; the
 /// rounding-level split of the double root is harmless because only
 /// the simple root's value and eigenvector are used.
 List<double>? _realEigenvalues(Matrix3 m) {
@@ -348,7 +414,13 @@ List<double>? _realEigenvalues(Matrix3 m) {
   final q = 2 * a * a * a / 27 - a * minors / 3 - det;
   if (p >= 0) return null;
   final radius = 2 * math.sqrt(-p / 3);
-  final cosine = (3 * q / (2 * p) * math.sqrt(-3 / p)).clamp(-1.0, 1.0);
+  final rawCosine = 3 * q / (2 * p) * math.sqrt(-3 / p);
+  // |cosine| > 1 is a complex pair, not a real root to clamp onto: the
+  // eigenvector of a fabricated root is no vanishing line. A pair of
+  // concentric rings has a double root, so |cosine| = 1 up to the
+  // fits' noise, which on 194 real photos never exceeded it.
+  if (rawCosine.abs() > 1 + 1e-3) return null;
+  final cosine = rawCosine.clamp(-1.0, 1.0);
   final angle = math.acos(cosine) / 3;
   return [
     for (var k = 0; k < 3; k++)

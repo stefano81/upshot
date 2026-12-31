@@ -134,6 +134,22 @@ void main() {
     expect(result.gates['n_points'], 360);
   });
 
+  test('rings that are not at their claimed radii are refused', () {
+    // Concentric circles at 800 and 600 labelled as the 0.8 and 0.4
+    // boundaries: a pair, but not this target's rings.
+    Map<String, List<Point2>> circles() => {
+      for (final entry in const {'K-W': 800.0, 'R-B': 600.0}.entries)
+        entry.key: [
+          for (var i = 0; i < 120; i++)
+            (
+              1000 + entry.value * math.cos(2 * math.pi * i / 120),
+              1000 + entry.value * math.sin(2 * math.pi * i / 120),
+            ),
+        ],
+    };
+    expect(conicBootstrap(circles(), (_) => const []), isNull);
+  });
+
   test('thin evidence keeps the vetted limits', () {
     final strong = conicGateLimits(4);
     final thin = conicGateLimits(2);

@@ -57,7 +57,7 @@ void main() {
   test('conicPairRectify rebuilds the face from two concentric rings', () {
     final outer = fitConicRobust(_photoRing(0.8, 48)).conic!;
     final inner = fitConicRobust(_photoRing(0.4, 48)).conic!;
-    final estimate = conicPairRectify(outer, inner, 0.8)!;
+    final estimate = conicPairRectify(outer, inner, 0.8, 0.4)!.homography;
     // Rotation about the face centre is a gauge: compare radii.
     for (final radius in [0.2, 0.4, 0.6, 0.8, 1.0]) {
       for (final photo in _photoRing(radius, 24, phase: 0.3)) {
@@ -66,10 +66,46 @@ void main() {
     }
   });
 
+  test('conicPairRectify reports zero residuals for exact rings', () {
+    final outer = fitConicRobust(_photoRing(0.8, 48)).conic!;
+    final inner = fitConicRobust(_photoRing(0.4, 48)).conic!;
+    final pair = conicPairRectify(outer, inner, 0.8, 0.4)!;
+    expect(pair.coaxialityError, lessThan(1e-6));
+    expect(pair.centerGap, lessThan(1e-6));
+    expect(pair.radiusRatioError.abs(), lessThan(1e-6));
+    expect(pair.eigenvalueRatioError, lessThan(1e-6));
+  });
+
+  test('conicPairRectify exposes a wrong claimed ring radius', () {
+    final outer = fitConicRobust(_photoRing(0.8, 48)).conic!;
+    final inner = fitConicRobust(_photoRing(0.4, 48)).conic!;
+    // The inner ring is 0.4, claimed to be 0.6.
+    final pair = conicPairRectify(outer, inner, 0.8, 0.6)!;
+    expect(pair.eigenvalueRatioError, greaterThan(0.5));
+    expect(pair.radiusRatioError, lessThan(-0.15));
+  });
+
+  test('conicPairRectify refuses a pencil with complex eigenvalues', () {
+    // Two non-concentric ellipses: Q_outer·Q_inner⁻¹ has the eigenvalues
+    // 0.9453 and 0.5421 ± 0.2273i. Clamping onto three real roots built
+    // a finite homography out of that.
+    final outer = [
+      2.751012, 0.754064, 0.127395, //
+      0.754064, 2.950054, 0.000742, //
+      0.127395, 0.000742, -1.0,
+    ];
+    final inner = [
+      4.208247, -0.500957, -0.642716, //
+      -0.500957, 4.271344, 1.024657, //
+      -0.642716, 1.024657, -1.0,
+    ];
+    expect(conicPairRectify(outer, inner, 0.8, 0.4), isNull);
+  });
+
   test('conicPairRectify refuses a singular inner conic', () {
     final circle = fitConicRobust(_photoRing(0.8, 48)).conic!;
     final singular = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
-    expect(conicPairRectify(circle, singular, 0.8), isNull);
+    expect(conicPairRectify(circle, singular, 0.8, 0.4), isNull);
   });
 
   test('fitIncidence polishes a perturbed transform onto the rings', () {
@@ -99,7 +135,7 @@ void main() {
   test('alignToCardinalGauge removes the rotation and reflection gauge', () {
     final outer = fitConicRobust(_photoRing(0.8, 48)).conic!;
     final inner = fitConicRobust(_photoRing(0.4, 48)).conic!;
-    final base = conicPairRectify(outer, inner, 0.8)!;
+    final base = conicPairRectify(outer, inner, 0.8, 0.4)!.homography;
     Matrix3 rotated(double angle, double mirror) {
       final c = math.cos(angle);
       final s = math.sin(angle);
