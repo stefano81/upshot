@@ -77,17 +77,24 @@ and layout verification remain the accept gate.
 `taska-zoom-*.litert` is different: its real-photo fine-tune uses
 reviewed photographs from the maintainer's local calibration runs
 (kept out of the repository). Seed 1 of the recipe is bundled; it was
-trained on the reviewed bases only, so the 33 reviewed eval faces
-stayed held out. On those faces (1,287 holes, 2026-12-31, source-disjoint)
-it reaches F1 0.50 at 0.25 with the 1024 input, against 0.38 for the
-previous 512-input model; four training seeds give 0.492 to 0.509.
+trained on the reviewed bases only; the 33 reviewed eval faces were
+not trained on, but they are not photo-disjoint from the bases: 15 of
+them were rectified from a photograph that also appears in the bases
+pack, 4 of those from one whose bases were reviewed and trained on
+(`training/tools/photo_disjoint.py` lists them). On the 33 faces
+(1,287 holes, 2026-12-31) it reaches F1 0.50 at 0.25 with the 1024
+input, against 0.38 for the previous 512-input model; four training
+seeds give 0.492 to 0.509. Without the 4 trained-photo faces (29
+faces) it scores 0.502, and on the 18 faces that share no photo with
+the bases 0.498, so the overlap did not inflate the figure.
 Normal single-end faces score about as before (0.47 against 0.49);
 most of the gain comes from two heavily used faces with 4-6 px holes.
 The 15-spot external pack scores F1 0.82 at 0.35 and 0.84 at 0.25.
 20 spots (408 holes) from the user's own Pixel photos, labelled for
 this purpose, score 0.72 at 0.35 (precision 0.98, recall 0.57) and
 0.78 at 0.25 (0.91, 0.69), so spots now use 0.25. Fresh
-source-disjoint photos remain the acceptance gate.
+photos that share nothing with the training photographs remain the
+acceptance gate.
 
 `ring_edge_640.litert` and `ring_edge_384.litert` — task B's learned
 ring-edge net (596,000-parameter `RingEdgeNet`, five soft edge maps for
