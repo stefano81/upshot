@@ -414,7 +414,7 @@ List<HeatmapDetection> decodeHeatmapPeaks({
     for (var col = 0; col < grid; col++) {
       final i = row * grid + col;
       final value = heatmap[i];
-      if (value <= peakThreshold) continue;
+      if (!value.isFinite || value <= peakThreshold) continue;
 
       // 3×3 local maximum, borders clamp (the reference max-pools
       // with -inf padding). No strictly-greater neighbor ⇒ peak.

@@ -435,6 +435,20 @@ void main() {
           throwsA(isA<StateError>()),
         );
         expect(failing.releases, 1);
+
+        // An undecodable photo fails before any spot runs; the
+        // contract still holds.
+        final undecodable = _ReleasableEngine();
+        await expectLater(
+          recognitionWork(
+            bytes: Uint8List.fromList([1, 2, 3]),
+            face: face40Single,
+            engine: undecodable,
+            spotHomographies: [rimCircle(115)],
+          )(),
+          throwsA(isA<ArgumentError>()),
+        );
+        expect(undecodable.releases, 1);
       },
     );
 
