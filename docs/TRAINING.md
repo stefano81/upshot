@@ -393,8 +393,9 @@ twice), produced by
 `training/experiments/task_a_real_paste_finetune.py --arm zoom`; the full teacher
 exporter (`task_a_anyup_export.py`) and original student trainer
 (`task_a_distillation.py`) remain reproducible, but only the student
-ships. Decode thresholds are face-dependent: 0.25 for full-size
-faces and 0.35 for 20 cm five-ring spots. Peak, Holes and AI remain
+ships. The decode threshold is 0.25 for full-size faces and for
+20 cm five-ring spots (spots used 0.35 until labelled own-camera
+photos and the external pack both scored higher at 0.25). Peak, Holes and AI remain
 selectable in the impact-detection settings, and every proposal
 still goes through the confirmation UI. The hybrid's real-photo
 gate is not passed: it is a coverage-oriented default, not a claim

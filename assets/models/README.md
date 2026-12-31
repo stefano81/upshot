@@ -32,8 +32,8 @@ for confirmation. AI remains selectable on its own for comparison.
 Training combines the synthetic scale-aware generator in
 `training/data/synthetic.py` with reviewed real-photo fine-tuning;
 the source photographs are not embedded in the artifact. The app
-uses the sidecar's face-dependent operating point: 0.25 for
-full-size faces and 0.35 for 20 cm five-ring spots, with a flat-frame
+uses the sidecar's operating point: 0.25 for full-size faces
+and for 20 cm five-ring spots, with a flat-frame
 short-circuit before inference. The full DINOv2-S + AnyUp teacher is
 reproducible through `training/experiments/task_a_anyup_export.py`,
 but deliberately not bundled: that graph exports to 353 MB /
@@ -83,7 +83,10 @@ it reaches F1 0.50 at 0.25 with the 1024 input, against 0.38 for the
 previous 512-input model; four training seeds give 0.492 to 0.509.
 Normal single-end faces score about as before (0.47 against 0.49);
 most of the gain comes from two heavily used faces with 4-6 px holes.
-The 15-spot external pack scores 0.82 at 0.35, as before. Fresh
+The 15-spot external pack scores F1 0.82 at 0.35 and 0.84 at 0.25.
+20 spots (408 holes) from the user's own Pixel photos, labelled for
+this purpose, score 0.72 at 0.35 (precision 0.98, recall 0.57) and
+0.78 at 0.25 (0.91, 0.69), so spots now use 0.25. Fresh
 source-disjoint photos remain the acceptance gate.
 
 `ring_edge_640.litert` and `ring_edge_384.litert` — task B's learned

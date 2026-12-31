@@ -449,9 +449,8 @@ measured against the same scenario.
 - **Task A impact detection → real-photo fine-tuned artifact**
   (2026-12-29). The current bundled student starts from the
   synthetic-pretrained weights and fine-tunes on reviewed real holes
-  with balanced synthetic replay. Its decode thresholds are
-  face-dependent: 0.25 for full-size faces and 0.35 for 20 cm
-  five-ring spots. Source-grouped split experiments and the Dart
+  with balanced synthetic replay. Its decode threshold is 0.25
+  for full-size faces and for 20 cm five-ring spots. Source-grouped split experiments and the Dart
   Hybrid harness improved the external check and all three held-out
   real-base splits; fresh source-disjoint photos remain the release
   gate.

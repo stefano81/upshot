@@ -84,8 +84,10 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   /// inference.
   static const double defaultPeakThreshold = 0.25;
 
-  /// The 20 cm five-ring spot operating point.
-  static const double spotPeakThreshold = 0.35;
+  /// The 20 cm five-ring spot operating point. 0.25 beat 0.35 on both
+  /// spot packs: F1 0.82 → 0.84 on the 15 external spots and
+  /// 0.72 → 0.78 on 20 labelled spots from the user's own camera.
+  static const double spotPeakThreshold = 0.25;
 
   /// The full-size-face operating point with [rotations] = 4. Fusing
   /// four maps suppresses spurious peaks, so recall can be recovered
