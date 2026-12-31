@@ -345,10 +345,14 @@ uv run python -m experiments.task_a_final_fit
 # -> debug_out/task-a-final/student.litert + policy.json
 ```
 
-Copy the chosen `student.litert` and its `.json` sidecar to
-`assets/models/` as `taska-distilled.litert` / `taska-distilled.json`,
-record the face-dependent thresholds in the sidecar, and update the
-sha256 in `assets/models/README.md`. In the app the default is the
+The bundled artifacts come from the zoom-augmented recipe instead
+(`uv run python -m experiments.task_a_real_paste_finetune --arm zoom
+--seed 1`), exported twice with
+`uv run python -m arrow_engine.export <model.pt> <out.litert> --size 1024`
+and `--size 512`. Copy each `.litert` and its `.json` sidecar to
+`assets/models/` as `taska-zoom-1024.*` / `taska-zoom-512.*`, record the
+face-dependent thresholds in the sidecars, and update the sha256 values in
+`assets/models/README.md` and `test/recognition/learned_inference_test.dart`. In the app the default is the
 **hybrid**: `PeakEngine` and this student run concurrently and their
 candidates are merged; Peak, Holes and AI remain selectable for
 comparison.

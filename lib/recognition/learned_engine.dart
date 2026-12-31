@@ -7,10 +7,14 @@
 ///
 /// Same contract as the classical engines (see `engine.dart`): the
 /// already-rectified face photo in, every hole out, geometry only.
-/// The net runs on a fixed 512-px square regardless of the
-/// recognition resolution, so the engine resizes before inference
-/// and maps decoded centers back through the shared
-/// `x_px = (u + 1) / 2 * (size - 1)` face-space convention.
+/// The net runs on a fixed square regardless of the recognition
+/// resolution, so the engine resizes before inference and maps
+/// decoded centers back through the shared
+/// `x_px = (u + 1) / 2 * (size - 1)` face-space convention. Full-size
+/// faces run an upscaled 1024-px input (the zoom-trained net finds
+/// the 4-6 px holes of thin shafts there); 20 cm five-ring spots,
+/// whose holes are already large, run a 512-px artifact of the same
+/// weights.
 ///
 /// The decode is the port of the validated Python reference
 /// (3×3 local maxima above the model's validation-selected
@@ -63,13 +67,16 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
     required this.inference,
     this.releaseInference,
     this.inputSize = 512,
+    this.spotInference,
+    this.spotInputSize = 512,
     this.peakThreshold,
     this.rotations = 1,
   }) : assert(inputSize > 0 && inputSize % 2 == 0),
+       assert(spotInputSize > 0 && spotInputSize % 2 == 0),
        assert(rotations == 1 || rotations == 4);
 
   /// The full-size-face default. Must match `decode.peak_threshold`
-  /// in `assets/models/taska-distilled.json`; 20 cm five-ring spots
+  /// in `assets/models/taska-zoom-1024.json`; 20 cm five-ring spots
   /// use [spotPeakThreshold] through [peakThresholdFor].
   /// Paired with [isFlatImage], which rejects uniform frames before
   /// inference.
@@ -104,8 +111,16 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   final ArrowNetInference inference;
 
   /// The exported artifact's fixed input side — must match the
-  /// sidecar's `input.shape` (512 for the current export).
+  /// sidecar's `input.shape` (1024 for the bundled full-face export).
   final int inputSize;
+
+  /// The inference for 20 cm five-ring spots, whose artifact has its
+  /// own input side [spotInputSize]. Null: spots use [inference] at
+  /// [inputSize] like every other face.
+  final ArrowNetInference? spotInference;
+
+  /// The spot artifact's fixed input side (512 for the current export).
+  final int spotInputSize;
 
   /// Optional explicit heatmap peak threshold. When null, the
   /// face-dependent policy in [peakThresholdFor] applies.
@@ -128,34 +143,34 @@ class LearnedArrowEngine implements ArrowRecognitionEngine, ReleasableEngine {
   Future<List<ArrowCandidate>> detectArrows(
     RecognitionImage recognition,
   ) async {
-    final rgb = rgbBytesForInference(recognition.image, size: inputSize);
+    final spotNet = _isFiveRingSpot(recognition.face) ? spotInference : null;
+    final run = spotNet ?? inference;
+    final size = spotNet == null ? inputSize : spotInputSize;
+    final rgb = rgbBytesForInference(recognition.image, size: size);
     if (isFlatImage(rgb)) return const [];
     final (heatmap, offset) = rotations == 1
-        ? await inference(rgb, inputSize)
+        ? await run(rgb, size)
         : fuseRotatedMaps([
             for (var turns = 0; turns < rotations; turns++)
-              await inference(
-                rotateRgbQuarterTurns(rgb, inputSize, turns),
-                inputSize,
-              ),
-          ], inputSize);
+              await run(rotateRgbQuarterTurns(rgb, size, turns), size),
+          ], size);
     final detections = decodeHeatmapPeaks(
       heatmap: heatmap,
       offset: offset,
-      inputSize: inputSize,
+      inputSize: size,
       peakThreshold:
           peakThreshold ??
           peakThresholdFor(recognition.face, rotations: rotations),
     );
     // Input-pixel → face space, the shared corner-to-corner mapping
-    // (a resize maps the recognition image onto `inputSize` exactly,
-    // so the (size − 1) denominator is the resized frame's).
+    // (a resize maps the recognition image onto the net's input side
+    // exactly, so the (size − 1) denominator is the resized frame's).
     final candidates = [
       for (final d in detections)
         ArrowCandidate(
           spot: 0,
-          x: 2 * d.x / (inputSize - 1) - 1,
-          y: 2 * d.y / (inputSize - 1) - 1,
+          x: 2 * d.x / (size - 1) - 1,
+          y: 2 * d.y / (size - 1) - 1,
           confidence: d.confidence,
         ),
     ];
@@ -184,9 +199,9 @@ bool isFlatImage(Uint8List rgb, {int tolerance = 2}) {
 }
 
 /// Preprocesses a rectified face for inference: resize to the
-/// artifact's `size` (bilinear — the recognition resolution is 512
-/// or larger, so this only ever downscales) and take row-major RGB
-/// bytes.
+/// artifact's `size` and take row-major RGB bytes. Downscaling is
+/// bilinear; upscaling (a 1024 artifact fed a 512 face) is cubic, the
+/// interpolation the upscaled-input training was evaluated with.
 Uint8List rgbBytesForInference(img.Image image, {required int size}) {
   img.Image source = image;
   if (image.width != size || image.height != size) {
@@ -194,7 +209,9 @@ Uint8List rgbBytesForInference(img.Image image, {required int size}) {
       image,
       width: size,
       height: size,
-      interpolation: img.Interpolation.linear,
+      interpolation: size > image.width
+          ? img.Interpolation.cubic
+          : img.Interpolation.linear,
     );
   }
   final rgb = Uint8List(size * size * 3);

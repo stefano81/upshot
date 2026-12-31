@@ -2,7 +2,8 @@
 ///
 /// The pack is produced by the training-side annotation adapter: each
 /// item is one 512×512 rectified spot plus its direct hole centers.
-/// This harness runs Peak, the bundled AI, the candidate AI, and both
+/// This harness runs Peak, the bundled AI (ai-current at CURRENT_THRESHOLD,
+/// ai-production at the face policy), the candidate AI, and both
 /// Hybrids on exactly those pixels, then scores candidates against the
 /// same holes with the Python harness's greedy one-to-one match.
 ///
@@ -16,6 +17,7 @@
 /// Optional defines: TTA_THRESHOLDS (adds single-pass and 4-rotation
 /// arms of the bundled model, e.g. 0.15,0.20,0.25),
 /// CANDIDATE_THRESHOLDS (default 0.25,0.30,0.35),
+/// CANDIDATE_INPUT (the candidate artifact's input side, default 512),
 /// CURRENT_THRESHOLD (0.20), MATCH_PX (12), OUT (debug_out/hybrid-eval).
 library;
 
@@ -40,6 +42,10 @@ import 'package:upshot/recognition/peak_engine.dart';
 
 const _packArg = String.fromEnvironment('PACK');
 const _candidateArg = String.fromEnvironment('CANDIDATE');
+const _candidateInputArg = String.fromEnvironment(
+  'CANDIDATE_INPUT',
+  defaultValue: '512',
+);
 const _candidateThresholdsArg = String.fromEnvironment(
   'CANDIDATE_THRESHOLDS',
   defaultValue: '0.25,0.30,0.35',
@@ -170,12 +176,14 @@ class _PolicyEngine implements ArrowRecognitionEngine {
     required this.bytes,
     required this.fullThreshold,
     required this.spotThreshold,
+    this.inputSize = 512,
     this.hybrid = false,
   });
 
   final Uint8List bytes;
   final double fullThreshold;
   final double spotThreshold;
+  final int inputSize;
   final bool hybrid;
 
   @override
@@ -188,6 +196,7 @@ class _PolicyEngine implements ArrowRecognitionEngine {
     final isSpot = face.diameterCm == 20 && face.zoneCount == 5;
     final ai = LearnedArrowEngine(
       inference: learnedInference(bytes).call,
+      inputSize: inputSize,
       peakThreshold: isSpot ? spotThreshold : fullThreshold,
     );
     if (!hybrid) return ai.detectArrows(recognition);
@@ -224,52 +233,78 @@ Future<void> main() async {
     final policyFull = double.parse(_policyFullArg);
     final policySpot = double.parse(_policySpotArg);
 
-    final currentData = await rootBundle.load(learnedModelAsset);
-    final currentBytes = currentData.buffer.asUint8List(
-      currentData.offsetInBytes,
-      currentData.lengthInBytes,
-    );
+    Future<Uint8List> asset(String name) async {
+      final data = await rootBundle.load(name);
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    }
+
+    final currentBytes = await asset(learnedModelAsset);
+    final currentSpotBytes = await asset(learnedSpotModelAsset);
+    // The bundled engine as the app builds it: full-size faces on the
+    // 1024 artifact, 20 cm spots on the 512 one.
+    LearnedArrowEngine bundled({double? threshold, int rotations = 1}) =>
+        LearnedArrowEngine(
+          inference: learnedInference(currentBytes).call,
+          inputSize: learnedModelInputSize,
+          spotInference: learnedInference(currentSpotBytes).call,
+          spotInputSize: learnedSpotModelInputSize,
+          peakThreshold: threshold,
+          rotations: rotations,
+        );
     final candidateBytes = File(_candidateArg).readAsBytesSync();
 
-    ArrowRecognitionEngine ai(Uint8List bytes, double threshold) =>
-        LearnedArrowEngine(
-          inference: learnedInference(bytes).call,
-          peakThreshold: threshold,
-        );
+    final candidateInput = int.parse(_candidateInputArg);
+    ArrowRecognitionEngine ai(
+      Uint8List bytes,
+      double threshold, {
+      int size = 512,
+    }) => LearnedArrowEngine(
+      inference: learnedInference(bytes).call,
+      inputSize: size,
+      peakThreshold: threshold,
+    );
     ArrowRecognitionEngine hybrid(
       ArrowRecognitionEngine primary,
       ArrowRecognitionEngine secondary,
     ) => HybridArrowEngine(primary: primary, secondary: secondary);
 
-    final currentAi = ai(currentBytes, currentThreshold);
+    final currentAi = bundled(threshold: currentThreshold);
     final engines = <String, ArrowRecognitionEngine>{
       'peak': const PeakEngine(),
       'ai-current': currentAi,
+      'ai-production': bundled(),
       'ai-nms-current': _NmsEngine(currentAi),
       'hybrid-current': hybrid(const PeakEngine(), currentAi),
       for (final threshold in candidateThresholds) ...{
-        'ai-candidate-$threshold': ai(candidateBytes, threshold),
+        'ai-candidate-$threshold': ai(
+          candidateBytes,
+          threshold,
+          size: candidateInput,
+        ),
         'hybrid-candidate-$threshold': hybrid(
           const PeakEngine(),
-          ai(candidateBytes, threshold),
+          ai(candidateBytes, threshold, size: candidateInput),
         ),
       },
       'ai-candidate-policy': _PolicyEngine(
         bytes: candidateBytes,
         fullThreshold: policyFull,
         spotThreshold: policySpot,
+        inputSize: candidateInput,
       ),
       'ai-nms-candidate-policy': _NmsEngine(
         _PolicyEngine(
           bytes: candidateBytes,
           fullThreshold: policyFull,
           spotThreshold: policySpot,
+          inputSize: candidateInput,
         ),
       ),
       'hybrid-candidate-policy': _PolicyEngine(
         bytes: candidateBytes,
         fullThreshold: policyFull,
         spotThreshold: policySpot,
+        inputSize: candidateInput,
         hybrid: true,
       ),
     };
@@ -280,11 +315,7 @@ Future<void> main() async {
       for (final threshold in _ttaThresholdsArg.split(',').map(double.parse)) {
         for (final rotations in [1, 4]) {
           engines['ai-nms-rot$rotations-$threshold'] = _NmsEngine(
-            LearnedArrowEngine(
-              inference: learnedInference(currentBytes).call,
-              peakThreshold: threshold,
-              rotations: rotations,
-            ),
+            bundled(threshold: threshold, rotations: rotations),
           );
         }
       }

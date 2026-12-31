@@ -355,25 +355,39 @@ void main() {
     });
   });
 
-  group('the bundled artifact', () {
-    // No interpreter needed: the asset must be present and exactly
-    // the export the sidecar hashed, wherever the suite runs.
-    test('loads from the asset bundle with the sidecar\'s sha256', () async {
-      final data = await rootBundle.load(learnedModelAsset);
-      final bytes = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
+  group('the bundled artifacts', () {
+    // No interpreter needed: each asset must be present and exactly
+    // the export its sidecar hashed, wherever the suite runs.
+    for (final (asset, sha) in [
+      (
+        learnedModelAsset,
+        'e44bc79b5b06da703f307a368033bbfb27b0bae44f88b03616a9612512b66a91',
+      ),
+      (
+        learnedSpotModelAsset,
+        '73a5acb4b0cc34cb437fc6867110601d00e9e9e6abd4164ada2599cdbf516293',
+      ),
+    ]) {
+      test(
+        '$asset loads from the asset bundle with the sidecar\'s sha256',
+        () async {
+          final data = await rootBundle.load(asset);
+          final bytes = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
 
-      expect(bytes, hasLength(1634560)); // the sidecar's artifact_bytes
-      expect(
-        sha256.convert(bytes).toString(),
-        '76397a66462aa7f765fa513ac8fb6e436dd0242777c768a97a6b5e5066110ca7',
-        reason:
-            'assets/models/taska-distilled.litert must be byte-identical '
-            'to the final export (the sidecar\'s artifact_sha256)',
+          expect(bytes, hasLength(1634560)); // the sidecar's artifact_bytes
+          expect(
+            sha256.convert(bytes).toString(),
+            sha,
+            reason:
+                '$asset must be byte-identical to the final export (the '
+                'sidecar\'s artifact_sha256)',
+          );
+        },
       );
-    });
+    }
   });
 
   group('the real interpreter (skipped without the native library)', () {
@@ -408,8 +422,10 @@ void main() {
           holes: [for (final hole in holes) PunchedHole(hole.x, hole.y)],
         );
 
-        final candidates = await LearnedArrowEngine(inference: inference.call)
-            .detectArrows(RecognitionImage(image: image, face: face));
+        final candidates = await LearnedArrowEngine(
+          inference: inference.call,
+          inputSize: learnedModelInputSize,
+        ).detectArrows(RecognitionImage(image: image, face: face));
 
         // Every punched hole is recovered nearby: the training
         // distribution IS this painter (training/data/synthetic.py),
@@ -466,8 +482,11 @@ void main() {
         // All-black pixels: no hole anywhere. The flat-frame guard
         // returns before inference, so silence stays silent.
         final image = img.Image(width: size, height: size, numChannels: 3);
-        final candidates = await LearnedArrowEngine(inference: inference.call)
-            .detectArrows(
+        final candidates =
+            await LearnedArrowEngine(
+              inference: inference.call,
+              inputSize: learnedModelInputSize,
+            ).detectArrows(
               RecognitionImage(
                 image: image,
                 face: const TargetFace(
@@ -547,6 +566,7 @@ void main() {
             face: face,
             engine: LearnedArrowEngine(
               inference: net.call,
+              inputSize: learnedModelInputSize,
               releaseInference: net.close,
             ),
             spotHomographies: [rim],

@@ -1,0 +1,80 @@
+{
+  "model": "ArrowHeatmapNet",
+  "task": "A \u2014 hole detection on the rectified face",
+  "input": {
+    "shape": [
+      1,
+      512,
+      512,
+      3
+    ],
+    "dtype": "float32",
+    "layout": "nhwc",
+    "domain": "rgb bytes / 255"
+  },
+  "outputs": {
+    "heatmap": {
+      "shape": [
+        1,
+        1,
+        256,
+        256
+      ],
+      "layout": "nchw",
+      "flat": "row-major cells: index = row * grid + col",
+      "range": "sigmoid 0..1"
+    },
+    "offset": {
+      "shape": [
+        1,
+        2,
+        256,
+        256
+      ],
+      "layout": "nchw",
+      "flat": "plane-major: x plane first, y plane second",
+      "channels": "0 = x (column), 1 = y (row); cell units"
+    }
+  },
+  "decode": {
+    "stride": 2,
+    "peak_threshold": 0.25,
+    "local_max_window": 3,
+    "border": "clamp",
+    "plateaus": "every cell >= its window max fires",
+    "center_px": "(cell + 0.5 + offset) * stride",
+    "face_coords": "2 * px / (size - 1) - 1",
+    "peak_threshold_policy": {
+      "default": 0.25,
+      "rules": [
+        {
+          "when": "diameterCm == 20 && zoneCount == 5",
+          "threshold": 0.35
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "checkpoint": "debug_out/task-a-real-paste/zoom-seed1/model.pt",
+    "epoch": 53,
+    "val_loss": null,
+    "val_metric": null,
+    "params": 398707,
+    "width": 1.0,
+    "input_size": 512,
+    "torch": "2.14.1",
+    "litert_torch": "0.11.1",
+    "artifact_bytes": 1634560,
+    "artifact_sha256": "73a5acb4b0cc34cb437fc6867110601d00e9e9e6abd4164ada2599cdbf516293",
+    "training": "synthetic pretrain; reviewed real-photo fine-tune with synthetic replay and random zoom augmentation (training/experiments/task_a_real_paste_finetune.py --arm zoom --seed 1)"
+  },
+  "validation": {
+    "inputs": 12,
+    "seed": 7,
+    "max_abs_dev_heatmap": 4.172325134277344e-07,
+    "max_abs_dev_offset": 1.9669532775878906e-06,
+    "tolerance": 1e-05,
+    "passed": true
+  },
+  "input_note": "full-size faces are upscaled (cubic) to 1024 before inference; 20 cm five-ring spots use the 512 artifact of the same weights"
+}

@@ -1,4 +1,5 @@
-/// Host latency of the Task A engine, single-pass against 4-rotation TTA.
+/// Host latency of the Task A engine: the 512 spot artifact, the 1024
+/// full-size artifact, and the 1024 artifact with 4-rotation TTA.
 ///
 /// Times `detectArrows` on the pre-rectified spots of an annotated pack
 /// and splits it into model inference and the rest (resize, rotation,
@@ -18,6 +19,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +47,7 @@ double _median(List<double> values) {
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Task A single-pass against 4-rotation latency', () async {
+  test('Task A engine latency by input size and rotations', () async {
     if (_packArg.isEmpty) throw ArgumentError('PACK is required');
     if (!liteRtAvailable) {
       throw StateError('the LiteRT native library is unavailable');
@@ -56,12 +58,22 @@ Future<void> main() async {
     final items = (pack['items'] as List).cast<Map<String, dynamic>>();
     final runs = int.parse(_runsArg);
 
-    final data = await rootBundle.load(learnedModelAsset);
-    final bytes = data.buffer.asUint8List(
-      data.offsetInBytes,
-      data.lengthInBytes,
-    );
-    final net = learnedInference(bytes);
+    Future<Uint8List> asset(String name) async {
+      final data = await rootBundle.load(name);
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    }
+
+    // (label, artifact bytes, input side, rotations)
+    final configs = [
+      (
+        's512',
+        await asset(learnedSpotModelAsset),
+        learnedSpotModelInputSize,
+        1,
+      ),
+      ('s1024', await asset(learnedModelAsset), learnedModelInputSize, 1),
+      ('s1024_rot4', await asset(learnedModelAsset), learnedModelInputSize, 4),
+    ];
 
     final images = [
       for (final item in items)
@@ -72,7 +84,8 @@ Future<void> main() async {
     final face = face40Triple;
 
     final results = <String, Map<String, double>>{};
-    for (final rotations in [1, 4]) {
+    for (final (label, bytes, inputSize, rotations) in configs) {
+      final net = learnedInference(bytes);
       var inferenceUs = 0;
       final engine = LearnedArrowEngine(
         inference: (rgb, size) async {
@@ -82,6 +95,7 @@ Future<void> main() async {
           return out;
         },
         releaseInference: net.close,
+        inputSize: inputSize,
         rotations: rotations,
       );
       // Warm-up: model load and first-run allocation stay out of the timing.
@@ -102,23 +116,23 @@ Future<void> main() async {
       }
       final median = _median(totalMs);
       final inference = _median(inferenceMs);
-      results['rot$rotations'] = {
+      results[label] = {
         'median_total_ms': median,
         'median_inference_ms': inference,
         'median_other_ms': median - inference,
         'samples': totalMs.length.toDouble(),
       };
       print(
-        'rotations=$rotations total=${median.toStringAsFixed(1)} ms '
+        '$label total=${median.toStringAsFixed(1)} ms '
         'inference=${inference.toStringAsFixed(1)} ms '
         'other=${(median - inference).toStringAsFixed(1)} ms '
         'n=${totalMs.length}',
       );
     }
     final ratio =
-        results['rot4']!['median_total_ms']! /
-        results['rot1']!['median_total_ms']!;
-    print('4-rotation / single-pass = ${ratio.toStringAsFixed(2)}x');
+        results['s1024']!['median_total_ms']! /
+        results['s512']!['median_total_ms']!;
+    print('1024 / 512 = ${ratio.toStringAsFixed(2)}x');
     final out = File(_outArg)..createSync(recursive: true);
     out.writeAsStringSync(
       const JsonEncoder.withIndent(
