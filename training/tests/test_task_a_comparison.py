@@ -18,6 +18,8 @@ from experiments.task_a_comparison import (
     decode_peaks,
     forward_batch,
     match_counts,
+    predict_at_input_size,
+    resize_for_inference,
     scale_aware_arrow_loss,
     sigma_for_provenance,
 )
@@ -29,6 +31,33 @@ def test_recognition_resolution_matches_app_contract():
     assert recognition_resolution_px(60) == 516
     assert recognition_resolution_px(80) == 688
     assert recognition_resolution_px(122) == 1049
+
+
+def test_resize_for_inference_uses_cubic_up_and_bilinear_down():
+    image = torch.rand(3, 8, 8)
+    up = resize_for_inference(image, 16)
+    down = resize_for_inference(image, 4)
+    assert up.shape == (3, 16, 16)
+    assert down.shape == (3, 4, 4)
+    assert float(up.min()) >= 0 and float(up.max()) <= 1
+    assert torch.equal(resize_for_inference(image, 8), image)
+
+
+def test_predict_at_input_size_maps_points_back_to_the_source_frame():
+    class Peak(torch.nn.Module):
+        def forward(self, x):
+            side = x.shape[-1] // 2
+            heat = torch.zeros(1, 1, side, side)
+            heat[0, 0, side // 2, side // 2] = 1.0
+            return heat, torch.zeros(1, 2, side, side)
+
+    image = torch.rand(3, 512, 512)
+    ((x, y, confidence),) = predict_at_input_size(Peak(), image, 1024)
+    # Cell (256, 256) at stride 2 is (513, 513) in the 1024 frame,
+    # which maps back to (256.5, 256.5) in the 512 frame.
+    assert x == pytest.approx(256.5)
+    assert y == pytest.approx(256.5)
+    assert confidence == pytest.approx(1.0)
 
 
 def test_scale_synthetic_reproduces_native_then_downscale_path():

@@ -564,21 +564,69 @@ def tolerance_for(provenance: str, args) -> tuple[float, float | None]:
     return args.match_mm * 511.0 / face_mm, face_mm
 
 
+def resize_for_inference(image: torch.Tensor, size: int) -> torch.Tensor:
+    """Resize a CHW or BCHW image to the artifact's input side.
+
+    Matches the app's convention: cubic when upscaling, bilinear when
+    downscaling. PyTorch's bicubic kernel is not the Dart package's
+    Catmull-Rom kernel, so 1024 Python scores are an approximation of
+    the deployment path; arm decisions belong on the Dart harness.
+    """
+    if image.shape[-1] == size and image.shape[-2] == size:
+        return image
+    batched = image.ndim == 4
+    x = image if batched else image.unsqueeze(0)
+    mode = "bicubic" if size > image.shape[-1] else "bilinear"
+    out = F.interpolate(
+        x, size=(size, size), mode=mode, align_corners=False
+    ).clamp(0, 1)
+    return out if batched else out.squeeze(0)
+
+
 @torch.no_grad()
-def collect_predictions(model, name, loader, device):
+def predict_at_input_size(
+    model, image: torch.Tensor, size: int, threshold: float = 0.05
+) -> list[tuple[float, float, float]]:
+    """Decode one CHW image at ``size``, returning points in its frame."""
+    source_size = image.shape[-1]
+    heat, offset = model(resize_for_inference(image, size).unsqueeze(0))
+    scale = source_size / size
+    return [
+        (x * scale, y * scale, confidence)
+        for x, y, confidence in decode_peaks(
+            heat[0, 0], offset[0], threshold=threshold
+        )
+    ]
+
+
+@torch.no_grad()
+def collect_predictions(model, name, loader, device, input_size=None):
     """Decodes every example once at a low floor; thresholds are applied
-    later by filtering, so a threshold sweep is cheap."""
+    later by filtering, so a threshold sweep is cheap.
+
+    ``input_size`` runs the artifact's resized input while mapping
+    predictions back to the loader's frame, so matching tolerances keep
+    their original physical meaning.
+    """
     model.eval()
     predictions = []
     truths = []
     provenances = []
     for features, centers, provs in loader:
         features = features.to(device)
+        source_size = features.shape[-1]
+        if input_size is not None:
+            features = resize_for_inference(features, input_size)
         heat, offset = model(features)
         for index, provenance in enumerate(provs):
-            predictions.append(
-                decode_peaks(heat[index, 0], offset[index], threshold=0.05)
-            )
+            decoded = decode_peaks(heat[index, 0], offset[index], threshold=0.05)
+            if input_size is not None:
+                scale = source_size / input_size
+                decoded = [
+                    (x * scale, y * scale, confidence)
+                    for x, y, confidence in decoded
+                ]
+            predictions.append(decoded)
             truths.append(centers[index])
             provenances.append(provenance)
     return predictions, truths, provenances

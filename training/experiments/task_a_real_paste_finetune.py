@@ -7,7 +7,9 @@ synthetic replay, dihedral augmentation) is run twice, once as is and
 once with extra holes pasted onto clean paper of each real face on
 every pass. Both are scored on the eval pack with the same decode and
 thresholds; the run refuses to start while the pack shares a photograph
-with the bases (``tools.photo_disjoint``).
+with the bases (``tools.photo_disjoint``). Scoring defaults to the
+shipped 1024 full-size input path (the Python cubic is an
+approximation; arm decisions belong on the Dart 1024 harness).
 
 Arms (``--arm``): ``base`` (the recipe, no paste), ``paste``, and
 ``zoom`` (random zoom of the real faces, so small and large holes both
@@ -131,6 +133,11 @@ def train(args: argparse.Namespace, out: Path) -> Path:
     source = real
     if args.arm == "paste":
         crops = build_crop_library(sorted(args.bases.glob("dart-pack-*/manifest.json")))
+        if not crops:
+            raise ValueError(
+                f"no real hole crops under {args.bases}; the paste arm "
+                "would silently become the base arm"
+            )
         print(f"{len(crops)} crops from {len({c.source for c in crops})} sources")
         source = PastedRealDataset(
             real, crops, extra=(args.extra_low, args.extra_high), seed=args.seed
@@ -191,6 +198,13 @@ def main() -> None:
     parser.add_argument("--zoom-share", type=float, default=0.7)
     parser.add_argument("--extra-low", type=int, default=2)
     parser.add_argument("--extra-high", type=int, default=8)
+    parser.add_argument(
+        "--score-input-size",
+        type=int,
+        default=1024,
+        help="artifact input side for scoring (1024 approximates the "
+        "shipped full-size path; 512 is the legacy harness)",
+    )
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument(
         "--allow-shared-photos",
@@ -209,13 +223,16 @@ def main() -> None:
     out = args.out / f"{args.arm}-seed{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
     model_path = train(args, out)
-    scored = score(model_path, args.pack)
+    scored = score(model_path, args.pack, input_size=args.score_input_size)
     np.savez(
         out / "counts.npz",
         counts=scored["counts"],
         groups=np.array(scored["groups"]),
     )
-    summary = summarize(scored)
+    summary = {
+        **summarize(scored),
+        "score_input_size": args.score_input_size,
+    }
     (out / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
     at, best = summary["at_0.25"], summary["best"]
     print(

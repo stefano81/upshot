@@ -37,16 +37,17 @@ from data.hole_paste import build_crop_library
 from data.synthetic import ArrowScaleSynthetic
 from experiments.task_a_comparison import (
     MaterializedDataset,
-    decode_peaks,
     loader_for,
+    predict_at_input_size,
     scale_aware_arrow_loss,
     set_seed,
 )
 from experiments.task_a_real_finetune import (
     DEFAULT_CHECKPOINT,
+    item_group,
     load_model,
-    source_group,
 )
+from tools.photo_disjoint import assert_disjoint
 from experiments.task_a_tta_ensemble import (
     FLOOR,
     INCOMPLETE_ID,
@@ -60,7 +61,7 @@ from experiments.task_a_tta_ensemble import (
 REPO = Path(__file__).resolve().parents[2]
 DEBUG = REPO / "debug_out"
 DEFAULT_BASES = DEBUG / "annotation" / "bases"
-DEFAULT_PACK = DEBUG / "annotation" / "eval-a4" / "manifest.json"
+DEFAULT_PACK = DEBUG / "annotation" / "eval-a4-photo-disjoint" / "manifest.json"
 DEFAULT_OUT = DEBUG / "task-a-paste-finetune"
 REFERENCE_THRESHOLD = 0.25
 ARMS = ("start", "disc", "paste", "paste_arrows")
@@ -78,6 +79,11 @@ def build_training_set(args: argparse.Namespace) -> MaterializedDataset:
     else:
         manifests = sorted(args.bases.glob("dart-pack-*/manifest.json"))
         crops = build_crop_library(manifests)
+        if not crops:
+            raise ValueError(
+                f"no real hole crops under {args.bases}; the {args.arm} "
+                "arm would silently become a synthetic control"
+            )
         print(f"{len(crops)} crops from {len({c.source for c in crops})} sources")
         base = ArrowScaleSynthetic(
             **common,
@@ -118,8 +124,16 @@ def train(args: argparse.Namespace, out: Path) -> Path:
     return out / "model.pt"
 
 
-def score(model_path: Path, pack: Path) -> dict:
-    """Per-image (tp, fp, fn) at every threshold on the complete faces."""
+def score(
+    model_path: Path, pack: Path, input_size: int = 512
+) -> dict:
+    """Per-image (tp, fp, fn) at every threshold on the complete faces.
+
+    ``input_size=1024`` approximates the shipped full-size path: the
+    rectified 512 face is bicubic-upscaled, decoded, and mapped back to
+    the 512 frame before matching. The Dart 1024 harness remains the
+    authority for arm selection because its cubic kernel differs.
+    """
     torch.set_num_threads(4)
     model = load_model(model_path, torch.device("cpu")).eval()
     dataset = AnnotatedRectifiedDataset(pack, status="ok", inside_face=False)
@@ -129,10 +143,10 @@ def score(model_path: Path, pack: Path) -> dict:
         if item["id"] == INCOMPLETE_ID:
             continue
         image, centers, provenance = dataset[index]
-        with torch.no_grad():
-            heat, offset = model(image.unsqueeze(0))
-        prediction = decode_peaks(heat[0, 0], offset[0], FLOOR)
-        groups.append(source_group(str(item["source_id"])))
+        prediction = predict_at_input_size(
+            model, image, input_size, threshold=FLOOR
+        )
+        groups.append(item_group(item))
         for threshold in THRESHOLDS:
             counts[threshold].append(
                 image_counts(prediction, centers, provenance, threshold)
@@ -199,8 +213,20 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=5e-5)
     parser.add_argument("--min-strength", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=20261229)
+    parser.add_argument(
+        "--score-input-size",
+        type=int,
+        default=1024,
+        help="artifact input side for scoring (1024 approximates the "
+        "shipped full-size path; 512 is the legacy harness)",
+    )
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--bootstrap", type=int, default=5000)
+    parser.add_argument(
+        "--allow-shared-photos",
+        action="store_true",
+        help="score on a pack that shares original photos with the bases",
+    )
     parser.add_argument(
         "--device",
         default="mps" if torch.backends.mps.is_available() else "cpu",
@@ -214,17 +240,22 @@ def main() -> None:
         return
     if not args.arm:
         parser.error("--arm or --compare is required")
+    if not args.allow_shared_photos:
+        assert_disjoint(args.bases / "manifest.json", args.pack)
 
     out = args.out / args.arm
     out.mkdir(parents=True, exist_ok=True)
     model_path = args.checkpoint if args.arm == "start" else train(args, out)
-    scored = score(model_path, args.pack)
+    scored = score(model_path, args.pack, input_size=args.score_input_size)
     np.savez(
         out / "counts.npz",
         counts=scored["counts"],
         groups=np.array(scored["groups"]),
     )
-    summary = summarize(scored)
+    summary = {
+        **summarize(scored),
+        "score_input_size": args.score_input_size,
+    }
     (out / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
     at, best = summary["at_0.25"], summary["best"]
     print(
