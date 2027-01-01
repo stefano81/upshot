@@ -60,15 +60,17 @@ method.
   brace height, sight marks, …)
 - **Photo scoring** — one photo per end (camera or gallery:
   downscaled, EXIF-stripped, content-addressed by SHA-256;
-  retaking replaces): automatic calibration (a three-stage chain —
-  contour, gradient voting, zone-color radial profile — with a
-  four-tap manual fallback), taps land *on the photo* with
-  perspective correction, and on-device recognition proposes the
-  end's arrows for confirmation. The default hybrid fuses Peak and
-  the distilled AI; Holes (pure Dart or OpenCV) and the individual
-  engines stay selectable. Earlier-end holes are subtracted,
-  including the same-hole and close-group cases. 3-spot sheets
-  calibrate as one sheet and score per spot
+  retaking replaces): automatic single-face calibration arbitrates
+  classical candidates (contour, gradient voting, zone-color
+  profile) with learned rim and ring-edge/conic proposers through a
+  verify/refine gate, with a four-tap manual fallback; 3-spot sheets
+  use a joint sheet fit. Taps land *on the photo* with perspective
+  correction, and on-device recognition proposes the end's arrows for
+  confirmation. The default hybrid combines Peak and the real-photo
+  fine-tuned LiteRT AI; Holes (pure Dart or OpenCV) and the
+  individual engines stay selectable. Earlier-end holes are
+  subtracted, including the same-hole and close-group cases. 3-spot
+  sheets calibrate as one sheet and score per spot
 - **Stats** — per-distance average trends, equipment comparison,
   arrow-value distributions, group spread in on-face centimeters
   (extreme spread + centroid-based tightness), animated end replay,
@@ -99,8 +101,8 @@ on the multi-segment engine, and signed iOS distribution. See
 - drift (SQLite) for persistence behind a repository interface;
   photos as content-addressed files via a `PhotoStore`
 - Riverpod for state; one recognition-engine interface covering Peak,
-  Holes (pure Dart or `opencv_dart`), the distilled LiteRT AI model,
-  and the default hybrid
+  Holes (pure Dart or `opencv_dart`), the real-photo fine-tuned LiteRT
+  AI model, and the default hybrid
 - An optional thin Cloudflare Worker ([service/](service/)) collects
   consented recognition telemetry — labels only, never inference
 
