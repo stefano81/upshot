@@ -6,9 +6,10 @@ palette's adjacent color pairs ARE the printed rings (G→R at 0.2,
 R→B at 0.4, B→K at 0.6, K→W at 0.8 of the face radius), so each
 transition found along a ray is a point on a known ring. The two
 rings with the best robust fits feed conic_pair_rectify; the
-Decision-3 gates follow (incidence residual p95 ≤ 0.015, layout
-boundary displacement p95 ≤ 0.015 / max ≤ 0.03, even/odd-angle
-refit stability). Pack photos carry recorded ground truth, so
+Decision-3 gates follow (incidence residual p95 and even/odd-angle
+refit stability, with the app's looser 0.03/0.04 limits once at least
+three rings contribute points; layout boundary displacement). Pack
+photos carry recorded ground truth, so
 those rows are scored against it; the FITA collection is
 gate-only (no truth exists yet).
 
@@ -53,6 +54,24 @@ PALETTE = {
 ORDER = ["G", "R", "B", "K", "W"]
 BOUNDARY = {("G", "R"): 0.2, ("R", "B"): 0.4, ("B", "K"): 0.6, ("K", "W"): 0.8}
 TOL = 80.0
+
+# Mirror lib/recognition/conic_bootstrap.dart. Fits supported by at
+# least three contributing rings get the doubled incidence/stability
+# limits; thinner fits keep the original vetted limits.
+WELL_SUPPORTED_RINGS = 3
+MAX_INCIDENCE_P95 = 0.03
+MAX_STABILITY = 0.04
+MAX_INCIDENCE_P95_THIN = 0.015
+MAX_STABILITY_THIN = 0.02
+MAX_LAYOUT_MEDIAN = 0.015
+MAX_INNER_P95 = 0.03
+
+
+def conic_gate_limits(n_rings: int) -> tuple[float, float]:
+    """The app's ``(inc_p95, stability)`` limits for ``n_rings``."""
+    if n_rings >= WELL_SUPPORTED_RINGS:
+        return MAX_INCIDENCE_P95, MAX_STABILITY
+    return MAX_INCIDENCE_P95_THIN, MAX_STABILITY_THIN
 _pal = np.array([PALETTE[k] for k in ORDER], dtype=np.float32)
 
 REPO = Path(__file__).resolve().parents[2]
@@ -168,7 +187,14 @@ def joint_fit(rings):
         return None, "insufficient joint evidence"
     photo = torch.tensor(pts, dtype=torch.float64)
     rr = torch.tensor(radii, dtype=torch.float64)
-    best = max(rings.items(), key=lambda kv: len(kv[1]))[1]
+    best = max(
+        (
+            (pair, lst)
+            for pair, lst in rings.items()
+            if pair in BOUNDARY and len(lst) >= 6
+        ),
+        key=lambda item: len(item[1]),
+    )[1]
     bp = torch.tensor(best, dtype=torch.float64)
     design = torch.stack(
         [2 * bp[:, 0], 2 * bp[:, 1], torch.ones(len(bp))], dim=1
@@ -199,7 +225,9 @@ def joint_fit(rings):
             photo[keep], rr[keep], estimate, restarts=1, iterations=80, geometric=True
         )
         photo, rr = photo[keep], rr[keep]
-    return (estimate, photo, rr, len(distinct)), None
+    # The gate policy depends on the rings that actually support the
+    # final fit, not the ones present before the 80% trim.
+    return (estimate, photo, rr, len(torch.unique(rr))), None
 
 
 def bootstrap(arr):
@@ -262,11 +290,12 @@ def bootstrap(arr):
             "n_rings": n_rings,
             "n_points": len(photo),
         }
+        inc_limit, stability_limit = conic_gate_limits(n_rings)
         accepted = (
-            gates["inc_p95"] <= 0.015
-            and gates["stability"] <= 0.02
-            and worst_median <= 0.015
-            and inner_p95 <= 0.03
+            gates["inc_p95"] <= inc_limit
+            and gates["stability"] <= stability_limit
+            and worst_median <= MAX_LAYOUT_MEDIAN
+            and inner_p95 <= MAX_INNER_P95
         )
         # The overlay machinery expects the fitted-ring dict; the
         # joint route has none — pass the pooled points as one
@@ -291,12 +320,15 @@ def bootstrap(arr):
 
     all_pts, all_radii = [], []
     for radius, (pair, t, res) in fitted.items():
-        keep = conic_distance(res.conic, t) < 3 * res.residual_scale
+        band = max(3 * res.residual_scale, 1e-9)
+        keep = conic_distance(res.conic, t) < band
         kept = t[keep]
         all_pts.append(kept)
         all_radii.append(torch.full((len(kept),), radius, dtype=torch.float64))
     photo = torch.cat(all_pts)
     rr = torch.cat(all_radii)
+    if len(photo) == 0:
+        return None, "no points inside the fitted rings"
     # The Sampson residuals are photo pixels; the gates are face
     # radii. Convert by the rings' mean pixel radius.
     centroid = photo.mean(dim=0)
@@ -339,19 +371,21 @@ def bootstrap(arr):
         ),
         default=math.inf,
     )
+    n_rings = len(torch.unique(rr))
     gates = {
         "inc_p95": float(torch.quantile(inc, 0.95)),
         "stability": stability,
         "layout_median": worst_median,
         "inner_p95": inner_p95,
-        "n_rings": len(fitted),
+        "n_rings": n_rings,
         "n_points": len(photo),
     }
+    inc_limit, stability_limit = conic_gate_limits(n_rings)
     accepted = (
-        gates["inc_p95"] <= 0.015
-        and gates["stability"] <= 0.02
-        and worst_median <= 0.015
-        and inner_p95 <= 0.03
+        gates["inc_p95"] <= inc_limit
+        and gates["stability"] <= stability_limit
+        and worst_median <= MAX_LAYOUT_MEDIAN
+        and inner_p95 <= MAX_INNER_P95
     )
     return (estimate, fitted, gates, accepted, rect, disp), None
 

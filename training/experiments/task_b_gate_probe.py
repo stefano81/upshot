@@ -5,8 +5,9 @@ Every FITA photo the conic produced a matrix for was accurate to within
 catch a bad estimate. This runs the learned-edge conic on the user's own
 phone photos and a few images that are not a single colour face (3-spot
 sheets, two faces, web images), then reports which pass the gates the app
-uses (``inc_p95`` 0.03, ``stability`` 0.04, ``layout_median`` 0.015,
-``inner_p95`` 0.03).
+uses (``inc_p95``/``stability`` 0.03/0.04 with at least three
+contributing rings, 0.015/0.02 for thinner fits, ``layout_median``
+0.015, ``inner_p95`` 0.03).
 
 Each photo is one of: no estimate, rejected, accepted. The gates are
 worth keeping only if rejected/no-estimate photos are the ones without a
@@ -48,13 +49,24 @@ PHOTOS = REPO / "debug_photos"
 OUT = REPO / "debug_out" / "task-b-gate-probe"
 RIM_PACK = REPO / "debug_out" / "annotation" / "probe-rim"
 INNER_PACK = REPO / "debug_out" / "annotation" / "probe-r04"
-# The limits the app uses (conic_bootstrap.dart).
-LIMITS = {
-    "inc_p95": 0.03,
-    "stability": 0.04,
-    "layout_median": 0.015,
-    "inner_p95": 0.03,
+# The limits the app uses (conic_bootstrap.dart). Incidence and
+# stability depend on how many rings actually support the fit.
+GATE_NAMES = ("inc_p95", "stability", "layout_median", "inner_p95")
+FIXED_LIMITS = {
+    "layout_median": bv.MAX_LAYOUT_MEDIAN,
+    "inner_p95": bv.MAX_INNER_P95,
 }
+
+
+def limits_for(gates: dict[str, float]) -> dict[str, float]:
+    inc_limit, stability_limit = bv.conic_gate_limits(
+        int(gates.get("n_rings", 0))
+    )
+    return {
+        "inc_p95": inc_limit,
+        "stability": stability_limit,
+        **FIXED_LIMITS,
+    }
 # Not single colour faces: expected to be rejected or to have no estimate.
 OTHER = (
     "3spot-triagular-2.webp",
@@ -91,7 +103,9 @@ def photo_id(path: Path) -> str:
 
 
 def within_limits(gates: dict[str, float]) -> bool:
-    return all(gates[name] <= limit for name, limit in LIMITS.items())
+    return all(
+        gates[name] <= limit for name, limit in limits_for(gates).items()
+    )
 
 
 def run() -> None:
@@ -114,7 +128,7 @@ def run() -> None:
         gates = record.get("gates", {})
         print(
             f"{record['status']:12} {photo_id(path)[:58]:58} "
-            + " ".join(f"{k}={gates[k]:.4f}" for k in LIMITS if k in gates),
+            + " ".join(f"{k}={gates[k]:.4f}" for k in GATE_NAMES if k in gates),
             flush=True,
         )
         evidence.photo = arr
