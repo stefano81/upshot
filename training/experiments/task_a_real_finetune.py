@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import warnings
 from argparse import Namespace
 from pathlib import Path
@@ -71,7 +72,12 @@ DEFAULT_OUT = REPO / "debug_out" / "task-a-real-finetune"
 
 
 def source_group(source_id: str) -> str:
-    """Collapse derived rectifications of one physical source."""
+    """Collapse derived rectifications of one physical source.
+
+    This is the fallback for manifests written before original-photo
+    hashes were recorded. New manifests should be grouped with
+    :func:`item_group`, which uses the photo content itself.
+    """
     suffixes = (
         "-triangular",
         "-triagular",
@@ -83,11 +89,22 @@ def source_group(source_id: str) -> str:
         "-main",
         "-rim",
         "-tri",
+        "-baseleft",
+        "-baseright",
+        "-topleft",
+        "-top",
+        "-bottom",
+        "-left",
+        "-right",
     )
     group = source_id
     changed = True
     while changed:
         changed = False
+        without_spot = re.sub(r"-spot\d+$", "", group)
+        if without_spot != group:
+            group = without_spot
+            changed = True
         for suffix in suffixes:
             if group.endswith(suffix):
                 group = group[: -len(suffix)]
@@ -95,11 +112,23 @@ def source_group(source_id: str) -> str:
     return group
 
 
+def item_group(item: dict) -> str:
+    """Group by original-photo hash when the manifest carries one.
+
+    ``source_group`` cannot know every crop suffix. The photo hash is
+    exact, so it is the preferred key for splits and bootstrap resampling.
+    """
+    digest = item.get("photo_sha256")
+    if isinstance(digest, str) and digest:
+        return f"photo:{digest}"
+    return f"source:{source_group(str(item['source_id']))}"
+
+
 def split_sources(dataset: AnnotatedRectifiedDataset, seed: int):
     """Stratified group split; no physical source crosses partitions."""
     grouped: dict[str, dict[str, object]] = {}
     for item, _ in dataset.samples:
-        group = source_group(str(item["source_id"]))
+        group = item_group(item)
         entry = grouped.setdefault(
             group, {"sources": set(), "kinds": set()}
         )
