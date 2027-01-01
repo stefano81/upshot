@@ -271,6 +271,16 @@ def _rand(generator: torch.Generator, low: float, high: float) -> float:
     return low + float(torch.rand(1, generator=generator)) * (high - low)
 
 
+def _has_room(
+    centers: list[list[float]], x: float, y: float, min_gap: float
+) -> bool:
+    """Whether ``(x, y)`` is at least ``min_gap`` from every centre."""
+    return all(
+        math.hypot(x - other_x, y - other_y) >= min_gap
+        for other_x, other_y in centers
+    )
+
+
 def sheet_spot_centers(arrangement: str) -> list[tuple[float, float]]:
     """The printed 3-spot centers in sheet space (spot radii,
     origin at the spots' centroid, y screen-down) — mirrors the
@@ -443,7 +453,14 @@ class ArrowSynthetic(Dataset):
         center = (self.size - 1) / 2
         margin = diameter
         centers = []
+        min_gap = 3.0 * diameter
+        attempts = 0
         while len(centers) < count:
+            attempts += 1
+            if attempts > count * 1000 + 1000:
+                raise RuntimeError(
+                    f"could not place {count} holes {min_gap:.1f}px apart"
+                )
             if float(torch.rand(1, generator=generator)) < self.linebreaker_share:
                 # A linebreaker: the hole straddles a ring boundary
                 # at k/zones of the face radius — the rim included,
@@ -469,6 +486,8 @@ class ArrowSynthetic(Dataset):
                 # rim), never fully off the face.
                 if math.hypot(x - center, y - center) > 0.93 * center:
                     continue
+            if not _has_room(centers, x, y, min_gap):
+                continue
             centers.append([x, y])
         centers_px = torch.tensor(centers)
         image = punch_holes(image, centers_px, hole_radius, zones=zones)
@@ -595,10 +614,10 @@ class ArrowScaleSynthetic(Dataset):
         if len(kept) and float(torch.rand(1, generator=generator)) < self.arrows_share:
             count = int(torch.randint(1, min(6, len(kept)) + 1, (1,), generator=generator))
             order = torch.randperm(len(kept), generator=generator)
-            image, rest = paint_arrows(
+            image, rest, kept_entries = paint_arrows(
                 image, kept[order[:count]], kept[order[count:]], hole_diameter, generator
             )
-            kept = torch.cat([kept[order[:count]], rest])
+            kept = torch.cat([kept_entries, rest])
         return image, kept
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, str]:
@@ -635,7 +654,14 @@ class ArrowScaleSynthetic(Dataset):
         center = (native - 1) / 2
         margin = hole_diameter
         centers = []
+        min_gap = 3.0 * hole_diameter
+        attempts = 0
         while len(centers) < count:
+            attempts += 1
+            if attempts > count * 1000 + 1000:
+                raise RuntimeError(
+                    f"could not place {count} holes {min_gap:.1f}px apart"
+                )
             if float(torch.rand(1, generator=generator)) < self.linebreaker_share:
                 ring = (
                     int(
@@ -656,6 +682,8 @@ class ArrowScaleSynthetic(Dataset):
                 y = _rand(generator, margin, native - margin)
                 if math.hypot(x - center, y - center) > 0.93 * center:
                     continue
+            if not _has_room(centers, x, y, min_gap):
+                continue
             centers.append([x, y])
         centers_px = torch.tensor(centers)
         if self.hole_crops:
