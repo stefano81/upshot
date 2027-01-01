@@ -708,6 +708,21 @@ void main() {
           // The candidate the run record keeps is the proposer's, not
           // the refined transform.
           expect(verification.homography.matrix, wrong.matrix);
+          // rectifiedHomography is the transform that actually produced
+          // the rectified image: the refined one here, not the proposer.
+          expect(
+            verification.rectifiedHomography.matrix,
+            isNot(equals(wrong.matrix)),
+          );
+          final reproduced = rectifyToFace(
+            photo,
+            verification.rectifiedHomography,
+            resolution: 512,
+          );
+          expect(
+            reproduced.getBytes(order: img.ChannelOrder.rgb),
+            verification.rectified.getBytes(order: img.ChannelOrder.rgb),
+          );
         },
       );
 
@@ -727,6 +742,7 @@ void main() {
         expect(verification.refinementScaleError, 0.0);
         expect(verification.layout.verdict, LayoutVerdict.mismatch);
         expect(verification.accepted, isFalse);
+        expect(verification.rectifiedHomography.matrix, inner.matrix);
       });
 
       test('an offset rim lock is left uncorrected (relax on failure)', () {
@@ -753,6 +769,7 @@ void main() {
           initial.verdict,
           reason: '${initial.reason} → ${verification.layout.reason}',
         );
+        expect(verification.rectifiedHomography.matrix, offset.matrix);
       });
     },
   );
