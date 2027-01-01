@@ -152,6 +152,7 @@ Future<void> main() async {
               ? '3spot-triangular'
               : '3spot-vertical',
           'source_id': id,
+          'photo_path': job['path'] as String,
           'spot': 0,
           'width': padSize,
           'height': padSize,
