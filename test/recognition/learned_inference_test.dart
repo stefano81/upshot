@@ -405,6 +405,7 @@ void main() {
           data.lengthInBytes,
         );
         final inference = learnedInference(bytes);
+        addTearDown(inference.close);
         const face = TargetFace(
           id: 'test',
           name: 'Test 40',
