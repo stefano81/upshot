@@ -78,6 +78,12 @@ def main() -> None:
                     taps[radius].extend(tap_error(tapped, matrix, radius))
         taps_by_variant[variant] = taps
         rim = sorted(rim_scale)
+        if not rim:
+            print(
+                f"{variant:10} {len(sweep):6d} {covered:11d} "
+                f"{'n/a':>16} {'n/a':>13} {'0/0':>9} {'n/a':>11}"
+            )
+            continue
         iqr = f"{rim[len(rim) // 4]:.3f}-{rim[3 * len(rim) // 4]:.3f}"
         within = sum(abs(x - 1) < 0.03 for x in rim)
         print(
