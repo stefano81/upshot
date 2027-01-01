@@ -763,6 +763,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addSightMark => 'Gez işareti ekle';
 
   @override
+  String get handednessRight => 'Right-handed';
+
+  @override
+  String get handednessLeft => 'Left-handed';
+
+  @override
   String get equipmentNameRequired => 'Enter a name';
 
   @override

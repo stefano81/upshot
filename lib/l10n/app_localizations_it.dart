@@ -763,6 +763,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addSightMark => 'Aggiungi riferimento di mira';
 
   @override
+  String get handednessRight => 'Right-handed';
+
+  @override
+  String get handednessLeft => 'Left-handed';
+
+  @override
   String get equipmentNameRequired => 'Enter a name';
 
   @override

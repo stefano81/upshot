@@ -539,6 +539,45 @@ void main() {
     }
   });
 
+  testWidgets('handedness toggles and persists', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'My bow',
+    );
+    // New profiles default to right-handed.
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    final created = (await repo.watchAllEquipment().first).single;
+    expect(created.specs!.bow.handedness, BowHandedness.right);
+
+    await tester.tap(find.byKey(ValueKey('equipment-menu-${created.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Left-handed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+    final saved = (await repo.watchAllEquipment().first).single;
+    expect(saved.specs!.bow.handedness, BowHandedness.left);
+
+    // Reopening shows the saved choice selected.
+    await tester.tap(find.byKey(ValueKey('equipment-menu-${saved.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    final toggle = tester.widget<SegmentedButton<BowHandedness>>(
+      find.byKey(const ValueKey('equipment-editor-handedness')),
+    );
+    expect(toggle.selected, {BowHandedness.left});
+  });
+
   testWidgets('the name is required', (tester) async {
     final repo = FakeSessionRepository();
     await pumpManager(tester, repo);

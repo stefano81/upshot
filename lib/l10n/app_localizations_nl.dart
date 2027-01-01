@@ -763,6 +763,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get addSightMark => 'Viziermarkering toevoegen';
 
   @override
+  String get handednessRight => 'Right-handed';
+
+  @override
+  String get handednessLeft => 'Left-handed';
+
+  @override
   String get equipmentNameRequired => 'Enter a name';
 
   @override

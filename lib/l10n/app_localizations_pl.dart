@@ -768,6 +768,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get addSightMark => 'Dodaj znak celownika';
 
   @override
+  String get handednessRight => 'Right-handed';
+
+  @override
+  String get handednessLeft => 'Left-handed';
+
+  @override
   String get equipmentNameRequired => 'Enter a name';
 
   @override

@@ -768,6 +768,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addSightMark => 'Přidat značku mířidla';
 
   @override
+  String get handednessRight => 'Right-handed';
+
+  @override
+  String get handednessLeft => 'Left-handed';
+
+  @override
   String get equipmentNameRequired => 'Enter a name';
 
   @override

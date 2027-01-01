@@ -218,6 +218,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
   final _sightMarks = <_SightMarkRow>[];
   final _formKey = GlobalKey<FormState>();
   late EquipmentType _type;
+  late BowHandedness _handedness;
 
   @override
   void initState() {
@@ -225,6 +226,9 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final profile = widget.profile;
     _name.text = profile?.name ?? '';
     _type = profile?.type ?? EquipmentType.recurve;
+    // Right-handed bows are the default manufacture; older profiles
+    // that never set it open on the default too.
+    _handedness = profile?.specs?.bow.handedness ?? BowHandedness.right;
     _loadFields();
     for (final mark in profile?.specs?.sightMarks ?? const <SightMark>[]) {
       final row = _SightMarkRow()
@@ -455,6 +459,29 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
       EquipmentType.other => const <Widget>[],
     };
     return _section(context, l10n.sectionBow, [
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SegmentedButton<BowHandedness>(
+            key: const ValueKey('equipment-editor-handedness'),
+            segments: [
+              ButtonSegment(
+                value: BowHandedness.right,
+                label: Text(l10n.handednessRight),
+              ),
+              ButtonSegment(
+                value: BowHandedness.left,
+                label: Text(l10n.handednessLeft),
+              ),
+            ],
+            selected: {_handedness},
+            showSelectedIcon: false,
+            onSelectionChanged: (selection) =>
+                setState(() => _handedness = selection.first),
+          ),
+        ),
+      ),
       ...identity,
       _row(
         _numberField(
@@ -863,6 +890,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
 
     final specs = EquipmentSpecs(
       bow: BowSpecs(
+        handedness: _handedness,
         drawWeightLb: weightField('drawWeightLb'),
         drawLengthIn: lengthField('drawLengthIn'),
         stringMaterial: _text('stringMaterial'),
