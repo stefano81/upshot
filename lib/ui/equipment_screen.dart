@@ -731,7 +731,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     if (text.isEmpty) return null;
     final l10n = AppLocalizations.of(context)!;
     final parsed = integer ? int.tryParse(text) : double.tryParse(text);
-    if (parsed == null) {
+    if (parsed == null || (parsed is double && !parsed.isFinite)) {
       return integer ? l10n.validationWholeNumber : l10n.validationNumber;
     }
     if (percentage && (parsed < 0 || parsed > 100)) {
@@ -752,7 +752,7 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     if (text.isEmpty) return missingMessage;
     final l10n = AppLocalizations.of(context)!;
     final parsed = double.tryParse(text);
-    if (parsed == null) return l10n.validationNumber;
+    if (parsed == null || !parsed.isFinite) return l10n.validationNumber;
     if (positive && parsed <= 0) return l10n.validationPositive;
     return null;
   }
@@ -787,7 +787,11 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     final units =
         ref.read(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;
 
-    double? parse(String key) => double.tryParse(_fields[key]!.text.trim());
+    double? parse(String key) {
+      final value = double.tryParse(_fields[key]!.text.trim());
+      return value != null && value.isFinite ? value : null;
+    }
+
     double? lengthField(String key) {
       final value = parse(key);
       return value == null ? null : storedLength(value, units);
@@ -836,8 +840,16 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
     for (final row in _sightMarks) {
       final distance = double.tryParse(row.distance.text.trim());
       final elevation = double.tryParse(row.elevation.text.trim());
-      if (distance == null || elevation == null) continue;
-      final windage = double.tryParse(row.windage.text.trim());
+      if (distance == null ||
+          elevation == null ||
+          !distance.isFinite ||
+          !elevation.isFinite) {
+        continue;
+      }
+      final parsedWindage = double.tryParse(row.windage.text.trim());
+      final windage = parsedWindage != null && parsedWindage.isFinite
+          ? parsedWindage
+          : null;
       final note = row.note.text.trim();
       sightMarks.add(
         SightMark(
