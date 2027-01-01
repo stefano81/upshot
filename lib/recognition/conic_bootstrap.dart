@@ -253,9 +253,12 @@ ConicBootstrapResult? conicBootstrap(
   final distinct = radii.toSet().length;
   if (distinct < 2 || photo.length < 16) return null;
 
-  var best = rings.values.first;
-  for (final points in rings.values) {
-    if (points.length > best.length) best = points;
+  // Seed from the most numerous ring that actually enters the fit,
+  // never from a ring that was excluded for having too few points.
+  var best = <Point2>[];
+  for (final entry in rings.entries) {
+    if (conicRingRadii[entry.key] == null || entry.value.length < 6) continue;
+    if (entry.value.length > best.length) best = entry.value;
   }
   // Kasa circle fit: 2x·cx + 2y·cy + c = x² + y², by normal equations.
   final normal = List.generate(3, (_) => List<double>.filled(3, 0));

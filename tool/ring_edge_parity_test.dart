@@ -144,16 +144,39 @@ void main() {
       'dart only ${count((r) => !py(r) && dart(r))}, '
       'neither ${count((r) => !py(r) && !dart(r))}',
     );
-    final both = rows.where((r) => py(r) && dart(r) && r['radialMax'] != null);
-    final maxima = [for (final r in both) r['radialMax']! as double]..sort();
+    // Compare geometry whenever both sides produced an estimate, not only
+    // when both accepted: the accept policy is reported separately, and
+    // a rejected estimate can still reveal a port divergence.
+    final bothEstimates = rows.where(
+      (r) => (r['pyResult']! as bool) && (r['dartResult']! as bool),
+    );
+    final maxima = [
+      for (final r in bothEstimates)
+        if (r['radialMax'] != null) r['radialMax']! as double,
+    ]..sort();
     if (maxima.isNotEmpty) {
       print(
-        'radial max over both-accepted: median '
+        'radial max over both-result: median '
         '${maxima[maxima.length ~/ 2].toStringAsFixed(4)}, '
         'p90 ${maxima[(0.9 * (maxima.length - 1)).floor()].toStringAsFixed(4)}, '
         'worst ${maxima.last.toStringAsFixed(4)}',
       );
     }
+    final disagreements = [
+      for (final r in rows)
+        if (py(r) != dart(r)) r['id'],
+    ];
+    // Acceptance is reported, not asserted: the two evidence pipelines
+    // differ slightly (point counts and near-threshold gates), so a few
+    // photos legitimately land on opposite sides of a limit. The policy
+    // itself is the same function on both sides.
+    print(
+      'accept disagreements: ${disagreements.length} '
+      '${disagreements.join(', ')}',
+    );
+    expect(rows, isNotEmpty);
+    expect(bothEstimates, isNotEmpty);
+    expect(maxima, isNotEmpty);
     final times = [for (final r in rows) r['ms']! as int]..sort();
     print(
       'ms per photo: median ${times[times.length ~/ 2]}, '

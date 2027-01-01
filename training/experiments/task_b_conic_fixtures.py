@@ -27,6 +27,11 @@ import torch
 
 import tools.bootstrap_vet as bv
 from experiments.task_b_ring_edge_head import Evidence, load_net
+from tools.bootstrap_vet import (
+    MAX_INNER_P95,
+    MAX_LAYOUT_MEDIAN,
+    conic_gate_limits,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 JOBS = REPO / "debug_out" / "taskb-compare" / "jobs.json"
@@ -123,16 +128,45 @@ def dump() -> None:
     )
 
 
+def gate_margin(row: dict) -> float:
+    """Smallest relative distance of any gate from its decision limit.
+
+    The Dart port draws RANSAC candidates from a different generator
+    than torch, so a row sitting on a limit can land on the other side
+    there even though the geometry agrees. Golden rows stay away from
+    the boundary; the parity harness covers the real near-limit rows.
+    """
+    gates = row["gates"]
+    inc_limit, stability_limit = conic_gate_limits(int(gates["n_rings"]))
+    limits = {
+        "inc_p95": inc_limit,
+        "stability": stability_limit,
+        "layout_median": MAX_LAYOUT_MEDIAN,
+        "inner_p95": MAX_INNER_P95,
+    }
+    return min(
+        abs(gates[name] - limit) / limit for name, limit in limits.items()
+    )
+
+
 def pick() -> None:
     rows = json.loads((OUT / "all.json").read_text())
     done = [r for r in rows if "estimate" in r]
     chosen: list[dict] = []
+    margin = 0.15
 
     def take(predicate, count: int) -> None:
-        for row in done:
-            if predicate(row) and row not in chosen and count > 0:
-                chosen.append(row)
-                count -= 1
+        for minimum in (margin, 0.0):
+            for row in done:
+                if count <= 0:
+                    break
+                if (
+                    predicate(row)
+                    and row not in chosen
+                    and gate_margin(row) >= minimum
+                ):
+                    chosen.append(row)
+                    count -= 1
 
     take(lambda r: r["route"] == "pair" and r["accepted"], 4)
     take(lambda r: r["route"] == "pair" and not r["accepted"], 2)
