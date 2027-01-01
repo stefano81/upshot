@@ -456,7 +456,10 @@ def main() -> None:
             results["strata"][name] = summarize_stratum(
                 subset, args.bootstrap, args.seed
             )
-    (args.out / "results.json").write_text(
+    results_dir = (
+        args.out if args.recipe == "final" else args.out / args.recipe
+    )
+    (results_dir / "results.json").write_text(
         json.dumps(results, indent=2, default=str) + "\n"
     )
 
@@ -479,7 +482,7 @@ def main() -> None:
             f"{cell(stratum['delta']['f1']):>20}  "
             f"{cell(stratum['tuned']['macro_f1']):>18}"
         )
-    print(f"\nresults: {args.out / 'results.json'}")
+    print(f"\nresults: {results_dir / 'results.json'}")
 
 
 if __name__ == "__main__":
