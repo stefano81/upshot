@@ -28,11 +28,13 @@ from experiments.task_a_tta_ensemble import (
     image_counts,
     pooled,
 )
+from tools.photo_disjoint import assert_disjoint
 
 REPO = Path(__file__).resolve().parents[2]
 DEBUG = REPO / "debug_out"
 DEFAULT_MODEL = DEBUG / "task-a-real-paste" / "base-seed1" / "model.pt"
-DEFAULT_PACK = DEBUG / "annotation" / "eval-a4" / "manifest.json"
+DEFAULT_BASES = DEBUG / "annotation" / "bases"
+DEFAULT_PACK = DEBUG / "annotation" / "eval-a4-photo-disjoint" / "manifest.json"
 DEFAULT_OUT = DEBUG / "task-a-input-scale"
 DENSE = {"eval-018", "eval-041"}
 
@@ -41,10 +43,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--pack", type=Path, default=DEFAULT_PACK)
+    parser.add_argument("--bases", type=Path, default=DEFAULT_BASES)
+    parser.add_argument(
+        "--allow-shared-photos",
+        action="store_true",
+        help="score on a pack that shares original photos with the bases",
+    )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--scales", type=float, nargs="+", default=[1.0, 1.5, 2.0])
     parser.add_argument("--mode", choices=("bicubic", "bilinear"), default="bicubic")
     args = parser.parse_args()
+    if not args.allow_shared_photos:
+        assert_disjoint(args.bases / "manifest.json", args.pack)
     args.out.mkdir(parents=True, exist_ok=True)
 
     torch.set_num_threads(4)

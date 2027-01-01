@@ -39,14 +39,16 @@ from experiments.task_a_comparison import (  # noqa: E402
 )
 from experiments.task_a_real_finetune import (  # noqa: E402
     THRESHOLDS,
+    item_group,
     load_model,
     metrics_with_nms,
-    source_group,
     subset_collected,
 )
+from tools.photo_disjoint import assert_disjoint  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-PACK = REPO / "debug_out" / "annotation" / "eval-a4"
+BASES = REPO / "debug_out" / "annotation" / "bases"
+PACK = REPO / "debug_out" / "annotation" / "eval-a4-photo-disjoint"
 OUT = REPO / "debug_out" / "task-a-teacher-headroom"
 MEDIUM = REPO / "debug_out" / "task-a-sota-medium"
 PROJECTOR = (
@@ -59,9 +61,9 @@ TEACHER_FIXED_THRESHOLD = 0.3  # selected on synthetic validation
 BOOTSTRAPS = 5000
 
 
-def load_pack() -> list[dict]:
-    manifest = json.loads((PACK / "manifest.json").read_text())["items"]
-    reviewed = json.loads((PACK / "annotations.json").read_text())["items"]
+def load_pack(pack: Path) -> list[dict]:
+    manifest = json.loads((pack / "manifest.json").read_text())["items"]
+    reviewed = json.loads((pack / "annotations.json").read_text())["items"]
     faces = []
     for item in manifest:
         annotation = reviewed.get(item["id"])
@@ -71,7 +73,7 @@ def load_pack() -> list[dict]:
             {
                 "id": item["id"],
                 "path": item["path"],
-                "group": source_group(str(item["source_id"])),
+                "group": item_group(item),
                 "holes": [(float(x), float(y)) for _, x, y in annotation["holes"]],
             }
         )
@@ -197,13 +199,22 @@ def paired_bootstrap(a: np.ndarray, b: np.ndarray, seed: int) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack", type=Path, default=PACK)
+    parser.add_argument("--bases", type=Path, default=BASES)
+    parser.add_argument(
+        "--allow-shared-photos",
+        action="store_true",
+        help="score on a pack that shares original photos with the bases",
+    )
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
+    if not args.allow_shared_photos:
+        assert_disjoint(args.bases / "manifest.json", args.pack / "manifest.json")
     torch.set_num_threads(args.threads)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    faces = load_pack()
+    faces = load_pack(args.pack)
     groups = [f["group"] for f in faces]
     images = [faces_tensor(f) for f in faces]
     complete = np.array([f["id"] != INCOMPLETE for f in faces])
@@ -247,7 +258,10 @@ def main() -> None:
         "teacher": THRESHOLDS.index(TEACHER_FIXED_THRESHOLD),
     }
     report: dict = {"thresholds": list(THRESHOLDS), "subsets": {}}
-    for subset, mask in (("complete33", complete), ("all34", everything)):
+    for subset, mask in (
+        (f"complete{int(complete.sum())}", complete),
+        (f"all{len(faces)}", everything),
+    ):
         n_groups = len({g for g, k in zip(groups, mask) if k})
         n_holes = sum(len(f["holes"]) for f, k in zip(faces, mask) if k)
         entry: dict = {

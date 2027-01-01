@@ -40,15 +40,17 @@ import torch
 from data.annotated_dataset import AnnotatedRectifiedDataset
 from experiments.task_a_comparison import decode_peaks
 from experiments.task_a_real_finetune import (
+    item_group,
     load_model,
     nms_radius,
-    source_group,
     suppress_duplicates,
 )
+from tools.photo_disjoint import assert_disjoint
 
 REPO = Path(__file__).resolve().parents[2]
 DEBUG = REPO / "debug_out"
-DEFAULT_PACK = DEBUG / "annotation" / "eval-a4" / "manifest.json"
+DEFAULT_BASES = DEBUG / "annotation" / "bases"
+DEFAULT_PACK = DEBUG / "annotation" / "eval-a4-photo-disjoint" / "manifest.json"
 DEFAULT_MODEL = DEBUG / "task-a-final" / "model.pt"
 DEFAULT_OUT = DEBUG / "task-a-known-hole-topn"
 THRESHOLD = 0.25
@@ -123,12 +125,20 @@ def bootstrap_mean_difference(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pack", type=Path, default=DEFAULT_PACK)
+    parser.add_argument("--bases", type=Path, default=DEFAULT_BASES)
+    parser.add_argument(
+        "--allow-shared-photos",
+        action="store_true",
+        help="score on a pack that shares original photos with the bases",
+    )
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--splits", type=int, default=20, help="random splits per face")
     parser.add_argument("--bootstrap", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=20261230)
     args = parser.parse_args()
+    if not args.allow_shared_photos:
+        assert_disjoint(args.bases / "manifest.json", args.pack)
     torch.set_num_threads(4)
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -147,7 +157,7 @@ def main() -> None:
         faces.append(
             {
                 "id": item["id"],
-                "group": source_group(str(item["source_id"])),
+                "group": item_group(item),
                 "holes": np.asarray(centers, dtype=float).reshape(-1, 2),
                 "candidates": candidates,
             }
