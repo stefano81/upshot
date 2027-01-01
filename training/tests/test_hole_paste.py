@@ -1,6 +1,7 @@
 """Hole paste and arrow overlay: labels stay exact and seams stay out."""
 
 import json
+import math
 
 import pytest
 import torch
@@ -104,6 +105,21 @@ def test_paste_drops_sites_without_a_matching_background():
     assert torch.equal(out, _paper(0.05))
 
 
+def test_paste_drops_a_centre_too_close_to_one_already_painted():
+    crops = _crops()
+    close = torch.tensor([[70.0, 60.0], [70.0 + 0.6 * DIAMETER, 60.0]])
+    both, kept_both = paste_holes(
+        _paper(), close, crops, DIAMETER, torch.Generator().manual_seed(4)
+    )
+    one, kept_one = paste_holes(
+        _paper(), close[:1], crops, DIAMETER, torch.Generator().manual_seed(4)
+    )
+    assert kept_both.shape == (1, 2)
+    assert kept_one.shape == (1, 2)
+    assert torch.equal(kept_both, kept_one)
+    assert torch.equal(both, one)  # the skipped site was never painted
+
+
 def test_paste_is_deterministic_for_a_seed():
     crops = _crops()
     centers = torch.tensor([[30.0, 90.0], [80.0, 40.0]])
@@ -155,12 +171,33 @@ def test_arrows_cover_other_holes_and_keep_entries_visible():
     entries = torch.tensor([[30.0, 64.0]])
     others = torch.tensor([[30.0, 64.0 + 0.0], [100.0, 10.0]])
     generator = torch.Generator().manual_seed(3)
-    out, kept = paint_arrows(image, entries, others, DIAMETER, generator)
+    out, kept, kept_entries = paint_arrows(
+        image, entries, others, DIAMETER, generator
+    )
     assert out.shape == image.shape
     assert not torch.equal(out, _paper())
     assert out.min() >= 0 and out.max() <= 1
     assert [100.0, 10.0] in kept.tolist()  # far from any shaft
     assert [30.0, 64.0] not in kept.tolist()  # under the shaft's root
+    assert kept_entries.tolist() == [[30.0, 64.0]]  # own arrow is fine
+
+
+def test_arrows_drop_entry_points_covered_by_a_different_arrow():
+    entries = torch.tensor(
+        [[40.0, 64.0], [70.0, 64.0], [100.0, 64.0], [55.0, 90.0], [55.0, 40.0]]
+    )
+    _, _, kept_entries = paint_arrows(
+        _paper(),
+        entries,
+        torch.empty(0, 2),
+        DIAMETER,
+        torch.Generator().manual_seed(0),
+    )
+    # Later shafts/fletching cover the first two entries. The entries
+    # are not re-added just because each has an arrow of its own.
+    assert [40.0, 64.0] not in kept_entries.tolist()
+    assert [70.0, 64.0] not in kept_entries.tolist()
+    assert [100.0, 64.0] in kept_entries.tolist()
 
 
 def test_arrows_are_deterministic_for_a_seed():
@@ -176,6 +213,19 @@ def test_arrows_are_deterministic_for_a_seed():
         for _ in range(2)
     ]
     assert torch.equal(runs[0], runs[1])
+
+
+def test_scale_synthetic_keeps_centres_three_diameters_apart():
+    dataset = ArrowScaleSynthetic(
+        24, faces=("40",), holes_range=(2, 16), seed=11
+    )
+    diameter = 512 * 9.3 / (40 * 10)
+    for index in range(len(dataset)):
+        _, centers, _ = dataset[index]
+        points = centers.tolist()
+        for i, (x, y) in enumerate(points):
+            for other_x, other_y in points[i + 1 :]:
+                assert math.hypot(x - other_x, y - other_y) >= 3 * diameter - 1e-4
 
 
 def test_scale_synthetic_uses_pasted_holes_and_arrows_with_exact_labels():

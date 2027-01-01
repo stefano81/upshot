@@ -267,18 +267,26 @@ def paste_holes(
     *,
     tolerance: float = 0.25,
     min_strength: float = 0.0,
+    min_separation: float = 3.0,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Paste a real crop at each centre; return ``(image, kept)``.
 
     ``kept`` ([K, 2]) holds the centres actually painted, adjusted to
     the pixel grid. A centre is dropped when no crop's background is
-    within ``tolerance`` luminance of the paper there. Crops fainter
-    than ``min_strength`` are never used.
+    within ``tolerance`` luminance of the paper there, or when it lies
+    within ``min_separation`` hole diameters of an already painted
+    centre (the crop window is three diameters wide, so closer labels
+    would overlap). Crops fainter than ``min_strength`` are never used.
     """
     height, width = image.shape[-2:]
     size = max(int(round(WINDOW * hole_diameter_px)) | 1, 5)
     kept: list[list[float]] = []
     for x, y in centers_px.tolist():
+        if kept and min_separation > 0:
+            existing = torch.tensor(kept)
+            gap = torch.sqrt(((existing - torch.tensor([x, y])) ** 2).sum(dim=1))
+            if float(gap.min()) < min_separation * hole_diameter_px:
+                continue
         paper = paper_color(image, x, y, hole_diameter_px)
         if paper is None:
             continue

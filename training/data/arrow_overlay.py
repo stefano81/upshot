@@ -56,21 +56,49 @@ def _half_width(
     return shaft + (vane - shaft).clamp(min=0) * ramp
 
 
+def _covered_by_arrow(
+    points: torch.Tensor,
+    entry_x: float,
+    entry_y: float,
+    dx: float,
+    dy: float,
+    length: float,
+    root: float,
+    far_width: float,
+    vane: float,
+) -> torch.Tensor:
+    """Which points fall under one arrow's shaft or fletching."""
+    rel = points - torch.tensor([entry_x, entry_y])
+    t = ((rel[:, 0] * dx + rel[:, 1] * dy) / length).clamp(0, 1)
+    gap = torch.sqrt(
+        (rel[:, 0] - dx * length * t) ** 2
+        + (rel[:, 1] - dy * length * t) ** 2
+    )
+    half = _half_width(t, root, far_width, vane)
+    return gap <= 0.9 * half
+
+
 def paint_arrows(
     image: torch.Tensor,
     entries_px: torch.Tensor,
     others_px: torch.Tensor,
     hole_diameter_px: float,
     generator: torch.Generator,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Draw one arrow per entry point; return ``(image, kept_others)``.
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Draw one arrow per entry point.
 
-    ``kept_others`` is ``others_px`` without the holes an arrow covers.
+    Returns ``(image, kept_others, kept_entries)``. ``kept_others`` is
+    ``others_px`` without the holes an arrow covers. ``kept_entries``
+    is ``entries_px`` without entry points covered by a *different*
+    arrow; an arrow hiding its own entry point is the intended
+    convention, but a later shaft lying over an earlier entry makes
+    that label unreadable and must remove it.
     """
     height, width = image.shape[-2:]
     lean = _rand(generator, 0.0, 2 * math.pi)
     covered = torch.zeros(len(others_px), dtype=torch.bool)
-    for entry_x, entry_y in entries_px.tolist():
+    entry_covered = torch.zeros(len(entries_px), dtype=torch.bool)
+    for index, (entry_x, entry_y) in enumerate(entries_px.tolist()):
         angle = lean + _rand(generator, -0.3, 0.3)
         length = hole_diameter_px * _rand(generator, 10.0, 35.0)
         root = hole_diameter_px * _rand(generator, 0.30, 0.55)
@@ -121,12 +149,29 @@ def paint_arrows(
         image[:, y0:y1, x0:x1] = region
 
         if len(others_px):
-            rel = others_px - torch.tensor([entry_x, entry_y])
-            t_other = ((rel[:, 0] * dx + rel[:, 1] * dy) / length).clamp(0, 1)
-            gap = torch.sqrt(
-                (rel[:, 0] - dx * length * t_other) ** 2
-                + (rel[:, 1] - dy * length * t_other) ** 2
+            covered |= _covered_by_arrow(
+                others_px,
+                entry_x,
+                entry_y,
+                dx,
+                dy,
+                length,
+                root,
+                far_width,
+                vane,
             )
-            half = _half_width(t_other, root, far_width, vane)
-            covered |= gap <= 0.9 * half
-    return image.clamp(0, 1), others_px[~covered]
+        if len(entries_px) > 1:
+            hits = _covered_by_arrow(
+                entries_px,
+                entry_x,
+                entry_y,
+                dx,
+                dy,
+                length,
+                root,
+                far_width,
+                vane,
+            )
+            hits[index] = False  # an arrow may hide its own entry
+            entry_covered |= hits
+    return image.clamp(0, 1), others_px[~covered], entries_px[~entry_covered]
