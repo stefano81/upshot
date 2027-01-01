@@ -207,7 +207,12 @@ def score() -> None:
     for number in ALL_IDS:
         name = f"fita/{number}.jpeg"
         winner = production[name]["winner"]
-        estimators = {"production": _matrix(winner)}
+        production_matrix = _matrix(winner)
+        estimators = (
+            {"production": production_matrix}
+            if production_matrix is not None
+            else {}
+        )
         if "matrix" in learned[name]:
             estimators["learned"] = torch.tensor(
                 learned[name]["matrix"], dtype=torch.float64
@@ -239,9 +244,15 @@ def score() -> None:
                 totals[key][label].extend(errors)
                 pooled[(group, label, radius)].extend(errors)
             learned_cell = cells.get("learned", "n/a") + flag
+            production_cell = cells.get("production", "n/a")
+            winner_text = (
+                f"{winner['stage']}/{winner['verdict']}"
+                if winner
+                else "no-winner"
+            )
             print(
-                f"{number:<8} {key:5} {cells['production']:>16} "
-                f"{learned_cell:>17}  {winner['stage']}/{winner['verdict']}"
+                f"{number:<8} {key:5} {production_cell:>16} "
+                f"{learned_cell:>17}  {winner_text}"
             )
     for key, radius in RINGS.items():
         for label, errors in totals[key].items():
