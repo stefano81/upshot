@@ -26,6 +26,7 @@ from PIL import Image
 
 from data.external import _source_name
 from data.real_bases import discover_real_bases
+from tools.photo_disjoint import enrich_item
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DEBUG_ROOT = REPO / "debug_out"
@@ -55,9 +56,10 @@ def _item(
     spot: int,
     holes: list[list[float]] | None = None,
     suggestions: list[list[float]] | None = None,
+    photo_path: Path | None = None,
 ) -> dict[str, object]:
     width, height = _size(path)
-    return {
+    item = {
         "id": item_id,
         "path": str(path),
         "face_type": face_type,
@@ -73,6 +75,9 @@ def _item(
         },
         "suggestions": suggestions or [],
     }
+    if photo_path is not None:
+        item["photo_path"] = str(photo_path)
+    return enrich_item(item)
 
 
 def build_base_manifest(debug_root: Path) -> dict[str, object]:
@@ -250,6 +255,7 @@ def build_images_manifest(
             ),
             source_id=source_id_for(path),
             spot=0,
+            photo_path=path,
         )
         item["initial"] = {
             "status": "unreviewed",
@@ -335,6 +341,7 @@ def build_taskb_manifest(
             spot=0,
             holes=[],
             suggestions=[],
+            photo_path=path,
         )
         item["initial"] = {
             "status": "unreviewed",
