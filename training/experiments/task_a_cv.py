@@ -16,11 +16,19 @@ Reported per stratum (all / sparse / dense / single / spot):
   the same for the tuned-minus-baseline difference.
 
 Metrics use the app hybrid's 5 mm duplicate-suppression radius and the
-shipped operating policy (0.25 full-size faces, 0.35 20 cm spots).
+shipped operating policy (0.25 full-size faces, 0.35 20 cm spots for
+the original recipe).
+
+``--recipe zoom`` is the bundled artifact's recipe: random zoom
+augmentation and the 1024 full-size input path. It writes to its own
+subdirectory so its folds cannot be confused with the original
+non-zoom CV. The 1024 score is a Python approximation of the app's
+resize; arm decisions belong on the Dart 1024 harness.
 
 Usage (from training/):
   uv run python -m experiments.task_a_cv
   uv run python -m experiments.task_a_cv --folds 5 --reuse
+  uv run python -m experiments.task_a_cv --recipe zoom --folds 5
 """
 
 from __future__ import annotations
@@ -40,6 +48,7 @@ from data.annotated_dataset import (
     DihedralArrowDataset,
 )
 from data.synthetic import ArrowScaleSynthetic
+from data.zoom_augment import ZoomedArrowDataset
 from experiments.task_a_comparison import (
     MaterializedDataset,
     collect_predictions,
@@ -52,9 +61,9 @@ from experiments.task_a_real_finetune import (
     DEFAULT_CHECKPOINT,
     THRESHOLDS,
     _warn_straddling_variants,
+    item_group,
     load_model,
     metrics_with_nms,
-    source_group,
     subset_collected,
 )
 
@@ -185,7 +194,7 @@ def summarize_stratum(rows: list[dict], n_boot: int, seed: int) -> dict:
     return result
 
 
-def build_rows(oof: dict[str, list]) -> list[dict]:
+def build_rows(oof: dict[str, list], policy: dict[str, float]) -> list[dict]:
     """Per-image rows from the out-of-fold ``(meta, prediction, truth)``."""
     rows = []
     for (meta, prediction, truth), (_, base_prediction, _) in zip(
@@ -200,7 +209,7 @@ def build_rows(oof: dict[str, list]) -> list[dict]:
                 "kind": provenance.removeprefix("real-"),
                 "n_truth": int(valid.sum()),
                 "tuned": image_counts(
-                    prediction, truth, provenance, POLICY[provenance]
+                    prediction, truth, provenance, policy[provenance]
                 ),
                 "baseline": image_counts(
                     base_prediction, truth, provenance, BASELINE_THRESHOLD
@@ -243,14 +252,16 @@ def threshold_sweep(oof: dict[str, list]) -> dict:
     return sweep
 
 
-def _collect_by_id(model, dataset, args, device):
+def _collect_by_id(model, dataset, args, device, input_size=None):
     loader = loader_for(dataset, args.batch, 0, shuffle=False)
-    predictions, truths, provenances = collect_predictions(model, "cv", loader, device)
+    predictions, truths, provenances = collect_predictions(
+        model, "cv", loader, device, input_size=input_size
+    )
     return [
         (
             {
                 "id": item["id"],
-                "group": source_group(str(item["source_id"])),
+                "group": item_group(item),
                 "provenance": provenance,
             },
             prediction,
@@ -275,6 +286,22 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=20261229)
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument(
+        "--recipe",
+        choices=("final", "zoom"),
+        default="final",
+        help="final = the original non-zoom recipe; zoom = the bundled "
+        "zoom-augmented recipe scored at 1024",
+    )
+    parser.add_argument(
+        "--score-input-size",
+        type=int,
+        default=None,
+        help="artifact input side for scoring (default: 1024 for zoom, "
+        "512 for final)",
+    )
+    parser.add_argument("--max-zoom", type=float, default=2.5)
+    parser.add_argument("--zoom-share", type=float, default=0.7)
+    parser.add_argument(
         "--reuse",
         action="store_true",
         help="load fold-N/last.pt where it already exists instead of retraining",
@@ -284,6 +311,8 @@ def main() -> None:
         default="mps" if torch.backends.mps.is_available() else "cpu",
     )
     args = parser.parse_args()
+    if args.score_input_size is None:
+        args.score_input_size = 1024 if args.recipe == "zoom" else 512
     args.out.mkdir(parents=True, exist_ok=True)
     device = torch.device(args.device)
     manifest = args.bases / "manifest.json"
@@ -292,7 +321,7 @@ def main() -> None:
     grouped: dict[str, dict] = {}
     for item, holes in full.samples:
         entry = grouped.setdefault(
-            source_group(str(item["source_id"])),
+            item_group(item),
             {"sources": set(), "kinds": set(), "holes": 0},
         )
         entry["sources"].add(item["source_id"])
@@ -328,7 +357,13 @@ def main() -> None:
     baseline_model = load_model(args.checkpoint, device)
     baseline = {
         entry[0]["id"]: entry
-        for entry in _collect_by_id(baseline_model, full, args, device)
+        for entry in _collect_by_id(
+            baseline_model,
+            full,
+            args,
+            device,
+            input_size=args.score_input_size,
+        )
     }
 
     oof: dict[str, list] = {"tuned": [], "baseline": []}
@@ -338,7 +373,11 @@ def main() -> None:
             *(s for name, s in splits.items() if name != f"fold-{fold}")
         )
         test = AnnotatedRectifiedDataset(manifest, sources=held_out)
-        fold_dir = args.out / f"fold-{fold}"
+        fold_dir = (
+            args.out / f"fold-{fold}"
+            if args.recipe == "final"
+            else args.out / args.recipe / f"fold-{fold}"
+        )
         checkpoint = fold_dir / "last.pt"
         print(
             f"\n=== fold {fold}: {len(test)} held-out images "
@@ -349,8 +388,18 @@ def main() -> None:
             model = load_model(checkpoint, device)
         else:
             set_seed(args.seed + fold)
+            train_base = AnnotatedRectifiedDataset(
+                manifest, sources=train_sources
+            )
+            if args.recipe == "zoom":
+                train_base = ZoomedArrowDataset(
+                    train_base,
+                    max_zoom=args.max_zoom,
+                    share=args.zoom_share,
+                    seed=args.seed + fold,
+                )
             train = DihedralArrowDataset(
-                AnnotatedRectifiedDataset(manifest, sources=train_sources),
+                train_base,
                 seed=args.seed + fold,
             )
             loader = loader_for(
@@ -378,17 +427,22 @@ def main() -> None:
                 device=args.device,
                 checkpoint_dir=fold_dir,
             ).fit(loader)
-        for entry in _collect_by_id(model, test, args, device):
+        for entry in _collect_by_id(
+            model, test, args, device, input_size=args.score_input_size
+        ):
             oof["tuned"].append(entry)
             oof["baseline"].append(baseline[entry[0]["id"]])
 
-    rows = build_rows(oof)
+    policy = dict(POLICY)
+    if args.recipe == "zoom":
+        policy["real-spot"] = 0.25
+    rows = build_rows(oof, policy)
     results = {
         "config": {
             key: str(value) if isinstance(value, Path) else value
             for key, value in vars(args).items()
         },
-        "policy": POLICY,
+        "policy": policy,
         "baseline_threshold": BASELINE_THRESHOLD,
         "sparse_max_holes": SPARSE_MAX,
         "folds": {name: sorted(sources) for name, sources in splits.items()},
