@@ -696,10 +696,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       _runLayoutChecks = null;
       _runFinalized = false;
     });
+    final engine = widget.engine;
     try {
       final bytes = widget.photoBytes;
       final face = widget.face;
-      final engine = widget.engine;
       // #62's derived-spot gate: only geometry-placed spots must
       // earn a layout pass — rim-confirmed (seenRefined) and
       // hand-tapped (manual: no provenance list) spots keep the
@@ -738,7 +738,7 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       });
     } on Object catch (error) {
       debugEvent('recognition_run', {
-        'engine': widget.engine.id.name,
+        'engine': engine.id.name,
         'ok': false,
         'error_type': error.runtimeType.toString(),
       });
@@ -1986,7 +1986,7 @@ class _PhotoOverlayPainter extends CustomPainter {
       }
     }
     for (final candidate in pending) {
-      _paintProposal(canvas, toPhoto[candidate.spot], display, candidate);
+      _paintProposal(canvas, toPhoto[candidate.spot], display, candidate, size);
     }
   }
 
@@ -2097,6 +2097,7 @@ class _PhotoOverlayPainter extends CustomPainter {
     Homography toPhoto,
     _PhotoDisplayTransform display,
     ArrowCandidate candidate,
+    Size size,
   ) {
     const radius = 9.0;
     const chipRadius = 12.0;
@@ -2111,13 +2112,29 @@ class _PhotoOverlayPainter extends CustomPainter {
       ..strokeWidth = 2
       ..color = proposalColor;
     // The chip sits on the up-right diagonal; the line spans the gap
-    // between the ring and the chip's edge.
+    // between the ring and the chip's edge. The chip's Positioned box
+    // is clamped to the content bounds, so clamp the leader's target
+    // the same way instead of pointing where the chip would have been.
     const direction = Offset(math.sqrt1_2, -math.sqrt1_2);
     final chipDistance = chipClear * math.sqrt2;
-    if (chipDistance > radius + chipRadius) {
+    final unclamped = center + direction * chipDistance;
+    final chipCenter = Offset(
+      unclamped.dx.clamp(
+        chipRadius,
+        math.max(chipRadius, size.width - chipRadius),
+      ),
+      unclamped.dy.clamp(
+        chipRadius,
+        math.max(chipRadius, size.height - chipRadius),
+      ),
+    );
+    final toChip = chipCenter - center;
+    final distance = toChip.distance;
+    if (distance > radius + chipRadius) {
+      final unit = toChip / distance;
       canvas.drawLine(
-        center + direction * radius,
-        center + direction * (chipDistance - chipRadius),
+        center + unit * radius,
+        chipCenter - unit * chipRadius,
         core,
       );
     }
