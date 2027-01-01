@@ -8,6 +8,7 @@ import pytest
 import torch
 
 from experiments.task_a_real_finetune import (
+    item_group,
     metrics_with_nms,
     nms_radius,
     source_group,
@@ -24,6 +25,20 @@ def test_source_group_collapses_derived_rectifications():
     assert source_group("photo-3spot") == "photo"
     assert source_group("photo-tri") == "photo"
     assert source_group("sheet-sheet") == "sheet"
+    assert source_group("photo-baseleft") == "photo"
+    assert source_group("photo-baseright") == "photo"
+    assert source_group("photo-topleft") == "photo"
+    assert source_group("photo-top") == "photo"
+    assert source_group("photo-bottom") == "photo"
+    assert source_group("photo-spot2") == "photo"
+    assert source_group("photo-normal-spot0") == "photo"
+
+
+def test_item_group_prefers_the_original_photo_hash():
+    assert item_group({"source_id": "photo-top", "photo_sha256": "abc"}) == (
+        "photo:abc"
+    )
+    assert item_group({"source_id": "photo-top"}) == "source:photo"
 
 
 def test_source_split_keeps_physical_groups_disjoint():
