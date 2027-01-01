@@ -258,10 +258,12 @@ Uint8List rgbBytesForInference(img.Image image, {required int size}) {
   }
   final rgb = Uint8List(size * size * 3);
   var i = 0;
+  final gray = source.numChannels == 1;
   for (final p in source) {
-    rgb[i++] = p.r.toInt();
-    rgb[i++] = p.g.toInt();
-    rgb[i++] = p.b.toInt();
+    final r = p.r.toInt();
+    rgb[i++] = r;
+    rgb[i++] = gray ? r : p.g.toInt();
+    rgb[i++] = gray ? r : p.b.toInt();
   }
   return rgb;
 }
@@ -272,10 +274,14 @@ Uint8List rgbBytesForInference(img.Image image, {required int size}) {
 /// four neighbours by −1, 9, 9, −1 over 16, horizontally then
 /// vertically, truncating the result. The generic resize builds a pixel
 /// object per tap and takes about 150 ms for 512 → 1024; this takes
-/// about 4 ms. Away from the border (the last 4 output samples) the
-/// bytes are identical to the package's. At the border the package
-/// substitutes the centre pixel for a tap outside the image, where this
-/// repeats the edge pixel — the rectified face's margin, not a hole.
+/// about 4 ms. Inside the outer 4-output-sample frame the bytes are
+/// identical to the package's. At the border the package substitutes the
+/// centre pixel for an out-of-image tap where this repeats the edge
+/// pixel; on a painted 40 cm face at 512→1024 the worst border channel
+/// differs by at most 8 of 255 (`learned_engine_test.dart`). Faces
+/// rectified at exactly 512 (40 cm) put the printed rim in those outer
+/// samples, so border behaviour depends slightly on face size; the
+/// shipped evaluation showed no F1 change at the operating point.
 Uint8List upscaleRgbTwice(Uint8List rgb, int width, int height) {
   final wide = 2 * width;
   final stride = wide * 3;

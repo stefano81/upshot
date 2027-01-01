@@ -3,9 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'package:upshot/domain/rounds.dart';
 import 'package:upshot/domain/target_face.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/learned_engine.dart';
+
+import 'synthetic_face.dart';
 
 /// A grid×grid heatmap with [cells] set (index → value), rest zero.
 Float32List _heat(int grid, Map<int, double> cells) {
@@ -182,6 +185,24 @@ void main() {
       }
     });
 
+    test('a single-channel image reads as replicated gray on both paths', () {
+      const side = 32;
+      final image = img.Image(width: side, height: side, numChannels: 1);
+      for (final pixel in image) {
+        pixel.r = 137;
+      }
+      // 32 → 32 takes the generic loop; 32 → 64 takes the 2× fast path.
+      for (final size in [side, 2 * side]) {
+        final rgb = rgbBytesForInference(image, size: size);
+        expect(rgb[0], 137);
+        expect(rgb[1], 137);
+        expect(rgb[2], 137);
+        for (var i = 0; i < rgb.length; i += 3) {
+          expect([rgb[i], rgb[i + 1], rgb[i + 2]], [137, 137, 137]);
+        }
+      }
+    });
+
     for (final channels in [3, 4]) {
       test('the 2× fast path equals the package cubic away from the border '
           '($channels channels)', () {
@@ -225,6 +246,52 @@ void main() {
         }
       });
     }
+
+    test('the 2× fast path border error is bounded on a painted face', () {
+      const side = 512;
+      final image = paintFace(face40Single, resolution: side);
+      final fast = rgbBytesForInference(image, size: 2 * side);
+      final expected = img
+          .copyResize(
+            image,
+            width: 2 * side,
+            height: 2 * side,
+            interpolation: img.Interpolation.cubic,
+          )
+          .getBytes(order: img.ChannelOrder.rgb);
+      const border = 4;
+      var interiorDifferences = 0;
+      var borderDifferences = 0;
+      var borderMax = 0;
+      for (var y = 0; y < 2 * side; y++) {
+        for (var x = 0; x < 2 * side; x++) {
+          final i = (y * 2 * side + x) * 3;
+          for (var c = 0; c < 3; c++) {
+            final difference = (fast[i + c] - expected[i + c]).abs();
+            if (difference == 0) continue;
+            final onBorder =
+                x < border ||
+                x >= 2 * side - border ||
+                y < border ||
+                y >= 2 * side - border;
+            if (onBorder) {
+              borderDifferences++;
+              if (difference > borderMax) borderMax = difference;
+            } else {
+              interiorDifferences++;
+            }
+          }
+        }
+      }
+      // Quantified acceptable error: the fast path never differs inside
+      // the face, and on the outer 4-output-sample frame (about two
+      // source pixels) the worst channel differs by at most 8 of 255.
+      // The package substitutes the centre pixel for an out-of-image
+      // tap there; the fast path repeats the edge pixel.
+      expect(interiorDifferences, 0);
+      expect(borderDifferences, greaterThan(0));
+      expect(borderMax, lessThanOrEqualTo(8));
+    });
 
     test('downscaling preserves solid colors', () {
       final image = img.Image(width: 1024, height: 1024, numChannels: 3);

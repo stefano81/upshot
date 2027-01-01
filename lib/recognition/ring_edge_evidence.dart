@@ -226,8 +226,10 @@ class RingEdgeEvidence {
     RingEdgeInference inference,
   ) {
     final scale = size / math.max(width, height);
-    final newWidth = math.max(32, (width * scale).round());
-    final newHeight = math.max(32, (height * scale).round());
+    // Mirror the export's letterbox (`task_b_ring_edge_export.py`):
+    // at least one pixel on each axis, even for extreme aspect ratios.
+    final newWidth = math.max(1, (width * scale).round());
+    final newHeight = math.max(1, (height * scale).round());
     final resized = resizeBilinear(rgb, width, height, newWidth, newHeight);
     final input = letterboxEdgeReplicate(resized, newWidth, newHeight, size);
     final prob = inference(input, size);
