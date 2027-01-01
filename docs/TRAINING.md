@@ -23,9 +23,10 @@ decision waits on data.
 B-before-A did not survive contact with the data: task A's default
 is **the hybrid** since 2026-12-24 — the classical `PeakEngine` and
 the real-photo fine-tuned student
-(`assets/models/taska-zoom-*.litert`, short-named **AI**) run
-concurrently and merge candidates, with Peak, Holes and AI still
-selectable for comparison. The full
+(`assets/models/taska-zoom-*.litert`, short-named **AI**) merge
+candidates in one single-isolate pass (implemented sequentially:
+Peak's synchronous pass runs before the learned inference), with
+Peak, Holes and AI still selectable for comparison. The full
 DINOv2-S + AnyUp teacher is reproducible in `training/` but is not
 bundled (353 MB / ~305 GFLOPs); the student is 1.6 MB / ~2.4 GFLOPs.
 On the synthetic scale-aware benchmark the teacher reached
@@ -35,10 +36,12 @@ full advantage. A proxy fusion check (GT-trained student + distilled,
 not the production Peak engine) measured union F1 0.488 and
 consensus F1 0.519; the production hybrid's gate remains the clean
 real-photo benchmark. Task B (alignment)
-remains contingency: its step-1 transfer test measured the
-label-convention bug (fixed — synthetic rotation error 0.28 px)
-and then the real bars: domain shift plus a too-small corpus
-(239 effective scenes). **The flywheel's real taps are
+remains contingency behind its acceptance gate, though the learned
+rim regression head and the learned ring-edge/two-conic proposer are
+wired into automatic calibration on this branch. Its step-1 transfer
+test measured the label-convention bug (fixed — synthetic rotation
+error 0.28 px) and then the real bars: domain shift plus a too-small
+corpus (239 effective scenes). **The flywheel's real taps are
 load-bearing** — the cold-start batch (`track/flywheel` #65) is
 what unblocks it, and the sheet scenes' labels now teach the
 manual-tap convention (photo-frame rim extremes, #64).
@@ -50,24 +53,28 @@ with round-trip validation at ~5e-7. What still decides when a
 learned engine replaces a classical one is the field-measured
 gate, never a corpus size.
 
-**Task B alternative pipeline (2026-12-24, #127/#128).** The
-readout experiment replaced the hard-window 2-D heatmap with
-coordinate heads: direct regression and SimCC both beat the
-windowed head on the real pools, and the regression head is the
-learned proposer of automatic calibration, beside the classical
-contour chain. Automatic calibration (the only behavior since the
-mode picker retired, 2026-12-29) runs both proposers and
-arbitrates them through the same verify/refine gate: both accepted →
-the stronger verdict (pass > can't-verify), then the one needing
-less refinement (ties to the classical incumbent); one accepted →
-it; neither → the classical candidate and the existing failure
-path. The learned head proposes the four rim
-points; the classical refinement and layout verification remain the
-accept gate, and a decline falls through to the classical chain.
-Multi-spot faces stay on the sheet fit. The learned pipeline is
-experimental. Both proposers' outcomes are carried per run for A/B
-telemetry (`isolate_work.dart`); uploading them in the run record
-waits on schema v2 (see DESIGN.md).
+**Task B alternative pipeline (2026-12-24, #127/#128; updated
+2027-01-01).** The readout experiment replaced the hard-window 2-D
+heatmap with coordinate heads: direct regression and SimCC both beat
+the windowed head on the real pools. Automatic single-face calibration
+now runs three proposers in sequence in one isolate: the classical
+chain (contour → gradient vote → zone profile), the learned rim
+regression head (512 px), and the learned ring-edge/two-conic
+bootstrap (`LEARNED_CONIC`, default on). Each candidate goes through
+the same verify/refine gate (rectify → layout check → refine →
+re-check); arbitration takes accepted candidates, with an accepted
+learned-conic result outranking the classical chain and exempt from
+the contested-disagreement flag; otherwise stronger verdict (pass >
+can't-verify), then less refinement, ties to the classical incumbent;
+one accepted → it; neither → the classical candidate and the existing
+failure path. Multi-spot faces stay on the joint sheet fit. The
+current three-proposer path is sequential and has only host-harness
+timings (two-proposer dump median 172 ms/photo; learned-conic
+calibrate alone median 118 ms; no device, cold-load, memory or
+thermal numbers). The independent #180 benchmark and false-accept
+taxonomy are still missing, so `LEARNED_CONIC` default-on remains
+ahead of its acceptance gate; full candidate/decision persistence in
+run records (#184) is also incomplete.
 
 ## The pipeline the tasks live in (2026-12-20; stages 3 and 5 landed 2026-12-21/22)
 
@@ -84,29 +91,24 @@ On-device, per photo:
 2. **Face-type selection** — the user's pick arms everything
    downstream: the expected layout the scorer compares against, the
    zone geometry, the sheet template.
-3. **Candidate enumeration + selection (#63, planned)** — the chain
+3. **Candidate enumeration + selection (#63, landed)** — the chain
    already produces rim candidates, ink blobs and vote clusters;
-   today they are consumed greedily by whichever calibration stage
-   runs first. The change: enumerate once, score every candidate —
-   type-consistency against the selected face (#62's measurement
-   pointed at all candidates instead of one), a center prior,
-   prominence — proceed on a clear winner, ask one question
-   (numbered circles, one tap) on ambiguity. This is the seam where
-   task B's learned detector drops in: a better candidate
-   producer/scorer that declines with a reason on low confidence,
-   falling back to classical-only.
-4. **Calibration** — the classical chain refines the winner:
-   contour → gradient voting → zone profile; the sheet fit for
-   multi-spot (seenRefined spots — the derived-spot fallback gets
-   its gate: fail the spot, don't derive). Manual four-tap stays
-   the override.
-5. **Layout verification (#62, planned)** — post-rectification, per
+   the selection seam scores the candidate pool and aims the contour
+   stage, asking one question (numbered circles, one tap) on
+   ambiguity. It also feeds the learned candidates described above.
+4. **Calibration** — single-face automatic calibration runs the
+   classical chain (contour → gradient voting → zone profile), the
+   learned rim regression head and the learned ring-edge/two-conic
+   proposer, verifies each candidate and arbitrates; the sheet fit
+   owns multi-spot faces (seenRefined spots — the derived-spot
+   fallback gets its gate: fail the spot, don't derive). Manual
+   four-tap stays the override.
+5. **Layout verification (#62, landed)** — post-rectification, per
    spot: pass / mismatch (hard reject into the recovery sheet:
    change type, another target, retake, manual) / can't-verify
    (proceed silently — dim photos keep working; they are the reason
-   task B exists). The hybrid in one line: learned stage 3 →
-   classical refinement stage 4 → verification stage 5, each
-   catching what the previous could not.
+   task B exists). Verification runs for each calibration candidate
+   and again in recognition for each spot before Task A inference.
 6. **Rectification → hole detection → confirmation → scoring** —
    unchanged: the hybrid default, proposals and corrections with
    the ring overlay, per-spot zone lookup.
@@ -383,9 +385,11 @@ qualitative eval rig — the learned engine slots in as another
 `ENGINE=` choice, with overlay PNGs and per-candidate tables.
 
 Deployment is ROADMAP Phase 3(d): the default is `HybridArrowEngine`
-— `PeakEngine` and `LearnedArrowEngine` run concurrently, their
-candidates are merged with a consensus boost, and single-engine
-candidates are kept for confirmation. The bundled artifact is the
+— `PeakEngine` and `LearnedArrowEngine` candidates are merged with
+a consensus boost, and single-engine candidates are kept for
+confirmation. In the current single-isolate implementation Peak's
+synchronous pass runs before the learned inference, so the two
+passes do not overlap in wall time. The bundled artifact is the
 real-photo fine-tuned student
 (`assets/models/taska-zoom-1024.litert` for full-size faces,
 `taska-zoom-512.litert` for 20 cm spots: the same weights exported
@@ -409,18 +413,30 @@ found most misses are real but tiny holes (4-6 px at 512) on a few
 heavily used faces, so the bundled student is now trained with random
 zoom augmentation and run on a cubic-upscaled 1024 input for full-size
 faces: F1 0.496 on the historical pack at 0.25, with four seeds at
-0.492 to 0.509, normal faces about unchanged, at roughly eight times
-the host latency (12 ms to 100 ms, 60 ms of it the Dart-side resize).
+0.492 to 0.509, normal faces about unchanged. Host-harness medians
+are ~11.9 ms total at 512, ~55.3 ms at 1024 (40.5 inference + 14.8
+prep) after the fast resize, and ~173 ms for 4-rotation 1024; device
+measurements remain absent.
+
+A 5-fold source-grouped CV of the zoom recipe on the reviewed bases
+(27 bases, 20 photo groups) scored F1 0.599 at 1024 against 0.485 for
+the starting checkpoint (delta +0.114, 95% CI 0.075–0.161), positive
+in every stratum. The original non-zoom CV at 512 scored 0.460
+against 0.281 for the same starting checkpoint; Python's 1024 resize
+approximates the Dart path, so arm decisions stay on the Dart harness.
 
 The default eval pack is now the photo-disjoint
 `debug_out/annotation/eval-a4-photo-disjoint` (19 faces from 14
 original photos). On its 18 complete faces (1,082 holes, 13 photos)
 the bundled 1024 model scores F1 0.486 (95% photo-group bootstrap CI
 0.328–0.553) at 0.25; the earlier 0.498 "18-face" figure used a
-20-face pack that still included two crops from a bases photo. Peak
-adds a few true holes for many false candidates and is kept on
-monitoring (see DESIGN.md, open decisions). Fresh photos that share
-nothing with the training photographs remain the release gate.
+20-face pack that still included two crops from a bases photo. On the
+same pack AI alone at 0.25 scores 0.486 (precision 0.682, recall
+0.377) against Hybrid 0.472 (0.495/0.451); at 0.20 they score 0.502
+and 0.482. Peak adds a few true holes for many false candidates and
+is kept on monitoring (see DESIGN.md, open decisions). Fresh photos
+that share nothing with the training photographs remain the release
+gate.
 
 ## Parked — task C: face-type detection
 

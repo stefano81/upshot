@@ -379,9 +379,10 @@ and `--size 512`. Copy each `.litert` and its `.json` sidecar to
 `assets/models/` as `taska-zoom-1024.*` / `taska-zoom-512.*`, record the
 face-dependent thresholds in the sidecars, and update the sha256 values in
 `assets/models/README.md` and `test/recognition/learned_inference_test.dart`. In the app the default is the
-**hybrid**: `PeakEngine` and this student run concurrently and their
-candidates are merged; Peak, Holes and AI remain selectable for
-comparison.
+**hybrid**: `PeakEngine` and this student's candidate lists are merged;
+in the current single-isolate implementation the Peak pass runs
+synchronously before the learned inference rather than concurrently.
+Peak, Holes and AI remain selectable for comparison.
 
 ## Rules
 

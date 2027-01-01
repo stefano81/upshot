@@ -13,9 +13,11 @@ The app serves them through the flutter_litert adapter
 (`lib/recognition/learned_inference.dart`). Full-size faces run the
 1024 artifact on the rectified face upscaled (cubic); 20 cm five-ring
 spots run the 512 artifact. The default engine is the **hybrid**:
-`PeakEngine` and this AI run concurrently, their candidate lists are
-merged with a consensus boost, and single-engine candidates are kept
-for confirmation. AI remains selectable on its own for comparison.
+`PeakEngine` and this AI produce candidate lists that are merged with a
+consensus boost, and single-engine candidates are kept for confirmation.
+In the current single-isolate implementation Peak's synchronous pass runs
+before the learned inference, so the two passes do not overlap in wall
+time. AI remains selectable on its own for comparison.
 
 - Input: NHWC float32 `[1, S, S, 3]`, RGB bytes / 255, S = 1024
   (`taska-zoom-1024`) or 512 (`taska-zoom-512`).

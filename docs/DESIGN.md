@@ -273,8 +273,10 @@ Entities:
 
   Implementations: `HybridArrowEngine` (the default — classical
   `PeakEngine` disk-template peaks plus the real-photo fine-tuned
-  `LearnedArrowEngine`, run concurrently and fused at candidate
-  level), `PeakEngine` alone, the Holes choice (`DartCvEngine` pure
+  `LearnedArrowEngine`, fused at candidate level; in the current
+  single-isolate implementation Peak's synchronous pass runs before
+  the learned inference, so the two passes do not overlap in wall
+  time), `PeakEngine` alone, the Holes choice (`DartCvEngine` pure
   Dart and `OpenCvEngine` on-device OpenCV share one hole-detection
   algorithm), and the fine-tuned **AI** engine alone for comparison.
   The runtime engine id records which implementation actually ran,
@@ -406,7 +408,7 @@ measured against the same scenario.
   F1 for the distilled student against 0.450 for the GT-only student.
   The real proxy-label run is worse: 0.043 F1 against the current
   engine's 0.156. The production choice is therefore a **hybrid**:
-  run Peak and the distilled AI concurrently, merge duplicate
+  combine Peak and the learned AI, merge duplicate
   candidates, boost consensus, and keep single-engine candidates for
   confirmation. This preserves the union's coverage while letting
   agreement raise confidence. A proxy fusion check on the synthetic
@@ -428,7 +430,7 @@ measured against the same scenario.
                ▼                                       ├───────────────┐
   ┌──────────────────────────┐                         ▼               ▼
   │ ground truth + teacher   │            ┌─────────────────┐ ┌─────────────────┐
-  │ targets, scale-aware     │──train────▶│ PeakEngine      │ │ distilled AI    │
+  │ targets, scale-aware     │──train────▶│ PeakEngine      │ │ learned AI      │
   └──────────────────────────┘            │ disk-template   │ │ 399k, 1.6 MB    │
                                           │ peaks           │ │ heatmap+offset  │
                                           └────────┬────────┘ └────────┬────────┘
@@ -446,44 +448,74 @@ measured against the same scenario.
   current fine-tune uses reviewed real photographs but does not embed
   them.
 
+  Current state (2027-01-01): the bundled student is the zoom-augmented
+  real-photo fine-tune (`--arm zoom --seed 1`), exported as
+  `taska-zoom-1024` for full-size faces and `taska-zoom-512` for
+  20 cm five-ring spots. Host-harness medians are ~11.9 ms total at
+  512, ~55.3 ms at 1024 (40.5 inference + 14.8 prep) after the fast
+  resize, and ~173 ms for 4-rotation 1024; device measurements remain
+  absent. In the current single-isolate implementation Peak runs
+  synchronously before the learned inference despite the `Future.wait`
+  wrapper, so hybrid wall time is additive rather than concurrent. On
+  the clean photo-disjoint pack (18 complete faces from 13 photos,
+  1,082 holes) AI@0.25 is F1 0.486 (P 0.682, R 0.377) and Hybrid@0.25
+  is 0.472 (P 0.495, R 0.451); at 0.20 they are 0.502 and 0.482.
+
 - **Task A impact detection → real-photo fine-tuned artifact**
   (2026-12-29). The current bundled student starts from the
   synthetic-pretrained weights and fine-tunes on reviewed real holes
   with balanced synthetic replay. Its decode threshold is 0.25
-  for full-size faces and for 20 cm five-ring spots. Source-grouped split experiments and the Dart
-  Hybrid harness improved the external check and all three held-out
-  real-base splits; fresh source-disjoint photos remain the release
-  gate.
+  for full-size faces and for 20 cm five-ring spots. The bundled
+  weights come from the zoom-augmented recipe (`--arm zoom --seed 1`);
+  its 5-fold source-grouped CV on the reviewed bases scored F1 0.599
+  at 1024 against 0.485 for the starting checkpoint (delta +0.114,
+  95% CI 0.075–0.161), while the shipped artifact scores 0.486 on the
+  clean photo-disjoint pack. Source-grouped split experiments and the
+  Dart Hybrid harness improved the external check and all three
+  held-out real-base splits; fresh source-disjoint photos remain the
+  release gate.
 
-- **Task B calibration → arbitrated dual pipeline, Auto default**
-  (2026-12-24, #127/#128 follow-up). The learned single-face head
-  and the classical contour chain are complementary: the net covers
-  what contours cannot see (dim rim, glare, busy background), the
-  chain keeps pixel precision. Running both per photo and *averaging*
-  their homographies was rejected — the failure modes are not
-  independent noise: one estimator is usually right while the other
-  is confidently wrong (a second face, a logo, a rim that is not
-  there), so a weighted blend produces a plausible third answer that
-  is wrong, and there is no calibrated confidence to weight with
-  (the regression head returns four points, no confidence scalar).
-  Instead Auto runs both proposers and arbitrates them through the
-  existing verify/refine gate: both accepted → the stronger verdict
-  (pass > can't-verify), then the one needing less refinement, ties
-  to the classical incumbent; one accepted → it; neither → the
-  classical candidate and today's failure path. Two independent
-  shots become a higher success rate rather than one blended
-  failure. Cost is per photo, not per frame: the ~400k-param int8
-  head is small and decode/rectify/verify are shared, but the old
-  short-circuit (a neural success skipped the classical chain) is
-  gone, so calibration CPU per photo roughly doubles; true
-  parallelism was rejected for now — a second isolate would
-  duplicate the photo decode or copy a full-resolution image for a
-  once-per-photo stage. No latency numbers are measured yet. The
-  forced Contour/Neural modes were retired with the mode picker
-  (2026-12-29): automatic is the only behavior, and both candidates'
-  outcomes are carried per run for A/B telemetry. Run-record A/B
-  telemetry waits on a schema v2 (v1 is strict and the Worker pins
-  `schemaVersion: 1`).
+- **Task B calibration → arbitrated proposers, Auto default**
+  (2026-12-24, #127/#128 follow-up; current state updated
+  2027-01-01). Averaging proposer homographies was rejected: their
+  failure modes are not independent noise, there is no calibrated
+  confidence to weight with (the regression head returns four points,
+  no confidence scalar), and a blend can produce a third plausible
+  wrong answer. Automatic calibration instead runs the available
+  proposers, verifies each through the existing verify/refine gate
+  (rectify → layout check → refine → re-check), and arbitrates
+  deterministically: among accepted candidates an accepted
+  learned-conic result outranks the classical chain and is exempted
+  from the contested-disagreement flag; otherwise stronger verdict
+  (pass > can't-verify), then less refinement, ties to the classical
+  incumbent; one accepted wins; with none accepted the classical
+  candidate goes to today's failure path.
+
+  Single-face proposers are the classical chain (contour → gradient
+  vote → zone profile), the learned rim regression head (512 px, four
+  rim points), and the learned ring-edge/two-conic bootstrap
+  (`LEARNED_CONIC`, default on). All active proposers run
+  sequentially in one background isolate on every automatic
+  calibration; the learned conic adds a photo-pass and a
+  rectified-face ring-edge inference plus geometry. Multi-spot faces
+  never enter this path: they use the joint sheet fit. Recognition
+  then verifies each spot again before Task A, and an automatic
+  single-face winner is currently verified in calibration and again
+  in recognition.
+
+  Measured state: host-harness only — the older two-proposer dump
+  (classical + learned rim, 231 photos) has median 172 ms/photo
+  (p90 239, max 668); learned-conic `calibrate` alone has median
+  118 ms (p90 123, max 234). The current three-proposer default is
+  sequential, so host time is roughly additive, and there are no
+  device, cold-load, memory or thermal measurements. That dump
+  predates the learned-conic proposer, so the existing conic-vs-
+  production comparison does not measure the present default. The
+  forced Contour/Neural modes were retired (2026-12-29); full
+  candidate/decision persistence (#184) and the independent #180
+  benchmark with its false-accept taxonomy are incomplete. Keeping
+  `LEARNED_CONIC` default-on is therefore ahead of its acceptance
+  gate and remains an explicit open risk.
 
   ```
                                     photo
@@ -491,35 +523,22 @@ measured against the same scenario.
                        ┌──────────────┴───────────────┐
                        │ single face                  │ multi-spot
                        ▼                              ▼
-        ┌─────────────────────────┐     ┌─────────────────────────┐
-        │ Contour (classical)     │     │ Neural (learned)        │
-        │ contour → gradient vote │     │ LiteRT regression head  │
-        │ → zone profile          │     │ → 4 rim points          │
-        └────────────┬────────────┘     └────────────┬────────────┘
-                     │                               │
-                     └───────────────┬───────────────┘
-                                     ▼
+   ┌─────────────────────────────────────┐   ┌─────────────────────────┐
+   │ classical chain + learned rim head  │   │ joint sheet fit         │
+   │ + learned-conic ring-edge bootstrap │   │ (template + rim matches)│
+   └──────────────────┬──────────────────┘   └────────────┬────────────┘
+                      ▼ verify/refine each               ▼ verify/refine each spot
+   ┌─────────────────────────────────────┐   ┌─────────────────────────┐
+   │ arbitrate (accepted candidates;     │   │ spot homographies       │
+   │ conic outranks classical; verdict,  │   └────────────┬────────────┘
+   │ then less refinement, then classical│                │
+   └──────────────────┬──────────────────┘                │
+                      └───────────────┬───────────────────┘
+                                      ▼
         ┌────────────────────────────────────────────────────────┐
-        │ verify / refine — each candidate independently         │
-        │ rectify → layout check → refine → re-check             │
-        │ (keep the correction only if the verdict improves)     │
-        └───────────────────────────┬────────────────────────────┘
-                                    ▼
-        ┌────────────────────────────────────────────────────────┐
-        │ arbitrate                                              │
-        │ both accepted → pass > can't-verify, then less         │
-        │   refinement, tie → Contour                            │
-        │ one accepted → it · neither → Contour + failure path   │
-        └───────────────────────────┬────────────────────────────┘
-                                    │ winner
-                                    ▼
-        ┌────────────────────────────────────────────────────────┐
-        │ recognition: rectify → layout gate → Task A hole       │
+        │ recognition: rectify → verify each spot → Task A hole  │
         │ detection → scoring                                    │
         └────────────────────────────────────────────────────────┘
-
-        Multi-spot faces skip the proposers: the sheet fit's
-        homography joins at recognition.
   ```
 
 - **Free-practice ends → a choice: count or unlimited**
@@ -990,15 +1009,17 @@ measured against the same scenario.
   same paper would need physical-face identity spanning sessions; decide
   when that use case matters. Tracked in #28.
 - Task A: does `PeakEngine` still earn its place in the hybrid?
-  Held-out Dart-harness runs (2026-12-30) show the hybrid's gain over
-  the AI alone comes from the 5 mm duplicate suppression: the AI plus
-  that NMS ties the hybrid on two packs and beats it on the third
-  (`base30`: F1 0.510 against 0.435, where Peak adds about 75 false
-  positives). Peak adds only +1 to +3 true positives per pack, and
-  F1 is flat or lower. Peak stays for now, because the packs are small
-  and their labels incomplete (recall 0.3–0.5), so some of Peak's
-  "false positives" may be real unmarked holes. Monitor it: once the
-  source-disjoint eval pack is reviewed, rerun the hybrid against AI +
-  NMS, inspect Peak's extra detections, and check how often users
-  accept or dismiss Peak-only candidates in run records. Drop it if it
-  still adds no accepted holes.
+  Held-out Dart-harness runs show the hybrid's gain over raw AI comes
+  from the 5 mm duplicate suppression: AI plus that NMS ties the hybrid
+  on the historical 33-face pack (0.496 each) and beats it on the clean
+  photo-disjoint pack (AI@0.25 F1 0.486, P 0.682, R 0.377; Hybrid@0.25
+  0.472, P 0.495, R 0.451) and at 0.20 (0.502 against 0.482); Peak
+  alone scores 0.168. Peak adds recall but many false candidates, and
+  the current single-isolate path runs Peak before the learned
+  inference rather than concurrently, so it adds real wall time. The
+  clean pack is still only 18 complete faces from 13 photos and
+  labels may be incomplete, so some Peak-only detections could be real
+  unmarked holes. The decision stays open: inspect Peak-only
+  detections and check how often users accept or dismiss them in run
+  records, together with on-device timings. Drop Peak from the default
+  if it still adds no accepted holes.
