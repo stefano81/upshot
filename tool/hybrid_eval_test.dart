@@ -148,16 +148,20 @@ _Counts _match(
 }
 
 /// The AI engine behind only the hybrid's duplicate suppression: the
-/// hybrid merge with an empty Peak list. The AI decode emits one
-/// detection per plateau cell, so this isolates how much of the
-/// hybrid's precision comes from deduplication rather than from Peak.
-class _NmsEngine implements ArrowRecognitionEngine {
+/// hybrid merge with an empty Peak list. Historical arm name: since
+/// [LearnedArrowEngine.detectArrows] applies the 5 mm suppression
+/// itself, this wrapper is now a no-op pass-through and its counts
+/// equal the plain AI arm by construction.
+class _NmsEngine implements ArrowRecognitionEngine, ReleasableEngine {
   const _NmsEngine(this.inner);
 
   final ArrowRecognitionEngine inner;
 
   @override
   RecognitionEngineId get id => inner.id;
+
+  @override
+  void release() => releaseEngine(inner);
 
   @override
   Future<List<ArrowCandidate>> detectArrows(
@@ -171,19 +175,36 @@ class _NmsEngine implements ArrowRecognitionEngine {
 
 /// The candidate's face-dependent operating point: full-size faces
 /// use one threshold, 20 cm five-ring spots another.
-class _PolicyEngine implements ArrowRecognitionEngine {
-  const _PolicyEngine({
-    required this.bytes,
-    required this.fullThreshold,
-    required this.spotThreshold,
-    this.inputSize = 512,
+///
+/// Both fixed-threshold engines and their inferences are built once:
+/// rebuilding a [LearnedInference] per call stranded a compiled native
+/// session after every face.
+class _PolicyEngine implements ArrowRecognitionEngine, ReleasableEngine {
+  _PolicyEngine({
+    required Uint8List bytes,
+    required double fullThreshold,
+    required double spotThreshold,
+    int inputSize = 512,
     this.hybrid = false,
-  });
+  }) : _full = _policyNet(bytes, fullThreshold, inputSize),
+       _spot = _policyNet(bytes, spotThreshold, inputSize);
 
-  final Uint8List bytes;
-  final double fullThreshold;
-  final double spotThreshold;
-  final int inputSize;
+  static LearnedArrowEngine _policyNet(
+    Uint8List bytes,
+    double threshold,
+    int inputSize,
+  ) {
+    final inference = learnedInference(bytes);
+    return LearnedArrowEngine(
+      inference: inference.call,
+      inputSize: inputSize,
+      peakThreshold: threshold,
+      releaseInference: inference.close,
+    );
+  }
+
+  final LearnedArrowEngine _full;
+  final LearnedArrowEngine _spot;
   final bool hybrid;
 
   @override
@@ -191,14 +212,16 @@ class _PolicyEngine implements ArrowRecognitionEngine {
       hybrid ? RecognitionEngineId.hybrid : RecognitionEngineId.learned;
 
   @override
+  void release() {
+    _full.release();
+    _spot.release();
+  }
+
+  @override
   Future<List<ArrowCandidate>> detectArrows(RecognitionImage recognition) {
     final face = recognition.face;
     final isSpot = face.diameterCm == 20 && face.zoneCount == 5;
-    final ai = LearnedArrowEngine(
-      inference: learnedInference(bytes).call,
-      inputSize: inputSize,
-      peakThreshold: isSpot ? spotThreshold : fullThreshold,
-    );
+    final ai = isSpot ? _spot : _full;
     if (!hybrid) return ai.detectArrows(recognition);
     return HybridArrowEngine(
       primary: const PeakEngine(),
@@ -241,16 +264,23 @@ Future<void> main() async {
     final currentBytes = await asset(learnedModelAsset);
     final currentSpotBytes = await asset(learnedSpotModelAsset);
     // The bundled engine as the app builds it: full-size faces on the
-    // 1024 artifact, 20 cm spots on the 512 one.
-    LearnedArrowEngine bundled({double? threshold, int rotations = 1}) =>
-        LearnedArrowEngine(
-          inference: learnedInference(currentBytes).call,
-          inputSize: learnedModelInputSize,
-          spotInference: learnedInference(currentSpotBytes).call,
-          spotInputSize: learnedSpotModelInputSize,
-          peakThreshold: threshold,
-          rotations: rotations,
-        );
+    // 1024 artifact, 20 cm spots on the 512 one. Both inferences are
+    // released when the run ends (releaseEngine in the finally below).
+    LearnedArrowEngine bundled({double? threshold, int rotations = 1}) {
+      final full = learnedInference(currentBytes);
+      final spot = learnedInference(currentSpotBytes);
+      return LearnedArrowEngine(
+        inference: full.call,
+        inputSize: learnedModelInputSize,
+        spotInference: spot.call,
+        spotInputSize: learnedSpotModelInputSize,
+        peakThreshold: threshold,
+        rotations: rotations,
+        releaseInference: full.close,
+        releaseSpotInference: spot.close,
+      );
+    }
+
     final candidateBytes = File(_candidateArg).readAsBytesSync();
 
     final candidateInput = int.parse(_candidateInputArg);
@@ -258,11 +288,16 @@ Future<void> main() async {
       Uint8List bytes,
       double threshold, {
       int size = 512,
-    }) => LearnedArrowEngine(
-      inference: learnedInference(bytes).call,
-      inputSize: size,
-      peakThreshold: threshold,
-    );
+    }) {
+      final inference = learnedInference(bytes);
+      return LearnedArrowEngine(
+        inference: inference.call,
+        inputSize: size,
+        peakThreshold: threshold,
+        releaseInference: inference.close,
+      );
+    }
+
     ArrowRecognitionEngine hybrid(
       ArrowRecognitionEngine primary,
       ArrowRecognitionEngine secondary,
@@ -320,6 +355,15 @@ Future<void> main() async {
         }
       }
     }
+    // Every engine that compiled a native session releases it when the
+    // run ends, including on a failed assertion. Release is idempotent,
+    // so shared engines (currentAi is also hybrid-current's secondary)
+    // are safe to release more than once.
+    addTearDown(() {
+      for (final engine in engines.values) {
+        releaseEngine(engine);
+      }
+    });
 
     final overall = {for (final name in engines.keys) name: _Counts()};
     final byFaceType = <String, Map<String, _Counts>>{};
