@@ -245,7 +245,7 @@ class AppSettings {
   /// for system locales the app does not support
   /// (appSupportedLocales in l10n/delegates.dart) — then
   /// Gaeilge, Italiano, Français, the club locales the app
-  /// shipped with; the rest follow alphabetically. Each label
+  /// shipped with; the other shipped locales follow. Each label
   /// shows in its own language on purpose.
   static const List<({String code, String endonym})> languages = [
     (code: 'en', endonym: 'English'),
@@ -261,6 +261,7 @@ class AppSettings {
     (code: 'cs', endonym: 'Čeština'),
     (code: 'hu', endonym: 'Magyar'),
     (code: 'tr', endonym: 'Türkçe'),
+    (code: 'el', endonym: 'Ελληνικά'),
   ];
 }
 

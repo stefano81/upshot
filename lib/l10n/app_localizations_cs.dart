@@ -768,34 +768,34 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addSightMark => 'Přidat značku mířidla';
 
   @override
-  String get handednessRight => 'Right-handed';
+  String get handednessRight => 'Pravák';
 
   @override
-  String get handednessLeft => 'Left-handed';
+  String get handednessLeft => 'Levák';
 
   @override
-  String get equipmentNameRequired => 'Enter a name';
+  String get equipmentNameRequired => 'Zadejte název';
 
   @override
-  String get validationNumber => 'Enter a number';
+  String get validationNumber => 'Zadejte číslo';
 
   @override
-  String get validationWholeNumber => 'Enter a whole number';
+  String get validationWholeNumber => 'Zadejte celé číslo';
 
   @override
-  String get validationPositive => 'Must be greater than 0';
+  String get validationPositive => 'Musí být větší než 0';
 
   @override
-  String get validationLetOffRange => 'Enter a value between 0 and 100';
+  String get validationLetOffRange => 'Zadejte hodnotu mezi 0 a 100';
 
   @override
-  String get validationSightMarkDistance => 'Enter the distance';
+  String get validationSightMarkDistance => 'Zadejte vzdálenost';
 
   @override
-  String get validationSightMarkElevation => 'Enter the elevation';
+  String get validationSightMarkElevation => 'Zadejte výšku';
 
   @override
-  String get sightMarkScaleHint => 'Scale reading';
+  String get sightMarkScaleHint => 'Odečet stupnice';
 
   @override
   String get manageEquipment => 'Spravovat vybavení';
@@ -899,11 +899,11 @@ class AppLocalizationsCs extends AppLocalizations {
       'Libovolný terč i vzdálenost — série libovolné délky';
 
   @override
-  String get blankBale => 'Blank bale';
+  String get blankBale => 'Prázdný bale';
 
   @override
   String get blankBaleHint =>
-      'Tuning without rings — tap impacts, read the group';
+      'Ladění bez kruhů — označte zásahy a sledujte skupinu';
 
   @override
   String get baleDiameterLabel => 'Bale';
@@ -1149,11 +1149,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get statAvg => 'Prům.';
 
   @override
-  String get statSpread => 'Spread';
+  String get statSpread => 'Rozptyl';
 
   @override
   String statSpreadCm(String value) {
-    return 'spread $value cm';
+    return 'rozptyl $value cm';
   }
 
   @override
@@ -1686,109 +1686,110 @@ class AppLocalizationsCs extends AppLocalizations {
   String get taskASectionTitle => 'Detekce zásahů';
 
   @override
-  String get sessionReflectionTitle => 'Session Reflection';
+  String get sessionReflectionTitle => 'Reflexe relace';
 
   @override
-  String get sessionReflectionAddButton => 'Add reflection';
+  String get sessionReflectionAddButton => 'Přidat reflexi';
 
   @override
-  String get sessionReflectionEditButton => 'Edit reflection';
+  String get sessionReflectionEditButton => 'Upravit reflexi';
 
   @override
-  String get sessionReflectionViewButton => 'View reflection';
+  String get sessionReflectionViewButton => 'Zobrazit reflexi';
 
   @override
-  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+  String get sessionReflectionOptionalNote =>
+      'Všechna textová pole jsou nepovinná.';
 
   @override
-  String get reflectionFeelingTitle => 'How did you feel today?';
+  String get reflectionFeelingTitle => 'Jak jste se dnes cítili?';
 
   @override
-  String get reflectionFeelingGreat => 'Great';
+  String get reflectionFeelingGreat => 'Skvěle';
 
   @override
-  String get reflectionFeelingGood => 'Good';
+  String get reflectionFeelingGood => 'Dobře';
 
   @override
-  String get reflectionFeelingOkay => 'Okay';
+  String get reflectionFeelingOkay => 'Ujde to';
 
   @override
-  String get reflectionFeelingBad => 'Bad';
+  String get reflectionFeelingBad => 'Špatně';
 
   @override
-  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+  String get reflectionFitnessTitle => 'Jaká byla vaše kondice / energie?';
 
   @override
-  String get reflectionFitnessHigh => 'High';
+  String get reflectionFitnessHigh => 'Vysoká';
 
   @override
-  String get reflectionFitnessGood => 'Good';
+  String get reflectionFitnessGood => 'Dobrá';
 
   @override
-  String get reflectionFitnessLow => 'Low';
+  String get reflectionFitnessLow => 'Nízká';
 
   @override
-  String get reflectionFitnessExhausted => 'Exhausted';
+  String get reflectionFitnessExhausted => 'Vyčerpání';
 
   @override
-  String get reflectionFocusTitle => 'What was your main focus?';
+  String get reflectionFocusTitle => 'Na co jste se dnes hlavně soustředili?';
 
   @override
-  String get reflectionFocusTechnique => 'Technique';
+  String get reflectionFocusTechnique => 'Technika';
 
   @override
-  String get reflectionFocusConsistency => 'Consistency';
+  String get reflectionFocusConsistency => 'Konzistence';
 
   @override
-  String get reflectionFocusMental => 'Mental focus';
+  String get reflectionFocusMental => 'Duševní soustředění';
 
   @override
-  String get reflectionFocusScoring => 'Scoring / performance';
+  String get reflectionFocusScoring => 'Bodování / výkon';
 
   @override
-  String get reflectionFocusPhysical => 'Physical training';
+  String get reflectionFocusPhysical => 'Fyzický trénink';
 
   @override
-  String get reflectionFocusOther => 'Other';
+  String get reflectionFocusOther => 'Jiné';
 
   @override
-  String get reflectionFocusDetailsLabel => 'Focus details';
+  String get reflectionFocusDetailsLabel => 'Podrobnosti zaměření';
 
   @override
-  String get reflectionProgressTitle => 'Did you make progress?';
+  String get reflectionProgressTitle => 'Udělali jste pokrok?';
 
   @override
-  String get reflectionProgressYes => 'Yes';
+  String get reflectionProgressYes => 'Ano';
 
   @override
-  String get reflectionProgressSome => 'Some';
+  String get reflectionProgressSome => 'Částečně';
 
   @override
-  String get reflectionProgressNo => 'No';
+  String get reflectionProgressNo => 'Ne';
 
   @override
   String reflectionProgressSummary(String progress) {
-    return 'Progress: $progress';
+    return 'Pokrok: $progress';
   }
 
   @override
-  String get reflectionWentWellTitle => 'What went well?';
+  String get reflectionWentWellTitle => 'Co se povedlo?';
 
   @override
-  String get reflectionImprovedTitle => 'What could be improved?';
+  String get reflectionImprovedTitle => 'Co by šlo zlepšit?';
 
   @override
-  String get reflectionNotesTitle => 'Notes';
+  String get reflectionNotesTitle => 'Poznámky';
 
   @override
-  String get saveReflection => 'Save reflection';
+  String get saveReflection => 'Uložit reflexi';
 
   @override
-  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+  String get sessionReflectionLoadFailed => 'Reflexi se nepodařilo načíst.';
 
   @override
-  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+  String get sessionReflectionSaveFailed => 'Reflexi se nepodařilo uložit.';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Zkusit znovu';
 }

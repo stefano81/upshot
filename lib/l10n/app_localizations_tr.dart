@@ -763,34 +763,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addSightMark => 'Gez işareti ekle';
 
   @override
-  String get handednessRight => 'Right-handed';
+  String get handednessRight => 'Sağlak';
 
   @override
-  String get handednessLeft => 'Left-handed';
+  String get handednessLeft => 'Solak';
 
   @override
-  String get equipmentNameRequired => 'Enter a name';
+  String get equipmentNameRequired => 'Bir ad girin';
 
   @override
-  String get validationNumber => 'Enter a number';
+  String get validationNumber => 'Bir sayı girin';
 
   @override
-  String get validationWholeNumber => 'Enter a whole number';
+  String get validationWholeNumber => 'Bir tam sayı girin';
 
   @override
-  String get validationPositive => 'Must be greater than 0';
+  String get validationPositive => '0’dan büyük olmalıdır';
 
   @override
-  String get validationLetOffRange => 'Enter a value between 0 and 100';
+  String get validationLetOffRange => '0 ile 100 arasında bir değer girin';
 
   @override
-  String get validationSightMarkDistance => 'Enter the distance';
+  String get validationSightMarkDistance => 'Mesafeyi girin';
 
   @override
-  String get validationSightMarkElevation => 'Enter the elevation';
+  String get validationSightMarkElevation => 'Yüksekliği girin';
 
   @override
-  String get sightMarkScaleHint => 'Scale reading';
+  String get sightMarkScaleHint => 'Ölçek okuması';
 
   @override
   String get manageEquipment => 'Ekipmanı yönet';
@@ -894,14 +894,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'İstediğin turna ve mesafe — istediğin uzunlukta seriler';
 
   @override
-  String get blankBale => 'Blank bale';
+  String get blankBale => 'Boş balya';
 
   @override
   String get blankBaleHint =>
-      'Tuning without rings — tap impacts, read the group';
+      'Halkasız ayar — isabetlere dokunun, grubu okuyun';
 
   @override
-  String get baleDiameterLabel => 'Bale';
+  String get baleDiameterLabel => 'Balya';
 
   @override
   String get nextEnd => 'Sonraki seri';
@@ -1144,11 +1144,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statAvg => 'Ort.';
 
   @override
-  String get statSpread => 'Spread';
+  String get statSpread => 'Yayılım';
 
   @override
   String statSpreadCm(String value) {
-    return 'spread $value cm';
+    return 'yayılım $value cm';
   }
 
   @override
@@ -1677,109 +1677,110 @@ class AppLocalizationsTr extends AppLocalizations {
   String get taskASectionTitle => 'İsabet algılama';
 
   @override
-  String get sessionReflectionTitle => 'Session Reflection';
+  String get sessionReflectionTitle => 'Seans yansıması';
 
   @override
-  String get sessionReflectionAddButton => 'Add reflection';
+  String get sessionReflectionAddButton => 'Yansıma ekle';
 
   @override
-  String get sessionReflectionEditButton => 'Edit reflection';
+  String get sessionReflectionEditButton => 'Yansımayı düzenle';
 
   @override
-  String get sessionReflectionViewButton => 'View reflection';
+  String get sessionReflectionViewButton => 'Yansımayı görüntüle';
 
   @override
-  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+  String get sessionReflectionOptionalNote =>
+      'Tüm metin alanları isteğe bağlıdır.';
 
   @override
-  String get reflectionFeelingTitle => 'How did you feel today?';
+  String get reflectionFeelingTitle => 'Bugün kendinizi nasıl hissettiniz?';
 
   @override
-  String get reflectionFeelingGreat => 'Great';
+  String get reflectionFeelingGreat => 'Harika';
 
   @override
-  String get reflectionFeelingGood => 'Good';
+  String get reflectionFeelingGood => 'İyi';
 
   @override
-  String get reflectionFeelingOkay => 'Okay';
+  String get reflectionFeelingOkay => 'Fena değil';
 
   @override
-  String get reflectionFeelingBad => 'Bad';
+  String get reflectionFeelingBad => 'Kötü';
 
   @override
-  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+  String get reflectionFitnessTitle => 'Kondisyonunuz / enerjiniz nasıldı?';
 
   @override
-  String get reflectionFitnessHigh => 'High';
+  String get reflectionFitnessHigh => 'Yüksek';
 
   @override
-  String get reflectionFitnessGood => 'Good';
+  String get reflectionFitnessGood => 'İyi';
 
   @override
-  String get reflectionFitnessLow => 'Low';
+  String get reflectionFitnessLow => 'Düşük';
 
   @override
-  String get reflectionFitnessExhausted => 'Exhausted';
+  String get reflectionFitnessExhausted => 'Bitkin';
 
   @override
-  String get reflectionFocusTitle => 'What was your main focus?';
+  String get reflectionFocusTitle => 'Ana odağınız neydi?';
 
   @override
-  String get reflectionFocusTechnique => 'Technique';
+  String get reflectionFocusTechnique => 'Teknik';
 
   @override
-  String get reflectionFocusConsistency => 'Consistency';
+  String get reflectionFocusConsistency => 'Tutarlılık';
 
   @override
-  String get reflectionFocusMental => 'Mental focus';
+  String get reflectionFocusMental => 'Zihinsel odak';
 
   @override
-  String get reflectionFocusScoring => 'Scoring / performance';
+  String get reflectionFocusScoring => 'Puanlama / performans';
 
   @override
-  String get reflectionFocusPhysical => 'Physical training';
+  String get reflectionFocusPhysical => 'Fiziksel antrenman';
 
   @override
-  String get reflectionFocusOther => 'Other';
+  String get reflectionFocusOther => 'Diğer';
 
   @override
-  String get reflectionFocusDetailsLabel => 'Focus details';
+  String get reflectionFocusDetailsLabel => 'Odak ayrıntıları';
 
   @override
-  String get reflectionProgressTitle => 'Did you make progress?';
+  String get reflectionProgressTitle => 'Gelişme kaydettiniz mi?';
 
   @override
-  String get reflectionProgressYes => 'Yes';
+  String get reflectionProgressYes => 'Evet';
 
   @override
-  String get reflectionProgressSome => 'Some';
+  String get reflectionProgressSome => 'Kısmen';
 
   @override
-  String get reflectionProgressNo => 'No';
+  String get reflectionProgressNo => 'Hayır';
 
   @override
   String reflectionProgressSummary(String progress) {
-    return 'Progress: $progress';
+    return 'Gelişme: $progress';
   }
 
   @override
-  String get reflectionWentWellTitle => 'What went well?';
+  String get reflectionWentWellTitle => 'Neler iyi gitti?';
 
   @override
-  String get reflectionImprovedTitle => 'What could be improved?';
+  String get reflectionImprovedTitle => 'Neler iyileştirilebilir?';
 
   @override
-  String get reflectionNotesTitle => 'Notes';
+  String get reflectionNotesTitle => 'Notlar';
 
   @override
-  String get saveReflection => 'Save reflection';
+  String get saveReflection => 'Yansımayı kaydet';
 
   @override
-  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+  String get sessionReflectionLoadFailed => 'Yansıma yüklenemedi.';
 
   @override
-  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+  String get sessionReflectionSaveFailed => 'Yansıma kaydedilemedi.';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Yeniden dene';
 }

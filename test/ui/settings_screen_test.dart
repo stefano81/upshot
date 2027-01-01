@@ -1052,6 +1052,7 @@ void main() {
     expect(find.text('Deutsch'), findsOneWidget);
     expect(find.text('Türkçe'), findsOneWidget);
     expect(find.text('Português (Brasil)'), findsOneWidget);
+    expect(find.text('Ελληνικά'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('language-it')));
     await tester.pumpAndSettle();
@@ -1398,6 +1399,16 @@ void main() {
     expect(find.text('Seisiún nua'), findsOneWidget);
     expect(find.text('Stair'), findsOneWidget);
     expect(find.text('Níl aon seisiún fós'), findsOneWidget);
+  });
+
+  testWidgets('a Greek override localizes the whole app', (tester) async {
+    SharedPreferences.setMockInitialValues({'app.language': 'el'});
+    await pumpApp(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Νέα συνεδρία'), findsOneWidget);
+    expect(find.text('Ιστορικό'), findsOneWidget);
+    expect(find.text('Εξοπλισμός'), findsOneWidget);
   });
 
   testWidgets('selecting a provider persists and reloads', (tester) async {

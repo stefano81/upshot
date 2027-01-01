@@ -762,34 +762,34 @@ class AppLocalizationsHu extends AppLocalizations {
   String get addSightMark => 'Célzójel hozzáadása';
 
   @override
-  String get handednessRight => 'Right-handed';
+  String get handednessRight => 'Jobbkezes';
 
   @override
-  String get handednessLeft => 'Left-handed';
+  String get handednessLeft => 'Balkezes';
 
   @override
-  String get equipmentNameRequired => 'Enter a name';
+  String get equipmentNameRequired => 'Írjon be egy nevet';
 
   @override
-  String get validationNumber => 'Enter a number';
+  String get validationNumber => 'Írjon be egy számot';
 
   @override
-  String get validationWholeNumber => 'Enter a whole number';
+  String get validationWholeNumber => 'Írjon be egy egész számot';
 
   @override
-  String get validationPositive => 'Must be greater than 0';
+  String get validationPositive => 'Nagyobbnak kell lennie 0-nál';
 
   @override
-  String get validationLetOffRange => 'Enter a value between 0 and 100';
+  String get validationLetOffRange => 'Írjon be egy értéket 0 és 100 között';
 
   @override
-  String get validationSightMarkDistance => 'Enter the distance';
+  String get validationSightMarkDistance => 'Írja be a távolságot';
 
   @override
-  String get validationSightMarkElevation => 'Enter the elevation';
+  String get validationSightMarkElevation => 'Írja be a magasságot';
 
   @override
-  String get sightMarkScaleHint => 'Scale reading';
+  String get sightMarkScaleHint => 'Skálaérték';
 
   @override
   String get manageEquipment => 'Felszerelés kezelése';
@@ -893,14 +893,14 @@ class AppLocalizationsHu extends AppLocalizations {
       'Bármilyen lap és távolság — tetszőleges hosszú menetek';
 
   @override
-  String get blankBale => 'Blank bale';
+  String get blankBale => 'Üres bála';
 
   @override
   String get blankBaleHint =>
-      'Tuning without rings — tap impacts, read the group';
+      'Hangolás gyűrűk nélkül — koppintson a találatokra, olvassa le a csoportot';
 
   @override
-  String get baleDiameterLabel => 'Bale';
+  String get baleDiameterLabel => 'Bála';
 
   @override
   String get nextEnd => 'Következő menet';
@@ -1143,11 +1143,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get statAvg => 'Átl.';
 
   @override
-  String get statSpread => 'Spread';
+  String get statSpread => 'Szórás';
 
   @override
   String statSpreadCm(String value) {
-    return 'spread $value cm';
+    return 'szórás $value cm';
   }
 
   @override
@@ -1679,109 +1679,111 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskASectionTitle => 'Találatészlelés';
 
   @override
-  String get sessionReflectionTitle => 'Session Reflection';
+  String get sessionReflectionTitle => 'Munkamenet-reflexió';
 
   @override
-  String get sessionReflectionAddButton => 'Add reflection';
+  String get sessionReflectionAddButton => 'Reflexió hozzáadása';
 
   @override
-  String get sessionReflectionEditButton => 'Edit reflection';
+  String get sessionReflectionEditButton => 'Reflexió szerkesztése';
 
   @override
-  String get sessionReflectionViewButton => 'View reflection';
+  String get sessionReflectionViewButton => 'Reflexió megtekintése';
 
   @override
-  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+  String get sessionReflectionOptionalNote => 'Minden szövegmező opcionális.';
 
   @override
-  String get reflectionFeelingTitle => 'How did you feel today?';
+  String get reflectionFeelingTitle => 'Hogy érezte magát ma?';
 
   @override
-  String get reflectionFeelingGreat => 'Great';
+  String get reflectionFeelingGreat => 'Kiváló';
 
   @override
-  String get reflectionFeelingGood => 'Good';
+  String get reflectionFeelingGood => 'Jó';
 
   @override
-  String get reflectionFeelingOkay => 'Okay';
+  String get reflectionFeelingOkay => 'Rendben';
 
   @override
-  String get reflectionFeelingBad => 'Bad';
+  String get reflectionFeelingBad => 'Rossz';
 
   @override
-  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+  String get reflectionFitnessTitle =>
+      'Milyen volt a fizikai állapota / energiája?';
 
   @override
-  String get reflectionFitnessHigh => 'High';
+  String get reflectionFitnessHigh => 'Magas';
 
   @override
-  String get reflectionFitnessGood => 'Good';
+  String get reflectionFitnessGood => 'Jó';
 
   @override
-  String get reflectionFitnessLow => 'Low';
+  String get reflectionFitnessLow => 'Alacsony';
 
   @override
-  String get reflectionFitnessExhausted => 'Exhausted';
+  String get reflectionFitnessExhausted => 'Kimerült';
 
   @override
-  String get reflectionFocusTitle => 'What was your main focus?';
+  String get reflectionFocusTitle => 'Mi volt a fő fókusz?';
 
   @override
-  String get reflectionFocusTechnique => 'Technique';
+  String get reflectionFocusTechnique => 'Technika';
 
   @override
-  String get reflectionFocusConsistency => 'Consistency';
+  String get reflectionFocusConsistency => 'Következetesség';
 
   @override
-  String get reflectionFocusMental => 'Mental focus';
+  String get reflectionFocusMental => 'Mentális fókusz';
 
   @override
-  String get reflectionFocusScoring => 'Scoring / performance';
+  String get reflectionFocusScoring => 'Pontozás / teljesítmény';
 
   @override
-  String get reflectionFocusPhysical => 'Physical training';
+  String get reflectionFocusPhysical => 'Fizikai edzés';
 
   @override
-  String get reflectionFocusOther => 'Other';
+  String get reflectionFocusOther => 'Egyéb';
 
   @override
-  String get reflectionFocusDetailsLabel => 'Focus details';
+  String get reflectionFocusDetailsLabel => 'Fókusz részletei';
 
   @override
-  String get reflectionProgressTitle => 'Did you make progress?';
+  String get reflectionProgressTitle => 'Haladt előre?';
 
   @override
-  String get reflectionProgressYes => 'Yes';
+  String get reflectionProgressYes => 'Igen';
 
   @override
-  String get reflectionProgressSome => 'Some';
+  String get reflectionProgressSome => 'Valamennyire';
 
   @override
-  String get reflectionProgressNo => 'No';
+  String get reflectionProgressNo => 'Nem';
 
   @override
   String reflectionProgressSummary(String progress) {
-    return 'Progress: $progress';
+    return 'Haladás: $progress';
   }
 
   @override
-  String get reflectionWentWellTitle => 'What went well?';
+  String get reflectionWentWellTitle => 'Mi ment jól?';
 
   @override
-  String get reflectionImprovedTitle => 'What could be improved?';
+  String get reflectionImprovedTitle => 'Min lehetne javítani?';
 
   @override
-  String get reflectionNotesTitle => 'Notes';
+  String get reflectionNotesTitle => 'Jegyzetek';
 
   @override
-  String get saveReflection => 'Save reflection';
+  String get saveReflection => 'Reflexió mentése';
 
   @override
-  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+  String get sessionReflectionLoadFailed =>
+      'Nem sikerült betölteni a reflexiót.';
 
   @override
-  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+  String get sessionReflectionSaveFailed => 'Nem sikerült menteni a reflexiót.';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Újrapróbálás';
 }

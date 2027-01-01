@@ -763,34 +763,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get addSightMark => 'Visiermarke hinzufügen';
 
   @override
-  String get handednessRight => 'Right-handed';
+  String get handednessRight => 'Rechtshänder';
 
   @override
-  String get handednessLeft => 'Left-handed';
+  String get handednessLeft => 'Linkshänder';
 
   @override
-  String get equipmentNameRequired => 'Enter a name';
+  String get equipmentNameRequired => 'Namen eingeben';
 
   @override
-  String get validationNumber => 'Enter a number';
+  String get validationNumber => 'Zahl eingeben';
 
   @override
-  String get validationWholeNumber => 'Enter a whole number';
+  String get validationWholeNumber => 'Ganze Zahl eingeben';
 
   @override
-  String get validationPositive => 'Must be greater than 0';
+  String get validationPositive => 'Muss größer als 0 sein';
 
   @override
-  String get validationLetOffRange => 'Enter a value between 0 and 100';
+  String get validationLetOffRange => 'Wert zwischen 0 und 100 eingeben';
 
   @override
-  String get validationSightMarkDistance => 'Enter the distance';
+  String get validationSightMarkDistance => 'Entfernung eingeben';
 
   @override
-  String get validationSightMarkElevation => 'Enter the elevation';
+  String get validationSightMarkElevation => 'Höhe eingeben';
 
   @override
-  String get sightMarkScaleHint => 'Scale reading';
+  String get sightMarkScaleHint => 'Skalenwert';
 
   @override
   String get manageEquipment => 'Ausrüstung verwalten';
@@ -894,11 +894,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jede Scheibe, jede Distanz — Pässe jeder Länge';
 
   @override
-  String get blankBale => 'Blank bale';
+  String get blankBale => 'Blankbale';
 
   @override
   String get blankBaleHint =>
-      'Tuning without rings — tap impacts, read the group';
+      'Tuning ohne Ringe — Treffer antippen, Gruppe beobachten';
 
   @override
   String get baleDiameterLabel => 'Bale';
@@ -1144,11 +1144,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get statAvg => 'ø';
 
   @override
-  String get statSpread => 'Spread';
+  String get statSpread => 'Streuung';
 
   @override
   String statSpreadCm(String value) {
-    return 'spread $value cm';
+    return 'Streuung $value cm';
   }
 
   @override
@@ -1685,109 +1685,111 @@ class AppLocalizationsDe extends AppLocalizations {
   String get taskASectionTitle => 'Treffererkennung';
 
   @override
-  String get sessionReflectionTitle => 'Session Reflection';
+  String get sessionReflectionTitle => 'Sitzungsreflexion';
 
   @override
-  String get sessionReflectionAddButton => 'Add reflection';
+  String get sessionReflectionAddButton => 'Reflexion hinzufügen';
 
   @override
-  String get sessionReflectionEditButton => 'Edit reflection';
+  String get sessionReflectionEditButton => 'Reflexion bearbeiten';
 
   @override
-  String get sessionReflectionViewButton => 'View reflection';
+  String get sessionReflectionViewButton => 'Reflexion ansehen';
 
   @override
-  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+  String get sessionReflectionOptionalNote => 'Alle Textfelder sind optional.';
 
   @override
-  String get reflectionFeelingTitle => 'How did you feel today?';
+  String get reflectionFeelingTitle => 'Wie fühlten Sie sich heute?';
 
   @override
-  String get reflectionFeelingGreat => 'Great';
+  String get reflectionFeelingGreat => 'Großartig';
 
   @override
-  String get reflectionFeelingGood => 'Good';
+  String get reflectionFeelingGood => 'Gut';
 
   @override
   String get reflectionFeelingOkay => 'Okay';
 
   @override
-  String get reflectionFeelingBad => 'Bad';
+  String get reflectionFeelingBad => 'Schlecht';
 
   @override
-  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+  String get reflectionFitnessTitle => 'Wie war Ihre Kondition / Energie?';
 
   @override
-  String get reflectionFitnessHigh => 'High';
+  String get reflectionFitnessHigh => 'Hoch';
 
   @override
-  String get reflectionFitnessGood => 'Good';
+  String get reflectionFitnessGood => 'Gut';
 
   @override
-  String get reflectionFitnessLow => 'Low';
+  String get reflectionFitnessLow => 'Niedrig';
 
   @override
-  String get reflectionFitnessExhausted => 'Exhausted';
+  String get reflectionFitnessExhausted => 'Erschöpft';
 
   @override
-  String get reflectionFocusTitle => 'What was your main focus?';
+  String get reflectionFocusTitle => 'Worauf lag Ihr Hauptaugenmerk?';
 
   @override
-  String get reflectionFocusTechnique => 'Technique';
+  String get reflectionFocusTechnique => 'Technik';
 
   @override
-  String get reflectionFocusConsistency => 'Consistency';
+  String get reflectionFocusConsistency => 'Konsistenz';
 
   @override
-  String get reflectionFocusMental => 'Mental focus';
+  String get reflectionFocusMental => 'Mentale Konzentration';
 
   @override
-  String get reflectionFocusScoring => 'Scoring / performance';
+  String get reflectionFocusScoring => 'Punkte / Leistung';
 
   @override
-  String get reflectionFocusPhysical => 'Physical training';
+  String get reflectionFocusPhysical => 'Körperliches Training';
 
   @override
-  String get reflectionFocusOther => 'Other';
+  String get reflectionFocusOther => 'Andere';
 
   @override
-  String get reflectionFocusDetailsLabel => 'Focus details';
+  String get reflectionFocusDetailsLabel => 'Fokusdetails';
 
   @override
-  String get reflectionProgressTitle => 'Did you make progress?';
+  String get reflectionProgressTitle => 'Haben Sie Fortschritte gemacht?';
 
   @override
-  String get reflectionProgressYes => 'Yes';
+  String get reflectionProgressYes => 'Ja';
 
   @override
-  String get reflectionProgressSome => 'Some';
+  String get reflectionProgressSome => 'Etwas';
 
   @override
-  String get reflectionProgressNo => 'No';
+  String get reflectionProgressNo => 'Nein';
 
   @override
   String reflectionProgressSummary(String progress) {
-    return 'Progress: $progress';
+    return 'Fortschritt: $progress';
   }
 
   @override
-  String get reflectionWentWellTitle => 'What went well?';
+  String get reflectionWentWellTitle => 'Was lief gut?';
 
   @override
-  String get reflectionImprovedTitle => 'What could be improved?';
+  String get reflectionImprovedTitle => 'Was könnte verbessert werden?';
 
   @override
-  String get reflectionNotesTitle => 'Notes';
+  String get reflectionNotesTitle => 'Notizen';
 
   @override
-  String get saveReflection => 'Save reflection';
+  String get saveReflection => 'Reflexion speichern';
 
   @override
-  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+  String get sessionReflectionLoadFailed =>
+      'Die Reflexion konnte nicht geladen werden.';
 
   @override
-  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+  String get sessionReflectionSaveFailed =>
+      'Die Reflexion konnte nicht gespeichert werden.';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Erneut versuchen';
 }

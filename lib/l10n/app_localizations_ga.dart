@@ -772,34 +772,34 @@ class AppLocalizationsGa extends AppLocalizations {
   String get addSightMark => 'Cuir marc radhairc leis';
 
   @override
-  String get handednessRight => 'Right-handed';
+  String get handednessRight => 'Deaslámhach';
 
   @override
-  String get handednessLeft => 'Left-handed';
+  String get handednessLeft => 'Ciotóg';
 
   @override
-  String get equipmentNameRequired => 'Enter a name';
+  String get equipmentNameRequired => 'Cuir isteach ainm';
 
   @override
-  String get validationNumber => 'Enter a number';
+  String get validationNumber => 'Cuir isteach uimhir';
 
   @override
-  String get validationWholeNumber => 'Enter a whole number';
+  String get validationWholeNumber => 'Cuir isteach slánuimhir';
 
   @override
-  String get validationPositive => 'Must be greater than 0';
+  String get validationPositive => 'Caithfidh sé a bheith níos mó ná 0';
 
   @override
-  String get validationLetOffRange => 'Enter a value between 0 and 100';
+  String get validationLetOffRange => 'Cuir isteach luach idir 0 agus 100';
 
   @override
-  String get validationSightMarkDistance => 'Enter the distance';
+  String get validationSightMarkDistance => 'Cuir isteach an fad';
 
   @override
-  String get validationSightMarkElevation => 'Enter the elevation';
+  String get validationSightMarkElevation => 'Cuir isteach an airde';
 
   @override
-  String get sightMarkScaleHint => 'Scale reading';
+  String get sightMarkScaleHint => 'Léamh scála';
 
   @override
   String get manageEquipment => 'Bainistigh trealamh';
@@ -902,14 +902,14 @@ class AppLocalizationsGa extends AppLocalizations {
   String get freePracticeHint => 'Aon aghaidh, aon fad — deireadh ar bheothaí';
 
   @override
-  String get blankBale => 'Blank bale';
+  String get blankBale => 'Bála bán';
 
   @override
   String get blankBaleHint =>
-      'Tuning without rings — tap impacts, read the group';
+      'Tiúnadh gan fháinní — tapáil na himirce, léigh an grúpa';
 
   @override
-  String get baleDiameterLabel => 'Bale';
+  String get baleDiameterLabel => 'Bála';
 
   @override
   String get nextEnd => 'An chéad deireadh eile';
@@ -1154,11 +1154,11 @@ class AppLocalizationsGa extends AppLocalizations {
   String get statAvg => 'Meán';
 
   @override
-  String get statSpread => 'Spread';
+  String get statSpread => 'Leathnú';
 
   @override
   String statSpreadCm(String value) {
-    return 'spread $value cm';
+    return 'leathnú $value cm';
   }
 
   @override
@@ -1698,109 +1698,111 @@ class AppLocalizationsGa extends AppLocalizations {
   String get taskASectionTitle => 'Brath tionchair';
 
   @override
-  String get sessionReflectionTitle => 'Session Reflection';
+  String get sessionReflectionTitle => 'Machnamh seisiúin';
 
   @override
-  String get sessionReflectionAddButton => 'Add reflection';
+  String get sessionReflectionAddButton => 'Cuir machnamh leis';
 
   @override
-  String get sessionReflectionEditButton => 'Edit reflection';
+  String get sessionReflectionEditButton => 'Cuir machnamh in eagar';
 
   @override
-  String get sessionReflectionViewButton => 'View reflection';
+  String get sessionReflectionViewButton => 'Féach ar an machnamh';
 
   @override
-  String get sessionReflectionOptionalNote => 'All text fields are optional.';
+  String get sessionReflectionOptionalNote => 'Tá gach réimse téacs roghnach.';
 
   @override
-  String get reflectionFeelingTitle => 'How did you feel today?';
+  String get reflectionFeelingTitle => 'Conas a mhothaigh tú inniu?';
 
   @override
-  String get reflectionFeelingGreat => 'Great';
+  String get reflectionFeelingGreat => 'Ar fheabhas';
 
   @override
-  String get reflectionFeelingGood => 'Good';
+  String get reflectionFeelingGood => 'Go maith';
 
   @override
-  String get reflectionFeelingOkay => 'Okay';
+  String get reflectionFeelingOkay => 'Ceart go leor';
 
   @override
-  String get reflectionFeelingBad => 'Bad';
+  String get reflectionFeelingBad => 'Go dona';
 
   @override
-  String get reflectionFitnessTitle => 'How was your fitness / energy?';
+  String get reflectionFitnessTitle => 'Conas a bhí do aclú / do fhuinneamh?';
 
   @override
-  String get reflectionFitnessHigh => 'High';
+  String get reflectionFitnessHigh => 'Ard';
 
   @override
-  String get reflectionFitnessGood => 'Good';
+  String get reflectionFitnessGood => 'Maith';
 
   @override
-  String get reflectionFitnessLow => 'Low';
+  String get reflectionFitnessLow => 'Íseal';
 
   @override
-  String get reflectionFitnessExhausted => 'Exhausted';
+  String get reflectionFitnessExhausted => 'Traochta';
 
   @override
-  String get reflectionFocusTitle => 'What was your main focus?';
+  String get reflectionFocusTitle => 'Cad a bhí mar phríomhdhíriú ort?';
 
   @override
-  String get reflectionFocusTechnique => 'Technique';
+  String get reflectionFocusTechnique => 'Teicníc';
 
   @override
-  String get reflectionFocusConsistency => 'Consistency';
+  String get reflectionFocusConsistency => 'Comhsheasmhacht';
 
   @override
-  String get reflectionFocusMental => 'Mental focus';
+  String get reflectionFocusMental => 'Díriú intinne';
 
   @override
-  String get reflectionFocusScoring => 'Scoring / performance';
+  String get reflectionFocusScoring => 'Scóráil / feidhmíocht';
 
   @override
-  String get reflectionFocusPhysical => 'Physical training';
+  String get reflectionFocusPhysical => 'Oiliúint choirp';
 
   @override
-  String get reflectionFocusOther => 'Other';
+  String get reflectionFocusOther => 'Eile';
 
   @override
-  String get reflectionFocusDetailsLabel => 'Focus details';
+  String get reflectionFocusDetailsLabel => 'Sonraí an dírithe';
 
   @override
-  String get reflectionProgressTitle => 'Did you make progress?';
+  String get reflectionProgressTitle => 'Ar dhein tú dul chun cinn?';
 
   @override
-  String get reflectionProgressYes => 'Yes';
+  String get reflectionProgressYes => 'Tá';
 
   @override
-  String get reflectionProgressSome => 'Some';
+  String get reflectionProgressSome => 'Roinnt';
 
   @override
-  String get reflectionProgressNo => 'No';
+  String get reflectionProgressNo => 'Níl';
 
   @override
   String reflectionProgressSummary(String progress) {
-    return 'Progress: $progress';
+    return 'Dul chun cinn: $progress';
   }
 
   @override
-  String get reflectionWentWellTitle => 'What went well?';
+  String get reflectionWentWellTitle => 'Cad a chuaigh go maith?';
 
   @override
-  String get reflectionImprovedTitle => 'What could be improved?';
+  String get reflectionImprovedTitle => 'Cad a d’fhéadfaí a fheabhsú?';
 
   @override
-  String get reflectionNotesTitle => 'Notes';
+  String get reflectionNotesTitle => 'Nótaí';
 
   @override
-  String get saveReflection => 'Save reflection';
+  String get saveReflection => 'Sábháil an machnamh';
 
   @override
-  String get sessionReflectionLoadFailed => 'Could not load the reflection.';
+  String get sessionReflectionLoadFailed =>
+      'Níorbh fhéidir an machnamh a lódáil.';
 
   @override
-  String get sessionReflectionSaveFailed => 'Could not save the reflection.';
+  String get sessionReflectionSaveFailed =>
+      'Níorbh fhéidir an machnamh a shábháil.';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Bain triail eile as';
 }
