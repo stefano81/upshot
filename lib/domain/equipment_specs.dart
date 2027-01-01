@@ -31,11 +31,18 @@ import 'dart:convert';
 /// only marks a *semantic* change to existing fields.
 const equipmentSpecsVersion = 1;
 
+/// Which hand draws the bow. Bows are built handed: a right-handed
+/// bow has the sight window on the left, a left-handed one mirrors
+/// it. Kept nullable on the specs — profiles created before the
+/// toggle existed leave it unset.
+enum BowHandedness { right, left }
+
 /// Bow facts every bowstyle shares. All optional; a style that has
 /// no concept of a field (a compound has no brace height) leaves
 /// it null.
 class BowSpecs {
   const BowSpecs({
+    this.handedness,
     this.drawWeightLb,
     this.drawLengthIn,
     this.stringMaterial,
@@ -43,6 +50,9 @@ class BowSpecs {
     this.nockingPoint,
     this.braceHeightIn,
   });
+
+  /// Right- or left-handed bow; null when the archer has not set it.
+  final BowHandedness? handedness;
 
   /// Draw weight in pounds — how limbs and bows are marked.
   final double? drawWeightLb;
@@ -63,6 +73,7 @@ class BowSpecs {
   final double? braceHeightIn;
 
   bool get isEmpty =>
+      handedness == null &&
       drawWeightLb == null &&
       drawLengthIn == null &&
       stringMaterial == null &&
@@ -349,6 +360,8 @@ String? encodeEquipmentSpecs(EquipmentSpecs? specs) {
   return jsonEncode({
     'v': equipmentSpecsVersion,
     'bow': {
+      if (specs.bow.handedness != null)
+        'handedness': specs.bow.handedness!.name,
       if (specs.bow.drawWeightLb != null)
         'drawWeightLb': specs.bow.drawWeightLb,
       if (specs.bow.drawLengthIn != null)
@@ -435,6 +448,7 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
     bow: bowMap is! Map
         ? const BowSpecs()
         : BowSpecs(
+            handedness: _handedness(bowMap, 'handedness'),
             drawWeightLb: _number(bowMap, 'drawWeightLb'),
             drawLengthIn: _number(bowMap, 'drawLengthIn'),
             stringMaterial: _string(bowMap, 'stringMaterial'),
@@ -495,6 +509,17 @@ EquipmentSpecs? decodeEquipmentSpecs(String? encoded) {
 String? _string(Map<dynamic, dynamic> map, String key) {
   final value = map[key];
   return value is String ? value : null;
+}
+
+/// Unknown handedness values (a newer build's enum, say) read as
+/// unset rather than failing the whole document.
+BowHandedness? _handedness(Map<dynamic, dynamic> map, String key) {
+  final value = map[key];
+  return switch (value) {
+    'right' => BowHandedness.right,
+    'left' => BowHandedness.left,
+    _ => null,
+  };
 }
 
 double? _number(Map<dynamic, dynamic> map, String key) {

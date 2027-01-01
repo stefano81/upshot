@@ -192,5 +192,33 @@ void main() {
       expect(decoded.sightMarks.single.distanceM, 50);
       expect(decoded.sightMarks.single.elevation, 3.2);
     });
+
+    test(
+      'bow handedness round-trips; legacy and unknown values read unset',
+      () {
+        const specs = EquipmentSpecs(
+          bow: BowSpecs(handedness: BowHandedness.left),
+        );
+        final decoded = decodeEquipmentSpecs(encodeEquipmentSpecs(specs))!;
+        expect(decoded.bow.handedness, BowHandedness.left);
+
+        // Handedness alone makes the specs worth storing.
+        final document = jsonDecode(encodeEquipmentSpecs(specs)!) as Map;
+        expect(document['bow'], {'handedness': 'left'});
+
+        // Older documents have no handedness; a newer build's unknown
+        // value is skipped rather than failing the document.
+        final legacy = jsonEncode({
+          'v': 1,
+          'bow': {'drawWeightLb': 40},
+        });
+        expect(decodeEquipmentSpecs(legacy)!.bow.handedness, isNull);
+        final future = jsonEncode({
+          'v': 1,
+          'bow': {'handedness': 'ambidextrous'},
+        });
+        expect(decodeEquipmentSpecs(future)!.bow.handedness, isNull);
+      },
+    );
   });
 }

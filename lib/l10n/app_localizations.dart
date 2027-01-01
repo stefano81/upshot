@@ -1286,6 +1286,18 @@ abstract class AppLocalizations {
   /// **'Add sight mark'**
   String get addSightMark;
 
+  /// No description provided for @handednessRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-handed'**
+  String get handednessRight;
+
+  /// No description provided for @handednessLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left-handed'**
+  String get handednessLeft;
+
   /// No description provided for @equipmentNameRequired.
   ///
   /// In en, this message translates to:
