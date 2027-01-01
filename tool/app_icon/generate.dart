@@ -140,7 +140,7 @@ Image _fullIcon(Image logo) {
 /// across obsidian, clipping past the banner's edges. The
 /// composition is centered and carries no text: Play crops and
 /// overlays the edges of feature graphics, and text would not
-/// localize across the thirteen locales.
+/// localize across the fourteen locales.
 Image _featureGraphic(Image logo) {
   final coinDiameter = (_featureHeight * 0.66).round();
   final coin = _coin(logo, coinDiameter);

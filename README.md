@@ -77,7 +77,7 @@ method.
   and per-spot groups on multi-spot faces
 - **Backup** — a full data export / validate / replace-all archive
   from Settings
-- **Thirteen locales** (English default) and a system / light /
+- **Fourteen locales** (English default) and a system / light /
   dark theme selector
 - **Optional recognition-data program** — off by default behind its
   own consent screen: contributes recognition runs and a re-encoded
@@ -172,7 +172,7 @@ dart run tool/app_icon/generate.dart --install .
 - [lib/photos/](lib/photos/) — photo store and image processing
 - [lib/recognition/](lib/recognition/) — the calibration chain and
   the detection engines
-- [lib/l10n/](lib/l10n/) — the thirteen locales' strings (`.arb`)
+- [lib/l10n/](lib/l10n/) — the fourteen locales' strings (`.arb`)
 - [lib/ui/](lib/ui/) — screens, controllers, target face widget
 - [assets/icons/](assets/icons/) — equipment-type glyphs and the
   brand mark, rendered with flutter_svg (provenance in its README)
@@ -201,7 +201,7 @@ dart run tool/app_icon/generate.dart --install .
 ## Contributing
 
 Issues and PRs are welcome — the ground rules live in
-[CONTRIBUTING.md](CONTRIBUTING.md). Native speakers of the twelve
+[CONTRIBUTING.md](CONTRIBUTING.md). Native speakers of the thirteen
 non-English locales can especially help: validating or improving
 translations ([#58](https://github.com/stefano81/upshot/issues/58)).
 

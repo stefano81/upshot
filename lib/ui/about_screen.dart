@@ -73,7 +73,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
   /// The dev easter egg: each tap of the version row shoots one
   /// arrow; the sixth completes an end and scores it. Deliberately
   /// not localized — the joke is for the devs, and a pun
-  /// machine-translated into twelve locales stops being one.
+  /// machine-translated into thirteen locales stops being one.
   void _shootArrow() {
     setState(() {
       _arrows.add(_arrowFaces[_random.nextInt(_arrowFaces.length)]);

@@ -32,7 +32,7 @@ other channels to watch.
 
 ## Translations
 
-The app ships thirteen locales; all but English still need a
+The app ships fourteen locales; all but English still need a
 native speaker's eye — the consent and enrollment wording
 especially must read naturally and precisely before a locale sees
 consented traffic. If you speak one (or want to add a locale), see
