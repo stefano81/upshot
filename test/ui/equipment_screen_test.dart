@@ -513,6 +513,32 @@ void main() {
     expect(saved.specs!.bow.stringStrands, 12);
   });
 
+  testWidgets('rejects non-finite numbers', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'Bow',
+    );
+
+    // double.tryParse accepts these spellings; they must not reach
+    // the specs codec (jsonEncode rejects NaN/Infinity).
+    for (final text in ['NaN', 'Infinity', '-Infinity']) {
+      await tester.enterText(
+        find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+        text,
+      );
+      await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a number'), findsOneWidget);
+      expect(await repo.watchAllEquipment().first, isEmpty);
+    }
+  });
+
   testWidgets('the name is required', (tester) async {
     final repo = FakeSessionRepository();
     await pumpManager(tester, repo);

@@ -9,15 +9,11 @@ class AssistedTextField extends StatefulWidget {
     required this.controller,
     required this.suggestions,
     required this.decoration,
-    this.validator,
-    this.keyboardType,
   });
 
   final TextEditingController controller;
   final List<String> suggestions;
   final InputDecoration decoration;
-  final FormFieldValidator<String>? validator;
-  final TextInputType? keyboardType;
 
   @override
   State<AssistedTextField> createState() => _AssistedTextFieldState();
@@ -47,9 +43,7 @@ class _AssistedTextFieldState extends State<AssistedTextField> {
         return TextFormField(
           controller: controller,
           focusNode: focusNode,
-          keyboardType: widget.keyboardType,
           decoration: widget.decoration,
-          validator: widget.validator,
           onFieldSubmitted: (_) => onFieldSubmitted(),
         );
       },
