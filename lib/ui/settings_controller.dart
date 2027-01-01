@@ -517,19 +517,29 @@ final recognitionEngineProvider = Provider<ArrowRecognitionEngine>((ref) {
     final spotModel = ref.watch(learnedSpotModelBytesProvider);
     final bytes = model.value;
     final spotBytes = spotModel.value;
-    if (bytes != null && spotBytes != null) {
+    if (bytes != null) {
       // The `close` tear-offs ride along: the recognition run releases the
       // compiled models through them when the isolate's work ends. Tear-offs,
       // not a closure, so the engine stays sendable to that isolate.
       final net = learnedInference(bytes);
-      final spotNet = learnedInference(spotBytes);
+      if (spotBytes != null) {
+        final spotNet = learnedInference(spotBytes);
+        return LearnedArrowEngine(
+          inference: net.call,
+          inputSize: learnedModelInputSize,
+          spotInference: spotNet.call,
+          spotInputSize: learnedSpotModelInputSize,
+          releaseInference: net.close,
+          releaseSpotInference: spotNet.close,
+        );
+      }
+      // A missing or failed spot model must not disable AI/hybrid for
+      // full-size faces: fall back to the main inference for spots
+      // (spotInference: null) while the spot asset is unavailable.
       return LearnedArrowEngine(
         inference: net.call,
         inputSize: learnedModelInputSize,
-        spotInference: spotNet.call,
-        spotInputSize: learnedSpotModelInputSize,
         releaseInference: net.close,
-        releaseSpotInference: spotNet.close,
       );
     }
     final error = model.error ?? spotModel.error;

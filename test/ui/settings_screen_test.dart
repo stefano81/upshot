@@ -1675,6 +1675,43 @@ void main() {
       RecognitionEngineChoice.ai,
     );
   });
+
+  test('a spot model load failure does not disable full-size AI', () async {
+    SharedPreferences.setMockInitialValues({'recognition.engine': 'ai'});
+    final container = ProviderContainer(
+      overrides: [
+        learnedModelBytesProvider.overrideWith((ref) => Uint8List(8)),
+        learnedSpotModelBytesProvider.overrideWith(
+          (ref) => throw StateError('no spot asset in this test'),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(settingsProvider.future);
+    await container.read(learnedModelBytesProvider.future);
+    await container
+        .read(learnedSpotModelBytesProvider.future)
+        .then((_) {}, onError: (_) {});
+    final engine = container.read(recognitionEngineProvider);
+    expect(engine.id.name, 'learned');
+
+    // A non-flat full-size face reaches the inference instead of the
+    // asset-load decline: the dummy bytes fail at compilation, not at
+    // the missing-spot-model gate.
+    final image = img.Image(width: 512, height: 512, numChannels: 3);
+    image.setPixelRgb(0, 0, 255, 255, 255);
+    await expectLater(
+      engine.detectArrows(RecognitionImage(image: image, face: face40Single)),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          isNot(contains('could not be loaded')),
+        ),
+      ),
+    );
+  });
 }
 
 /// The platform-interface seam (file_picker 13's static delegates to
