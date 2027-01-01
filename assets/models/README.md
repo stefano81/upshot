@@ -77,18 +77,24 @@ and layout verification remain the accept gate.
 `taska-zoom-*.litert` is different: its real-photo fine-tune uses
 reviewed photographs from the maintainer's local calibration runs
 (kept out of the repository). Seed 1 of the recipe is bundled; it was
-trained on the reviewed bases only; the 33 reviewed eval faces were
-not trained on, but they are not photo-disjoint from the bases: 15 of
-them were rectified from a photograph that also appears in the bases
-pack, 4 of those from one whose bases were reviewed and trained on
-(`training/tools/photo_disjoint.py` lists them). On the 33 faces
-(1,287 holes, 2026-12-31) it reaches F1 0.50 at 0.25 with the 1024
-input, against 0.38 for the previous 512-input model; four training
-seeds give 0.492 to 0.509. Without the 4 trained-photo faces (29
-faces) it scores 0.502, and on the 18 faces that share no photo with
-the bases 0.498, so the overlap did not inflate the figure.
-Normal single-end faces score about as before (0.47 against 0.49);
-most of the gain comes from two heavily used faces with 4-6 px holes.
+trained on the reviewed bases only. The historical 33-face `eval-a4`
+pack is not photo-disjoint: 15 faces were rectified from a photograph
+that also appears in the bases pack, 4 of those from one whose bases
+were reviewed and trained on (`training/tools/photo_disjoint.py`
+lists them). On those 33 faces (1,287 holes, 2026-12-31) it reaches
+F1 0.496 at 0.25 with the 1024 input, against 0.38 for the previous
+512-input model; four training seeds give 0.492 to 0.509. Without the
+4 trained-photo faces (29 faces) it scores 0.502.
+
+The default eval pack is now `eval-a4-photo-disjoint`, built by
+`training/tools/photo_disjoint.py`: 19 faces from 14 original photos.
+The 18 complete faces (1,082 holes, 13 photos) score **F1 0.486**
+(95% photo-group bootstrap CI 0.328–0.553) at 0.25. The earlier
+0.498 "18-face" figure came from a 20-face pack that still contained
+two crops from a bases photo; the stricter subset is the honest
+comparison. Normal single-end faces score about as before (0.47
+against 0.49); most of the gain comes from two heavily used faces
+with 4-6 px holes.
 The 15-spot external pack scores F1 0.82 at 0.35 and 0.84 at 0.25.
 20 spots (408 holes) from the user's own Pixel photos, labelled for
 this purpose, score 0.72 at 0.35 (precision 0.98, recall 0.57) and

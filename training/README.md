@@ -131,12 +131,15 @@ uv run python -m data.longitudinal --base real --no-damage \
 `tools/annotate.py` serves a browser annotator on 127.0.0.1. The
 base-audit pack reviews every real base (clean/reject plus ghost
 holes). The eval pack pre-loads the high-precision proxy centers and
-shows the denser proxy as click-to-accept suggestions. It differs from
-the bases by source id, but not by photograph: 15 of its 34 items were
-rectified from a photo that also appears in the bases pack.
-`tools/photo_disjoint.py` lists them by content hash, and
-`experiments/task_a_real_paste_finetune.py` refuses to train while any
-remain unless given `--allow-shared-photos`.
+shows the denser proxy as click-to-accept suggestions. The historical
+`eval-a4` pack differs from the bases by source id, but not by
+photograph: 15 of its 34 items were rectified from a photo that also
+appears in the bases pack. `tools/photo_disjoint.py` lists them by
+content hash and builds the default clean pack; the eval experiments
+refuse to run on an overlapping pack unless given
+`--allow-shared-photos`. Manifests now carry `photo_path` and
+`photo_sha256`, and split/bootstrap grouping uses that photo identity
+when present.
 
 ```
 uv run python -m tools.annotation_pack bases \
@@ -147,6 +150,18 @@ uv run python -m tools.annotation_pack taskb \
   --out ../debug_out/annotation/taskb
 uv run python -m tools.annotate \
   ../debug_out/annotation/bases/manifest.json
+```
+
+Build the photo-disjoint eval pack used by the experiments (and its
+Dart harness subsets) from the reviewed `eval-a4` pack:
+
+```
+uv run python -m tools.photo_disjoint \
+  ../debug_out/annotation/bases/manifest.json \
+  ../debug_out/annotation/eval-a4/manifest.json \
+  --out ../debug_out/annotation/eval-a4-photo-disjoint \
+  --dart-pack ../debug_out/annotation/eval-a4/dart-pack-complete \
+  --dart-pack ../debug_out/annotation/eval-a4/dart-pack-all
 ```
 
 The `taskb` pack holds original photos with pre-loaded rim keypoints
@@ -200,6 +215,13 @@ uv run python -m experiments.task_a_cv                 # 5 folds, ~12 min on MPS
 uv run python -m experiments.task_a_cv --reuse         # reuse fold-N/last.pt
 # -> debug_out/task-a-cv/results.json
 ```
+
+The bundled artifact uses the zoom-augmented recipe and the cubic-upscaled
+1024 full-size input. `--recipe zoom` runs that recipe, writes its folds to
+`debug_out/task-a-cv/zoom/`, and scores at 1024; the paste and real-paste
+experiments also default to `--score-input-size 1024`. Python's bicubic
+kernel is not the app's Dart cubic, so these scores approximate the
+deployment path — arm decisions stay on the Dart 1024 harness.
 
 This estimates the recipe, not the shipped file; fresh source-disjoint
 photos remain the acceptance gate.
