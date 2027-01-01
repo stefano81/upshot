@@ -590,7 +590,7 @@ def cmd_train(args):
     OUT.mkdir(parents=True, exist_ok=True)
     dev = pick_device(args.device)
     torch.manual_seed(0)
-    train = RingEdgeData(load_rows("train"), "aug", length=10**7)
+    train = RingEdgeData(load_rows("train"), "aug", length=10**7, seed=0)
     val = RingEdgeData(load_rows("val"), "aug", draws=4, seed=11)
     print(
         "train rows",
@@ -615,6 +615,7 @@ def cmd_train(args):
     t0 = time.time()
     log = open(OUT / "train_log.txt", "a")
     step, run, last_val = 0, 0.0, t0
+    best_f1 = -1.0
     net.train()
     for x, y, _ in dl:
         el = time.time() - t0
@@ -640,14 +641,21 @@ def cmd_train(args):
             log.write(msg + "\n")
         if time.time() - last_val > 240:
             s = evaluate(net, val, dev, thrs=(0.5,))
-            msg = f"VAL step {step} loss {s['loss']:.4f} f1@2 {s['by_thr']['0.5']['tol2']['ringwise_f1']:.3f}"
+            f1 = s["by_thr"]["0.5"]["tol2"]["ringwise_f1"]
+            msg = f"VAL step {step} loss {s['loss']:.4f} f1@2 {f1:.3f}"
             print(msg, flush=True)
             log.write(msg + "\n")
             net.train()
             last_val = time.time()
-            torch.save({"state": net.state_dict(), "thr": 0.5}, CKPT)
-    torch.save({"state": net.state_dict(), "thr": 0.5}, CKPT)
-    msg = f"done steps {step} images {step * args.bs} seconds {time.time() - t0:.0f} device {dev}"
+            if f1 > best_f1:
+                best_f1 = f1
+                torch.save({"state": net.state_dict(), "thr": 0.5}, CKPT)
+                log.write(f"saved best checkpoint at step {step}\n")
+    if best_f1 < 0.0:
+        # No validation ran (short budget): keep the final state so the
+        # training run still leaves a usable checkpoint.
+        torch.save({"state": net.state_dict(), "thr": 0.5}, CKPT)
+    msg = f"done steps {step} images {step * args.bs} seconds {time.time() - t0:.0f} device {dev} best_f1@2 {best_f1:.3f}"
     print(msg)
     log.write(msg + "\n")
 
