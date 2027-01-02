@@ -3,14 +3,13 @@
 Design for training the two learned on-device tasks (defined in
 [DATA_SERVICE.md](DATA_SERVICE.md)): **task B — alignment** (photo →
 face homography) and **task A — hole detection**. Companion to
-ROADMAP.md Phase 3 (app-side items, 3(d)) and DESIGN.md "Decided"
-(2026-12-16). Drafted 2026-12-17, architecture refreshed 2026-12-20
-(the skeletons and their settled decisions live in `training/`);
+ROADMAP.md Phase 3 (app-side items, 3(d)) and DESIGN.md "Decided".
+The skeletons and their settled decisions live in `training/`;
 back-of-the-envelope numbers carry ±2× uncertainty — the shipping
 decision is always the held-out eval against the incumbent, never a
 corpus size.
 
-## Status: contingency design, data-triggered (2026-12-17; architecture track started 2026-12-20; task A hybrid default 2026-12-24)
+## Status: contingency design, data-triggered
 
 Revised after the model-vs-classical discussion: the classical
 auto-calibration port (zone colors + robust circle fitting + radial
@@ -21,7 +20,7 @@ plus the collection service — so no path wastes work and no
 decision waits on data.
 
 B-before-A did not survive contact with the data: task A's default
-is **the hybrid** since 2026-12-24 — the classical `PeakEngine` and
+is **the hybrid** — the classical `PeakEngine` and
 the real-photo fine-tuned student
 (`assets/models/taska-zoom-*.litert`, short-named **AI**) merge
 candidates in one single-isolate pass (implemented sequentially:
@@ -53,10 +52,9 @@ with round-trip validation at ~5e-7. What still decides when a
 learned engine replaces a classical one is the field-measured
 gate, never a corpus size.
 
-**Task B alternative pipeline (2026-12-24, #127/#128; updated
-2027-01-01).** The readout experiment replaced the hard-window 2-D
-heatmap with coordinate heads: direct regression and SimCC both beat
-the windowed head on the real pools. Automatic single-face calibration
+**Task B alternative pipeline (#127/#128).** The readout experiment
+replaced the hard-window 2-D heatmap with coordinate heads: direct
+regression and SimCC both beat the windowed head on the real pools. Automatic single-face calibration
 now runs three proposers in sequence in one isolate: the classical
 chain (contour → gradient vote → zone profile), the learned rim
 regression head (512 px), and the learned ring-edge/two-conic
@@ -76,7 +74,7 @@ taxonomy are still missing, so `LEARNED_CONIC` default-on remains
 ahead of its acceptance gate; full candidate/decision persistence in
 run records (#184) is also incomplete.
 
-## The pipeline the tasks live in (2026-12-20; stages 3 and 5 landed 2026-12-21/22)
+## The pipeline the tasks live in
 
 Where the learned engines slot in, and what each stage records for
 the corpus. Every stage exists today — #62's layout check and #63's
@@ -140,7 +138,7 @@ field measurement, the ingestion gate and the eval column;
 corrections are labels. Nothing is captured "for training" that the
 app does not already need for its own UX.
 
-## The measurement layer (2026-12-21)
+## The measurement layer
 
 The layout check (#62) outgrew its gate. With the consensus band
 reading — 12 angular sectors, confidence floors per sector and
@@ -211,8 +209,8 @@ overdetermines the homography and delivers true perspective — the
 open ROADMAP item — without changing the training stack. Start with
 four; add the inner ring when the first model is in the field.
 
-Decided 2026-12-20 (skeleton: `training/rim_estimator`): the
-readout is a **windowed soft-argmax inside the model** — hard peak
+The settled readout design (skeleton: `training/rim_estimator`):
+a **windowed soft-argmax inside the model** — hard peak
 per keypoint channel, then the probability-weighted expectation
 within an 8-cell window, so a second face in frame cannot pull the
 average between modes. The Dart side receives four points plus one
@@ -245,9 +243,9 @@ rather than a subpixel regression net.
   `paintFace` logic (test/recognition/synthetic_face.dart) to a
   generator script: faces embedded into varied backgrounds at random
   scales, rotations and keystone, with blur + JPEG round-trips.
-  Labels are exact by construction. Decided 2026-12-21 (the step-1
-  transfer test): the rim labels are the warped rim's PHOTO-FRAME
-  extremes (topmost/rightmost/bottommost/leftmost, like the manual
+  Labels are exact by construction. The step-1 transfer test settled
+  the label convention: the rim labels are the warped rim's
+  PHOTO-FRAME extremes (topmost/rightmost/bottommost/leftmost, like the manual
   taps and the zone-seed boxes), not the canonical face-frame points
   pushed through the homography — a painted face is rotationally
   symmetric, so face-frame labels name structure the photo does not
@@ -263,7 +261,7 @@ rather than a subpixel regression net.
   weaker, ring-overlay-confirmed pseudo-labels. The corpus grows for
   free and is biased toward exactly the hard cases (photos where
   automatic calibration failed).
-- **Label staging (decided 2026-12-20):** synthetic pretraining
+- **Label staging:** synthetic pretraining
   (labels exact by construction) → an external labeled pool as a
   BOOTSTRAP only — circle-accuracy pseudo-labels (a face's bbox
   center is exact under affine views; the radius comes from
@@ -309,8 +307,8 @@ learned engine earns its place. If single-class precision on
 dismissed candidates disappoints, add an explicit second class
 `damage` — the labels exist either way (see below).
 
-Decided 2026-12-20 (skeleton: `training/arrow_engine`): the
-formulation is a **stride-2 center heatmap + sub-pixel offset head**
+The settled formulation (skeleton: `training/arrow_engine`):
+a **stride-2 center heatmap + sub-pixel offset head**
 with the decode in Dart — the same peaks → offset → NMS-at-hole-
 diameter funnel `PeakEngine` runs, so the learned engine enters the
 same scenario suites. Stride 2 over the CenterNet-standard 4: holes
@@ -364,7 +362,7 @@ FLOPs, absorbed by the width dial.
   accumulate holes across ends — 3–6 per fresh face, 10–40 on a
   shot-up one — so the instance count compounds faster than the
   photo count. Fine-tune from the synthetic-pretrained weights.
-- **Label correction (decided 2026-12-20):** labels anchored on
+- **Label correction:** labels anchored on
   fletchings (arrow-in photos) sit ~0.07 face radii outward of the
   impact point — a measured true displacement, flat across rings
   where measurement inflation would decay. External
@@ -404,7 +402,7 @@ selectable in the impact-detection settings, and every proposal
 still goes through the confirmation UI. The hybrid's real-photo
 gate is not passed: it is a coverage-oriented default, not a claim
 of state of the art. On the historical 33 reviewed full-size faces
-(2026-12-30, 1,287 holes) the earlier 512-input student reached F1
+(1,287 holes) the earlier 512-input student reached F1
 0.379 (precision 0.49, recall 0.31) and the hybrid 0.369 (0.37, 0.37),
 up from 0.171 and 0.291 for the pre-fine-tune checkpoint. That pack is
 not photo-disjoint: 15 faces share an original photograph with the
@@ -425,7 +423,7 @@ in every stratum. The original non-zoom CV at 512 scored 0.460
 against 0.281 for the same starting checkpoint; Python's 1024 resize
 approximates the Dart path, so arm decisions stay on the Dart harness.
 
-The default eval pack is now the photo-disjoint
+The default eval pack is the photo-disjoint
 `debug_out/annotation/eval-a4-photo-disjoint` (19 faces from 14
 original photos). On its 18 complete faces (1,082 holes, 13 photos)
 the bundled 1024 model scores F1 0.486 (95% photo-group bootstrap CI
@@ -442,7 +440,7 @@ gate.
 
 The photo flow infers the face type (40/60/80/122, 3-spot vertical
 or triangular, compound variants) instead of asking the user to pick
-one. Parked, not scheduled (2026-12-20): a convenience, not a
+one. Parked, not scheduled: a convenience, not a
 measured classical weakness — tasks A and B exist because the
 classical port demonstrably fails there, and nothing of the sort is
 true of a settings pick.
@@ -455,9 +453,8 @@ follow-on, not a project.
 
 ## Architecture decision
 
-**Custom task-shaped heads on a shared tiny pyramid** (refreshed
-2026-12-20; supersedes the 2026-12-17 YOLO11n draft — the skeletons
-live in `training/`):
+**Custom task-shaped heads on a shared tiny pyramid** (superseding
+the earlier YOLO11n draft; the skeletons live in `training/`):
 
 - One shared backbone (`TinyFpn`, ~400k params at width 1.0:
   MobileNetV2-style inverted residuals down to stride 16, thin
@@ -472,8 +469,7 @@ live in `training/`):
   points are the manual-tap quadruple (no box hierarchy to decode).
   A YOLO-class detector would regress structure the contract
   already fixes.
-- **Licensing:** upshot is GPLv3 (corrected 2026-12-21 — this
-  bullet's earlier draft claimed MIT, which was wrong). GPLv3 §13
+- **Licensing:** upshot is GPLv3. GPLv3 §13
   permits combining with AGPL-3.0 works, so Ultralytics in the
   training loop is not flatly excluded; the unsettled question is
   the distributed artifact — Ultralytics asserts its AGPL reaches
@@ -481,7 +477,7 @@ live in `training/`):
   model file on that interpretation is a risk the clean stack
   avoids: PyTorch (BSD) → `litert-torch` (Apache-2.0) →
   `flutter_litert` (Apache-2.0; `tflite_flutter` is discontinued,
-  this is its official successor), verified 2026-12-20.
+  this is its official successor).
 - **Width is the device dial:** `TinyFpn(width)` scales channels;
   the on-device performance probe picks model variants, never
   thresholds.
@@ -491,7 +487,7 @@ live in `training/`):
 
 ## Cross-cutting
 
-- **Pinned environment:** done (2026-12-20) — `training/` pins
+- **Pinned environment:** done — `training/` pins
   PyTorch via `uv.lock` (Python ≥3.12), pulled ahead of DATA_SERVICE
   M4 because the lock was cheap once the skeletons existed.
 - **Untrusted-data hygiene:** training artifacts come from R2 and

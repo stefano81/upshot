@@ -8,21 +8,21 @@ data preparation and the training runs.
 
 ## Status
 
-Task A (hole detection on the rectified face) is **shipped as a
-highly experimental fourth engine** since 2026-12-21 —
-synthetic-trained, off by default, user-selectable, never
-auto-chosen (`assets/models/taska2.litert` via `LearnedArrowEngine`,
-decoding behind an injectable inference seam). Task B (alignment)
-is contingency, waiting on the consented corpus.
+Task A (hole detection on the rectified face) ships in the
+experimental **Hybrid** default: `PeakEngine` plus the real-photo
+fine-tuned `taska-zoom-*.litert` model through `LearnedArrowEngine`,
+with every proposal confirmed before scoring. Task B's learned
+proposers are wired into automatic calibration, but independent
+acceptance evidence remains the gate.
 
 The data layer: the synthetic generator (`data/synthetic.py` — the
 Dart `paintFace` promoted, exact labels by construction for both
 tasks; the rim labels are the warped rim's photo-frame extremes —
-the manual-tap convention, single faces since 2026-12-21 and sheet
-spots since 2026-12-22, after the step-1 transfer test showed
-face-frame labels teach rotation hallucination), the
-external-pool adapter (`data/external.py` — fletching shift,
-arrow-anchored radius, eccentricity gate, provenance), the v2
+the manual-tap convention for single faces and sheet spots, adopted
+after the step-1 transfer test showed face-frame labels teach
+rotation hallucination), the external-pool adapter
+(`data/external.py` — fletching shift, arrow-anchored radius,
+eccentricity gate, provenance), the v2
 zone-nest seed (`data/zone_seed.py` — the nested zone boxes'
 outermost box as the rim-keypoint source, usability gates plus a
 10-zone type check, provenance) and the target-bbox seed
@@ -281,7 +281,7 @@ training/
 | Output | stride-2 center heatmap + 2-channel sub-pixel offset; decode in Dart (peaks → offset → NMS at hole diameter) | 4 rim keypoints (top/right/bottom/left) + confidence via windowed soft-argmax in-model; response heatmaps ride along as secondary debug outputs; the Dart wrapper backstops the accept with a quadrilateral sanity check |
 | Dart side | PeakEngine-shaped funnel | `Homography.fromPointPairs`, the manual-taps path |
 
-Design decisions settled 2026-12-20: **stride 2** via a thin
+Design decisions: **stride 2** via a thin
 stem-lateral (stride 4 puts 8 px touching holes 2 cells apart —
 near-one-hot targets; the ~30–40% FLOP cost is absorbed by the
 width dial); **fletching-offset label shift** — dataset labels
@@ -315,7 +315,7 @@ conversion, int8-ready,
 CPU/XNNPACK first (the device performance probe picks engine
 defaults; GPU/NPU paths have documented precision caveats and are
 not the v1 target). **No AGPL trainers** — this supersedes the
-YOLO11n/Ultralytics draft in TRAINING.md (2026-12-17).
+YOLO11n/Ultralytics draft in TRAINING.md.
 
 ## Task A state-of-the-art comparison (#130)
 

@@ -56,8 +56,7 @@ for provenance. It is no longer loaded by the app.
 (`RimRegressionNet`, 421,968 parameters), the LiteRT export of the
 regression head from the #127 readout experiment. It is served
 through `lib/recognition/learned_rim.dart` as the learned proposer of
-automatic calibration (the developer-mode pipeline selector retired
-2026-12-29); multi-spot faces stay on the sheet fit.
+automatic calibration; multi-spot faces stay on the sheet fit.
 
 - Input: NHWC float32 `[1, 512, 512, 3]`, RGB bytes / 255,
   letterboxed with mid-gray padding.
@@ -83,12 +82,12 @@ trained on the reviewed bases only. The historical 33-face `eval-a4`
 pack is not photo-disjoint: 15 faces were rectified from a photograph
 that also appears in the bases pack, 4 of those from one whose bases
 were reviewed and trained on (`training/tools/photo_disjoint.py`
-lists them). On those 33 faces (1,287 holes, 2026-12-31) it reaches
+lists them). On those 33 faces (1,287 holes) it reaches
 F1 0.496 at 0.25 with the 1024 input, against 0.38 for the previous
 512-input model; four training seeds give 0.492 to 0.509. Without the
 4 trained-photo faces (29 faces) it scores 0.502.
 
-The default eval pack is now `eval-a4-photo-disjoint`, built by
+The default eval pack is `eval-a4-photo-disjoint`, built by
 `training/tools/photo_disjoint.py`: 19 faces from 14 original photos.
 The 18 complete faces (1,082 holes, 13 photos) score **F1 0.486**
 (95% photo-group bootstrap CI 0.328–0.553) at 0.25. The earlier
