@@ -63,14 +63,14 @@ class ScoredArrow {
 /// never trigger the rule and pass through unchanged, as does
 /// every arrow on a spot no other positioned arrow shares; a
 /// single-spot face (`spotCount` <= 1) returns [arrows] as is.
-/// So does a **training end** — one carrying more arrows than the
-/// face has spots: the rule presumes the competition discipline
-/// of one arrow per spot, and only free practice can produce such
-/// an end (a chosen count above the spot count, or unlimited
-/// stacking), so there every arrow keeps its score, however the
-/// arrows share spots. [sameFace] switches to the Book 4 20 cm
-/// rule: all scoring arrows share one face, so only the lowest
-/// scores. Misses are not in the face and pass through untouched.
+/// The rule is competition discipline — whether an end carries it
+/// at all is the session's decision (#207): rounds apply it to
+/// scoring ends, free practice never does, so a free-practice end
+/// reaches here without a spot count and keeps every score,
+/// however the arrows share spots. [sameFace] switches to the
+/// Book 4 20 cm rule: all scoring arrows share one face, so only
+/// the lowest scores. Misses are not in the face and pass through
+/// untouched.
 ///
 /// The input is never mutated and penalized copies keep position,
 /// spot and provenance — hole tracking and the recognition
@@ -82,13 +82,9 @@ List<ScoredArrow> applyDuplicateSpotRule(
   required int spotCount,
   bool sameFace = false,
 }) {
-  // The spot-based rule needs a multi-spot face *and* an end that
-  // could still be one arrow per spot: an end past the spot count
-  // is a training end (rounds cap multi-spot segments at the spot
-  // count, so only free practice produces one) and passes through
-  // whole. The 20 cm same-face lane is a ruleset of its own and
-  // always applies.
-  if (!sameFace && (spotCount <= 1 || arrows.length > spotCount)) {
+  // The spot-based rule needs a multi-spot face; the same-face
+  // lane is a ruleset of its own and always applies.
+  if (!sameFace && spotCount <= 1) {
     return arrows;
   }
   // Index of the arrow that keeps its score, per spot (or for the
@@ -180,13 +176,16 @@ class ShootingEnd {
 
   /// Spot count of the face this end was shot on. Above 1, the
   /// duplicate-spot rule shapes this end's scores (see
-  /// [effectiveArrows]); ends that are never scored (practice)
-  /// are built with the default so the rule cannot touch them.
+  /// [effectiveArrows]); ends that never carry competition
+  /// discipline — round practice ends, and every free-practice
+  /// end (#207) — are built with the default so the rule cannot
+  /// touch them.
   final int spotCount;
 
   /// Whether this end was shot on a single 20 cm field face, where
   /// Book 4 §9.6.2.2 lets only the lowest-scoring arrow count; the
-  /// other arrows score M.
+  /// other arrows score M. A round-scoring discipline like
+  /// [spotCount]: free practice never carries it (#207).
   final bool sameFaceLowestOnly;
 
   /// The end's arrows with the duplicate-spot rule applied —

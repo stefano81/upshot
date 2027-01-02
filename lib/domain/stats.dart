@@ -144,8 +144,13 @@ SessionGroupStats sessionGroupStats(ScoringSession session) {
   ];
   return SessionGroupStats(
     perEnd: [
+      // The spot split is face layout, not rule state: it reads
+      // the face the end was shot on (#207 made ShootingEnd's
+      // spot count purely the duplicate-spot rule's carrier).
       for (final end in session.completedEnds)
-        EndGroupStats(bySpot: bySpot(end.arrows, end.spotCount)),
+        EndGroupStats(
+          bySpot: bySpot(end.arrows, session.faceForEnd(end.index).spotCount),
+        ),
     ],
     overallBySpot: bySpot(session.arrows, session.maxSpotCount),
   );

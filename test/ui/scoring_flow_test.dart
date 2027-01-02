@@ -866,11 +866,11 @@ void main() {
     );
   });
 
-  // The training-end exemption: free practice stacking arrows on
-  // one spot of a triple face is a drill, not a rule violation —
-  // once the end carries more arrows than the face has spots,
-  // every arrow keeps its score.
-  testWidgets('free practice past the spot count keeps every score', (
+  // #207: free practice carries no competition spot discipline —
+  // stacking arrows on one spot of a triple face is a drill, not a
+  // rule violation, and every arrow keeps its score at any end
+  // size.
+  testWidgets('free practice keeps every score at any end size', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -915,15 +915,13 @@ void main() {
     expect(find.textContaining('was '), findsNothing);
     expect(repo.sessions.values.single.currentEndArrows, hasLength(4));
 
-    // The fourth arrow was the boundary: behind it, three arrows
-    // on one spot of a three-spot face is a competition-shaped end
-    // again, and the rule re-arms — derived at read time, like the
-    // rule itself, so undo needs no restore. All three taps share
-    // one spot, so two of the three score M.
+    // Below the spot count the discipline does not return either:
+    // free practice never applies the rule, however the end is
+    // shaped — three arrows on one spot keep all three scores.
     await tester.tap(find.byKey(const ValueKey('undo-last')));
     await tester.pump();
-    expect(find.text('M'), findsNWidgets(2));
-    expect(find.textContaining('was '), findsNWidgets(2));
+    expect(find.text('M'), findsNothing);
+    expect(find.textContaining('was '), findsNothing);
   });
 
   testWidgets('ended sessions are final and read-only in history', (
@@ -1593,8 +1591,10 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
-    // Three arrows on one 20 cm face: Book 4 §9.6.2.2 scores only
-    // the lowest (4); the 6 and the 5 are misses.
+    // Three arrows on one 20 cm face: free practice carries no
+    // competition spot discipline (#207), so the Book 4 §9.6.2.2
+    // lowest-only rule does not ride this end — every score
+    // keeps.
     for (final key in ['pad-6', 'pad-5', 'pad-4']) {
       await tester.tap(find.byKey(ValueKey(key)));
       await tester.pump();
@@ -1604,14 +1604,14 @@ void main() {
     final session = repo.sessions.values.single;
     expect(session.freeSpec?.face.id, 'wa-field-20');
     expect(session.completedEndCount, 1);
-    expect(session.completedEnds.single.sameFaceLowestOnly, isTrue);
-    expect(session.completedEnds.single.total, 4);
+    expect(session.completedEnds.single.sameFaceLowestOnly, isFalse);
+    expect(session.completedEnds.single.total, 15);
     expect(
       [
         for (final arrow in session.completedEnds.single.effectiveArrows)
           arrow.notation,
       ],
-      ['M', 'M', '4'],
+      ['6', '5', '4'],
     );
   });
 

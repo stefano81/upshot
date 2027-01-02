@@ -377,25 +377,13 @@ class ScoringSession {
       final global = startEnd + local;
       if (global >= completedEndCount) break;
       ends.add(
-        ShootingEnd(
-          index: global,
-          arrows: scorecardOrder(_endSlice(global)),
-          spotCount: segment.face.spotCount,
-          sameFaceLowestOnly: segment.face.sameFaceLowestOnly,
-        ),
+        _scoringEnd(index: global, arrows: scorecardOrder(_endSlice(global))),
       );
     }
     if (currentSegmentIndex == segmentIndex) {
       final partial = currentEndArrows;
       if (partial.isNotEmpty) {
-        ends.add(
-          ShootingEnd(
-            index: startEnd + ends.length,
-            arrows: partial,
-            spotCount: segment.face.spotCount,
-            sameFaceLowestOnly: segment.face.sameFaceLowestOnly,
-          ),
-        );
+        ends.add(_scoringEnd(index: startEnd + ends.length, arrows: partial));
       }
     }
     return SessionStats(ends);
@@ -417,6 +405,14 @@ class ScoringSession {
           1,
           (largest, segment) => math.max(largest, segment.face.spotCount),
         );
+
+  /// Whether this session's scoring ends carry the competition
+  /// spot discipline (#207): the duplicate-spot rule, and its
+  /// Book 4 same-face lane, shape round scoring ends only. Free
+  /// practice is not a competition — every arrow keeps its score,
+  /// however the arrows share spots, at any end size. The end
+  /// panel reads this alongside the face's spot count.
+  bool get appliesDuplicateSpotRule => round != null;
 
   /// The face practice ends were shot on (the first segment for a
   /// multi-segment round).
@@ -494,6 +490,23 @@ class ScoringSession {
 
   // -- Scoring chunking -----------------------------------------------------
 
+  /// A scoring end carrying this session's spot discipline: rounds
+  /// keep the face's duplicate-spot/same-face rules, free practice
+  /// carries neither (#207). The one place scoring ends are built
+  /// — every view below reads the same decision.
+  ShootingEnd _scoringEnd({
+    required int index,
+    required List<ScoredArrow> arrows,
+    bool isNewFace = false,
+  }) => ShootingEnd(
+    index: index,
+    arrows: arrows,
+    isNewFace: isNewFace,
+    spotCount: appliesDuplicateSpotRule ? faceForEnd(index).spotCount : 1,
+    sameFaceLowestOnly:
+        appliesDuplicateSpotRule && sameFaceLowestOnlyForEnd(index),
+  );
+
   /// Number of ends whose arrows are all recorded. A count
   /// discipline derives it from the arithmetic, segment by segment;
   /// the unlimited setting counts its declared ends (#106).
@@ -527,12 +540,7 @@ class ScoringSession {
   /// all read like a scorecard.
   List<ShootingEnd> get completedEnds => List.generate(
     completedEndCount,
-    (i) => ShootingEnd(
-      index: i,
-      arrows: scorecardOrder(_endSlice(i)),
-      spotCount: faceForEnd(i).spotCount,
-      sameFaceLowestOnly: sameFaceLowestOnlyForEnd(i),
-    ),
+    (i) => _scoringEnd(index: i, arrows: scorecardOrder(_endSlice(i))),
   );
 
   /// The arrows of scoring end [i], entry order — segment-aware for
@@ -585,14 +593,7 @@ class ScoringSession {
     final ends = [...completedEnds];
     final partial = currentEndArrows;
     if (partial.isNotEmpty) {
-      ends.add(
-        ShootingEnd(
-          index: ends.length,
-          arrows: partial,
-          spotCount: faceForEnd(completedEndCount).spotCount,
-          sameFaceLowestOnly: sameFaceLowestOnlyForEnd(completedEndCount),
-        ),
-      );
+      ends.add(_scoringEnd(index: ends.length, arrows: partial));
     }
     return SessionStats(ends);
   }
@@ -639,12 +640,10 @@ class ScoringSession {
           // Completed ends persist in scorecard order (#39); the
           // partial end below keeps entry order — it is still being
           // shot, and undo pops its last-entered arrow.
-          end: ShootingEnd(
+          end: _scoringEnd(
             index: i,
             arrows: scorecardOrder(_endSlice(i)),
             isNewFace: isNewFace,
-            spotCount: faceForEnd(i).spotCount,
-            sameFaceLowestOnly: sameFaceLowestOnlyForEnd(i),
           ),
           isPractice: false,
           isNewFace: isNewFace,
@@ -656,12 +655,10 @@ class ScoringSession {
       final isNewFace = _scoringEndIsNewFace(completedEndCount);
       records.add(
         EndRecord(
-          end: ShootingEnd(
+          end: _scoringEnd(
             index: completedEndCount,
             arrows: partialScoring,
             isNewFace: isNewFace,
-            spotCount: faceForEnd(completedEndCount).spotCount,
-            sameFaceLowestOnly: sameFaceLowestOnlyForEnd(completedEndCount),
           ),
           isPractice: false,
           isNewFace: isNewFace,

@@ -185,7 +185,8 @@ Entities:
   `zoneOuterRadiusFraction`. The 20 cm face's "only the lowest of
   several arrows scores" rule reuses the duplicate-spot helper in
   a single-face mode (`sameFaceLowestOnly`) and rides on every
-  scoring end, including restore. Field faces are available to
+  round scoring end, including restore; free practice never
+  carries it (#207). Field faces are available to
   free practice; full field rounds can build on multi-segment
   rounds.
 - **Multi-segment rounds → a derived segment cursor**
@@ -563,18 +564,21 @@ measured against the same scenario.
   and expose no resume path. The migration defaults `ended` to
   false, so pre-#164 sessions keep their existing park/resume
   behavior. Free practice uses the same final-end action.
-- **Training ends skip the duplicate-spot rule**. The
-  WA rule presumes the competition discipline of one arrow per
-  spot; a free-practice end carrying *more* arrows than the face
-  has spots (a chosen count above the spot count, or unlimited
-  stacking) is deliberate training — tuning, drills, stamina ends —
-  and every arrow keeps its score, however they share spots.
-  Rounds never produce such an end (multi-spot segments cap at the
-  spot count), so competition scoring is untouched, and the 20 cm
-  same-face rule is exempt from the exemption. Like the rule
-  itself the boundary is derived at read time: an end that grows
-  past the spot count un-penalizes retroactively, and undo re-arms
-  it with no restore logic.
+- **Free practice applies no competition spot discipline** (#207).
+  The WA duplicate-spot rule — and its Book 4 20 cm same-face
+  lane — presumes competition: one arrow per spot. Practice is not
+  a competition, and grouping arrows on one spot is what practice
+  is *for*, so free-practice ends never penalize, at any end size.
+  The session kind decides, not the end's shape: rounds keep the
+  rule on scoring ends (round practice ends never carried it),
+  free practice builds its ends without a spot count, and the
+  earlier training-end boundary — ends past the spot count kept
+  every score — is retired together with its carve-out. The
+  same-face lane now waits for field rounds (#154–#160), since
+  field faces currently reach the app only through free practice.
+  Like the rule itself the decision is derived at read time:
+  history re-derives past free-practice sessions without the
+  penalty (raw arrows unchanged, totals can only increase).
 - **Blank bale is a face, not a session type** (#193).
   Tuning sessions are free practice on a `blankBale` face: a straw
   circle with a center crosshair, no rings. Blankness lives on the

@@ -282,7 +282,11 @@ class _ScoringView extends ConsumerWidget {
                     ? session.completedEnds.last.arrows
                     : const <ScoredArrow>[],
                 slots: session.arrowsPerEnd,
-                spotCount: session.face.spotCount,
+                // The session decides whether the rule applies at
+                // all (#207): free practice keeps every score.
+                spotCount: session.appliesDuplicateSpotRule
+                    ? session.face.spotCount
+                    : 1,
                 isBlankBale: blank,
                 onUndo: () => ref.read(sessionProvider.notifier).undo(),
                 canUndo: session.arrows.isNotEmpty,
@@ -993,8 +997,10 @@ class _EndPanel extends StatefulWidget {
 
   /// Spot count of the face being shot. Above 1, the duplicate-spot
   /// rule shapes what the panel shows — the domain derives the
-  /// scores, this is presentation. Practice ends keep the default:
-  /// nothing is scored there, so no arrow is ever penalized.
+  /// scores, this is presentation. Ends that never carry the
+  /// competition discipline keep the default: round practice ends
+  /// (nothing is scored there) and, since #207, every
+  /// free-practice end.
   final int spotCount;
 
   /// A blank-bale session (#193): the slots show position dots

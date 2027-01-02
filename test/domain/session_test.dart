@@ -133,12 +133,11 @@ void main() {
       expect(end.countValue(0), 2);
     });
 
-    // The training-end boundary: the rule presumes one arrow per
-    // spot, so an end past the spot count (free practice stacking
-    // on one spot) keeps every score. Three arrows — the spot
-    // count — still compete; the fourth is the training signal.
-    test('an end past the spot count keeps every score', () {
-      final four = ShootingEnd(
+    // #207 retired the training-end carve-out: whether the rule
+    // applies is the session's decision, not the end's length — a
+    // multi-spot end penalizes duplicates however long it is.
+    test('an end past the spot count still penalizes duplicates', () {
+      final end = ShootingEnd(
         index: 0,
         spotCount: 3,
         arrows: [
@@ -148,19 +147,9 @@ void main() {
           spotArrow(9, 2),
         ],
       );
-      expect(four.total, 36);
-      expect(four.effectiveArrows[0].notation, '10');
-      expect(four.countValue(0), 0);
-
-      // The same end minus one arrow is a competition-shaped end
-      // again: the two arrows sharing spot 0 compete as before.
-      final three = ShootingEnd(
-        index: 0,
-        spotCount: 3,
-        arrows: [spotArrow(10, 0), spotArrow(9, 0), spotArrow(8, 1)],
-      );
-      expect(three.total, 17);
-      expect(three.effectiveArrows[0].notation, 'M');
+      expect(end.total, 26); // 9 + 8 + 9; the 10 on spot 0 scores M
+      expect(end.effectiveArrows[0].notation, 'M');
+      expect(end.countValue(0), 1);
     });
 
     test(

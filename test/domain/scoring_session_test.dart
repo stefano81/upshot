@@ -195,7 +195,7 @@ void main() {
   });
 
   group('duplicate-spot rule (scoring-phase wiring)', () {
-    test('scoring ends on a 3-spot face apply the rule', () {
+    test('free practice on a 3-spot face never applies the rule (#207)', () {
       var session = ScoringSession.forFreePractice(
         id: 'test',
         const FreePracticeSpec(distanceM: 18, face: face40Triple),
@@ -211,17 +211,34 @@ void main() {
       );
       session = session.declareEnd();
       expect(session.completedEndCount, 1);
+      // Every arrow keeps its score, however they share spots —
+      // the persistence view carries the same decision.
+      expect(session.completedEnds.single.total, 27);
+      expect(session.stats.total, 27);
+      expect(session.endRecords.single.end.total, 27);
+      expect(session.completedEnds.single.spotCount, 1);
+    });
+
+    test('round scoring ends on a 3-spot face apply the rule', () {
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
+      session = session.addArrow(
+        const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+      );
+      session = session.addArrow(
+        const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+      );
+      expect(session.completedEndCount, 1);
       expect(session.completedEnds.single.total, 17);
       expect(session.stats.total, 17);
-      // The persistence view carries the spot count too.
       expect(session.endRecords.single.end.total, 17);
+      expect(session.completedEnds.single.spotCount, 3);
     });
 
     test('undo restores the surviving score with no extra state', () {
-      var session = ScoringSession.forFreePractice(
-        id: 'test',
-        const FreePracticeSpec(distanceM: 18, face: face40Triple),
-      );
+      var session = ScoringSession.forRound(wa18mRecurve, id: 'test');
       session = session.addArrow(
         const ScoredArrow(value: 10, spot: 0, x: 0, y: 0),
       );
@@ -274,6 +291,24 @@ void main() {
         const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
       );
       expect(session.stats.total, 9);
+    });
+
+    test('a restored free-practice 3-spot session stays unpenalized', () {
+      final session = ScoringSession.restore(
+        id: 'free-restore',
+        startedAt: DateTime(2026, 12, 31),
+        freeSpec: const FreePracticeSpec(distanceM: 18, face: face40Triple),
+        scoringStarted: true,
+        arrows: const [
+          ScoredArrow(value: 10, isX: true, spot: 0, x: 0, y: 0),
+          ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+          ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+        ],
+        freeEndLengths: const [3],
+      );
+      expect(session.completedEnds.single.total, 27);
+      expect(session.completedEnds.single.spotCount, 1);
+      expect(session.stats.xCount, 1);
     });
   });
 
@@ -665,7 +700,7 @@ void main() {
   });
 
   group('field practice (#26)', () {
-    test('a 20 cm end scores only the lowest arrow', () {
+    test('a 20 cm free-practice end keeps every score (#207)', () {
       var session = ScoringSession.forFreePractice(
         const FreePracticeSpec(distanceM: 20, face: fieldFace20),
         id: 'field-20',
@@ -677,14 +712,40 @@ void main() {
 
       expect(session.completedEnds, hasLength(1));
       final end = session.completedEnds.single;
-      expect(end.sameFaceLowestOnly, isTrue);
-      expect(end.total, 4);
-      // Scorecard order reads high-to-low; the two higher arrows M.
+      // Free practice carries no competition spot discipline: the
+      // same-face lane never rides a free-practice end.
+      expect(end.sameFaceLowestOnly, isFalse);
+      expect(end.total, 15);
       expect(
         [for (final arrow in end.effectiveArrows) arrow.notation],
-        ['M', 'M', '4'],
+        ['6', '5', '4'],
       );
-      expect(session.stats.total, 4);
+      expect(session.stats.total, 15);
+    });
+
+    test('a field round applies the same-face rule to scoring ends', () {
+      // No seeded round shoots a field face yet (#154–#160); this
+      // pins the round lane the free-practice suspension (#207)
+      // must not lose — field rounds, when they land, score by
+      // Book 4 §9.6.2.2.
+      const fieldRound = RoundDefinition(
+        id: 'field-20-round',
+        name: 'field 20 cm',
+        segments: [
+          RoundSegment(
+            distanceM: 20,
+            face: fieldFace20,
+            ends: 2,
+            arrowsPerEnd: 3,
+          ),
+        ],
+      );
+      var session = ScoringSession.forRound(fieldRound, id: 'field-round');
+      session = session.addArrow(const ScoredArrow(value: 6, x: 0.05, y: 0));
+      session = session.addArrow(const ScoredArrow(value: 4, x: 0.25, y: 0));
+      session = session.addArrow(const ScoredArrow(value: 5, x: 0.15, y: 0));
+      expect(session.completedEnds.single.sameFaceLowestOnly, isTrue);
+      expect(session.completedEnds.single.total, 4);
     });
 
     test('field 80 cm practice scores 6..1 end-to-end', () {
@@ -705,7 +766,7 @@ void main() {
       expect(session.currentEndIndex, 1);
     });
 
-    test('restored field sessions keep the face rule', () {
+    test('restored field free practice stays unpenalized (#207)', () {
       final session = ScoringSession.restore(
         id: 'field-restore',
         startedAt: DateTime(2026, 12, 26),
@@ -717,8 +778,8 @@ void main() {
         ],
         freeEndLengths: const [2],
       );
-      expect(session.completedEnds.single.total, 2);
-      expect(session.completedEnds.single.sameFaceLowestOnly, isTrue);
+      expect(session.completedEnds.single.total, 8);
+      expect(session.completedEnds.single.sameFaceLowestOnly, isFalse);
     });
   });
 }

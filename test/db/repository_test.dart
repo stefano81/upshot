@@ -393,6 +393,31 @@ void main() {
     expect(summary.arrowCount, 6);
   });
 
+  test('free-practice summaries never penalize (#207)', () async {
+    var session = ScoringSession.forFreePractice(
+      const FreePracticeSpec(distanceM: 18, face: face40Triple),
+      id: 'sum-free',
+    );
+    // Two positioned arrows share spot 0 — a round would keep
+    // only the 9; free practice keeps every score.
+    session = session.addArrow(
+      const ScoredArrow(value: 10, isX: true, spot: 0, x: 0, y: 0),
+    );
+    session = session.addArrow(
+      const ScoredArrow(value: 9, spot: 0, x: 0.1, y: 0),
+    );
+    session = session.addArrow(
+      const ScoredArrow(value: 8, spot: 1, x: 0, y: 0),
+    );
+    session = session.declareEnd();
+    await repo.syncSession(session);
+
+    final summary = (await repo.watchSessionSummaries().first).single;
+    expect(summary.total, 27);
+    expect(summary.xCount, 1);
+    expect(summary.arrowCount, 3);
+  });
+
   test('session summaries aggregate scoring arrows only', () async {
     var session = ScoringSession.forRound(
       wa18mRecurve,

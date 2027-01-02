@@ -670,9 +670,8 @@ class DriftSessionRepository implements SessionRepository {
 
     return query.watch().map((rows) {
       // First pass: collect the scoring arrows per session,
-      // grouped per end — the duplicate-spot rule applies per end,
-      // and only the session header resolves the face's spot
-      // count.
+      // grouped per end — the duplicate-spot rule applies per end
+      // when it applies at all (#207: rounds only).
       final header = <String, _SessionHeader>{};
       final arrowsByEnd = <String, Map<String, List<ScoredArrow>>>{};
       for (final row in rows) {
@@ -682,8 +681,7 @@ class DriftSessionRepository implements SessionRepository {
           final round = _roundResolver(roundId);
           final distanceM = row.read(sessions.distanceM);
           // Round sessions carry no faceId (only free practice
-          // writes one) — their face comes from the round. Either
-          // way the spot count drives the duplicate-spot rule.
+          // writes one) — their face comes from the round.
           final face =
               round?.segments.first.face ?? faceById(row.read(sessions.faceId));
           // Free practice: the label's pieces — distance and face —
@@ -702,7 +700,6 @@ class DriftSessionRepository implements SessionRepository {
             scoringStarted: row.read(sessions.scoringStarted) ?? false,
             ended: row.read(sessions.ended) ?? false,
             freeArrowsPerEnd: row.read(sessions.freeArrowsPerEnd),
-            spotCount: face?.spotCount ?? 1,
             // The session's X rule: the override when the shooter
             // chose one, otherwise the face's own ring.
             hasXRing: row.read(sessions.xRing) ?? face?.hasXRing ?? false,
@@ -727,7 +724,9 @@ class DriftSessionRepository implements SessionRepository {
       // Second pass: fold each session's ends into effective
       // totals — on multi-spot faces, positioned arrows sharing a
       // spot keep only the lowest score — then combine, newest
-      // first.
+      // first. Rounds only: free practice carries no competition
+      // spot discipline (#207), so its ends fold at spot count 1
+      // and never penalize.
       final aggregates = <String, _SummaryAggregates>{};
       for (final entry in header.entries) {
         final aggregate = aggregates.putIfAbsent(
@@ -738,7 +737,7 @@ class DriftSessionRepository implements SessionRepository {
         if (ends == null) continue;
         for (final end in ends.entries) {
           final spotCount = entry.value.round == null
-              ? entry.value.spotCount
+              ? 1
               : _spotCountForEnd(entry.value.round!, end.key);
           aggregate.arrowCount += end.value.length;
           for (final arrow in applyDuplicateSpotRule(
@@ -875,7 +874,6 @@ class _SessionHeader {
     required this.scoringStarted,
     required this.ended,
     required this.freeArrowsPerEnd,
-    required this.spotCount,
     required this.hasXRing,
     required this.blankBale,
   });
@@ -892,10 +890,6 @@ class _SessionHeader {
 
   /// The session's face is a blank bale (#193).
   final bool blankBale;
-
-  /// Spot count of the session's face; drives the duplicate-spot
-  /// rule when folding the summary totals (1 = never penalized).
-  final int spotCount;
 
   /// Whether this session scores an X ring — the session's override
   /// when the shooter chose one, otherwise the face's own ring
