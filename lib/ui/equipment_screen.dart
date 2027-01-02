@@ -809,8 +809,39 @@ class _EquipmentEditorScreenState extends ConsumerState<EquipmentEditorScreen> {
         ),
       );
 
+  /// The invalid field nearest the top of the form, for Save's
+  /// scroll-to-error behavior. `validateGranularly` returns every invalid
+  /// field; registration order can differ from visual order after the
+  /// type-dependent sections rebuild, so compare their geometry instead.
+  FormFieldState<Object?> _firstInvalidField(
+    FormFieldState<Object?> a,
+    FormFieldState<Object?> b,
+  ) {
+    final aBox = a.context.findRenderObject();
+    final bBox = b.context.findRenderObject();
+    if (aBox is! RenderBox || bBox is! RenderBox) return a;
+    final aOrigin = aBox.localToGlobal(Offset.zero);
+    final bOrigin = bBox.localToGlobal(Offset.zero);
+    if (aOrigin.dy != bOrigin.dy) return aOrigin.dy < bOrigin.dy ? a : b;
+    return aOrigin.dx <= bOrigin.dx ? a : b;
+  }
+
   void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final form = _formKey.currentState;
+    if (form == null) return;
+    final invalidFields = form.validateGranularly();
+    if (invalidFields.isNotEmpty) {
+      final firstInvalid = invalidFields.reduce(_firstInvalidField);
+      unawaited(
+        Scrollable.ensureVisible(
+          firstInvalid.context,
+          alignment: 0.1,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        ),
+      );
+      return;
+    }
     final name = _name.text.trim();
     final units =
         ref.read(settingsProvider).value?.unitSystem ?? UnitSystem.imperial;

@@ -32,6 +32,12 @@ void main() {
     );
   }
 
+  bool isVisibleOnScreen(WidgetTester tester, Finder finder) {
+    final screen =
+        Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
+    return screen.overlaps(tester.getRect(finder));
+  }
+
   testWidgets('the manager lists, archives and restores profiles', (
     tester,
   ) async {
@@ -590,6 +596,139 @@ void main() {
 
     expect(find.text('Enter a name'), findsOneWidget);
     expect(await repo.watchAllEquipment().first, isEmpty);
+  });
+
+  testWidgets('a failed save reveals an offscreen name error', (tester) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('equipment-editor-notes')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('equipment-editor-name')),
+      ),
+      isFalse,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a name'), findsOneWidget);
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('equipment-editor-name')),
+      ),
+      isTrue,
+    );
+    expect(isVisibleOnScreen(tester, find.text('Enter a name')), isTrue);
+  });
+
+  testWidgets('a failed save reveals an offscreen numeric error', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'Bow',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      '40,5',
+    );
+    // A focused editable defeats Scrollable.ensureVisible in tests.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('equipment-editor-notes')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      ),
+      isFalse,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a number'), findsOneWidget);
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('equipment-editor-drawWeightLb')),
+      ),
+      isTrue,
+    );
+    expect(isVisibleOnScreen(tester, find.text('Enter a number')), isTrue);
+  });
+
+  testWidgets('a failed save reveals an offscreen sight-mark error', (
+    tester,
+  ) async {
+    final repo = FakeSessionRepository();
+    await pumpManager(tester, repo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-equipment-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('equipment-editor-name')),
+      'Target bow',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('sight-mark-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sight-mark-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('sight-mark-0-distance')),
+      '18',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('equipment-editor-notes')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('sight-mark-0-elevation')),
+      ),
+      isFalse,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('equipment-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter the elevation'), findsOneWidget);
+    expect(
+      isVisibleOnScreen(
+        tester,
+        find.byKey(const ValueKey('sight-mark-0-elevation')),
+      ),
+      isTrue,
+    );
+    expect(isVisibleOnScreen(tester, find.text('Enter the elevation')), isTrue);
   });
 
   testWidgets('sight marks edit, persist and reload', (tester) async {
