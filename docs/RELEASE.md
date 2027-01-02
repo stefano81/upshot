@@ -11,7 +11,7 @@ runs on every tag and does the whole job:
   installing).
 
 There is no Play upload: the Android artifacts and the Play step
-were retired on 2026-12-24. The keystore and Play Console setup
+are retired. The keystore and Play Console setup
 below remains for manual store uploads; CI no longer uses it.
 
 The version name and build number come from the tag and the commit
@@ -198,10 +198,8 @@ deploy job ([worker-ci.yml](../.github/workflows/worker-ci.yml))
 — D1 migrations first, then `wrangler deploy`, then the R2
 lifecycle re-assert and a health check, under the scoped
 `CLOUDFLARE_API_TOKEN` secret on the `CloudFlare` environment
-(superseding #38's tag-trigger plan). Landed 2026-12-21; the
-first green deploys ran the same afternoon, and the run-record
-schema's `layoutChecks` addition rode it on 2026-12-22. Local dev
-and tests never touch the account (local D1/R2), so everything
+(superseding #38's tag-trigger plan). Local dev and tests never
+touch the account (local D1/R2), so everything
 below happens only when the cloud instance changes — the "Every
 deploy" sequence is the manual equivalent of what CI now runs.
 
