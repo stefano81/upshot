@@ -22,9 +22,8 @@ nothing is duplicated here. Design context:
 
 ## What orders the work
 
-Ranked 2026-12-18; re-ordered 2026-12-22. The correctness track is
-all landed, the upload path is shipped, and the service is
-deployed — so the flywheel's weak links have moved: **the app must
+The correctness track is complete, the upload path is shipped, and
+the service is deployed — so the flywheel's weak links have moved: **the app must
 be worth using** (adoption: the `track/scoring-ux` batch, plus the
 release itself — people cannot contribute from an app they abandon
 or cannot install), and **the backend must return the collected
@@ -38,8 +37,8 @@ Deliberately unfiled as issues: the train → eval half of M4, the
 LearnedLocalEngine → model-release chain (the export half is #108),
 `RemoteRecognitionEngine`, face-type detection, and the store
 listing — trigger-gated contingencies whose designs live in
-TRAINING.md and DATA_SERVICE.md, not scheduled work. Also parked,
-on request (2026-12-21, with #78 phase 3): the impact-patterns
+TRAINING.md and DATA_SERVICE.md, not scheduled work. Also parked
+pending a request (with #78 phase 3): the impact-patterns
 centroid-drift sparkline — a per-session group-center line under
 the aggregate faces; build it if someone asks, not before.
 
