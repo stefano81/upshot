@@ -1002,6 +1002,22 @@ measured against the same scenario.
   user-initiated and user-shared through the share sheet, the
   user owns the channel, and an optional passphrase can ride it
   later without a schema change.
+- **Database connection and upgrade invariants** (#178). Every
+  file-backed connection enables `PRAGMA foreign_keys` before drift
+  opens or migrates it. The schema currently declares no foreign-key
+  constraints, so the migration suite also checks the logical
+  parent/child relationships directly; `sessions.equipment_id` stays
+  deliberately soft. Timestamps are Drift's integer epoch seconds:
+  local and UTC `DateTime`s for one instant store identically, and
+  reads keep their existing local-time semantics. Enum-like text
+  columns tolerate names written by newer builds — equipment type
+  reads as `other`, arrow provenance falls back to `manual` (never
+  counted as machine-recognized), and nullable reflection fields read
+  as unanswered. Frozen v1–v10 fixture databases in
+  `test/fixtures/db/` are upgraded to current in CI with schema-shape
+  and data-preservation checks. Migrations never seed or rewrite user
+  rows; round/face definitions remain code constants, so there is no
+  database seed path to overwrite them.
 
 ## Open decisions
 
