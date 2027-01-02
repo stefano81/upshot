@@ -2232,7 +2232,10 @@ class $ArrowsTable extends Arrows with TableInfo<$ArrowsTable, Arrow> {
   }
 
   static JsonTypeConverter2<ArrowSource, String, String> $convertersource =
-      const EnumNameConverter<ArrowSource>(ArrowSource.values);
+      const TolerantEnumConverter<ArrowSource>(
+        ArrowSource.values,
+        ArrowSource.manual,
+      );
 }
 
 class Arrow extends DataClass implements Insertable<Arrow> {
@@ -3006,7 +3009,7 @@ class $SessionReflectionsTable extends SessionReflections
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<ReflectionFeeling?>(
-        $SessionReflectionsTable.$converterfeelingn,
+        $SessionReflectionsTable.$converterfeeling,
       );
   @override
   late final GeneratedColumnWithTypeConverter<ReflectionFitness?, String>
@@ -3018,7 +3021,7 @@ class $SessionReflectionsTable extends SessionReflections
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<ReflectionFitness?>(
-        $SessionReflectionsTable.$converterfitnessn,
+        $SessionReflectionsTable.$converterfitness,
       );
   @override
   late final GeneratedColumnWithTypeConverter<ReflectionFocus?, String>
@@ -3030,7 +3033,7 @@ class $SessionReflectionsTable extends SessionReflections
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<ReflectionFocus?>(
-        $SessionReflectionsTable.$convertermainFocusn,
+        $SessionReflectionsTable.$convertermainFocus,
       );
   static const VerificationMeta _focusDetailsMeta = const VerificationMeta(
     'focusDetails',
@@ -3053,7 +3056,7 @@ class $SessionReflectionsTable extends SessionReflections
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<ReflectionProgress?>(
-        $SessionReflectionsTable.$converterprogressn,
+        $SessionReflectionsTable.$converterprogress,
       );
   static const VerificationMeta _whatWentWellMeta = const VerificationMeta(
     'whatWentWell',
@@ -3204,19 +3207,19 @@ class $SessionReflectionsTable extends SessionReflections
         DriftSqlType.string,
         data['${effectivePrefix}session_id'],
       )!,
-      feeling: $SessionReflectionsTable.$converterfeelingn.fromSql(
+      feeling: $SessionReflectionsTable.$converterfeeling.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}feeling'],
         ),
       ),
-      fitness: $SessionReflectionsTable.$converterfitnessn.fromSql(
+      fitness: $SessionReflectionsTable.$converterfitness.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}fitness'],
         ),
       ),
-      mainFocus: $SessionReflectionsTable.$convertermainFocusn.fromSql(
+      mainFocus: $SessionReflectionsTable.$convertermainFocus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}main_focus'],
@@ -3226,7 +3229,7 @@ class $SessionReflectionsTable extends SessionReflections
         DriftSqlType.string,
         data['${effectivePrefix}focus_details'],
       ),
-      progress: $SessionReflectionsTable.$converterprogressn.fromSql(
+      progress: $SessionReflectionsTable.$converterprogress.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}progress'],
@@ -3260,30 +3263,22 @@ class $SessionReflectionsTable extends SessionReflections
     return $SessionReflectionsTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<ReflectionFeeling, String, String>
-  $converterfeeling = const EnumNameConverter<ReflectionFeeling>(
+  static JsonTypeConverter2<ReflectionFeeling?, String?, String?>
+  $converterfeeling = const NullableTolerantEnumConverter<ReflectionFeeling>(
     ReflectionFeeling.values,
   );
-  static JsonTypeConverter2<ReflectionFeeling?, String?, String?>
-  $converterfeelingn = JsonTypeConverter2.asNullable($converterfeeling);
-  static JsonTypeConverter2<ReflectionFitness, String, String>
-  $converterfitness = const EnumNameConverter<ReflectionFitness>(
+  static JsonTypeConverter2<ReflectionFitness?, String?, String?>
+  $converterfitness = const NullableTolerantEnumConverter<ReflectionFitness>(
     ReflectionFitness.values,
   );
-  static JsonTypeConverter2<ReflectionFitness?, String?, String?>
-  $converterfitnessn = JsonTypeConverter2.asNullable($converterfitness);
-  static JsonTypeConverter2<ReflectionFocus, String, String>
-  $convertermainFocus = const EnumNameConverter<ReflectionFocus>(
+  static JsonTypeConverter2<ReflectionFocus?, String?, String?>
+  $convertermainFocus = const NullableTolerantEnumConverter<ReflectionFocus>(
     ReflectionFocus.values,
   );
-  static JsonTypeConverter2<ReflectionFocus?, String?, String?>
-  $convertermainFocusn = JsonTypeConverter2.asNullable($convertermainFocus);
-  static JsonTypeConverter2<ReflectionProgress, String, String>
-  $converterprogress = const EnumNameConverter<ReflectionProgress>(
+  static JsonTypeConverter2<ReflectionProgress?, String?, String?>
+  $converterprogress = const NullableTolerantEnumConverter<ReflectionProgress>(
     ReflectionProgress.values,
   );
-  static JsonTypeConverter2<ReflectionProgress?, String?, String?>
-  $converterprogressn = JsonTypeConverter2.asNullable($converterprogress);
 }
 
 class SessionReflectionRow extends DataClass
@@ -3318,17 +3313,17 @@ class SessionReflectionRow extends DataClass
     map['session_id'] = Variable<String>(sessionId);
     if (!nullToAbsent || feeling != null) {
       map['feeling'] = Variable<String>(
-        $SessionReflectionsTable.$converterfeelingn.toSql(feeling),
+        $SessionReflectionsTable.$converterfeeling.toSql(feeling),
       );
     }
     if (!nullToAbsent || fitness != null) {
       map['fitness'] = Variable<String>(
-        $SessionReflectionsTable.$converterfitnessn.toSql(fitness),
+        $SessionReflectionsTable.$converterfitness.toSql(fitness),
       );
     }
     if (!nullToAbsent || mainFocus != null) {
       map['main_focus'] = Variable<String>(
-        $SessionReflectionsTable.$convertermainFocusn.toSql(mainFocus),
+        $SessionReflectionsTable.$convertermainFocus.toSql(mainFocus),
       );
     }
     if (!nullToAbsent || focusDetails != null) {
@@ -3336,7 +3331,7 @@ class SessionReflectionRow extends DataClass
     }
     if (!nullToAbsent || progress != null) {
       map['progress'] = Variable<String>(
-        $SessionReflectionsTable.$converterprogressn.toSql(progress),
+        $SessionReflectionsTable.$converterprogress.toSql(progress),
       );
     }
     if (!nullToAbsent || whatWentWell != null) {
@@ -3392,17 +3387,17 @@ class SessionReflectionRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SessionReflectionRow(
       sessionId: serializer.fromJson<String>(json['sessionId']),
-      feeling: $SessionReflectionsTable.$converterfeelingn.fromJson(
+      feeling: $SessionReflectionsTable.$converterfeeling.fromJson(
         serializer.fromJson<String?>(json['feeling']),
       ),
-      fitness: $SessionReflectionsTable.$converterfitnessn.fromJson(
+      fitness: $SessionReflectionsTable.$converterfitness.fromJson(
         serializer.fromJson<String?>(json['fitness']),
       ),
-      mainFocus: $SessionReflectionsTable.$convertermainFocusn.fromJson(
+      mainFocus: $SessionReflectionsTable.$convertermainFocus.fromJson(
         serializer.fromJson<String?>(json['mainFocus']),
       ),
       focusDetails: serializer.fromJson<String?>(json['focusDetails']),
-      progress: $SessionReflectionsTable.$converterprogressn.fromJson(
+      progress: $SessionReflectionsTable.$converterprogress.fromJson(
         serializer.fromJson<String?>(json['progress']),
       ),
       whatWentWell: serializer.fromJson<String?>(json['whatWentWell']),
@@ -3420,17 +3415,17 @@ class SessionReflectionRow extends DataClass
     return <String, dynamic>{
       'sessionId': serializer.toJson<String>(sessionId),
       'feeling': serializer.toJson<String?>(
-        $SessionReflectionsTable.$converterfeelingn.toJson(feeling),
+        $SessionReflectionsTable.$converterfeeling.toJson(feeling),
       ),
       'fitness': serializer.toJson<String?>(
-        $SessionReflectionsTable.$converterfitnessn.toJson(fitness),
+        $SessionReflectionsTable.$converterfitness.toJson(fitness),
       ),
       'mainFocus': serializer.toJson<String?>(
-        $SessionReflectionsTable.$convertermainFocusn.toJson(mainFocus),
+        $SessionReflectionsTable.$convertermainFocus.toJson(mainFocus),
       ),
       'focusDetails': serializer.toJson<String?>(focusDetails),
       'progress': serializer.toJson<String?>(
-        $SessionReflectionsTable.$converterprogressn.toJson(progress),
+        $SessionReflectionsTable.$converterprogress.toJson(progress),
       ),
       'whatWentWell': serializer.toJson<String?>(whatWentWell),
       'whatCouldBeImproved': serializer.toJson<String?>(whatCouldBeImproved),
@@ -3653,17 +3648,17 @@ class SessionReflectionsCompanion
     }
     if (feeling.present) {
       map['feeling'] = Variable<String>(
-        $SessionReflectionsTable.$converterfeelingn.toSql(feeling.value),
+        $SessionReflectionsTable.$converterfeeling.toSql(feeling.value),
       );
     }
     if (fitness.present) {
       map['fitness'] = Variable<String>(
-        $SessionReflectionsTable.$converterfitnessn.toSql(fitness.value),
+        $SessionReflectionsTable.$converterfitness.toSql(fitness.value),
       );
     }
     if (mainFocus.present) {
       map['main_focus'] = Variable<String>(
-        $SessionReflectionsTable.$convertermainFocusn.toSql(mainFocus.value),
+        $SessionReflectionsTable.$convertermainFocus.toSql(mainFocus.value),
       );
     }
     if (focusDetails.present) {
@@ -3671,7 +3666,7 @@ class SessionReflectionsCompanion
     }
     if (progress.present) {
       map['progress'] = Variable<String>(
-        $SessionReflectionsTable.$converterprogressn.toSql(progress.value),
+        $SessionReflectionsTable.$converterprogress.toSql(progress.value),
       );
     }
     if (whatWentWell.present) {

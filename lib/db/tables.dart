@@ -15,10 +15,12 @@ import 'package:drift/drift.dart';
 import '../domain/equipment.dart';
 import '../domain/session.dart';
 import '../domain/session_reflection.dart';
+import 'enum_converters.dart';
 import 'equipment_type_converter.dart';
 
 // Re-exported for the generated `database.g.dart`, which references
-// the converter and imports this file.
+// the converters and imports this file.
+export 'enum_converters.dart';
 export 'equipment_type_converter.dart';
 
 /// Row data class is `EquipmentProfileRow` to avoid colliding with the
@@ -123,7 +125,14 @@ class Arrows extends Table {
   IntColumn get spot => integer().withDefault(const Constant(0))();
   RealColumn get x => real().nullable()();
   RealColumn get y => real().nullable()();
-  TextColumn get source => textEnum<ArrowSource>()();
+  TextColumn get source => text().map(
+    const TolerantEnumConverter<ArrowSource>(
+      ArrowSource.values,
+      // Conservative: an unknown future provenance must not be
+      // counted as machine-recognized.
+      ArrowSource.manual,
+    ),
+  )();
 
   /// Recognition engine id (`RecognitionEngineId.name`) for
   /// recognized/corrected arrows; null when manually scored.
@@ -154,11 +163,35 @@ class Photos extends Table {
 @DataClassName('SessionReflectionRow')
 class SessionReflections extends Table {
   TextColumn get sessionId => text()();
-  TextColumn get feeling => textEnum<ReflectionFeeling>().nullable()();
-  TextColumn get fitness => textEnum<ReflectionFitness>().nullable()();
-  TextColumn get mainFocus => textEnum<ReflectionFocus>().nullable()();
+  TextColumn get feeling => text()
+      .map(
+        const NullableTolerantEnumConverter<ReflectionFeeling>(
+          ReflectionFeeling.values,
+        ),
+      )
+      .nullable()();
+  TextColumn get fitness => text()
+      .map(
+        const NullableTolerantEnumConverter<ReflectionFitness>(
+          ReflectionFitness.values,
+        ),
+      )
+      .nullable()();
+  TextColumn get mainFocus => text()
+      .map(
+        const NullableTolerantEnumConverter<ReflectionFocus>(
+          ReflectionFocus.values,
+        ),
+      )
+      .nullable()();
   TextColumn get focusDetails => text().nullable()();
-  TextColumn get progress => textEnum<ReflectionProgress>().nullable()();
+  TextColumn get progress => text()
+      .map(
+        const NullableTolerantEnumConverter<ReflectionProgress>(
+          ReflectionProgress.values,
+        ),
+      )
+      .nullable()();
   TextColumn get whatWentWell => text().nullable()();
   TextColumn get whatCouldBeImproved => text().nullable()();
   TextColumn get notes => text().nullable()();
