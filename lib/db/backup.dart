@@ -24,7 +24,6 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 
 import '../photos/photo_store.dart';
@@ -244,7 +243,7 @@ Future<BackupManifest> restoreBackup({
   AppDatabase? validation;
   try {
     await scratch.writeAsBytes(_bytesOf(databaseEntry), flush: true);
-    validation = AppDatabase.connect(NativeDatabase(scratch));
+    validation = AppDatabase.file(scratch);
     // A query that must parse — catches non-SQLite bytes where the
     // lazy open alone would not.
     await validation.customSelect('SELECT count(*) FROM sqlite_master').get();

@@ -30,6 +30,10 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.connect(super.connection);
 
+  /// A file-backed database with the app's connection invariants
+  /// applied before drift opens or migrates it.
+  AppDatabase.file(File file) : super(_openFile(file));
+
   @override
   int get schemaVersion => 11;
 
@@ -108,7 +112,17 @@ class AppDatabase extends _$AppDatabase {
     return File(p.join(dir.path, 'archery_scorer.sqlite'));
   }
 
+  static NativeDatabase _openFile(File file) {
+    return NativeDatabase(
+      file,
+      // Foreign keys are opt-in per SQLite connection. Set before
+      // drift opens the schema so migrations and every later write
+      // see the same enforcement.
+      setup: (database) => database.execute('PRAGMA foreign_keys = ON'),
+    );
+  }
+
   static LazyDatabase _openConnection() {
-    return LazyDatabase(() async => NativeDatabase(await defaultFile()));
+    return LazyDatabase(() async => _openFile(await defaultFile()));
   }
 }
