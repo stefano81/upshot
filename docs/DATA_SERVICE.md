@@ -10,8 +10,8 @@ nowhere else. Companion to [ROADMAP.md](ROADMAP.md) (Track C) and
 [DESIGN.md](DESIGN.md) "Decided"; the training contingency is
 [TRAINING.md](TRAINING.md), whose "The pipeline the tasks live in"
 section describes the end-to-end flow — app stages through corpus
-to the returned engine. Provider free tiers verified
-2026-12-16.
+to the returned engine. Provider free-tier assumptions are listed
+below.
 
 ## Principles
 
@@ -41,24 +41,24 @@ to the returned engine. Provider free tiers verified
   ~$5/month of R2 — an adoption-funded problem that shrinks as the
   model improves and correction uploads decay.
 - **Open source end-to-end.** Worker and training code live in this
-  repo. The official instance is the default endpoint; self-hosting
-  the same code on another Cloudflare account is possible by
-  construction (a configurable endpoint in the app is deliberately
-  deferred — see Open decisions).
+  repo. The official instance is the reference deployment; the app
+  itself has no built-in endpoint. Self-hosting the same code on
+  another Cloudflare account is possible by construction (a
+  configurable endpoint in the app is deliberately deferred — see Open
+  decisions).
 
-The official instance (**#53, decided 2026-12-18**):
+The official instance (#53):
 `https://archery-scorer-collect.stefanob.workers.dev` — the
 workers.dev subdomain, not a custom domain. Free, zero extra
 moving parts (routing default-on, TLS automatic), rename-stable
 while script and account subdomain stay put; the custom domain's
 exit optionality was weighed and deferred, not rejected — a domain
 can layer on later while the workers.dev route keeps answering,
-so outstanding QRs never strand. ~~The URL is the app's built-in
-default~~ (**fell 2026-12-21**: the app carries no built-in
-endpoint — the QR delivers the URL, making the handoff the
-invitation; the operator's scripts still default to this
-instance). `GET /v1/health`
-answered 200 at it on 2026-12-18.
+so outstanding QRs never strand. The URL is not the app's built-in
+default: the app carries no built-in endpoint — the QR delivers the
+URL, making the handoff the invitation; the operator's scripts still
+default to this instance. `GET /v1/health` is the instance's
+unauthenticated health check.
 
 ## What is collected: the run record
 
@@ -254,8 +254,8 @@ labeling or eval-only, never raw into training.
 
 - Opt-in setting, off by default; the consent text names private
   training and evaluation only — no public dataset publication.
-  The v3 wording (2026-12-25, #142) supersedes the operator's
-  2026-12-18 text (#43). All non-English locales fall back to the
+  The v3 wording (#142) supersedes the operator's
+  earlier text (#43). All non-English locales fall back to the
   English consent until a native review lands; an unreviewed
   translation of a binding consent statement is a compliance risk,
   not a convenience (#51/#58). Material changes bump
@@ -269,7 +269,7 @@ labeling or eval-only, never raw into training.
 - Consent is tracked by receipt, not by a third party: the app
   records the text version and timestamp at agree-time, and signed
   uploads carry them — the D1 row / run-record envelope is the
-  controller's proof (DESIGN.md "Decided", 2026-12-18).
+  controller's proof (DESIGN.md "Decided").
 - Everything a device uploads lives under server-derived prefixes
   (`runs/<deviceId>/…`, `quarantine/<deviceId>/…`,
   `corpus/<deviceId>/…`, and legacy `imgs/<deviceId>/…`): deletion
@@ -277,7 +277,7 @@ labeling or eval-only, never raw into training.
   audit — no email, no account, GDPR-friendly by construction.
 - Lifecycle rules expire unreviewed quarantine artifacts after
   30 days and approved corpus artifacts after 90 days (the
-  original 2026-12-18 rule, now on `corpus/`); label JSON (KBs) is
+  original rule, now scoped to `corpus/`); label JSON (KBs) is
   kept.
 - No public dataset: contributed images and records stay in the
   operator-controlled private corpus for training and evaluation;
@@ -300,9 +300,9 @@ labeling or eval-only, never raw into training.
 
 1. **App bearer token** — `Authorization: Bearer`, value is the
    Worker secret `APP_TOKEN`, baked per release, rotatable
-   (secret + app update). The coarse gate, as decided 2026-12-15.
+   (secret + app update). The coarse gate.
 
-   **Rotation (#54, 2026-12-18).** Release builds carry the token
+   **Rotation (#54).** Release builds carry the token
    via `--dart-define=UPSHOT_APP_TOKEN` from the release
    workflow's secret; dev builds keep the manual field; a missing
    secret fails the release workflow loudly, never ships a
@@ -354,16 +354,15 @@ labeling or eval-only, never raw into training.
    verified working; Dart side: `package:cryptography`, pure Dart
    is fine at this volume.)
 
-Bearer-only registration was **superseded 2026-12-17**
-(pre-deployment security review): it admits unlimited synthetic
+Bearer-only registration is **superseded** (pre-deployment security
+review): it admits unlimited synthetic
 devices, each with its own daily quota, so a token holder can trip
 the budget fuse — an availability DoS of junk-within-caps. The
-design that replaced it is the enrollment procedure below — its
-worker half landed 2026-12-18 (two-door register, status polling,
-admin surface); the app-side enrollment UX is what still gates
-real traffic.
+design that replaced it is the enrollment procedure below:
+two-door register, status polling, and the admin surface. The
+app-side enrollment UX is what still gates real traffic.
 
-## Enrollment procedure (decided 2026-12-18)
+## Enrollment procedure
 
 Principles: join permission (the enrollment credential) and data
 identity (the Ed25519 keypair) are different credentials, and the
@@ -401,7 +400,7 @@ at rest, so a D1 leak reveals no live codes. Single-use, expiring
 `used_by` records the deviceId for audit. Codes are pure
 transport: the app reads them from a QR (#35) or types them.
 
-**QR payload** (2026-12-18, #52 — supersedes the no-URL decision
+**QR payload** (#52 — supersedes the no-URL decision
 above and #35's "code string only"): the QR carries a versioned
 JSON envelope `{"v":1,"code":"…","url":"https://…"}` — the scan is
 the full bootstrap, endpoint + code, nothing typed. Bare codes
@@ -415,16 +414,15 @@ otherwise point the device's contributions at an attacker's
 endpoint, and the APP_TOKEN does not defend (the fake endpoint
 simply receives). In-person handoff at club scale is the same
 hostile-but-acceptable channel call as admin-token distribution.
-**Every** QR endpoint is confirmed once (2026-12-21, the #53
-default's fall): with no blessed domain there is no domain that
-skips the dialog. Endpoint resolution: the QR's endpoint, else
-the stored manual/dev override (the admin screen's field) —
-**no built-in default** (2026-12-21, superseding #53's): the URL
-reaches a device through the QR — the QR is the invitation — and
+**Every** QR endpoint is confirmed once: with no blessed domain
+there is no domain that skips the dialog. Endpoint resolution: the
+QR's endpoint, else the stored manual/dev override (the admin
+screen's field) — **no built-in default**: the URL reaches a device
+through the QR — the QR is the invitation — and
 a device that received neither has nowhere to send and sends
 nothing (the upload pass is a no-op, the doors explain). The
 official instance's URL still exists and still names itself in
-operator-minted QRs; what fell is only its bake into the app.
+operator-minted QRs; the app simply no longer bakes it in.
 Minting composes the envelope at mint time from
 {code, the endpoint the mint ran against} — a code minted on
 service A does not exist on service B, so the QR must keep naming
@@ -433,7 +431,7 @@ their worker) stays noted under "Open decisions".
 
 ### Caps
 
-- Per-IP daily attempts (~50 since 2026-12-19, was ~20), keyed on
+- Per-IP daily attempts (~50), keyed on
   `HMAC-SHA256(OPERATOR_TOKEN, '<UTC day>:<CF-Connecting-IP>')` — no
   raw IPs stored, no cross-day linkability, and a D1-only reader
   cannot enumerate the IPv4 space without the operator secret. The
@@ -441,7 +439,7 @@ their worker) stays noted under "Open decisions".
   the operator token re-keys the buckets and effectively resets the
   day's counters, which is acceptable for a rate limit. Bounds code
   brute-force and codeless pending-request flooding alike; a redeemed
-  enrollment code refunds its attempt (2026-12-19 review, W2: an
+  enrollment code refunds its attempt (W2: an
   authorization is not a flood — a shared-IP club enrollment evening
   must not lock out at the cap).
 - Global 100 successful enrollments (approvals) per day, a
@@ -449,8 +447,7 @@ their worker) stays noted under "Open decisions".
 - Pending rows expire and are lazily purged; failed attempts
   write nothing.
 
-### The pending request's contact path (2026-12-20; official
-### channel dropped 2026-12-21)
+### The pending request's contact path
 
 The request door's missing half: someone who randomly installs
 the app, opts in, and submits keylessly has no way to know a
@@ -460,7 +457,7 @@ the app's pending state shows a contact button only when one is
 configured — fetched against the endpoint the request went to,
 only after the request exists; the launcher takes http(s) only.
 
-**The official instance serves none** (2026-12-21): every
+**The official instance serves none**: every
 candidate channel loses to the consent text — "no account, email
 address or name … nothing else leaves your phone". Public
 issues publish a GitHub-identity ↔ participation link; email
@@ -493,10 +490,8 @@ to codes and pending enrollments — no user-data read, no deletion:
 - **Promoted devices** — an existing admin promotes a registered
   device by deviceId; the device's own Ed25519 signature plus a
   promotion secret minted at promotion then authorize admin calls.
-  Two factors since 2026-12-21 (a report that evening: the
-  promoted phone showed the admin tile but could act only with a
-  pasted operator token — the app never wired the signature door):
-  the keypair proves the device, the secret the operator's grant.
+  Two factors: the keypair proves the device, the secret the
+  operator's grant.
   A misdirected promotion row is inert until the handoff
   completes, and the enrollment keypair — which also signs run
   uploads — alone is no longer an admin credential. This
@@ -522,36 +517,35 @@ or bypasses the promotion second factor. `admins.created_by` and
 `admin:<id>`); rows predating the columns stay NULL rather than
 being attributed to the wrong actor.
 App side: the admin section (code generation + QR display,
-pending approvals, promotion) landed 2026-12-18. Its settings
+pending approvals, promotion). Its settings
 entry shows only on devices the service itself verifies as
 admins (#49): `GET /v1/admin/me` against the stored token or the
 device's signature plus stored promotion secret — no credentials
 means no entry and no request, last-known state persists across
 an offline cold start, and a 401 re-hides. The screen's actions
-speak both doors (2026-12-21): the typed token when present (the
+speak both doors: the typed token when present (the
 gate's precedence), else the signature plus the secret. Reach-
 ability, not a boundary: the Worker's own auth was always the
 gate; this replaces #46's developer-mode placement for the
 entry, and #50 then took the consent half first-class —
-dissolving that section — until 2026-12-20 re-gated the
-consent/enrollment section behind developer mode (placement
-only, both directions; stored consent untouched).
+dissolving that section — the consent/enrollment section is
+re-gated behind developer mode (placement only, both directions;
+stored consent untouched).
 
-Operator utilities (2026-12-20): `service/worker`'s
+Operator utilities: `service/worker`'s
 `npm run promote -- <deviceId> [--endpoint <url>]` wraps the
 bootstrap promote — the OPERATOR_TOKEN from the environment (the
 production secret) or the local `.dev.vars` (warned when aimed at
-a non-local endpoint). The single POST is promote-and-mint
-(2026-12-21): 201 promotes, 200 upgrades a secretless legacy row
-in place, and 409 reports a device that already holds a secret —
-one row per device by construction, rotation stays revoke-admin +
-re-promote, and the minted secret prints exactly once for the
-typed handoff. `npm run enroll-qr -- [count] [--endpoint <url>]
+a non-local endpoint). The single POST is promote-and-mint: 201
+promotes, 200 upgrades a secretless legacy row in place, and 409
+reports a device that already holds a secret — one row per device by
+construction, rotation stays revoke-admin + re-promote, and the minted
+secret prints exactly once for the typed handoff. `npm run enroll-qr -- [count] [--endpoint <url>]
 [--ttl <s>] [--png <dir>]` mints codes and renders their QRs —
 the same mint + v1-envelope composition the app's admin screen
 performs, runnable from a laptop (terminal render, plus
 printable PNGs with `--png`); the shared script plumbing lives in
-`scripts/shared.ts`. The approval workflow (2026-12-21):
+`scripts/shared.ts`. The approval workflow:
 `npm run pending` lists the codeless door's queue (id prefix,
 platform, app version, age, expiry), and `npm run approve|reject
 -- <deviceId or unique prefix>` decides — the prefix resolves
@@ -561,12 +555,12 @@ decision: `/v1/admin/me` carries `pendingEnrollments`, the
 settings admin tile shows the number, the list and the decision
 live here.
 
-The one-command surface (#120, 2026-12-25): `npm run admin --
+The one-command surface (#120): `npm run admin --
 <command>` dispatches every operator command — `pending`,
 `approve`, `reject`, `promote`, `purge-enrollments`, `enroll-qr`,
-`review`, `export`, `recompute-fuse` — plus `status` and `verify`; the standalone
-npm aliases remain as
-shortcuts to the same implementations. `status` is the one-glance
+`review`, `export`, `recompute-fuse` — plus `status` and `verify`;
+the standalone npm aliases remain as shortcuts to the same
+implementations. `status` is the one-glance
 view: pending enrollments, the exportable corpus, what a previous
 export's manifest is missing (`--out <dir>`), the budget fuse, and
 the export cadence — how many `corpus/` images expire records-only
@@ -583,7 +577,7 @@ output trees are created 0700/0600 with symlink components refused
 below the output root; and untrusted fields are stripped of control
 characters before terminal output.
 
-**Deferred with trigger** (2026-12-18): passkeys and club-level
+**Deferred with trigger**: passkeys and club-level
 permissions — revisit at genuine multi-admin scale. Passkeys
 force RP-ID domain binding (which breaks on any platform move —
 the exit-optionality priority) and still need a token bootstrap;
@@ -628,8 +622,7 @@ throwaway work.
   `IMAGE_UPLOADS_DISABLED` is `true`/`1`, this endpoint answers
   `503 image_uploads_disabled` before reading the body; records,
   review, export, deletion, and health stay available (#123).
-  Sanitization
-  (2026-12-18) is a byte-level marker walk dropping APP1
+  Sanitization is a byte-level marker walk dropping APP1
   (EXIF/XMP — the GPS carriers) and COM, keeping APP0/APP2 and all
   structure verbatim; unparseable bytes are 422 — out of contract,
   and a loud canary if the app's encoder ever regresses. The
@@ -671,12 +664,12 @@ throwaway work.
   human" escape hatch when the rest is unreachable. The app
   fetches it only once a request sits pending; a self-hoster
   points it at their own channel.
-- The admin surface (`/v1/admin/*`; worker half landed 2026-12-18),
+- The admin surface (`/v1/admin/*`),
   authed by `OPERATOR_TOKEN`, a token admin, or a promoted device's
   Ed25519 signature plus its promotion secret (the `X-Admin-Secret`
-  header, checked only after the signature verifies — rows with a
-  NULL secret hash, promoted before 2026-12-21, stay
-  signature-only): `POST /v1/admin/codes` (count + TTL → the
+  header, checked only after the signature verifies — legacy rows
+  with a NULL secret hash stay signature-only): `POST /v1/admin/codes`
+  (count + TTL → the
   codes, visible exactly once), `GET /v1/admin/codes` (hashes and
   status, never the codes), `DELETE /v1/admin/codes/{codeHash}`
   (unused codes only); `GET /v1/admin/enrollments?status=…` and
@@ -695,11 +688,11 @@ throwaway work.
   `{kind:'operator'|'admin', adminId?, deviceId?,
   pendingEnrollments}`: which credential opened the door, plus the
   pending-request count the thin app shows on its settings tile
-  (2026-12-21, mirroring the pending list's filter); the app's
+  (mirroring the pending list's filter); the app's
   verified-admin gate polls it, a 401 is the hidden answer);
   `POST /v1/admin/devices/{deviceId}/revoke` (#41 — the one device
   mutation, the kill switch, with an audit trail: revoked_at +
-  revoked_by); the export triple (#108, 2026-12-23, read-only,
+  revoked_by); the export triple (#108, read-only,
   **operator-only** — the corpus is every device's photos and
   records, a broader read than the enrollment-bounded admin remit,
   so token admins and promoted devices get 403):
@@ -755,7 +748,7 @@ throwaway work.
   after; both survive the purge and later user erasure, unlike
   `image_reviews` (#119).
 
-**Design deviation (adopted 2026-12-17)**: the 2026-12-15
+**Design deviation**: the original
 decision said "presigned R2 URLs"; this design instead streams
 images through the Worker via the R2 binding. Same security
 posture — the Worker computes the key, the client cannot choose
@@ -949,7 +942,7 @@ and loads lazily in a background isolate; inference and image bytes
 never leave the device for analysis. Each artifact is assessed once
 per screener version, not once per retry.
 
-**Fixture measurement (2026-12-26).** The checked-in integration
+**Fixture measurement.** The checked-in integration
 fixtures are synthetic target art plus public-domain images; no
 private debug photo is used. This is a gate-behavior smoke set, not a
 statistical false-accept/reject estimate:
@@ -1036,7 +1029,7 @@ npx wrangler secret delete IMAGE_UPLOADS_DISABLED  # resume
 - Overflow (~150–200 archers at high correction rates): ~$5/month
   of R2 storage.
 
-## Providers (free tiers, verified 2026-12-16)
+## Providers (free tiers)
 
 | Function | Provider | Free tier | Fit |
 |---|---|---|---|
@@ -1115,7 +1108,7 @@ service/
   on PRs touching `service/`; on main, a green run then deploys —
   D1 migrations, `wrangler deploy`, the R2 lifecycle re-assert,
   and a health check, queued one-at-a-time via the repo's pinned
-  wrangler (`worker-ci.yml`, since 2026-12-21 — replacing the
+  wrangler (`worker-ci.yml` — replacing the
   old deploy-on-version-tags plan; the manual equivalent is the
   checklist in wrangler.toml). CI secret:
   `CLOUDFLARE_API_TOKEN`, stored on the `CloudFlare` GitHub
@@ -1130,8 +1123,8 @@ service/
   specific Worker, D1 database, and bucket.
   Bindings: `DB` (D1), `BUCKET` (R2).
 - No test depends on the official instance's availability: the
-  app suite is fake-backed end to end (no built-in endpoint since
-  the #53 default fell — nothing to dial), and the worker suite
+  app suite is fake-backed end to end (no built-in endpoint —
+  nothing to dial), and the worker suite
   runs on local workerd. Any future live smoke test against the
   official endpoint must be opt-in (env-gated), never a CI
   dependency — the instance is dev infrastructure until the
@@ -1141,90 +1134,68 @@ service/
 
 ## Milestones
 
-The single place service milestone status flips. Re-prioritized
-2026-12-17 (the flywheel track, `track/flywheel`): M1 began as
-soon as M0's contract existed, rather than after it was exercised
-— adoption is live, and remote usage only becomes corpus through
-the upload path. The service is deployed and auto-deploying since
-2026-12-21 (worker-ci: tests → migrations → deploy → lifecycle →
-health on every merge touching `service/`).
+The single place service milestone status flips. M1 began as soon as
+M0's contract existed, rather than after it was exercised — adoption
+is live, and remote usage only becomes corpus through the upload
+path. The service is deployed and auto-deploys through worker-ci:
+tests → migrations → deploy → lifecycle → health on every merge
+touching `service/`.
 
-- [x] **M0 — capture (no service), 2026-12-17.** PhotoStore sidecars with the
-      run-record schema; the outcome taxonomy distinguishes
-      moved/dismissed/missed; coverage flag; share-sheet export.
-      Pure-local; landed before any cloud existed. Recording was
-      opt-in (developer mode + a record switch, default off) until
-      #44 retired the switch — recording follows consent alone.
-- [x] **M1 — Worker skeleton**, 2026-12-17. `POST /v1/register` +
-      `POST /v1/runs` JSON-only; D1 registry + quotas; bearer auth.
-      No images yet.
-- [x] **M2 — consented upload**, 2026-12-19 (#44). Worker side
-      landed 2026-12-17:
-      `PUT /v1/runs/{runId}/image`, hash-verified against the
-      record's `photo.artifactHash`, streamed through the R2
-      binding, behind the budget fuse; server-side EXIF strip
-      landed 2026-12-18; the enrollment procedure's worker half —
-      two-door register, status polling, admin surface — landed
-      2026-12-18 (#36), and the app-side admin section the same
-      day, compile-gated out of release builds until the consent
-      flow exists. The consent setting + screen
-      landed 2026-12-18 (#43 — the operator's wording, versioned;
-      release builds gained the INTERNET permission, online by
-      consent only). Placement: #46's developer-mode section is
-      dissolved — the admin entry went to service-verified gating
-      2026-12-18 (#49 — `me` against stored credentials, no call
-      without them) and the consent/enrollment section went
-      first-class the same day (#50, placement only — a regular
-      archer can opt in without developer mode) and back behind
-      the developer-mode gate on 2026-12-20 (placement only,
-      both ways). The upload queue
-      landed 2026-12-19 (#44): the M0 record switch retired —
-      recording follows consent alone, so consented devices
-      produce sidecars; the queue enumerates them, applies the
-      upload policy (interesting runs always, clean runs a
-      deterministic ~10% subsample), fills deviceId/appVersion/
-      the consent receipt and the 1024-px artifact, and sends the
-      signed record + hash-verified image — checkpointed per
-      record on the sidecar (kill-and-resume without duplicates,
-      idempotency making even un-checkpointed retries free),
-      429s rescheduled to UTC midnight, revocation dropping
-      pending entries. The in-app delete-my-data button rides
-      #41's endpoint. Since 2026-12-26 (#121), the queue also
-      screens each exact 1024-px artifact on-device before either
-      upload call, persists the queue-local verdict in the sidecar,
-      and fails closed on block, uncertainty, or screener error.
-- [x] **M3 — data rights**, 2026-12-18 (#41). Signed
-      `DELETE /v1/data` (every prefix wiped with a stamp-first,
-      converging sweep; upload handlers re-read the device after
-      their R2 put and remove an in-flight write that raced the
-      stamp, so a 200 means gone; dead identities may still delete,
-      the right outlives revocation); the
-      device-revocation admin endpoint with its audit trail
-      (revoked_at/revoked_by); the `imgs/` lifecycle as
-      checked-in desired state (12 months at landing, cut to
-      90 days the same day).
+- [x] **M0 — capture (no service).** PhotoStore sidecars with the
+  run-record schema; the outcome taxonomy distinguishes
+  moved/dismissed/missed; coverage flag; share-sheet export.
+  Pure-local capture, independent of the cloud; recording follows
+  consent alone (#44).
+- [x] **M1 — Worker skeleton.** `POST /v1/register` +
+  `POST /v1/runs` JSON-only; D1 registry + quotas; bearer auth.
+  No images yet.
+- [x] **M2 — consented upload** (#44). The Worker accepts
+  `PUT /v1/runs/{runId}/image`, hash-verified against the record's
+  `photo.artifactHash`, streamed through the R2 binding behind the
+  budget fuse, with server-side EXIF stripping. Enrollment has two
+  doors (register, status polling, admin surface) (#36), and the
+  app-side admin section uses service-verified gating (#49 — `me`
+  against stored credentials, no call without them). The consent
+  setting and screen carry the operator's versioned wording (#43);
+  release builds have the INTERNET permission and go online by
+  consent only. The consent/enrollment section sits behind the
+  developer-mode gate (placement only). The upload queue enumerates
+  consent-produced sidecars, applies the upload policy (interesting
+  runs always, clean runs a deterministic ~10% subsample), fills
+  deviceId/appVersion/the consent receipt and the 1024-px artifact,
+  and sends the signed record + hash-verified image. Per-record
+  sidecar checkpoints make retries kill-safe and idempotent; 429s
+  reschedule to UTC midnight, and revocation drops pending entries.
+  The in-app delete-my-data button rides #41's endpoint. The queue
+  screens each exact 1024-px artifact on-device before either upload
+  call (#121), persists the queue-local verdict in the sidecar, and
+  fails closed on block, uncertainty, or screener error.
+- [x] **M3 — data rights** (#41). Signed `DELETE /v1/data` (every
+  prefix wiped with a stamp-first, converging sweep; upload handlers
+  re-read the device after their R2 put and remove an in-flight write
+  that raced the stamp, so a 200 means gone; dead identities may still
+  delete, the right outlives revocation); the device-revocation admin
+  endpoint with its audit trail (`revoked_at`/`revoked_by`); the `imgs/`
+  lifecycle as checked-in desired state (90 days).
 - [ ] **M4 — first refinement.** Export → local train → eval
-      report against held-out corrections + taps. Even a small
-      corpus exercises the loop end-to-end. The export half landed
-      2026-12-23 (#108): the admin surface's read-only export
-      endpoints plus the operator CLI (`npm run export`) produce a
-      hash-verified local corpus whose manifest says complete,
-      records-only (image past the 90-day lifecycle, still awaiting
-      review, or never uploaded), or quarantined per run. The
-      corpus boundary landed 2026-12-23 (#122): uploads go to
-      `quarantine/`, export reads only `corpus/`, and the
-      operator-only review surface (`npm run review`) promotes,
-      rejects, and audits decisions; legacy `imgs/` objects are
-      reviewable but never exported directly. Incident controls landed
-      2026-12-23 (#123): the image-only kill switch, the
-      operator-only device purge, and the admission/runbook policy.
-      The operator CLI consolidated 2026-12-25 (#120): `npm run
-      admin -- <command>` dispatches every operator command,
-      `status` adds the one-glance view (pending, corpus, fuse,
-      export cadence), and `verify` re-checks a local corpus
-      offline; the standalone npm aliases remain. The train → eval
-      half stays trigger-gated, paced by what the corpus actually
-      holds.
+  report against held-out corrections + taps. Even a small corpus
+  exercises the loop end-to-end. The export half (#108) is the admin
+  surface's read-only export endpoints plus the operator CLI
+  (`npm run export`), producing a hash-verified local corpus whose
+  manifest says complete, records-only (image past the 90-day
+  lifecycle, still awaiting review, or never uploaded), or
+  quarantined per run. The corpus boundary (#122) sends uploads to
+  `quarantine/`, lets export read only `corpus/`, and provides the
+  operator-only review surface (`npm run review`) to promote, reject,
+  and audit decisions; legacy `imgs/` objects are reviewable but never
+  exported directly. Incident controls (#123) include the image-only
+  kill switch, the operator-only device purge, and the
+  admission/runbook policy. The operator CLI (#120) dispatches every
+  operator command through `npm run admin -- <command>`; `status`
+  adds the one-glance view (pending, corpus, fuse, export cadence),
+  and `verify` re-checks a local corpus offline. The standalone npm
+  aliases remain. The train → eval half stays trigger-gated, paced by
+  what the corpus actually holds.
 
 ## Open decisions
 
