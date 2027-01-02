@@ -172,10 +172,11 @@ scorer consume.
 
 ## Why the tools exist (one paragraph)
 
-The 2026-12-16 session: the blob engines passed every synthetic test
-and failed every real photo — clustered holes merged into blobs the
-area filter rejected, creases fired the light sign, and the
-rim-seeking auto-calibration found nothing on dim indoor shots. None
+The tools grew out of a debugging session in which the blob engines
+passed every synthetic test and failed every real photo — clustered
+holes merged into blobs the area filter rejected, creases fired the
+light sign, and the rim-seeking auto-calibration found nothing on dim
+indoor shots. None
 of that was visible without per-stage numbers (console) and annotated
 overlays (eyeballs). The tools are the permanent version of that
 debugging setup: numbers for whoever reads logs, pictures for whoever
