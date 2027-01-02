@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import 'settings_group.dart';
+import 'system_insets.dart';
 
 /// A brand mark from assets/icons/ (provenance in that directory's
 /// README), tinted by the surrounding [IconTheme] — the same
@@ -116,7 +117,10 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aboutTitle)),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: withSystemBottomInset(
+          context,
+          const EdgeInsets.only(bottom: 16),
+        ),
         children: [
           SettingsSection(
             children: [

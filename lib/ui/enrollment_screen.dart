@@ -52,6 +52,7 @@ import '../service/transport.dart';
 import 'qr_scan_screen.dart';
 import 'session_controller.dart';
 import 'settings_group.dart';
+import 'system_insets.dart';
 
 class EnrollmentScreen extends ConsumerStatefulWidget {
   const EnrollmentScreen({super.key});
@@ -522,7 +523,10 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           if (_working) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: withSystemBottomInset(
+                context,
+                const EdgeInsets.only(bottom: 16),
+              ),
               children: [
                 // ---- connection ----
                 SettingsSection(

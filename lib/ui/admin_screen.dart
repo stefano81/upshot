@@ -38,6 +38,7 @@ import '../service/enrollment_qr.dart';
 import '../service/transport.dart';
 import 'enrollment_qr_view.dart';
 import 'settings_group.dart';
+import 'system_insets.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
@@ -361,7 +362,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           if (_working) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: withSystemBottomInset(
+                context,
+                const EdgeInsets.only(bottom: 16),
+              ),
               children: [
                 // ---- connection ----
                 SettingsSection(

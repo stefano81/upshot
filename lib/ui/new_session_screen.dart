@@ -14,6 +14,7 @@ import 'equipment_type_label.dart';
 import 'round_format.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
+import 'system_insets.dart';
 import 'units.dart';
 
 /// Common outdoor and indoor metric distances, in meters.
@@ -83,7 +84,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.newSessionTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withSystemBottomInset(context, const EdgeInsets.all(16)),
         children: [
           Row(
             children: [
@@ -282,7 +283,10 @@ class _RoundSheetState extends ConsumerState<_RoundSheet> {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: withSystemBottomInset(
+          context,
+          const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -445,7 +449,10 @@ class _FreePracticeSheetState extends ConsumerState<_FreePracticeSheet> {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: withSystemBottomInset(
+          context,
+          const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -624,7 +631,10 @@ class _BlankBaleSheetState extends ConsumerState<_BlankBaleSheet> {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: withSystemBottomInset(
+          context,
+          const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

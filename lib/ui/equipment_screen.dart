@@ -14,6 +14,7 @@ import 'equipment_icon.dart';
 import 'equipment_type_label.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
+import 'system_insets.dart';
 import 'units.dart';
 
 /// Every equipment profile, archived included — the manager's list.
@@ -55,7 +56,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         label: Text(l10n.addEquipment),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withSystemBottomInset(context, const EdgeInsets.all(16)),
         children: [
           FilterChip(
             key: const ValueKey('show-archived-filter'),

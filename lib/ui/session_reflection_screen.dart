@@ -10,6 +10,7 @@ import '../db/repository.dart';
 import '../domain/session_reflection.dart';
 import '../l10n/app_localizations.dart';
 import 'session_controller.dart';
+import 'system_insets.dart';
 
 class SessionReflectionScreen extends StatefulWidget {
   const SessionReflectionScreen({
@@ -184,7 +185,7 @@ class _SessionReflectionScreenState extends State<SessionReflectionScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withSystemBottomInset(context, const EdgeInsets.all(16)),
         children: [
           Text(
             l10n.sessionReflectionOptionalNote,
@@ -627,7 +628,7 @@ class SessionReflectionCard extends ConsumerWidget {
           builder: (context, scrollController) {
             return ListView(
               controller: scrollController,
-              padding: const EdgeInsets.all(20),
+              padding: withSystemBottomInset(context, const EdgeInsets.all(20)),
               children: [
                 Center(
                   child: Container(

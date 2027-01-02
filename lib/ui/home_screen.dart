@@ -17,6 +17,7 @@ import 'session_title.dart';
 import 'settings_controller.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
+import 'system_insets.dart';
 
 /// The landing screen when no session is active (#13): primary
 /// actions as cards — new session first, equipment and stats
@@ -72,7 +73,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withSystemBottomInset(context, const EdgeInsets.all(16)),
         children: [
           _ActionCard(
             tapKey: const ValueKey('home-new-session'),

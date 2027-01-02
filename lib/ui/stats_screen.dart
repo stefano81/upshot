@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import 'impact_density_view.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
+import 'system_insets.dart';
 import 'units.dart';
 
 /// Cross-session statistics: overview tiles, average-per-arrow trends
@@ -88,7 +89,7 @@ class _StatsBodyState extends ConsumerState<_StatsBody> {
     final total = scored.fold(0, (sum, session) => sum + session.stats.total);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: withSystemBottomInset(context, const EdgeInsets.all(16)),
       children: [
         if (scored.isNotEmpty) ...[
           Row(

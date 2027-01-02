@@ -25,6 +25,7 @@ import 'photo_scoring_help.dart';
 import 'session_controller.dart';
 import 'settings_controller.dart';
 import 'settings_group.dart';
+import 'system_insets.dart';
 import 'wa_colors.dart';
 
 /// Recognition provider settings: which engine proposes arrows, how
@@ -253,7 +254,10 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: settingsAsync.maybeWhen(
         data: (settings) => ListView(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: withSystemBottomInset(
+            context,
+            const EdgeInsets.only(bottom: 16),
+          ),
           children: [
             // A bare group: the tile is the entry, and the screen
             // it pushes names itself in its app bar.
