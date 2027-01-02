@@ -187,7 +187,7 @@ dart run tool/app_icon/generate.dart --install .
 ## Documentation
 
 - [docs/DESIGN.md](docs/DESIGN.md) — requirements, data model,
-  architecture, and the decided-design log
+  architecture, and the design decision record
 - [docs/DATA_SERVICE.md](docs/DATA_SERVICE.md) — the collection
   service: topology, run-record contract, enrollment, milestones
 - [docs/TRAINING.md](docs/TRAINING.md) — the training contingency:
