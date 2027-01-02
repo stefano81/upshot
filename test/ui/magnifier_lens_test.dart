@@ -282,4 +282,61 @@ void main() {
       const Offset(200, 420),
     );
   });
+
+  // #203: the readout is an annotation of the lens, not magnified
+  // content — it renders from the focal, hides when the builder
+  // declines, and stays out of the photo surface's semantics
+  // exclusion (a release preview is information, not decoration).
+  testWidgets('the readout tracks the focal and survives semantics exclusion', (
+    tester,
+  ) async {
+    final focal = ValueNotifier<Offset?>(null);
+    addTearDown(focal.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 300,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  LensOverlay(
+                    focal: focal,
+                    contentSize: const Size(400, 300),
+                    size: LensSize.medium,
+                    excludeSemantics: true,
+                    readoutBuilder: (focal) =>
+                        focal.dx < 200 ? const LensReadout(label: '9') : null,
+                    child: const ColoredBox(color: Colors.red),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // No focal, no readout.
+    expect(find.byType(LensReadout), findsNothing);
+
+    focal.value = const Offset(100, 150);
+    await tester.pump();
+    expect(find.byType(LensReadout), findsOneWidget);
+    // The photo surface excluded the lens's decoration; the readout
+    // stays in the semantics tree.
+    expect(find.bySemanticsLabel('9'), findsOneWidget);
+    // The readout renders inside the lens's rect.
+    final lensRect = tester.getRect(find.byType(MagnifierLens));
+    final readoutRect = tester.getRect(find.byType(LensReadout));
+    expect(lensRect.contains(readoutRect.center), isTrue);
+
+    // The builder declined: hidden again.
+    focal.value = const Offset(250, 150);
+    await tester.pump();
+    expect(find.byType(LensReadout), findsNothing);
+  });
 }

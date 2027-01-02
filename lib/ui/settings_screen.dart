@@ -382,6 +382,18 @@ class SettingsScreen extends ConsumerWidget {
                         l10n.lensSizeDescription,
                         style: theme.textTheme.bodySmall,
                       ),
+                      // #203: the readout toggle — on by default, the
+                      // number is the point of fine-tuning.
+                      SwitchListTile(
+                        key: const ValueKey('lens-readout-toggle'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.lensReadoutTitle),
+                        subtitle: Text(l10n.lensReadoutDescription),
+                        value: settings.lensValueReadout,
+                        onChanged: (value) => ref
+                            .read(settingsProvider.notifier)
+                            .setLensValueReadout(value),
+                      ),
                     ],
                   ),
                 ),

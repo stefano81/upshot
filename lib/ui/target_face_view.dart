@@ -71,6 +71,7 @@ class TargetFaceView extends StatefulWidget {
     required this.onArrow,
     this.groupOverlay,
     this.lensSize = LensSize.large,
+    this.showValueReadout = true,
     this.markerDiameterMm = defaultImpactMarkerDiameterMm,
   });
 
@@ -106,6 +107,10 @@ class TargetFaceView extends StatefulWidget {
   /// to large.
   final LensSize lensSize;
 
+  /// Whether the lens shows its value readout (#203) — the user's
+  /// setting, on by default.
+  final bool showValueReadout;
+
   /// Equivalent arrow-shaft diameter of the impact marker, in
   /// millimetres. Equipment can override it with its own measured
   /// arrow diameter.
@@ -114,7 +119,17 @@ class TargetFaceView extends StatefulWidget {
   /// The shared placement path — the tap and the lens's release
   /// both land here, so the lens is a precise tap, nothing more.
   void _handleTap(Offset position, SpotLayout layout) {
-    // Nearest spot wins; the tap position is stored relative to it.
+    final (spot, x, y) = _spotLocal(position, layout);
+    final score = scoreArrow(face, x, y);
+    onArrow(score.value, score.isX, spot, x, y, ArrowSource.manual);
+  }
+
+  /// The spot a view-space position falls in (nearest center),
+  /// with its spot-local, face-normalized coordinates — the
+  /// mapping the tap scores through and the lens readout previews
+  /// (#203), so the two can never disagree.
+  (int, double, double) _spotLocal(Offset position, SpotLayout layout) {
+    // Nearest spot wins; the position is stored relative to it.
     var spot = 0;
     var best = double.infinity;
     for (var i = 0; i < layout.centers.length; i++) {
@@ -125,10 +140,11 @@ class TargetFaceView extends StatefulWidget {
       }
     }
     final center = layout.centers[spot];
-    final x = (position.dx - center.dx) / layout.radius;
-    final y = (position.dy - center.dy) / layout.radius;
-    final score = scoreArrow(face, x, y);
-    onArrow(score.value, score.isX, spot, x, y, ArrowSource.manual);
+    return (
+      spot,
+      (position.dx - center.dx) / layout.radius,
+      (position.dy - center.dy) / layout.radius,
+    );
   }
 
   @override
@@ -142,6 +158,25 @@ class _TargetFaceViewState extends State<TargetFaceView> {
   /// starts where the press landed. A notifier, not setState: a
   /// drag rebuilds the lens alone, never the face beneath it.
   final ValueNotifier<Offset?> _lensFocal = ValueNotifier(null);
+
+  /// The lens's readout (#203): the notation a release at the
+  /// crosshair will enter — computed through the same placement
+  /// path as the tap, so preview and placement can never disagree.
+  /// A blank bale has no scoring vocabulary (#193): nothing to say.
+  Widget? _lensReadout(SpotLayout layout, Offset focal) {
+    if (widget.face.blankBale) return null;
+    final (_, x, y) = widget._spotLocal(focal, layout);
+    final score = scoreArrow(widget.face, x, y);
+    return LensReadout(
+      label: score.notation,
+      background: score.value == 0
+          ? null
+          : faceRingColor(widget.face, score.value),
+      foreground: score.value == 0
+          ? null
+          : faceOnRingColor(widget.face, score.value),
+    );
+  }
 
   @override
   void dispose() {
@@ -198,6 +233,12 @@ class _TargetFaceViewState extends State<TargetFaceView> {
                     widget.face,
                     diameterMm: widget.markerDiameterMm,
                   ),
+                  // #203: the notation a release at the crosshair
+                  // will enter, unless the user turned the readout
+                  // off.
+                  readoutBuilder: widget.showValueReadout
+                      ? (focal) => _lensReadout(layout, focal)
+                      : null,
                   // The same painter, re-rendered: vector content,
                   // crisp at any magnification. The crosshair stays
                   // glued to the focal point even when the clamps

@@ -75,6 +75,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.languageCode,
     this.lensSize = LensSize.large,
+    this.lensValueReadout = true,
     this.impactMarkerDiameterMm = defaultImpactMarkerDiameterMm,
     this.recognitionDataConsent = false,
     this.agreedConsentTextVersion = 0,
@@ -111,6 +112,11 @@ class AppSettings {
   /// plus margin) is the default; the setting is words, the
   /// pixel mapping lives with the lens.
   final LensSize lensSize;
+
+  /// Whether the lens shows its value readout (#203): the live
+  /// score notation at the crosshair while placing arrows. On by
+  /// default — the number is the point of fine-tuning.
+  final bool lensValueReadout;
 
   /// Equivalent arrow-shaft diameter for impact markers, in
   /// millimetres. Used when the session's equipment profile has no
@@ -182,6 +188,7 @@ class AppSettings {
     UnitSystem? unitSystem,
     ThemeMode? themeMode,
     LensSize? lensSize,
+    bool? lensValueReadout,
     double? impactMarkerDiameterMm,
     bool? recognitionDataConsent,
     int? agreedConsentTextVersion,
@@ -195,6 +202,7 @@ class AppSettings {
     unitSystem: unitSystem ?? this.unitSystem,
     themeMode: themeMode ?? this.themeMode,
     lensSize: lensSize ?? this.lensSize,
+    lensValueReadout: lensValueReadout ?? this.lensValueReadout,
     impactMarkerDiameterMm:
         impactMarkerDiameterMm ?? this.impactMarkerDiameterMm,
     recognitionDataConsent:
@@ -217,6 +225,7 @@ class AppSettings {
     themeMode: themeMode,
     languageCode: code,
     lensSize: lensSize,
+    lensValueReadout: lensValueReadout,
     impactMarkerDiameterMm: impactMarkerDiameterMm,
     recognitionDataConsent: recognitionDataConsent,
     agreedConsentTextVersion: agreedConsentTextVersion,
@@ -280,6 +289,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _themeKey = 'app.theme';
   static const _languageKey = 'app.language';
   static const _lensSizeKey = 'scoring.lensSize';
+  static const _lensValueReadoutKey = 'scoring.lensValueReadout';
   static const _impactMarkerDiameterKey = 'scoring.impactMarkerDiameterMm';
   static const _consentKey = 'recognition.dataConsent';
   static const _consentVersionKey = 'recognition.consentTextVersion';
@@ -330,6 +340,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       lensSize:
           LensSize.values.asNameMap()[prefs.getString(_lensSizeKey)] ??
           LensSize.large,
+      lensValueReadout: prefs.getBool(_lensValueReadoutKey) ?? true,
       impactMarkerDiameterMm:
           prefs.getDouble(_impactMarkerDiameterKey) ??
           defaultImpactMarkerDiameterMm,
@@ -375,6 +386,14 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> setLensSize(LensSize lensSize) => _mutate(
     (settings) => settings.copyWith(lensSize: lensSize),
     (prefs) => prefs.setString(_lensSizeKey, lensSize.name),
+  );
+
+  /// Sets whether the lens shows its value readout (#203): the
+  /// live notation at the crosshair while placing arrows. On by
+  /// default.
+  Future<void> setLensValueReadout(bool value) => _mutate(
+    (settings) => settings.copyWith(lensValueReadout: value),
+    (prefs) => prefs.setBool(_lensValueReadoutKey, value),
   );
 
   /// Sets the equivalent arrow-shaft diameter used for impact

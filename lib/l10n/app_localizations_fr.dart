@@ -115,6 +115,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'La taille du cercle de la loupe lorsque vous placez des flèches avec un appui long.';
 
   @override
+  String get lensReadoutTitle => 'Aperçu du score';
+
+  @override
+  String get lensReadoutDescription =>
+      'Lorsque vous placez des flèches avec la loupe, affiche le score qui sera enregistré au relâchement.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

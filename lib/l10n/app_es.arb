@@ -22,6 +22,8 @@
   "lensSizeLarge": "Grande",
   "lensSizeExtraLarge": "Muy grande",
   "lensSizeDescription": "El tamaño del círculo de la lupa al colocar flechas con una pulsación larga.",
+  "lensReadoutTitle": "Vista previa de puntuación",
+  "lensReadoutDescription": "Al colocar flechas con la lupa, muestra la puntuación que se registrará al soltar.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

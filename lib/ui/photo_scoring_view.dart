@@ -26,6 +26,7 @@ import '../recognition/sheet_calibration.dart';
 import '../recognition/target_selection.dart';
 import 'impact_marker.dart';
 import 'magnifier_lens.dart';
+import 'wa_colors.dart';
 
 /// Tap-to-score on the end photo, with perspective correction and
 /// recognition proposals (docs/DESIGN.md, "Input strategy").
@@ -104,6 +105,7 @@ class PhotoScoringView extends StatefulWidget {
     this.recordRuns = false,
     this.runWork = _runInIsolate,
     this.lensSize = LensSize.large,
+    this.showValueReadout = true,
     this.markerDiameterMm = defaultImpactMarkerDiameterMm,
     required this.onArrow,
     this.onRunSnapshot,
@@ -161,6 +163,10 @@ class PhotoScoringView extends StatefulWidget {
   /// The long-press lens's size — the user's setting, defaulting
   /// to large.
   final LensSize lensSize;
+
+  /// Whether the lens shows its value readout (#203) — the user's
+  /// setting, on by default.
+  final bool showValueReadout;
 
   /// Equivalent arrow-shaft diameter of the impact marker, in
   /// millimetres.
@@ -911,12 +917,11 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
     }
   }
 
-  void _handleScoringTap(Offset position) {
-    // #103's block: the mismatch state owns its exits — the panel's
-    // recalibrate or score-without-photo — and a tap through the
-    // rejected calibration is not one of them. Production only;
-    // the developer gate keeps taps live for debugging.
-    if (_mismatchBlocked) return;
+  /// The proposal a release at [position] would snap to, and
+  /// whether it sits on a known hole (promotable) — the shared
+  /// half of the scoring tap and the lens readout (#203), so the
+  /// preview names exactly what the release will do.
+  (ArrowCandidate, bool)? _snapTarget(Offset position) {
     // Snap to the nearest proposal within one hole diameter (the
     // hole-matching tolerance) — deliberately generous so proposals
     // are easy to hit.
@@ -940,19 +945,15 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
         promote = true;
       }
     }
-    if (target != null) {
-      _confirm(
-        target,
-        promote ? ArrowSource.corrected : ArrowSource.recognized,
-      );
-      return;
-    }
+    return target == null ? null : (target, promote);
+  }
 
-    // A tap away from every proposal positions an arrow by hand —
-    // on a multi-spot face, the spot whose calibrated face the tap
-    // lands nearest (its center at that face's origin).
-    final display = _display!;
-    final pixel = display.toPixel(position);
+  /// The hand-placement mapping for a view-space position away
+  /// from every proposal: the nearest calibrated spot's frame and
+  /// its face-normalized coordinates — shared by the scoring tap
+  /// and the lens readout (#203).
+  (int, double, double) _handPlacement(Offset position) {
+    final pixel = _display!.toPixel(position);
     var spot = 0;
     var bestRadial = double.infinity;
     for (var i = 0; i < _spotHomographies!.length; i++) {
@@ -964,6 +965,29 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       }
     }
     final (u, v) = _spotHomographies![spot].apply(pixel.dx, pixel.dy);
+    return (spot, u, v);
+  }
+
+  void _handleScoringTap(Offset position) {
+    // #103's block: the mismatch state owns its exits — the panel's
+    // recalibrate or score-without-photo — and a tap through the
+    // rejected calibration is not one of them. Production only;
+    // the developer gate keeps taps live for debugging.
+    if (_mismatchBlocked) return;
+    final snap = _snapTarget(position);
+    if (snap != null) {
+      final (target, promote) = snap;
+      _confirm(
+        target,
+        promote ? ArrowSource.corrected : ArrowSource.recognized,
+      );
+      return;
+    }
+
+    // A tap away from every proposal positions an arrow by hand —
+    // on a multi-spot face, the spot whose calibrated face the tap
+    // lands nearest (its center at that face's origin).
+    final (spot, u, v) = _handPlacement(position);
     final score = scoreArrow(widget.face, u, v);
     _emitArrow(
       score.value,
@@ -974,6 +998,37 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
       // Once recognition has run, hand-positioned arrows are its
       // misses — that is what `corrected` measures.
       _recognitionSucceeded ? ArrowSource.corrected : ArrowSource.manual,
+    );
+  }
+
+  /// The lens's readout (#203): names what a release at the
+  /// crosshair will do — the proposal a release there would snap
+  /// to (its own score), otherwise the hand-placed arrow's score
+  /// at the position. Mirrors the scoring tap exactly; states
+  /// where a release would not score (calibrating, the mismatch
+  /// block, no calibration yet) show nothing.
+  Widget? _lensReadout(Offset position) {
+    if (_calibrating || _mismatchBlocked || _spotHomographies == null) {
+      return null;
+    }
+    final display = _display;
+    if (display == null) return null;
+    final ArrowScore score;
+    final snap = _snapTarget(position);
+    if (snap != null) {
+      score = scoreArrow(widget.face, snap.$1.x, snap.$1.y);
+    } else {
+      final (_, u, v) = _handPlacement(position);
+      score = scoreArrow(widget.face, u, v);
+    }
+    return LensReadout(
+      label: score.notation,
+      background: score.value == 0
+          ? null
+          : faceRingColor(widget.face, score.value),
+      foreground: score.value == 0
+          ? null
+          : faceOnRingColor(widget.face, score.value),
     );
   }
 
@@ -1297,6 +1352,10 @@ class _PhotoScoringViewState extends State<PhotoScoringView> {
                 contentSize: contentSize,
                 size: widget.lensSize,
                 excludeSemantics: true,
+                // #203: the notation a release at the crosshair will
+                // enter — the snap-or-place outcome, not the raw
+                // position — unless the user turned the readout off.
+                readoutBuilder: widget.showValueReadout ? _lensReadout : null,
                 // Photo pixels soften past native resolution at 3× —
                 // expected; the rings stay readable.
                 child: photoContent(),

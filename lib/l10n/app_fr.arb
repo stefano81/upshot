@@ -22,6 +22,8 @@
   "lensSizeLarge": "Grande",
   "lensSizeExtraLarge": "Très grande",
   "lensSizeDescription": "La taille du cercle de la loupe lorsque vous placez des flèches avec un appui long.",
+  "lensReadoutTitle": "Aperçu du score",
+  "lensReadoutDescription": "Lorsque vous placez des flèches avec la loupe, affiche le score qui sera enregistré au relâchement.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

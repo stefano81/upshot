@@ -249,4 +249,142 @@ void main() {
       impactMarkerRadius(layout.radius, metricFace122, diameterMm: 6),
     );
   });
+
+  // #203: the lens's readout names the score a release at the
+  // crosshair will enter — the same placement path as the tap, so
+  // preview and placement can never disagree.
+  testWidgets('the lens readout names the score at the crosshair', (
+    tester,
+  ) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: metricFace122,
+          currentArrows: const [],
+          knownHoles: const [],
+          onArrow: (value, isX, spot, x, y, source) {
+            capture
+              ..value = value
+              ..isX = isX;
+          },
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    // The 122 cm face's center is the X ring.
+    expect(find.byType(LensReadout), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(LensReadout), matching: find.text('X')),
+      findsOneWidget,
+    );
+
+    // Half the radius: the same arithmetic the tap test pins —
+    // 0.5 × 610 mm − 4.65 mm shaft → zone 4 → 6.
+    await gesture.moveBy(const Offset(95, 0));
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byType(LensReadout), matching: find.text('6')),
+      findsOneWidget,
+    );
+
+    // Off the face entirely: a positioned miss.
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byType(LensReadout), matching: find.text('M')),
+      findsOneWidget,
+    );
+
+    // The release lands exactly what the readout promised.
+    await gesture.up();
+    await tester.pump();
+    expect(capture.value, 0);
+    expect(capture.isX, isFalse);
+  });
+
+  // The readout follows the line-breaker rule: the same crosshair
+  // position, two rules — the shaft allowance crosses the zone
+  // boundary only when line breakers score.
+  testWidgets('the lens readout follows the line-breaker rule', (tester) async {
+    // 58 px of the 190 px radius is 0.305 of the face: zone 3 (a
+    // 7) by center-of-point, zone 2 (an 8) with the shaft
+    // allowance pulling it in.
+    for (final (lineBreaker, expected) in [(true, '8'), (false, '7')]) {
+      await tester.pumpWidget(
+        _harness(
+          TargetFaceView(
+            face: metricFace122.copyWith(lineBreaker: lineBreaker),
+            currentArrows: const [],
+            knownHoles: const [],
+            onArrow: (value, isX, spot, x, y, source) {},
+          ),
+        ),
+      );
+      final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+      final gesture = await tester.startGesture(
+        rect.center + const Offset(58, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        find.descendant(
+          of: find.byType(LensReadout),
+          matching: find.text(expected),
+        ),
+        findsOneWidget,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  // A blank bale has no scoring vocabulary (#193) — the lens opens,
+  // the readout does not.
+  testWidgets('a blank bale shows no lens readout', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: blankBale122,
+          currentArrows: const [],
+          knownHoles: const [],
+          onArrow: (value, isX, spot, x, y, source) {},
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(find.byType(LensReadout), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  // The setting's off state: the lens opens, the readout does not.
+  testWidgets('the lens readout can be turned off', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        TargetFaceView(
+          face: metricFace122,
+          currentArrows: const [],
+          knownHoles: const [],
+          showValueReadout: false,
+          onArrow: (value, isX, spot, x, y, source) {},
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byKey(const ValueKey('target-view')));
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    expect(find.byType(LensReadout), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }

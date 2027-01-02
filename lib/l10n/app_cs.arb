@@ -22,6 +22,8 @@
   "lensSizeLarge": "Velká",
   "lensSizeExtraLarge": "Velmi velká",
   "lensSizeDescription": "Jak velký je kruh lupy při umísťování šípů dlouhým stiskem.",
+  "lensReadoutTitle": "Náhled skóre",
+  "lensReadoutDescription": "Při umísťování šípů lupou zobrazit skóre, které se po uvolnění započítá.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

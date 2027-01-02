@@ -115,6 +115,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoe groot de loepcirkel is wanneer je pijlen plaatst met een lange druk.';
 
   @override
+  String get lensReadoutTitle => 'Scorevoorbeeld';
+
+  @override
+  String get lensReadoutDescription =>
+      'Toon bij het plaatsen van pijlen met de loep de score die bij het loslaten wordt genoteerd.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

@@ -115,6 +115,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Uzun basışla ok yerleştirirken büyüteç dairesinin ne kadar büyük olduğu.';
 
   @override
+  String get lensReadoutTitle => 'Skor önizlemesi';
+
+  @override
+  String get lensReadoutDescription =>
+      'Okları büyüteçle yerleştirirken, bırakıldığında kaydedilecek skoru göster.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

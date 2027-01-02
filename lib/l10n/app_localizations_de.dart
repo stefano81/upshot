@@ -115,6 +115,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wie groß der Lupenkreis ist, wenn du Pfeile mit langem Drücken platzierst.';
 
   @override
+  String get lensReadoutTitle => 'Punktvorschau';
+
+  @override
+  String get lensReadoutDescription =>
+      'Beim Platzieren von Pfeilen mit der Lupe den Wert anzeigen, den ein Loslassen einträgt.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

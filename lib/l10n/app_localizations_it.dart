@@ -115,6 +115,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Quanto è grande il cerchio della lente quando piazzi le frecce con una pressione prolungata.';
 
   @override
+  String get lensReadoutTitle => 'Anteprima punteggio';
+
+  @override
+  String get lensReadoutDescription =>
+      'Mentre piazzi le frecce con la lente, mostra il punteggio che verrà registrato al rilascio.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

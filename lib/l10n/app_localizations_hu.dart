@@ -115,6 +115,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'A nagyító körének mérete, amikor hosszú nyomással helyezel el nyilakat.';
 
   @override
+  String get lensReadoutTitle => 'Pontelőnézet';
+
+  @override
+  String get lensReadoutDescription =>
+      'Nyilak nagyítóval való elhelyezésekor mutassa a pontszámot, amely a felengedéskor rögzül.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

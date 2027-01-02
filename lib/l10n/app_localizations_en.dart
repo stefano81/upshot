@@ -115,6 +115,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'How large the magnifier circle is while placing arrows with a long press.';
 
   @override
+  String get lensReadoutTitle => 'Score preview';
+
+  @override
+  String get lensReadoutDescription =>
+      'While placing arrows with the magnifier, show the score a release will enter.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

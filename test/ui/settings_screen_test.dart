@@ -368,6 +368,27 @@ void main() {
     expect(engineButton.selected, {RecognitionEngineChoice.hybrid});
   });
 
+  // #203: the lens readout toggle — on by default (the number is
+  // the point of fine-tuning), and a flip sticks.
+  testWidgets('the lens readout toggle defaults on and flips', (tester) async {
+    await tester.pumpWidget(_harness());
+    await tester.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('lens-readout-toggle'));
+    await tester.scrollUntilVisible(toggle, 200);
+    // The tile must be fully on screen before the tap — a partial
+    // scroll leaves its center below the fold and the tap misses.
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('scoring.lensValueReadout'), isFalse);
+  });
+
   testWidgets('the stored calibration mode is retired, not read', (
     tester,
   ) async {

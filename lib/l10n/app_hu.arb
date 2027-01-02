@@ -22,6 +22,8 @@
   "lensSizeLarge": "Nagy",
   "lensSizeExtraLarge": "Nagyon nagy",
   "lensSizeDescription": "A nagyító körének mérete, amikor hosszú nyomással helyezel el nyilakat.",
+  "lensReadoutTitle": "Pontelőnézet",
+  "lensReadoutDescription": "Nyilak nagyítóval való elhelyezésekor mutassa a pontszámot, amely a felengedéskor rögzül.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

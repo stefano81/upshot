@@ -22,6 +22,8 @@
   "lensSizeLarge": "Groß",
   "lensSizeExtraLarge": "Sehr groß",
   "lensSizeDescription": "Wie groß der Lupenkreis ist, wenn du Pfeile mit langem Drücken platzierst.",
+  "lensReadoutTitle": "Punktvorschau",
+  "lensReadoutDescription": "Beim Platzieren von Pfeilen mit der Lupe den Wert anzeigen, den ein Loslassen einträgt.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

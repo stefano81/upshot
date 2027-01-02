@@ -35,6 +35,8 @@
   "lensSizeLarge": "Large",
   "lensSizeExtraLarge": "Extra large",
   "lensSizeDescription": "How large the magnifier circle is while placing arrows with a long press.",
+  "lensReadoutTitle": "Score preview",
+  "lensReadoutDescription": "While placing arrows with the magnifier, show the score a release will enter.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

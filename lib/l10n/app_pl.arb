@@ -22,6 +22,8 @@
   "lensSizeLarge": "Duża",
   "lensSizeExtraLarge": "Bardzo duża",
   "lensSizeDescription": "Rozmiar koła lupy przy umieszczaniu strzał długim naciśnięciem.",
+  "lensReadoutTitle": "Podgląd wyniku",
+  "lensReadoutDescription": "Podczas umieszczania strzał lupą pokazuj wynik, jaki zostanie zapisany po puszczeniu.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

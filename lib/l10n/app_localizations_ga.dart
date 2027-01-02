@@ -115,6 +115,13 @@ class AppLocalizationsGa extends AppLocalizations {
       'Cé chomh mór is atá ciorcal na gloine méadaithe nuair a chuirtear saigheada le brú fada.';
 
   @override
+  String get lensReadoutTitle => 'Réamhamharc an scóir';
+
+  @override
+  String get lensReadoutDescription =>
+      'Le linn saigheada a chur leis an ngloine mhéadaithe, taispeáin an scór a dhéanfaidh an scaoileadh.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

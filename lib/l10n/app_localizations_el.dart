@@ -115,6 +115,13 @@ class AppLocalizationsEl extends AppLocalizations {
       'Πόσο μεγάλος είναι ο κύκλος του μεγεθυντικού φακού κατά την τοποθέτηση βελών με παρατεταμένο πάτημα.';
 
   @override
+  String get lensReadoutTitle => 'Προεπισκόπηση βαθμολογίας';
+
+  @override
+  String get lensReadoutDescription =>
+      'Κατά την τοποθέτηση βελών με τον μεγεθυντικό φακό, εμφάνιση της βαθμολογίας που θα καταχωριστεί με το άφημα.';
+
+  @override
   String get impactMarkerSizeTitle => 'Ισοδύναμο μέγεθος κορμού βέλους';
 
   @override

@@ -115,6 +115,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'El tamaño del círculo de la lupa al colocar flechas con una pulsación larga.';
 
   @override
+  String get lensReadoutTitle => 'Vista previa de puntuación';
+
+  @override
+  String get lensReadoutDescription =>
+      'Al colocar flechas con la lupa, muestra la puntuación que se registrará al soltar.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

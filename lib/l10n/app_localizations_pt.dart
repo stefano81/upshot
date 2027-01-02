@@ -115,6 +115,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'O tamanho do círculo da lupa ao colocar flechas com um toque longo.';
 
   @override
+  String get lensReadoutTitle => 'Pré-visualização da pontuação';
+
+  @override
+  String get lensReadoutDescription =>
+      'Ao colocar flechas com a lupa, mostrar a pontuação que será registada ao soltar.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override
@@ -1900,6 +1907,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get lensSizeDescription =>
       'O tamanho do círculo da lupa ao posicionar flechas com um toque longo.';
+
+  @override
+  String get lensReadoutTitle => 'Prévia da pontuação';
+
+  @override
+  String get lensReadoutDescription =>
+      'Ao posicionar flechas com a lupa, mostrar a pontuação que será registrada ao soltar.';
 
   @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';

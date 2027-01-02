@@ -310,6 +310,18 @@ abstract class AppLocalizations {
   /// **'How large the magnifier circle is while placing arrows with a long press.'**
   String get lensSizeDescription;
 
+  /// No description provided for @lensReadoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Score preview'**
+  String get lensReadoutTitle;
+
+  /// No description provided for @lensReadoutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'While placing arrows with the magnifier, show the score a release will enter.'**
+  String get lensReadoutDescription;
+
   /// No description provided for @impactMarkerSizeTitle.
   ///
   /// In en, this message translates to:

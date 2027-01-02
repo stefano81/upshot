@@ -22,6 +22,8 @@
   "lensSizeLarge": "Büyük",
   "lensSizeExtraLarge": "Çok büyük",
   "lensSizeDescription": "Uzun basışla ok yerleştirirken büyüteç dairesinin ne kadar büyük olduğu.",
+  "lensReadoutTitle": "Skor önizlemesi",
+  "lensReadoutDescription": "Okları büyüteçle yerleştirirken, bırakıldığında kaydedilecek skoru göster.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

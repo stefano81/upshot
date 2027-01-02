@@ -115,6 +115,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Rozmiar koła lupy przy umieszczaniu strzał długim naciśnięciem.';
 
   @override
+  String get lensReadoutTitle => 'Podgląd wyniku';
+
+  @override
+  String get lensReadoutDescription =>
+      'Podczas umieszczania strzał lupą pokazuj wynik, jaki zostanie zapisany po puszczeniu.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override

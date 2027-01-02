@@ -12,6 +12,7 @@ import 'package:upshot/recognition/auto_calibration.dart';
 import 'package:upshot/recognition/engine.dart';
 import 'package:upshot/recognition/isolate_work.dart';
 import 'package:upshot/recognition/sheet_calibration.dart';
+import 'package:upshot/ui/magnifier_lens.dart';
 import 'package:upshot/ui/photo_scoring_view.dart';
 
 import '../recognition/synthetic_face.dart';
@@ -198,6 +199,92 @@ void main() {
     // Recognition ran (and found nothing): hand-positioned taps are
     // its misses, recorded as corrections.
     expect(capture.source, ArrowSource.corrected);
+  });
+
+  // #203: the lens names what a release will do before the archer
+  // commits — the same snap-or-place path the tap takes.
+  testWidgets('the lens readout previews the release on a calibrated photo', (
+    tester,
+  ) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..isX = isX;
+        }),
+      ),
+    );
+
+    await _calibrate(tester);
+    expect(find.byKey(const ValueKey('recalibrate')), findsOneWidget);
+
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(MagnifierLens), findsOneWidget);
+    // The center of the calibrated 122 cm face: X, exactly what a
+    // release there scores.
+    expect(find.byType(LensReadout), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(LensReadout), matching: find.text('X')),
+      findsOneWidget,
+    );
+
+    // The release lands what the readout promised.
+    await gesture.up();
+    await tester.pump();
+    expect(capture.value, 10);
+    expect(capture.isX, isTrue);
+  });
+
+  // The readout's snap branch: over a proposal, the preview is the
+  // proposal's own score — what a release there confirms — not the
+  // hand-placed score at the crosshair's raw position.
+  testWidgets('the lens readout over a proposal names its score', (
+    tester,
+  ) async {
+    final capture = _ArrowCapture();
+    await tester.pumpWidget(
+      _harness(
+        _view((value, isX, spot, x, y, source) {
+          capture
+            ..value = value
+            ..isX = isX
+            ..source = source;
+        }, engine: _FixedCandidateEngine()),
+      ),
+    );
+
+    await _calibrate(tester);
+    await tester.pumpAndSettle();
+
+    // The fixed engine proposes one arrow at face (0.2, −0.1) —
+    // normalized radius 0.224 → 136.4 mm − 4.65 shaft → zone 2, an
+    // 8. The calibration is near-identity, so the proposal sits at
+    // the widget center + (20, −10).
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('photo-scoring-view')),
+    );
+    final gesture = await tester.startGesture(
+      rect.center + const Offset(20, -10),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LensReadout), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(LensReadout), matching: find.text('8')),
+      findsOneWidget,
+    );
+
+    // The release confirms the proposal — the engine's arrow, not a
+    // hand placement.
+    await gesture.up();
+    await tester.pump();
+    expect(capture.value, 8);
+    expect(capture.source, ArrowSource.recognized);
   });
 
   // #106: free practice has no count discipline — the end closes

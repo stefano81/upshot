@@ -379,6 +379,7 @@ Widget _targetSection(
   final settings = ref.watch(settingsProvider).value;
   // The lens size setting feeds both surfaces' long-press zoom.
   final lensSize = settings?.lensSize ?? LensSize.large;
+  final showValueReadout = settings?.lensValueReadout ?? true;
   final markerDiameterMm = impactMarkerDiameterFor(
     session.equipment?.specs?.arrow,
     fallback: settings?.impactMarkerDiameterMm ?? defaultImpactMarkerDiameterMm,
@@ -388,6 +389,7 @@ Widget _targetSection(
     currentArrows: currentArrows,
     knownHoles: _displayHoles(session),
     lensSize: lensSize,
+    showValueReadout: showValueReadout,
     markerDiameterMm: markerDiameterMm,
     onArrow: onArrow,
   );
@@ -428,6 +430,7 @@ Widget _targetSection(
             learnedRim: ref.watch(learnedRimEstimatorProvider),
             learnedConic: ref.watch(learnedConicEvidenceProvider),
             lensSize: lensSize,
+            showValueReadout: showValueReadout,
             markerDiameterMm: markerDiameterMm,
             // Recording follows consent alone (#44): the M0 record
             // switch was the pre-consent opt-in; with #43's consent

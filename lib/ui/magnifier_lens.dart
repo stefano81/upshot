@@ -56,6 +56,7 @@ class LensOverlay extends StatefulWidget {
     required this.child,
     this.excludeSemantics = false,
     this.contentMarkerRadius,
+    this.readoutBuilder,
   });
 
   /// The crosshair's position while the press holds, null when the
@@ -82,6 +83,14 @@ class LensOverlay extends StatefulWidget {
   /// (the photo lens). The crosshair draws it at [MagnifierLens.scale]
   /// so the preview matches the placed marker.
   final double? contentMarkerRadius;
+
+  /// Builds the lens's readout annotation (#203) for the
+  /// crosshair's position — the score a release there will enter,
+  /// in the caller's vocabulary. Null (or a null build) hides it:
+  /// no scoring path, or nothing to say. Evaluated on the lens's
+  /// own focal rebuild, so it tracks the crosshair without
+  /// touching the magnified content.
+  final Widget? Function(Offset focal)? readoutBuilder;
 
   @override
   State<LensOverlay> createState() => _LensOverlayState();
@@ -122,10 +131,29 @@ class _LensOverlayState extends State<LensOverlay> {
           contentMarkerRadius: widget.contentMarkerRadius,
           child: child!,
         );
+        final readout = widget.readoutBuilder == null
+            ? null
+            : widget.readoutBuilder!(focal);
         return Positioned(
           left: placement.rect.left,
           top: placement.rect.top,
-          child: widget.excludeSemantics ? ExcludeSemantics(child: lens) : lens,
+          child: Stack(
+            children: [
+              widget.excludeSemantics ? ExcludeSemantics(child: lens) : lens,
+              // The readout is an annotation of the lens (#203):
+              // it neither magnifies with the content nor rides the
+              // photo surface's semantics exclusion — a release
+              // preview is information, not decoration. Display
+              // only: a finger over it keeps dragging the lens.
+              if (readout != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 8,
+                  child: IgnorePointer(child: Center(child: readout)),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -426,6 +454,53 @@ class MagnifierLens extends StatelessWidget {
                     : contentMarkerRadius! * scale,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The lens's readout (#203): a pill pinned inside the lens's
+/// bottom edge, naming the value a release at the crosshair will
+/// enter. Pure presentation — the caller supplies the label and
+/// the colors from its own scoring path (the painted face and the
+/// photo view each derive both), so the lens stays scoring-blind.
+/// The text is a live region: screen readers announce the notation
+/// as the crosshair crosses ring boundaries, which is exactly when
+/// it changes.
+class LensReadout extends StatelessWidget {
+  const LensReadout({
+    super.key,
+    required this.label,
+    this.background,
+    this.foreground,
+  });
+
+  final String label;
+
+  /// Pill colors — the caller's scoring vocabulary (the ring the
+  /// crosshair sits in). Nulls fall back to the theme's inverse
+  /// pair, which reads over any face color.
+  final Color? background;
+  final Color? foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: background ?? theme.colorScheme.inverseSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: foreground ?? theme.colorScheme.onInverseSurface,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

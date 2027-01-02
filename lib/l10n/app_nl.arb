@@ -22,6 +22,8 @@
   "lensSizeLarge": "Groot",
   "lensSizeExtraLarge": "Zeer groot",
   "lensSizeDescription": "Hoe groot de loepcirkel is wanneer je pijlen plaatst met een lange druk.",
+  "lensReadoutTitle": "Scorevoorbeeld",
+  "lensReadoutDescription": "Toon bij het plaatsen van pijlen met de loep de score die bij het loslaten wordt genoteerd.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

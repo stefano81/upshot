@@ -22,6 +22,8 @@
   "lensSizeLarge": "Grande",
   "lensSizeExtraLarge": "Molto grande",
   "lensSizeDescription": "Quanto è grande il cerchio della lente quando piazzi le frecce con una pressione prolungata.",
+  "lensReadoutTitle": "Anteprima punteggio",
+  "lensReadoutDescription": "Mentre piazzi le frecce con la lente, mostra il punteggio che verrà registrato al rilascio.",
   "impactMarkerSizeTitle": "Equivalent arrow shaft size",
   "impactMarkerSizeValue": "{value} mm",
   "@impactMarkerSizeValue": {

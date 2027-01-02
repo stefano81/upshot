@@ -115,6 +115,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'Jak velký je kruh lupy při umísťování šípů dlouhým stiskem.';
 
   @override
+  String get lensReadoutTitle => 'Náhled skóre';
+
+  @override
+  String get lensReadoutDescription =>
+      'Při umísťování šípů lupou zobrazit skóre, které se po uvolnění započítá.';
+
+  @override
   String get impactMarkerSizeTitle => 'Equivalent arrow shaft size';
 
   @override
