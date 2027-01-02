@@ -4,7 +4,7 @@ Personal archery scoring app: training log and competition scoring for a single
 archer, with photo-based arrow recognition as the long-term input method.
 
 - **Platforms**: Android first, iOS open (Flutter, `android` + `ios` targets only)
-- **Application ID**: `com.github.stefano81.upshot` (renamed 2026-12-17 from
+- **Application ID**: `com.github.stefano81.upshot` (renamed from
   `…archery_scorer`; the drift database file deliberately keeps its
   `archery_scorer.sqlite` name — renaming would orphan existing device data)
 - **Data**: local-first (on-device SQLite), designed for a future sync/backup
@@ -43,7 +43,7 @@ archer, with photo-based arrow recognition as the long-term input method.
   with free-form attributes) so score shifts can be correlated with setup
   changes.
 - **Photos**: one photo per end is captured for scoring; retention
-  follows the 2026-12-19 photo-retention decision below (transient
+  follows the photo-retention decision below (transient
   unless consent or the developer switch persists it; resolved
   upload entries are consumed unless the keep-photos switch holds
   them). Backup decided: Cloudflare R2 behind a Worker proxy (see
@@ -147,7 +147,7 @@ Entities:
 ## Architecture
 
 - **UI**: Flutter, Material 3. State management: Riverpod.
-- **Settings selectors → fixed geometry** (2026-12-26, #132).
+- **Settings selectors → fixed geometry** (#132).
   The unit, theme, engine, and calibration `SegmentedButton`s use
   `expandedInsets: EdgeInsets.zero`, so every segment has the same
   width and position in every selection state instead of resizing
@@ -155,21 +155,21 @@ Entities:
   would otherwise wrap mid-word; the geometry is covered at 360 dp
   with text scale 1.0 and 1.3.
 - **New Session hierarchy → Free practice first, Rounds as the
-  parent** (2026-12-26, #137). Free practice sits immediately after
+  parent** (#137). Free practice sits immediately after
   equipment and above the round catalogue, so a casual session does
   not require scrolling past every round. Rounds is a `titleLarge`
   semantic header; Outdoor/Indoor are quieter `labelMedium` groups.
   The free-practice tile keeps the same `ListTile` shape and stable
   key as the round tiles. Verified at 360×640.
-- **Round formats are explained in the picker and setup** (2026-12-26,
-  #138). The structural summary (`ends × arrows = total`, distance,
+- **Round formats are explained in the picker and setup**
+  (#138). The structural summary (`ends × arrows = total`, distance,
   face, scoring family) is derived from the language-neutral
   `RoundDefinition`, so it cannot drift from the seeded values.
   Concise localized explanations are keyed by stable round ID in the
   UI layer; no database migration. The picker shows the structural
   line, and the setup sheet adds the explanation.
 - **Photo-scoring help → concepts first, algorithm names second**
-  (2026-12-26, #139). A `?` beside Impact detection and Face
+  (#139). A `?` beside Impact detection and Face
   alignment in Settings, and in the photo-scoring view, opens one
   plain-language dialog: what each stage does, that manual scoring
   is unaffected, and how fallback/manual correction works. Hybrid,
@@ -177,7 +177,7 @@ Entities:
   technical section. Manual scoring, calibration, and proposal
   correction are presented as supported paths, not error states.
 - **Field faces → explicit zone radii + one same-face rule**
-  (2026-12-26, #26). The Book 4 80/60/40/20 cm faces score 6..1
+  (#26). The Book 4 80/60/40/20 cm faces score 6..1
   with no X ring. Their yellow centre and inner yellow are half the
   width of the four black bands, so equal-width metric geometry
   does not apply: `TargetFace.zoneOuterRadiiCm` pins the radii
@@ -188,8 +188,8 @@ Entities:
   scoring end, including restore. Field faces are available to
   free practice; full field rounds can build on multi-segment
   rounds.
-- **Multi-segment rounds → a derived segment cursor** (2026-12-26,
-  #27). `ScoringSession` no longer rejects `segments.length > 1`.
+- **Multi-segment rounds → a derived segment cursor**
+  (#27). `ScoringSession` no longer rejects `segments.length > 1`.
   The scoring arrow count selects the current segment; end indices
   stay global across the round, while `face`, `distanceM`, and
   `arrowsPerEnd` are segment-relative. Completed ends, persistence,
@@ -212,7 +212,7 @@ Entities:
 - **Diagnostics**: failures are surfaced, never swallowed — capture
   failures snack-bar their reason, recognition and calibration failures
   carry it in the status chip, and the persisted verbose-logging toggle
-  (settings panel, off by default everywhere since 2026-12-18 —
+  (settings panel, off by default everywhere —
   diagnostics are opt-in, debug builds included) adds the technical
   reason to the UI and stack traces to the console. Console output
   rides that gate everywhere: `debugPrint` is not stripped from
@@ -284,7 +284,7 @@ Entities:
   settings panel selects the provider deliberately, and every
   non-manual arrow records the engine id alongside its provenance.
   A developer-mode toggle
-  (off by default everywhere since 2026-12-18 — the debug surfaces
+  (off by default everywhere — the debug surfaces
   are for working on the app, not for whoever holds a debug build)
   makes failures explain themselves and exposes the detector
   thresholds for field tuning. Recognition
@@ -300,10 +300,9 @@ Entities:
   measures. When recognition fails outright the photo flow degrades
   to plain tap-to-score as `manual`.
 
-  **Calibration**: the settings' automatic mode (the default since
-  2026-12-18 — the chain's worst case is the manual fallback, so
-  defaulting to it costs nothing and removes the tap friction) — a
-  chain (`AutoCalibration`): the
+  **Calibration**: the settings' automatic mode (the default — the
+  chain's worst case is the manual fallback, so defaulting to it costs
+  nothing and removes the tap friction) — a chain (`AutoCalibration`): the
   rim-seeking `RingHomographyEstimator` (largest closed contour,
   native OpenCV) first; then the pure-Dart gradient-voting
   estimator (#32): rank-selected Sobel voters elect the center
@@ -360,7 +359,7 @@ measured against the same scenario.
 ## Decided
 
 - **Impact markers are equivalent arrow shafts, not face fractions**
-  (2026-12-28, #165). The painted marker represents the arrow's hole,
+  (#165). The painted marker represents the arrow's hole,
   so its size is a physical diameter in millimetres and the same
   arrow occupies a larger relative area on a 40 cm face than on a
   122 cm face. The settings control is labelled "equivalent arrow
@@ -378,12 +377,12 @@ measured against the same scenario.
   for legibility on small previews and large faces. Scoring
   coordinates, tap targets and the line-breaker rule are unaffected:
   the shaft radius used for line breaking is a separate concept.
-- **No public dataset publication** (2026-12-25, #142).
+- **No public dataset publication** (#142).
   Contributed images and recognition records are used only for
   operator-controlled recognition training and evaluation. They are
   not published or redistributed as a dataset. This supersedes the
-  publication clauses of the 2026-12-16 flywheel decision and the
-  2026-12-21 conditional-publication refinement: no Hugging Face
+  publication clauses of the earlier flywheel decision and
+  conditional-publication refinement: no Hugging Face
   dataset, no CC BY dataset licence, no public dataset release
   pipeline.
   The quarantine/review boundary remains for the private training
@@ -391,7 +390,7 @@ measured against the same scenario.
   continue under M4/periodic refinement. Consent v3 removes the
   publication purpose and re-prompts existing participants.
 - **Task A impact detection → hybrid Peak + distilled AI, default**
-  (2026-12-24, #130). The production question is best proposal per
+  (#130). The production question is best proposal per
   byte and per joule, not the largest model. The research teacher —
   frozen DINOv2-S/14, AnyUp guided upsampling, and a small head —
   reached 0.613 ± 0.007 synthetic F1 over two seeds against the
@@ -448,7 +447,7 @@ measured against the same scenario.
   current fine-tune uses reviewed real photographs but does not embed
   them.
 
-  Current state (2027-01-01): the bundled student is the zoom-augmented
+  Current state: the bundled student is the zoom-augmented
   real-photo fine-tune (`--arm zoom --seed 1`), exported as
   `taska-zoom-1024` for full-size faces and `taska-zoom-512` for
   20 cm five-ring spots. Host-harness medians are ~11.9 ms total at
@@ -461,8 +460,8 @@ measured against the same scenario.
   1,082 holes) AI@0.25 is F1 0.486 (P 0.682, R 0.377) and Hybrid@0.25
   is 0.472 (P 0.495, R 0.451); at 0.20 they are 0.502 and 0.482.
 
-- **Task A impact detection → real-photo fine-tuned artifact**
-  (2026-12-29). The current bundled student starts from the
+- **Task A impact detection → real-photo fine-tuned artifact**.
+  The current bundled student starts from the
   synthetic-pretrained weights and fine-tunes on reviewed real holes
   with balanced synthetic replay. Its decode threshold is 0.25
   for full-size faces and for 20 cm five-ring spots. The bundled
@@ -476,9 +475,8 @@ measured against the same scenario.
   release gate.
 
 - **Task B calibration → arbitrated proposers, Auto default**
-  (2026-12-24, #127/#128 follow-up; current state updated
-  2027-01-01). Averaging proposer homographies was rejected: their
-  failure modes are not independent noise, there is no calibrated
+  (#127/#128 follow-up). Averaging proposer homographies was rejected:
+  their failure modes are not independent noise, there is no calibrated
   confidence to weight with (the regression head returns four points,
   no confidence scalar), and a blend can produce a third plausible
   wrong answer. Automatic calibration instead runs the available
@@ -511,7 +509,7 @@ measured against the same scenario.
   device, cold-load, memory or thermal measurements. That dump
   predates the learned-conic proposer, so the existing conic-vs-
   production comparison does not measure the present default. The
-  forced Contour/Neural modes were retired (2026-12-29); full
+  forced Contour/Neural modes were retired; full
   candidate/decision persistence (#184) and the independent #180
   benchmark with its false-accept taxonomy are incomplete. Keeping
   `LEARNED_CONIC` default-on is therefore ahead of its acceptance
@@ -542,7 +540,7 @@ measured against the same scenario.
   ```
 
 - **Free-practice ends → a choice: count or unlimited**
-  (2026-12-22, #106). The setup's arrows-per-end slider gains a
+  (#106). The setup's arrows-per-end slider gains a
   0 position (∞): a chosen count (1–12) keeps the count
   discipline exactly as before — the end fills and auto-advances
   — while unlimited makes a practice end however many arrows the
@@ -555,7 +553,7 @@ measured against the same scenario.
   into a declared end — one undo press reopens it. Run records
   carry `arrowsPerEnd: null` for the unlimited setting; a chosen
   count records the count.
-- **Ending a session is final, parking is not** (2026-12-28, #164).
+- **Ending a session is final, parking is not** (#164).
   Back parks the live session and history resumes it; the explicit
   **End session** action is a separate, confirmed transition that
   sets `Sessions.ended` (schema v9) and opens a read-only summary.
@@ -565,7 +563,7 @@ measured against the same scenario.
   and expose no resume path. The migration defaults `ended` to
   false, so pre-#164 sessions keep their existing park/resume
   behavior. Free practice uses the same final-end action.
-- **Training ends skip the duplicate-spot rule** (2026-12-30). The
+- **Training ends skip the duplicate-spot rule**. The
   WA rule presumes the competition discipline of one arrow per
   spot; a free-practice end carrying *more* arrows than the face
   has spots (a chosen count above the spot count, or unlimited
@@ -577,7 +575,7 @@ measured against the same scenario.
   itself the boundary is derived at read time: an end that grows
   past the spot count un-penalizes retroactively, and undo re-arms
   it with no restore logic.
-- **Blank bale is a face, not a session type** (2026-12-30, #193).
+- **Blank bale is a face, not a session type** (#193).
   Tuning sessions are free practice on a `blankBale` face: a straw
   circle with a center crosshair, no rings. Blankness lives on the
   `TargetFace` — not a third `BlankBaleSpec` beside round/free —
@@ -594,7 +592,7 @@ measured against the same scenario.
   the existing free-practice columns. Deferred: aiming-point
   marker styles (v1 draws the one crosshair-with-dot); photo
   scoring on a bale.
-- **Photo backup → Cloudflare R2** (2026-12-15). 10 GB free tier with
+- **Photo backup → Cloudflare R2**. 10 GB free tier with
   egress always free, S3-compatible API — slots behind the `PhotoStore`
   interface; the original sketch used presigned URLs minted by a
   Cloudflare Worker, superseded by the streaming-proxy refinement
@@ -603,20 +601,20 @@ measured against the same scenario.
   Firebase Storage (no longer available on the free Spark plan — Blaze
   with a card on file only), Supabase (1 GB storage, projects pause
   after a week of inactivity), S3/GCS (12-month trials, not permanent).
-- **Cloud access topology → thin Worker proxy, no ML from the phone**
-  (2026-12-15; refined 2026-12-17/18). Anything shipped in an APK is
+- **Cloud access topology → thin Worker proxy, no ML from the phone**.
+  Anything shipped in an APK is
   extractable, and a no-accounts app must hold *some* secret — so the
   goal is blast-radius minimization, not secret elimination. All
   cloud credentials live as Cloudflare Worker secrets; the app talks
-  to one Worker and nothing else. Roboflow was considered 2026-12-15
-  for hosted training/inference and dropped 2026-12-16: its private
+  to one Worker and nothing else. Roboflow was considered
+  for hosted training/inference and dropped: its private
   projects carry data-licensing opt-outs, and local training removes
   the third party from the GDPR story entirely. Images stream through
   the Worker via the R2 binding rather than presigned URLs (refined
-  2026-12-17 — same posture: the Worker computes the key, the client
-  cannot choose it, no listing — plus direct size and hash
-  enforcement; spec in [DATA_SERVICE.md](DATA_SERVICE.md)).
-  Bearer-token registration was superseded 2026-12-18 by the
+  in the streaming-proxy design — same posture: the Worker computes
+  the key, the client cannot choose it, no listing — plus direct size
+  and hash enforcement; spec in [DATA_SERVICE.md](DATA_SERVICE.md)).
+  Bearer-token registration is superseded by the
   enrollment procedure — operator-approved identity creation, two
   doors (enrollment codes, pending requests); see DATA_SERVICE.md
   "Enrollment". Training and evaluation happen at dev time; the
@@ -626,9 +624,9 @@ measured against the same scenario.
   `/recognize` proxy on the same Worker, and the Worker doubles as
   the seam for the future sync backend — one auth surface, one
   deployment.
-- **App icon → generated target-and-arrow mark** (2026-12-16; the mark
-  itself was superseded 2026-12-19 by the brand logo — see the later
-  entry; the generator mechanism below still stands). The app's
+- **App icon → generated target-and-arrow mark** (the original mark
+  was superseded by the brand logo — see the later entry; the
+  generator mechanism below still stands). The app's
   seed green (`#3E7C3A`) as a flat field, the WA five-ring target in the
   exact palette the app renders faces with (lib/ui/target_face_view.dart),
   and a white arrow with a dark outline in the gold — the outline keeps
@@ -640,9 +638,8 @@ measured against the same scenario.
   `flutter_launcher_icons` was rejected: its `cli_util` constraint
   conflicts with `flutter_svg`'s `vector_graphics_compiler`, and a dev
   tool shouldn't force a downgrade of a runtime dependency.
-- **App name → Upshot; identifier rename done** (decided 2026-12-16,
-  landed 2026-12-17). The word's original meaning is the deciding
-  final shot of an archery match — before it generalized to
+- **App name → Upshot; identifier rename done**. The word's original
+  meaning is the deciding final shot of an archery match — before it generalized to
   "outcome"; for a scoring app, "the upshot" *is* the score. Short,
   a real word, works at any level of seriousness. The rename covers
   the whole identifier layer: Dart package `upshot`, application ID
@@ -657,22 +654,22 @@ measured against the same scenario.
   (nice target-face pun, too cute). Repo/directory name
   `archery-scorer` stays — cosmetic, and renaming the checkout
   costs a session. (The GitHub repo itself was renamed to `upshot`
-  on 2026-12-19 with the rebrand — old URLs redirect, and the
+  with the rebrand — old URLs redirect, and the
   links now name the canonical repo; the checkout directory and
   the sqlite filename deliberately keep theirs.)
 - **Recognition data flywheel → opt-in telemetry, thin Worker+R2,
-  device-key identity** (2026-12-16). Extends the 2026-12-15 cloud
-  decisions to club scale: both recognition tasks (hole detection,
+  device-key identity**. Extends the cloud
+  decisions above to club scale: both recognition tasks (hole detection,
   alignment) stay on-device — the cloud never runs inference, it
   collects *labels*: the app's agreement/disagreement with its own
   proposals (accepted / moved / dismissed / missed, plus calibration
   taps and failure flags). Participation is a setting, off by
   default, with consent covering private training and evaluation
-  only (publication removed 2026-12-25, #142). No accounts: identity is a
+  only (publication removed, #142). No accounts: identity is a
   device-generated keypair; deletion is a signed request wiping the
   device's R2 prefix; raw artifacts auto-expire; EXIF is stripped at
   capture and again server-side. Roboflow drops out entirely
-  (considered 2026-12-15, rejected: public-by-default projects,
+  (considered and rejected: public-by-default projects,
   licensing-on-by-default): assisted labeling of club-shared faces
   happens locally (CVAT/Label Studio) with pre-annotations exported
   from the app's own engines. Training runs locally on the
@@ -686,8 +683,8 @@ measured against the same scenario.
   continue under M4/periodic refinement. Full plan, provider
   inventory, and milestones: [DATA_SERVICE.md](DATA_SERVICE.md).
 
-- **Equipment specs storage → one versioned-JSON column** (2026-12-16,
-  #7). `EquipmentProfiles.specs` holds a single nullable text column
+- **Equipment specs storage → one versioned-JSON column**
+  (#7). `EquipmentProfiles.specs` holds a single nullable text column
   with a versioned JSON document — not normalized tables — because a
   document per row matches the text-UUID sync design, the migration
   is a cheap nullable `addColumn`, and field evolution happens in the
@@ -703,7 +700,7 @@ measured against the same scenario.
   on. Numbers store canonically in imperial units (lb, inch,
   grains); the unit-system preference is a display concern.
 
-- **3-spot calibration → sheet-level joint fit** (2026-12-17). One
+- **3-spot calibration → sheet-level joint fit**. One
   joint fit of the printed spot layout to every detected rim, over
   three independent per-spot calibrations. Four rim extremes
   exactly determine a homography (8 equations, 8 DoF), so per-spot
@@ -729,8 +726,8 @@ measured against the same scenario.
   derived) joins the run record's calibration fields, flagged in
   the confirmation UI. The recognition work itself is #24.
 
-- **Consent tracking → internal signed receipts, no third-party CMP**
-  (2026-12-18). The recognition-data consent decision is tracked by
+- **Consent tracking → internal signed receipts, no third-party CMP**.
+  The recognition-data consent decision is tracked by
   the collection service itself: the app records the consent-text
   version and timestamp at agree-time, and the signed upload
   requests carry them — the same Ed25519 key that authorizes the
@@ -747,9 +744,10 @@ measured against the same scenario.
   signing keypair never restores and enrollment (the upload
   precondition) requires a fresh key, so a restored-consent device
   without one does nothing until it enrolls.
-- **Uploads are quarantined until operator review** (2026-12-23,
-  #122). The hard requirement is that non-target images never reach
-  private training or evaluation, not that the service never receives one.
+- **Uploads are quarantined until operator review**
+  (#122). The hard requirement is that non-target images never reach
+  private training or evaluation, not that the service never receives
+  one.
   A modified client can bypass any on-device check, so the corpus
   boundary is server-side: image PUTs land in `quarantine/`, export
   reads only `corpus/`, and only the operator can promote an
@@ -769,7 +767,7 @@ measured against the same scenario.
   Revocation and purge are separate deliberate acts — neither
   implies the other.
 - **On-device upload screening is fail-closed and queue-local**
-  (2026-12-26, #121). The queue assesses the exact 1024-px artifact
+  (#121). The queue assesses the exact 1024-px artifact
   before either upload call, using calibration/layout evidence plus
   an on-device EfficientDet-Lite0 `person` detector. Missing/stale
   verdicts, detector errors, and uncertainty never upload. The
@@ -785,7 +783,7 @@ measured against the same scenario.
   share-backlog cleanup once the live end releases them; #125's
   recovery UI is not planned.
 - **Admin credential management is operator-only; secrets must be
-  distinct** (2026-12-23, #119). Token admins and promoted devices
+  distinct** (#119). Token admins and promoted devices
   are bounded to codes and pending enrollments; minting, listing,
   or revoking admin credentials is the operator's alone. A
   token/promoted admin that could mint a bearer would bypass the
@@ -796,7 +794,7 @@ measured against the same scenario.
   the operator role. `admins.created_by`/`revoked_by` attribute
   each credential; legacy rows stay NULL rather than being
   attributed to the wrong actor.
-- **Residual request/abuse posture** (2026-12-26, #119). Per-IP
+- **Residual request/abuse posture** (#119). Per-IP
   rate-limit pseudonyms are `HMAC-SHA256(OPERATOR_TOKEN,
   '<day>:<ip>')`, not bare hashes: a D1-only reader cannot enumerate
   the IPv4 space, the app token cannot key them because it is
@@ -808,7 +806,7 @@ measured against the same scenario.
   mutations are idempotent or audited, and a replay cache would add
   a D1 write per admin request for little gain at this scale.
 - **Free-practice records omit `arrowsPerEnd`; deterministic 4xx
-  is permanent** (2026-12-23, #119). The Worker schema accepts
+  is permanent** (#119). The Worker schema accepts
   null or absent `context.arrowsPerEnd`, and the Dart upload copy
   omits the key for free practice — a 422 on a normal record was
   a contract bug, not a transient failure. The queue now treats
@@ -819,7 +817,7 @@ measured against the same scenario.
   are retained as dead letters for diagnosis, not consumed with
   the resolved entries.
 - **End records → descending order at derivation, raw lists keep
-  entry order** (2026-12-18, #39). The WA paper-scorecard
+  entry order** (#39). The WA paper-scorecard
   convention: an end's arrows read high-to-low (X above a plain
   10, stable for equals) once the end completes. The sort lives in
   `ScoringSession`'s completed-end views (`completedEnds`,
@@ -835,7 +833,7 @@ measured against the same scenario.
   need no migration: every read path derives through the sorted
   views, and any re-sync rewrites the rows sorted.
 - **Photo retention → on device only to share or to debug**
-  (2026-12-19, the security review's A1). Photos live in memory
+  (the security review's A1). Photos live in memory
   for the session (`TransientPhotoStore`) unless one of two
   volunteering acts asks for persistence: recognition-data consent
   (the photos are the upload backlog — the queue re-encodes the
@@ -867,7 +865,7 @@ measured against the same scenario.
   sensitive enough to silently deny backup to lockscreen-less
   users).
 - **Sheet-fit rim candidates → ink blobs, not contour ellipses**
-  (2026-12-19, #24 v1). On the soft indoor photos where 3-spot
+  (#24 v1). On the soft indoor photos where 3-spot
   sheets live, spot rims never close under Canny — measured across
   thresholds on the photo that rejected every contour-based path —
   while ink classification reads them: the #21 lesson, applied at
@@ -881,7 +879,7 @@ measured against the same scenario.
   measured centers ~10–40% of a rim; the fix is the per-blob port
   of #21's zone-profile ray machinery, not more tolerance.
 - **App icon and brand → the Millennium Archers mark, the coin on
-  obsidian** (2026-12-19). Supersedes the 2026-12-16 mark above —
+  obsidian**. Supersedes the earlier generated mark above —
   the art changed, the generator decision stands:
   `tool/app_icon/generate.dart` renders the mark (source art
   `tool/app_icon/logo_2.png`) into every platform slot — iOS, the
@@ -896,8 +894,8 @@ measured against the same scenario.
   load resolves well inside it, a zero-floor provider seam keeps
   the widget suites off the hold, and there is no text, so nothing
   to translate.
-- **The mark's source of truth → vector, `assets/icons/logo.svg`**
-  (2026-12-21). The coin above shipped from a 512 px PNG master —
+- **The mark's source of truth → vector, `assets/icons/logo.svg`**.
+  The coin above shipped from a 512 px PNG master —
   opaque provenance, and every output above 512 px (iOS's 1024
   marketing icon) was an upscale. The Inkscape vector redraw of
   the same mark is now the master, cleaned of editor namespaces
@@ -913,8 +911,8 @@ measured against the same scenario.
   on the next generator run. The mark's gold stays `#B2925D` — a
   hair off the theme's `brandGold` `#AB905E`, kept for fidelity to
   the shipped coin.
-- **DartCvEngine impulse-noise handling → 3×3 median prefilter**
-  (2026-12-19). Salt-and-pepper speckle both fakes hole-scale
+- **DartCvEngine impulse-noise handling → 3×3 median prefilter**.
+  Salt-and-pepper speckle both fakes hole-scale
   candidates and erodes real holes; thresholds can't fix both
   directions at once, so the luminance plane is medianed before the
   contrast response (see "Noise-aware prefiltering" above). Rejected:
@@ -923,7 +921,7 @@ measured against the same scenario.
   adaptive switching on detected noise level (a second detector to
   get wrong, for no benefit — the median is harmless on clean
   photos).
-- **The X ring is session state, not face law** (2026-12-20).
+- **The X ring is session state, not face law**.
   #17 made `hasXRing` honest per face against the WA rulebook;
   that stands as the *default*, with the shooter's override on
   top: non-WA rulesets are real competitions the app should score
@@ -941,8 +939,8 @@ measured against the same scenario.
   10) needs per-zone value tables in `scoreArrow` — the linear
   `maxValue − zoneIndex` model stands until that lands as its own
   piece of work.
-- **Free-practice setup memory → last setup shot, on start**
-  (2026-12-20). The setup sheet pre-fills with the face,
+- **Free-practice setup memory → last setup shot, on start**.
+  The setup sheet pre-fills with the face,
   distance and end-discipline choice (the slider position, 0 =
   unlimited since #106) of the last free practice actually
   *started* — written when Start is pressed, not on dropdown
@@ -952,9 +950,8 @@ measured against the same scenario.
   remembered face id the sheet no longer offers resolves to that
   default rather than breaking the dropdown's value contract.
 - **Per-zone scoring tables → the exception lane for non-WA
-  rulesets** (2026-12-21). Supersedes the out-of-scope note in
-  the 2026-12-20 X-ring entry above: the club shoots Kings of
-  Archery (the JVD Open), whose recurve qualification scores the
+  rulesets**. Supersedes the out-of-scope note in the X-ring entry
+  above: the club shoots Kings of Archery (the JVD Open), whose recurve qualification scores the
   *complete* yellow as 10 — two adjacent zones carrying the same
   value, which no linear `maxValue − zoneIndex` walk can express.
   `TargetFace.zoneValues` (innermost first; null keeps the linear
@@ -977,7 +974,7 @@ measured against the same scenario.
   structures, not scoring rules, waiting with WA match play.
 
 - **Database encryption → plaintext in the sandbox, decided
-  deliberately** (2026-12-21, #73). The scores store is plaintext
+  deliberately** (#73). The scores store is plaintext
   SQLite in app-private storage, and that is a decision, not an
   omission. What the database holds — training history, arrow
   coordinates, equipment profiles — is personal but not sensitive
